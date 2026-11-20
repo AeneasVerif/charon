@@ -275,7 +275,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let this: ContainmentNode = self.item_id.into();
         match def.kind() {
             front::FullDefKind::InherentImpl(i) => {
-                for assoc in i.items(self.frontend_state()) {
+                for assoc in i.items(&def.owner_state(self.frontend_state())) {
                     self.t_ctx.enqueue_module_item(&assoc.def_id, this);
                 }
             }
@@ -649,7 +649,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 Some(DerivedItemKind::ShimImpl(_)) => {
                     let method = def.kind().as_assoc_fn().unwrap();
                     let body = method
-                        .shim_body(self.frontend_state())
+                        .shim_body(&def.owner_state(self.frontend_state()))
                         .expect("`ShimImpl`s have a shim");
                     self.translate_body(span, body, &None)
                 }
@@ -915,7 +915,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         let mut methods: IndexMap<TraitMethodId, _> = IndexMap::new();
 
-        for frontend_item in t.items(self.frontend_state()) {
+        for frontend_item in t.items(&def.owner_state(self.frontend_state())) {
             // TODO: support methods and consts in mono mode. For now we only keep the synthetic
             // `drop_glue` method.
             if self.monomorphize()
@@ -1118,7 +1118,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             )?;
 
                             let default = assoc_ty_def
-                                .value(ctx.frontend_state())
+                                .value(ctx.frontend_state_with_id())
                                 .map(|(ty, trait_proofs)| -> Result<_, Error> {
                                     let ty = ctx.translate_ty(item_span, &ty)?;
                                     let trefs = ctx.translate_trait_proofs(span, &trait_proofs)?;
@@ -1256,7 +1256,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        for impl_item in timpl.items(self.frontend_state()) {
+        for impl_item in timpl.items(&def.owner_state(self.frontend_state())) {
             let item_def_id = impl_item.def_id().unwrap_or(impl_item.decl_def_id());
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_id, item_def_id)?;

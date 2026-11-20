@@ -639,7 +639,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn inside_item_binder<F, U>(
         &mut self,
         kind: BinderKind,
-        owner: &front::DefId,
+        owner_state: front::StateWithOwner<'tcx>,
         param_env: &front::ParamEnv<'tcx>,
         predicate_origin: PredicateOrigin,
         f: F,
@@ -647,8 +647,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     where
         F: FnOnce(&mut Self) -> Result<U, Error>,
     {
-        let inner_frontend_state = self.t_ctx.frontend_state.clone().with_frontend_owner(owner);
-        let outer_frontend_state = mem::replace(&mut self.frontend_state, inner_frontend_state);
+        let outer_frontend_state = mem::replace(&mut self.frontend_state, owner_state);
         let ret = self.inside_binder(kind, |this| {
             this.push_param_env_without_parents(param_env, predicate_origin, true)?;
             this.innermost_binder().params.check_consistency();
@@ -672,7 +671,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     {
         let param_env = def.param_env().unwrap();
         let origin = Self::predicate_origin_for_def(def);
-        self.inside_item_binder(kind, def.def_id(), param_env, origin, |this| f(this))
+        let owner_state = def.owner_state(&self.t_ctx.frontend_state);
+        self.inside_item_binder(kind, owner_state, param_env, origin, |this| f(this))
     }
 
     /// Push a new binding level corresponding to the provided trait item binder for the duration
@@ -688,9 +688,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     where
         F: FnOnce(&mut Self, &T) -> Result<U, Error>,
     {
+        let owner_state = self
+            .t_ctx
+            .frontend_state
+            .with_frontend_owner(&binder.def_id);
         self.inside_item_binder(
             kind,
-            &binder.def_id,
+            owner_state,
             &binder.param_env,
             predicate_origin,
             |this| f(this, &binder.skip_binder),

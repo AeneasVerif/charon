@@ -1,58 +1,9 @@
 # Final LLBC before serialization:
 
-// Full name: core::marker::MetaSized
-#[fundamental]
-#[lang_item(MetaSized)]
-pub trait MetaSized<Self>
-
 struct () {}
 
 // Full name: test_crate::Env
 pub struct Env {}
-
-// Full name: test_crate::foo
-pub fn foo()
-{
-    let mut _0: (); // return
-
-    storage_live(_0)
-    _0 = ()
-    return
-}
-
-// Full name: test_crate::foo
-pub fn foo()
-{
-    let mut _0: (); // return
-
-    storage_live(_0)
-    _0 = ()
-    return
-}
-
-// Full name: test_crate::bar
-pub fn bar()
-{
-    let mut _0: (); // return
-
-    storage_live(_0)
-    _0 = foo()
-    ↳⚡ unwind_continue
-    return
-}
-
-// Full name: test_crate::Tr
-pub trait Tr<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Tr::{vtable}
-}
-
-// Full name: test_crate::{impl Tr for Env}
-impl "impl_Tr_for_Env" Tr for Env {
-    proof ImpliedClause0: (Env: MetaSized) = {built_in impl MetaSized for Env}
-    vtable: lazy
-}
 
 // Full name: test_crate::holds
 pub fn holds()

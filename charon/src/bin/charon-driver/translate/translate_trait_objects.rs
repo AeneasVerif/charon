@@ -93,7 +93,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let trait_def = self.poly_frontend_def(trait_def_id)?;
                 let has_methods = match trait_def.kind() {
                     front::FullDefKind::Trait(t) => t
-                        .items(self.frontend_state())
+                        .items(&trait_def.owner_state(self.frontend_state()))
                         .iter()
                         .any(|assoc| matches!(assoc.kind, front::AssocKind::Fn { .. })),
                     front::FullDefKind::TraitAlias(_) => false,
@@ -290,16 +290,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Method fields.
         if let front::FullDefKind::Trait(t) = poly_trait_def.kind() {
-            for item in t.items(self.frontend_state()) {
+            for item in t.items(&poly_trait_def.owner_state(self.frontend_state())) {
                 let item_def_id = &item.def_id;
                 // This is ok because dyn-compatible methods don't have generics.
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
+                let item_state = poly_item_def.owner_state(self.frontend_state());
                 if let front::FullDefKind::AssocFn(f) = poly_item_def.kind()
-                    && let Some(sig) = f.vtable_sig(self.frontend_state())
+                    && let Some(sig) = f.vtable_sig(&item_state)
                 {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
-                    let path = self
-                        .translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
+                    let path = self.translate_metadata_path(&f.vtable_receiver_path(&item_state));
                     fields.push(TrVTableField::Method(id, sig, path));
                 }
             }
@@ -731,7 +731,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
-        let Some(dyn_self) = timpl.dyn_self(self.frontend_state()) else {
+        let Some(dyn_self) = timpl.dyn_self(&impl_def.owner_state(self.frontend_state())) else {
             raise_error!(self, span, "non-dyn-compatible vtable")
         };
         let TyKind::DynTrait(dyn_ty) = self.translate_ty(span, &dyn_self)?.kind().clone() else {
@@ -836,7 +836,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let implemented_trait_ref = &timpl.trait_pred().trait_ref;
         let implied_trait_proofs = timpl.implied_trait_proofs();
         let methods: IndexVec<TraitMethodId, _> = timpl
-            .items(self.frontend_state_with_id())
+            .items(&impl_def.owner_state(self.frontend_state()))
             .iter()
             .filter(|item| {
                 matches!(
@@ -989,8 +989,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
         let receiver_is_by_value = f.vtable_receiver_is_by_value(self.frontend_state());
         // The path to the pointer carrying the vtable in the receiver.
-        let receiver_path =
-            self.translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
+        let receiver_path = self.translate_metadata_path(
+            &f.vtable_receiver_path(&method_def.owner_state(self.frontend_state())),
+        );
 
         trace!(
             "[VtableShim] Obtained dyn signature with receiver type: {}",

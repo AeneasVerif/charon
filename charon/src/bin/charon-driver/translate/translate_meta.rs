@@ -415,11 +415,13 @@ impl<'tcx> TranslateCtx<'tcx> {
             .is_some();
         let parent_name =
             if !is_builtin && let Some(parent_id) = def_id.parent(&self.frontend_state) {
-                // FIXME: We have lost the real context in which `item_ref` was defined; it may have
-                // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
-                // some impls. So it's incorrect to use `def_id` as owner here.
-                let s = &self.frontend_state.with_frontend_owner(def_id);
+                // The parent of a monomorphic item is monomorphic, so its trait proofs don't depend on
+                // the context we resolve them in.
                 if let RustcItem::Mono(item_ref) = &item.item
+                    && let args = item_ref.rustc_args(&self.frontend_state)
+                    && let s = &self
+                        .frontend_state
+                        .with_frontend_owner_for(def_id, Some(args))
                     && let Some(parent_item) = item_ref.typing_parent(s)
                 {
                     self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))?
