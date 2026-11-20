@@ -1507,3 +1507,52 @@ where
         Continue(())
     }
 }
+
+/// A visitor that only memoizes rewrites of closed hash-consed values ([`TypeInfo::is_closed`]),
+/// unlike [`MemoizedVisitor`] which also supports non-closed values. **It carries arbitrary mutable
+/// state, but rewrites of closed values cannot depend on it!**
+///
+/// This is meant to be a simpler and easier to use interface for these cases, to avoid having to
+/// do an interior-mutability dance + checking whether values are closed + copying memos around.
+///
+/// To use it, the visitor should store a `HashConsMemo<()>` to memoize values, and visit
+/// hash-consed values with `visit_closed_memoized` (see `remove_adt_clauses` for an example):
+/// ```ignore,rs
+/// impl VisitorWithClosedMemo for MyVisitor<'_> {
+///     fn closed_memo(&mut self) -> &mut HashConsMemo<()> {
+///         self.memo
+///     }
+/// }
+/// impl VisitAstMut for MyVisitor<'_> {
+///     fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+///         &mut self,
+///         x: &mut HashConsed<WithCachedTypeInfo<T>>,
+///     ) -> ControlFlow<Self::Break> {
+///         self.visit_closed_memoized(x)
+///     }
+/// }
+/// ```
+pub trait VisitorWithClosedMemo: VisitAstMut {
+    /// Give access to the stored memoization map.
+    fn closed_memo(&mut self) -> &mut HashConsMemo<()>;
+
+    /// Visit `x`, or reuse the result of a previous visit of the same value if it is closed.
+    fn visit_closed_memoized<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        if !x.type_info().is_closed() {
+            return self.visit_inner(x);
+        }
+        if let Some(new) = self.closed_memo().get(x.clone(), ()) {
+            *x = new;
+            return Continue(());
+        }
+        let old = x.clone();
+        // We don't memoize breaks, as some passes use it for error propagation.
+        // Namely, `StackDepthLimitExceeded` in `expand_associated_types`.
+        self.visit_inner(x)?;
+        self.closed_memo().insert(old, (), x.clone());
+        Continue(())
+    }
+}
