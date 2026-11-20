@@ -74,19 +74,29 @@ impl TransformPass for Transform {
         }
 
         // Update trait refs.
-        let _ = ctx.translated.drive_mut(&mut UpdateTraitRefs {
-            trait_item_clause_ids: &trait_item_clause_ids,
-        });
+        let _ = ctx.translated.drive_mut(&mut UpdateTraitRefsVisitor::new(
+            UpdateTraitRefs {
+                trait_item_clause_ids: &trait_item_clause_ids,
+            },
+            (),
+        ));
     }
 }
 
-#[derive(Visitor)]
 struct UpdateTraitRefs<'a> {
     trait_item_clause_ids:
         &'a IndexMap<TraitDeclId, IndexMap<AssocTypeId, IndexVec<TraitClauseId, TraitClauseId>>>,
 }
+type UpdateTraitRefsVisitor<'a> = MemoizedVisitor<UpdateTraitRefs<'a>, ()>;
 
-impl VisitAstMut for UpdateTraitRefs<'_> {
+impl VisitAstMut for UpdateTraitRefsVisitor<'_> {
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        self.visit_memoized(x)
+    }
+
     fn enter_trait_ref_kind(&mut self, trkind: &mut TraitRefKind) {
         use TraitRefKind::*;
         match trkind {
