@@ -7,16 +7,17 @@ use crate::ast::*;
 
 use crate::transform::{TransformCtx, ctx::TransformPass};
 
-/// Replace variables bound at the top-level with `Free` vars.
-#[derive(Default, Visitor)]
-pub(crate) struct UnbindVarVisitor {
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct UnbindVarState {
     // Tracks the depth of binders we're inside of.
     binder_depth: DeBruijnId,
 }
+/// Replace variables bound at the top-level with `Free` vars.
+type UnbindVarVisitor = MemoizedVisitor<(), UnbindVarState>;
 
 impl VisitorWithBinderDepth for UnbindVarVisitor {
     fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
-        &mut self.binder_depth
+        &mut self.state.binder_depth
     }
 }
 impl VisitAstMut for UnbindVarVisitor {
@@ -31,10 +32,10 @@ impl VisitAstMut for UnbindVarVisitor {
         let info = value.type_info();
         if info
             .max_de_bruijn_id()
-            .is_some_and(|max| max >= self.binder_depth)
+            .is_some_and(|max| max >= self.state.binder_depth)
             || info.flags.contains(TypeFlags::MENTIONS_FREE_VAR)
         {
-            self.visit_inner(value)
+            self.visit_memoized(value)
         } else {
             ControlFlow::Continue(())
         }
@@ -42,7 +43,7 @@ impl VisitAstMut for UnbindVarVisitor {
 
     fn exit_de_bruijn_var<T: AstVisitable + Idx>(&mut self, var: &mut DeBruijnVar<T>) {
         match var {
-            DeBruijnVar::Bound(dbid, varid) if *dbid == self.binder_depth => {
+            DeBruijnVar::Bound(dbid, varid) if *dbid == self.state.binder_depth => {
                 *var = DeBruijnVar::Free(*varid)
             }
             DeBruijnVar::Bound(..) => {}
@@ -58,7 +59,12 @@ impl TransformPass for Check {
     }
 
     fn transform_ctx(&self, ctx: &mut TransformCtx) {
-        let mut visitor = UnbindVarVisitor::default();
+        let mut visitor = UnbindVarVisitor::new(
+            (),
+            UnbindVarState {
+                binder_depth: DeBruijnId::ZERO,
+            },
+        );
         for mut item in ctx.translated.all_items_mut() {
             let _ = item.drive_mut(&mut visitor);
         }
