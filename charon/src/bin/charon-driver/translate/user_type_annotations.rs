@@ -174,7 +174,7 @@ fn translate_user_annotation<'tcx>(
     annotation: &ty::CanonicalUserTypeAnnotation<'tcx>,
     projections: &[hax::rustc::UserAnnotationProj],
 ) -> Result<(Vec<Ty>, Vec<OutlivesPred>), Error> {
-    let Some(owner) = ctx.item_src.def_id().as_real_or_promoted() else {
+    let Some(owner) = ctx.item_src.def_id().origin().as_real_or_promoted() else {
         raise_error!(ctx, span, "user type annotation without a rustc owner");
     };
     let ty_constraints = hax::rustc::translate_user_annotation(

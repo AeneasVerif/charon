@@ -90,24 +90,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 Some((item.clone(), VirtualImplKind::Destruct))
             }
-            hax::BuiltinTraitData::Other(lang_item) => {
-                let kind = match lang_item {
-                    hax::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
-                    hax::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
-                    hax::SolverTraitLangItem::Fn => ClosureKind::Fn,
-                    _ => return None,
-                };
-                // We skip the binder and erase regions to avoid bound vars escaping.
-                let callable_ty = trait_proof
-                    .pred
-                    .hax_skip_binder_ref()
-                    .generic_args
-                    .first()?
-                    .as_type()?;
-                let item = callable_ty.callable_item()?;
-                let item = item.erase(self.hax_state_with_id());
-                Some((item, VirtualImplKind::Callable(kind)))
-            }
             _ => None,
         }
     }

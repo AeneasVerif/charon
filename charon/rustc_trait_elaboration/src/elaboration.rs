@@ -543,6 +543,12 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             Ok(ImplSource::Builtin(BuiltinImplSource::Object { .. }, _)) => {
                 TraitProofKind::Dyn(self.resolve_dyn_trait(state, tref))
             }
+            Ok(ImplSource::Builtin(..))
+                if let Some(impl_ref) =
+                    self.resolve_builtin_impl(state, erased_tref.skip_binder()) =>
+            {
+                TraitProofKind::Concrete(impl_ref)
+            }
             Ok(ImplSource::Builtin(_, _)) => {
                 // Resolve the predicates implied by the trait.
                 let trait_proofs = self.resolve_item_implied_predicates(
@@ -694,6 +700,35 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         });
         self.trait_proofs_cache.insert(tref, trait_proof);
         trait_proof
+    }
+
+    /// Returns a reference to the built-in impl of the given trait, if there is one.
+    fn resolve_builtin_impl(
+        &mut self,
+        state: &Id::State<'tcx>,
+        tref: ty::TraitRef<'tcx>,
+    ) -> Option<ItemRef<'tcx, Id>> {
+        let tcx = self.elab_ctx.tcx;
+        // TODO(virtual_impl): generalise this to any type.
+        let (self_item, self_args) = match *tref.self_ty().kind() {
+            TyKind::Closure(def_id, args) => (Id::from_rust_def_id(state, def_id), args),
+            TyKind::FnDef(def_id, args) => {
+                // Point to the implemented method if this is a trait method.
+                let args = tcx.instantiate_bound_regions_with_erased(args);
+                let item = self.resolve_item_reference(
+                    state,
+                    Id::from_rust_def_id(state, def_id),
+                    args,
+                    AssocItemResolution::ImplItem,
+                );
+                (item.def_id.clone(), item.generics())
+            }
+            // TODO(virtual_impl): this is ugly... any way to generalise?
+            TyKind::FnPtr(sig_tys, header) => Id::fn_ptr_item(state, sig_tys.with(header))?,
+            _ => return None,
+        };
+        let impl_id = Id::builtin_impl(state, &self_item, tref.def_id)?;
+        Some(self.resolve_item_reference(state, impl_id, self_args, AssocItemResolution::None))
     }
 
     /// Resolve the predicates required by the given item.

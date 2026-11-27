@@ -614,7 +614,7 @@ extern "rust-call" fn {impl FnOnce<(u32,), u32> for test_crate::test_closure_u32
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(u32,), u32> for test_crate::test_closure_u32::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<(u32,), u32> for test_crate::test_closure_u32::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -750,7 +750,7 @@ extern "rust-call" fn {impl FnOnce<(u32, u32), u32> for test_crate::test_closure
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(u32, u32), u32> for test_crate::test_closure_u32s::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<(u32, u32), u32> for test_crate::test_closure_u32s::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -881,7 +881,7 @@ extern "rust-call" fn {impl FnOnce<(&'_1 u32,), &'_1 u32> for test_crate::test_c
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(&'_1 u32,), &'_1 u32> for test_crate::test_closure_ref_u32::{closure}<'a>}::call_mut<'a, '_1, '20>(move _3, move _2)
+    _0 = {impl FnMut<(&'_1 u32,), &'_1 u32> for test_crate::test_closure_ref_u32::{closure}<'a>}::call_mut<'a, '_1, '13>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -1021,7 +1021,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(&'_1 T,), &'_1 T> for test_crate::test_closure_ref_param::{closure}<'_0, T>[TraitClause0]}::call_mut<'_0, '_1, '20, T>[TraitClause0](move _3, move _2)
+    _0 = {impl FnMut<(&'_1 T,), &'_1 T> for test_crate::test_closure_ref_param::{closure}<'_0, T>[TraitClause0]}::call_mut<'_0, '_1, '13, T>[TraitClause0](move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -1178,7 +1178,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(&'_1 T,), &'_1 T> for test_crate::test_closure_ref_early_bound::{closure}<'a, T>[TraitClause0, TraitClause1]}::call_mut<'a, '_1, '33, T>[TraitClause0, TraitClause1](move _3, move _2)
+    _0 = {impl FnMut<(&'_1 T,), &'_1 T> for test_crate::test_closure_ref_early_bound::{closure}<'a, T>[TraitClause0, TraitClause1]}::call_mut<'a, '_1, '21, T>[TraitClause0, TraitClause1](move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -1318,7 +1318,7 @@ extern "rust-call" fn {impl FnOnce<(u32,), u32> for test_crate::test_map_option2
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(u32,), u32> for test_crate::test_map_option2::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<(u32,), u32> for test_crate::test_map_option2::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -1825,7 +1825,7 @@ extern "rust-call" fn {impl FnOnce<(u32,), u32> for test_crate::test_map_option3
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(u32,), u32> for test_crate::test_map_option3::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<(u32,), u32> for test_crate::test_map_option3::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -1935,7 +1935,7 @@ pub fn test_regions<'a>(x: &'a u32) -> u32
     _6 = &x
     _5 = &(*_6)
     _4 = (move _5,)
-    _0 = {impl Fn<(&'_2 &'_1 u32,), u32> for test_crate::test_regions::{closure}<'a, '_1>}::call<'41, '42, '43, '63>(move _3, move _4)
+    _0 = {impl Fn<(&'_2 &'_1 u32,), u32> for test_crate::test_regions::{closure}<'a, '_1>}::call<'31, '32, '33, '39>(move _3, move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_5)
@@ -2010,7 +2010,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(&'_2 &'_1 u32,), u32> for test_crate::test_regions_casted::{closure}<'a, '_1>}::call_mut<'a, '_1, '_2, '38>(move _3, move _2)
+    _0 = {impl FnMut<(&'_2 &'_1 u32,), u32> for test_crate::test_regions_casted::{closure}<'a, '_1>}::call_mut<'a, '_1, '_2, '20>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -2162,7 +2162,7 @@ pub fn test_closure_capture(x: u32, y: u32) -> u32
     _7 = &(*f)
     storage_live(_8)
     _8 = (const 0u32,)
-    _0 = {impl Fn<(u32,), u32> for test_crate::test_closure_capture::{closure}<'_0, '_1>}::call<'26, '27, '37>(move _7, move _8)
+    _0 = {impl Fn<(u32,), u32> for test_crate::test_closure_capture::{closure}<'_0, '_1>}::call<'23, '24, '29>(move _7, move _8)
     ↳⚡ storage_dead(y)
         storage_dead(x)
         unwind_continue
@@ -2247,20 +2247,20 @@ where
     storage_live(_6)
     _6 = move x
     _5 = (move _6,)
-    _0 = {impl Fn<(T,), T> for test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1]}::call<'4, T>[TraitClause0, TraitClause1](move _3, move _5)
-    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue<'5, T>] _5
+    _0 = {impl Fn<(T,), T> for test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1]}::call<'6, T>[TraitClause0, TraitClause1](move _3, move _5)
+    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue<'7, T>] _5
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'7>] _6
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] _6
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'11>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] _6
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] _6
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'11>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
@@ -2270,7 +2270,7 @@ where
     storage_dead(_3)
     storage_dead(f)
     storage_dead(_4)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'10>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -2308,7 +2308,7 @@ extern "rust-call" fn {impl FnOnce<(i32,), i32> for test_crate::test_array_map::
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -2408,7 +2408,7 @@ fn test_fnmut_with_ref()
     let _8: &'12 usize; // anonymous local
     let mut _9: &'13 usize; // anonymous local
     let mut _10: &'15 usize; // anonymous local
-    let mut _11: &'37 usize; // anonymous local
+    let mut _11: &'27 usize; // anonymous local
     let mut _12: usize; // anonymous local
 
     storage_live(_10)
@@ -2438,7 +2438,7 @@ fn test_fnmut_with_ref()
     _8 = &(*_9)
     _7 = &(*_8)
     _6 = (move _7,)
-    _4 = {impl FnMut<(&'_1 usize,), ()> for test_crate::test_fnmut_with_ref::{closure}<'_0>}::call_mut<'24, '25, '36>(move _5, move _6)
+    _4 = {impl FnMut<(&'_1 usize,), ()> for test_crate::test_fnmut_with_ref::{closure}<'_0>}::call_mut<'20, '21, '26>(move _5, move _6)
     ↳⚡ storage_dead(_9)
         storage_dead(_12)
         storage_dead(_11)

@@ -53,6 +53,16 @@ impl VirtualTrait {
             VirtualTrait::Fn => LangItem::Fn,
         }
     }
+
+    pub fn from_lang_item(item: LangItem) -> Option<Self> {
+        match item {
+            LangItem::Destruct => Some(VirtualTrait::Destruct),
+            LangItem::FnOnce => Some(VirtualTrait::FnOnce),
+            LangItem::FnMut => Some(VirtualTrait::FnMut),
+            LangItem::Fn => Some(VirtualTrait::Fn),
+            _ => None,
+        }
+    }
 }
 
 /// Construct the `FullDefKind` for this item. If `args` is `Some`, the returned `FullDef` will be
@@ -230,6 +240,10 @@ where
                 unreachable!()
             };
             let method = &vimpl.vimpl.methods[0];
+            let rustc_sig = tcx
+                .fn_sig(method.def_id.real_rust_def_id())
+                .instantiate(tcx, vimpl.vimpl.trait_ref.args);
+            let rustc_sig = normalize(tcx, s.typing_env(), rustc_sig);
             let self_def = id.self_item.full_def(s);
             let inline = match self_def.kind() {
                 FullDefKind::Fn(f) => f.inline.clone(),
@@ -246,6 +260,7 @@ where
                     ..get_param_env(s, args, this.typing_parent(s))
                 },
                 sig: method.sig.clone(),
+                rustc_sig,
                 inline,
             });
             source_span = None;
@@ -330,47 +345,88 @@ impl<'tcx> FullDef<'tcx> {
     ) -> &VirtualTraitImpl<'tcx> {
         self.virtual_impls[vtrait as usize].get_or_init(|| {
             let s = &s.with_hax_owner(&self.this.def_id);
-            let tcx = s.base().tcx;
-            let trait_def_id = tcx.require_lang_item(vtrait.lang_item(), rustc_span::DUMMY_SP);
-            let self_ty = match self.kind() {
-                // using `type_of` would erase regions
-                FullDefKind::Closure(c) => c.fn_trait_args[0],
-                _ => {
-                    let args = self.this.rustc_args(s);
-                    inst_binder(tcx, s.typing_env(), Some(args), self.this.def_id.type_of(s))
-                }
-            };
-
-            let mut trait_args = vec![self_ty];
-
-            if let VirtualTrait::FnOnce | VirtualTrait::FnMut | VirtualTrait::Fn = vtrait {
-                // The `Fn*` traits take the tupled inputs of the callable as parameter.
-                let tupled_inputs = |sig: ty::PolyFnSig<'tcx>, late_bound_scope| {
-                    let sig = tcx.liberate_late_bound_regions(late_bound_scope, sig);
-                    ty::Ty::new_tup(tcx, sig.inputs())
-                };
-                trait_args.push(match self.kind() {
-                    FullDefKind::Closure(c) => c.fn_trait_args[1],
-                    FullDefKind::Fn(Fn { rustc_sig, .. })
-                    | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
-                    | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
-                        tupled_inputs(*rustc_sig, self.this.def_id.real_rust_def_id())
-                    }
-                    FullDefKind::FnPtr(f) => tupled_inputs(
-                        f.rustc_sig,
-                        f.param_env
-                            .late_bound
-                            .as_ref()
-                            .unwrap()
-                            .def_id
-                            .real_rust_def_id(),
-                    ),
-                    _ => panic!("{:?} is not callable", self.this.def_id),
-                });
-            }
-
-            virtual_impl_for(s, ty::TraitRef::new(tcx, trait_def_id, trait_args))
+            virtual_impl_for(s, self.virtual_trait_ref(s, vtrait))
         })
+    }
+
+    /// A reference to the virtual impl of the given trait for this item.
+    pub fn virtual_fn_impl_ref(
+        &self,
+        s: &impl UnderOwnerState<'tcx>,
+        vtrait: VirtualTrait,
+    ) -> ItemRef<'tcx> {
+        let trait_ref = self.virtual_trait_ref(&s.with_hax_owner(&self.this.def_id), vtrait);
+        let proof = solve_trait(s, ty::Binder::dummy(trait_ref));
+        let TraitProofKind::Concrete(impl_ref) = &proof.kind else {
+            panic!("expected a virtual impl, found {proof:?}")
+        };
+        impl_ref.clone()
+    }
+
+    /// A reference to the method of the virtual `Fn*` impl of the given trait for this item.
+    pub fn virtual_fn_impl_method_ref(
+        &self,
+        s: &impl UnderOwnerState<'tcx>,
+        vtrait: VirtualTrait,
+    ) -> ItemRef<'tcx> {
+        let tcx = s.base().tcx;
+        let trait_ref = self.virtual_trait_ref(&s.with_hax_owner(&self.this.def_id), vtrait);
+        // TODO(virtual_impl): this won't work for traits with >1 assoc fn (e.g. Clone).
+        let method = tcx
+            .associated_items(trait_ref.def_id)
+            .in_definition_order()
+            .find(|assoc| matches!(assoc.kind, ty::AssocKind::Fn { .. }))
+            .unwrap();
+        ItemRef::translate(s, method.def_id, trait_ref.args)
+    }
+
+    /// Computes the trait ref for the virtual impl of the given built-in trait.
+    /// The late-bound regions of the item are liberated.
+    fn virtual_trait_ref(
+        &self,
+        s: &impl UnderOwnerState<'tcx>,
+        vtrait: VirtualTrait,
+    ) -> ty::TraitRef<'tcx> {
+        let tcx = s.base().tcx;
+        let trait_def_id = tcx.require_lang_item(vtrait.lang_item(), rustc_span::DUMMY_SP);
+        let self_ty = match self.kind() {
+            // using `type_of` would erase regions
+            FullDefKind::Closure(c) => c.fn_trait_args[0],
+            _ => {
+                let args = self.this.rustc_args(s);
+                inst_binder(tcx, s.typing_env(), Some(args), self.this.def_id.type_of(s))
+            }
+        };
+
+        let mut trait_args = vec![self_ty];
+        // TODO(virtual_impl): handle other traits
+        if let VirtualTrait::FnOnce | VirtualTrait::FnMut | VirtualTrait::Fn = vtrait {
+            // The `Fn*` traits take the tupled inputs of the callable as parameter.
+            let tupled_inputs = |sig: ty::PolyFnSig<'tcx>, late_bound_scope| {
+                let sig = tcx.liberate_late_bound_regions(late_bound_scope, sig);
+                ty::Ty::new_tup(tcx, sig.inputs())
+            };
+            trait_args.push(match self.kind() {
+                FullDefKind::Closure(c) => c.fn_trait_args[1],
+                FullDefKind::Fn(Fn { rustc_sig, .. })
+                | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
+                | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
+                    tupled_inputs(*rustc_sig, self.this.def_id.real_rust_def_id())
+                }
+                FullDefKind::FnPtr(f) => tupled_inputs(
+                    f.rustc_sig,
+                    f.param_env
+                        .late_bound
+                        .as_ref()
+                        .unwrap()
+                        .def_id
+                        .real_rust_def_id(),
+                ),
+                _ => panic!("{:?} is not callable", self.this.def_id),
+            });
+        }
+
+        ty::TraitRef::new(tcx, trait_def_id, trait_args)
     }
 }
 
@@ -572,6 +628,7 @@ impl<'tcx> VirtualImpl<'tcx> {
 pub struct VirtualAssocFn<'tcx> {
     param_env: ParamEnv<'tcx>,
     pub sig: PolyFnSig<'tcx>,
+    pub rustc_sig: ty::PolyFnSig<'tcx>,
     /// The inline attribute of the self item of the impl.
     pub inline: InlineAttr,
 }

@@ -421,8 +421,8 @@ struct (_,)::<&'_ u32> {
 // Full name: {impl FnOnce<(&'_ u32,)> for fn(&'_ u32) -> &'_ u32}::call_once::<&'_ u32, &'_ u32>
 extern "rust-call" fn {impl FnOnce<(&'_ u32,)> for fn(&'_ u32) -> &'_ u32}::call_once::<&'_ u32, &'_ u32>(_1: fn(&'_ u32) -> &'_ u32, _2: (&'_ u32,)) -> &'_ u32
 {
-    let mut _0: &'1 u32; // return
-    let _1: fn(&'2 u32) -> &'3 u32; // arg #1
+    let mut _0: &'0 u32; // return
+    let _1: fn(&'1 u32) -> &'2 u32; // arg #1
     let _2: (&'_ u32,); // arg #2
 
     storage_live(_0)

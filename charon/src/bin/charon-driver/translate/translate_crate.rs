@@ -172,7 +172,35 @@ impl<'tcx> TransItemSource<'tcx> {
 
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
     /// not attempt to generally compute the parent of an item. Used to compute names.
-    pub(crate) fn parent(&self) -> Option<Self> {
+    pub(crate) fn parent(&self, s: &hax::StateWithBase<'tcx>) -> Option<Self> {
+        // The `Fn*` impls of callables have their own `DefId`.
+        // NOTE(virtual_impl): this goes away in the next commit :) 
+        if let TransItemSourceKind::VTableInstance(impl_kind)
+        | TransItemSourceKind::VTableDropShim(impl_kind)
+        | TransItemSourceKind::VTableMethod(impl_kind) = self.kind
+            && let TransImplSource::Virtual(VirtualImplKind::Callable(kind)) = impl_kind
+        {
+            let s = &s.with_hax_owner(self.def_id());
+            let impl_item = match &self.item {
+                RustcItem::Poly(def_id) => {
+                    let vtrait = VirtualImplKind::Callable(kind).virtual_trait();
+                    RustcItem::Poly(hax::VirtualImplId::new(def_id.clone(), vtrait).impl_def_id(s))
+                }
+                RustcItem::Mono(item) => {
+                    let vtrait = VirtualImplKind::Callable(kind).virtual_trait();
+                    let impl_id = hax::VirtualImplId::new(item.def_id.clone(), vtrait);
+                    let args = item.rustc_args(s);
+                    RustcItem::Mono(hax::ItemRef::translate_from_hax_def_id(
+                        s,
+                        impl_id.impl_def_id(s),
+                        args,
+                    ))
+                }
+                RustcItem::MonoTrait(_) => unreachable!(),
+            };
+            let kind = TransItemSourceKind::TraitImpl(TransImplSource::Normal);
+            return Some(TransItemSource::new(impl_item, kind));
+        }
         let parent_kind = match self.kind {
             TransItemSourceKind::VTableMethod(impl_kind @ TransImplSource::Virtual(..)) => {
                 TransItemSourceKind::TraitImpl(impl_kind)
@@ -238,10 +266,8 @@ impl TransItemSourceKind {
     pub fn has_closure_late_params(&self) -> bool {
         matches!(
             self,
-            Self::TraitImpl(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VTableInstance(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
+            Self::VTableInstance(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
                 | Self::VTableDropShim(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VirtualMethod(VirtualImplKind::Callable(..))
                 | Self::VTableMethod(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
                 | Self::ClosureAsFnCast
         )
@@ -1011,19 +1037,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         .map(|_| self.translate_erased_region()),
                 );
             }
-            // If we're in the process of translating this same item (possibly with a
-            // different `TransItemSourceKind`), we can reuse the generics they have in
-            // common.
-            if self.item_src.def_id() == &hax_item.def_id {
-                let depth = self.binding_levels.depth();
-                for (a, b) in generics.regions.iter_mut().zip(
-                    self.outermost_binder()
-                        .params
-                        .identity_args_at_depth(depth)
-                        .regions,
-                ) {
-                    *a = b;
-                }
+        }
+        // If we're translating an item that binds the same late-bound regions (this same item with a
+        // different `TransItemSourceKind`), we can reuse the generics they have in common.
+        if let Some(owner) = hax_item.def_id.late_bound_owner()
+            && self.item_src.def_id().late_bound_owner() == Some(owner)
+        {
+            let depth = self.binding_levels.depth();
+            for (a, b) in generics.regions.iter_mut().zip(
+                self.outermost_binder()
+                    .params
+                    .identity_args_at_depth(depth)
+                    .regions,
+            ) {
+                *a = b;
             }
         }
         if kind.has_self_borrow_region() {

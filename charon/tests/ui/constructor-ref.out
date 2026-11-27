@@ -73,7 +73,7 @@ where
     return
 }
 
-// Full name: test_crate::Wrapper::{impl FnOnce<(T,)> for Value<T>[TraitClause0]}::call_once
+// Full name: test_crate::Wrapper::Value::{impl FnOnce<(T,)> for Value<T>[TraitClause0]}::call_once
 extern "rust-call" fn call_once<T>(_1: Value<T>[TraitClause0], _2: (T,)) -> Wrapper<T>[TraitClause0]
 where
     TraitClause0: (T: Sized),
@@ -92,7 +92,7 @@ where
     return
 }
 
-// Full name: test_crate::Wrapper::{impl FnOnce<(T,)> for Value<T>[TraitClause0]}
+// Full name: test_crate::Wrapper::Value::{impl FnOnce<(T,)> for Value<T>[TraitClause0]}
 impl<T> FnOnce<(T,)> for Value<T>[TraitClause0]
 where
     TraitClause0: (T: Sized),

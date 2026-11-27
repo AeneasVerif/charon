@@ -339,40 +339,6 @@ pub fn enclosing_closure() -> u32
     return
 }
 
-// Full name: test_crate::enclosing_closure::{impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call
-extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call<'a, '_1>(_1: &'_1 test_crate::enclosing_closure::{closure}, tupled_args: (&'_ u32,)) -> u32
-{
-    let mut _0: u32; // return
-    let mut _1: &'1 test_crate::enclosing_closure::{closure}; // arg #1
-    let mut tupled_args: (&'_ u32,); // arg #2
-    let x: &'3 u32; // local
-    let g: test_crate::enclosing_closure::{closure}<'7, '8, '9>; // local
-    let mut _5: &'12 &'13 u32; // anonymous local
-    let mut _6: &'18 test_crate::enclosing_closure::{closure}<'19, '20, '21>; // anonymous local
-    let mut _7: (); // anonymous local
-
-    storage_live(_0)
-    storage_live(x)
-    x = noretag move tupled_args._0
-    storage_live(g)
-    fake_read(x)
-    storage_live(_5)
-    _5 = &x
-    g = test_crate::enclosing_closure::{closure} { _0: move _5 }
-    storage_dead(_5)
-    fake_read(g)
-    storage_live(_6)
-    _6 = &g
-    storage_live(_7)
-    _7 = ()
-    _0 = {impl Fn<()> for test_crate::enclosing_closure::{closure}<'a, '_1, '_2>}::call<'29, '30, '31, '37>(move _6, move _7)
-    ↳⚡ unwind_continue
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(g)
-    return
-}
-
 struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4, 'inner, '_6, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14>
 where
     Outlives0: ('_10: '_9),

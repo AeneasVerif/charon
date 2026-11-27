@@ -104,7 +104,7 @@ where
     let mut _4: TraitClause0::Item; // anonymous local
     let mut _5: &'2 {closure}<Self>[TraitClause0]; // anonymous local
     let mut _6: &'3 {closure}<Self>[TraitClause0]; // anonymous local
-    let mut _7: &'11 {closure}<Self>[TraitClause0]; // anonymous local
+    let mut _7: &'13 {closure}<Self>[TraitClause0]; // anonymous local
     let mut _8: {closure}<Self>[TraitClause0]; // anonymous local
 
     storage_live(_6)
@@ -122,22 +122,22 @@ where
     storage_live(_4)
     _4 = move i
     _3 = (move _4,)
-    _0 = call<'5, Self>[TraitClause0](move _2, move _3)
-    ↳⚡ conditional_drop[drop_glue<'6, TraitClause0::Item>] _3
+    _0 = call<'7, Self>[TraitClause0](move _2, move _3)
+    ↳⚡ conditional_drop[drop_glue<'8, TraitClause0::Item>] _3
         ↳⚡ storage_dead(_5)
             storage_dead(i)
             storage_dead(_8)
             storage_dead(_7)
             storage_dead(_6)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'8>] _4
+        conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'10>] _4
         ↳⚡ storage_dead(_5)
             storage_dead(i)
             storage_dead(_8)
             storage_dead(_7)
             storage_dead(_6)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'10>] i
+        conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'12>] i
         ↳⚡ storage_dead(_5)
             storage_dead(i)
             storage_dead(_8)
@@ -150,8 +150,8 @@ where
         storage_dead(_7)
         storage_dead(_6)
         unwind_continue
-    conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'7>] _4
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'10>] i
+    conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'9>] _4
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'12>] i
         ↳⚡ storage_dead(_5)
             storage_dead(i)
             storage_dead(_8)
@@ -167,7 +167,7 @@ where
     storage_dead(_4)
     storage_dead(_3)
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'9>] i
+    conditional_drop[{built_in impl Destruct for TraitClause0::Item}::drop_glue<'11>] i
     ↳⚡ storage_dead(_5)
         storage_dead(i)
         storage_dead(_8)

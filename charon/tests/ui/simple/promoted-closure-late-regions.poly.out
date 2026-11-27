@@ -106,7 +106,7 @@ pub fn test_crate::call<'_0>(x: &'_0 u8) -> (&'_0 u8, &'_0 u8)
     storage_live(_5)
     _5 = &(*x)
     _4 = (move _5,)
-    _0 = impl_Fn_tuple_for_closure::call<'25, '32>(move _2, move _4)
+    _0 = impl_Fn_tuple_for_closure::call<'23, '27>(move _2, move _4)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_4)

@@ -141,8 +141,8 @@ fn generic_closure::<&'_ u8>(x: &'_ u8) -> test_crate::generic_closure::{closure
 // Full name: test_crate::generic_closure::{impl Fn<()> for test_crate::generic_closure::{closure}::<&'_ u8>}::call::<&'_ u8>
 extern "rust-call" fn {impl Fn<()> for test_crate::generic_closure::{closure}::<&'_ u8>}::call::<&'_ u8><'_0>(_1: &'_0 test_crate::generic_closure::{closure}::<&'_ u8>, tupled_args: ()) -> &'_ u8
 {
-    let mut _0: &'1 u8; // return
-    let mut _1: &'3 test_crate::generic_closure::{closure}::<&'_ u8>; // arg #1
+    let mut _0: &'0 u8; // return
+    let mut _1: &'2 test_crate::generic_closure::{closure}::<&'_ u8>; // arg #1
     let mut tupled_args: (); // arg #2
 
     storage_live(_0)

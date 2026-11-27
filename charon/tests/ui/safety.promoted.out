@@ -1453,7 +1453,7 @@ unsafe fn safe_call_target_feature_fn_in_closure()
     let mut _2: (); // anonymous local
     let mut _3: &'2 test_crate::safe_call_target_feature_fn_in_closure::{closure}; // anonymous local
     let mut _4: &'3 test_crate::safe_call_target_feature_fn_in_closure::{closure}; // anonymous local
-    let mut _5: &'6 test_crate::safe_call_target_feature_fn_in_closure::{closure}; // anonymous local
+    let mut _5: &'8 test_crate::safe_call_target_feature_fn_in_closure::{closure}; // anonymous local
     let mut _6: test_crate::safe_call_target_feature_fn_in_closure::{closure}; // anonymous local
 
     storage_live(_4)
@@ -1469,7 +1469,7 @@ unsafe fn safe_call_target_feature_fn_in_closure()
     _1 = &(*_3)
     storage_live(_2)
     _2 = ()
-    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call<'5>(move _1, move _2)
+    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call<'7>(move _1, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_6)
         storage_dead(_5)
@@ -1515,7 +1515,7 @@ unsafe fn safe_call_target_feature_fn_in_inline_closure()
     let mut _2: (); // anonymous local
     let mut _3: &'2 test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}; // anonymous local
     let mut _4: &'3 test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}; // anonymous local
-    let mut _5: &'6 test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}; // anonymous local
+    let mut _5: &'8 test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}; // anonymous local
     let mut _6: test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}; // anonymous local
 
     storage_live(_4)
@@ -1531,7 +1531,7 @@ unsafe fn safe_call_target_feature_fn_in_inline_closure()
     _1 = &(*_3)
     storage_live(_2)
     _2 = ()
-    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}}::call<'5>(move _1, move _2)
+    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}}::call<'7>(move _1, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_6)
         storage_dead(_5)

@@ -1460,7 +1460,7 @@ unsafe fn safe_call_target_feature_fn_in_closure()
     _1 = &_2
     storage_live(_3)
     _3 = ()
-    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call<'3>(move _1, move _3)
+    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call<'5>(move _1, move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_1)
@@ -1506,7 +1506,7 @@ unsafe fn safe_call_target_feature_fn_in_inline_closure()
     _1 = &_2
     storage_live(_3)
     _3 = ()
-    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}}::call<'3>(move _1, move _3)
+    _0 = {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_inline_closure::{closure}}::call<'5>(move _1, move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_1)

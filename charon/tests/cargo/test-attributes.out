@@ -424,7 +424,7 @@ extern "rust-call" fn {impl FnOnce<()> for test_attributes::tests::test_ignore::
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<()> for test_attributes::tests::test_ignore::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<()> for test_attributes::tests::test_ignore::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ unwind_continue
     return
 }
@@ -576,7 +576,7 @@ extern "rust-call" fn {impl FnOnce<()> for test_attributes::tests::test_should_p
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<()> for test_attributes::tests::test_should_panic::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<()> for test_attributes::tests::test_should_panic::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ unwind_continue
     return
 }
@@ -721,7 +721,7 @@ extern "rust-call" fn {impl FnOnce<()> for test_attributes::tests::test_foo::{cl
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<()> for test_attributes::tests::test_foo::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = {impl FnMut<()> for test_attributes::tests::test_foo::{closure}}::call_mut<'5>(move _3, move _2)
     ↳⚡ unwind_continue
     return
 }

@@ -418,7 +418,7 @@ fn tuple_closure_call()
     _3 = &closure
     storage_live(_4)
     _4 = (const 0usize,)
-    _2 = call<'3>(move _3, move _4)
+    _2 = call<'5>(move _3, move _4)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)

@@ -512,7 +512,7 @@ impl FnPtrShape {
     /// Replace each maximal type, region or constant that does not mention a locally-bound variable
     /// with a distinct generic parameter. We retain only the structure needed to keep higher-order
     /// variables correctly bound.
-    fn extract_shape<'tcx>(
+    pub(crate) fn extract_shape<'tcx>(
         tcx: ty::TyCtxt<'tcx>,
         sig: ty::PolyFnSig<'tcx>,
     ) -> (Self, ty::GenericArgs<'tcx>) {

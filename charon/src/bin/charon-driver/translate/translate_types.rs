@@ -470,7 +470,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // we don't translate directly. Instead, use `translate_closure_region_args` to extract the
         // arguments we do translate.
         // FIXME: iterate through parents and find some uniform scheme
-        let substs = if let Some(parent) = item.def_id.typeck_parent(self.hax_state()) {
+        // A virtual impl takes the same arguments as its self item.
+        let def_id = match item.def_id.as_virtual_impl() {
+            Some(id) => &id.self_item,
+            None => &item.def_id,
+        };
+        let substs = if let Some(parent) = def_id.typeck_parent(self.hax_state()) {
             &item.generic_args[..parent.generics_of(self.hax_state()).count()]
         } else {
             &item.generic_args
@@ -517,13 +522,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
-        // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
-        // anon/promoted consts can have extra early regions somewhere in the soft parent chain
+        // Fast path: only typeck children (closures, coroutine bodies, inline consts),
+        // anon/promoted consts and virtual impls can have extra early regions somewhere in the
+        // soft parent chain
         if !item.def_id.is_typeck_child(self.hax_state())
             && !matches!(
                 item.def_id.kind,
                 hax::DefKind::AnonConst | hax::DefKind::PromotedConst
             )
+            && item.def_id.as_virtual_impl().is_none()
         {
             return Ok(vec![]);
         }

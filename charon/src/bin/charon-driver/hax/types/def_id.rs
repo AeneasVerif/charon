@@ -297,6 +297,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
         impl_generics: ty::GenericArgs<'tcx>,
     ) -> Option<(Self, ty::GenericArgs<'tcx>, bool)> {
         let tcx = s.base().tcx;
+        if let DefIdBase::VirtualImpl(id) = &trait_impl.base {
+            return matches!(self.kind, DefKind::AssocFn)
+                .then(|| (id.method_def_id(s), impl_generics, true));
+        }
         let trait_impl = trait_impl.as_real_def_id()?;
         match self.base {
             DefIdBase::Real(def_id) => def_id
@@ -304,6 +308,25 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 .map(|(item, generics, is_final)| (item.sinto(s), generics, is_final)),
             _ => None,
         }
+    }
+
+    fn fn_ptr_item<'tcx>(
+        s: &Self::State<'tcx>,
+        sig: ty::PolyFnSig<'tcx>,
+    ) -> Option<(Self, ty::GenericArgs<'tcx>)> {
+        let (shape, args) = FnPtrShape::extract_shape(s.base().tcx, sig);
+        Some((DefId::make_synthetic(s, SyntheticItem::FnPtr(shape)), args))
+    }
+
+    fn builtin_impl<'tcx>(
+        s: &Self::State<'tcx>,
+        self_item: &Self,
+        trait_id: RDefId,
+    ) -> Option<Self> {
+        let vtrait = VirtualTrait::from_lang_item(s.base().tcx.as_lang_item(trait_id)?)?;
+        // TODO(virtual_impl): only `Fn*` get a hax-side impl for now.
+        (vtrait != VirtualTrait::Destruct)
+            .then(|| VirtualImplId::new(self_item.clone(), vtrait).impl_def_id(s))
     }
 }
 
@@ -344,6 +367,16 @@ impl DefId {
     /// `Self` type, otherwise it's this same item.
     pub fn origin(&self) -> &DefId {
         self.as_virtual_impl().map_or(self, |id| &id.self_item)
+    }
+    /// The item whose late-bound regions this item binds: the item itself for a function or
+    /// closure, the self item for a virtual impl or its method.
+    pub fn late_bound_owner(&self) -> Option<&DefId> {
+        let origin = self.origin();
+        matches!(
+            origin.kind,
+            DefKind::Fn | DefKind::FnPtr | DefKind::AssocFn | DefKind::Closure | DefKind::Ctor(..)
+        )
+        .then_some(origin)
     }
     /// If this is a virtual impl or its method, returns the corresponding [`VirtualImplId`].
     pub fn as_virtual_impl(&self) -> Option<&VirtualImplId> {

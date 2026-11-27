@@ -571,14 +571,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             FullDefKind::Fn(_)
             | FullDefKind::FnPtr(_)
             | FullDefKind::AssocFn(_)
+            | FullDefKind::VirtualAssocFn(_)
             | FullDefKind::Ctor(_)
             | FullDefKind::Closure(_)
             | FullDefKind::Const(_)
             | FullDefKind::AssocConst(_)
             | FullDefKind::Static(_) => PredicateOrigin::WhereClauseOnFn,
-            FullDefKind::TraitImpl(_) | FullDefKind::InherentImpl(_) => {
-                PredicateOrigin::WhereClauseOnImpl
-            }
+            FullDefKind::TraitImpl(_)
+            | FullDefKind::InherentImpl(_)
+            | FullDefKind::VirtualImpl(_) => PredicateOrigin::WhereClauseOnImpl,
             FullDefKind::Trait(_) | FullDefKind::TraitAlias(_) => {
                 PredicateOrigin::WhereClauseOnTrait
             }

@@ -10,7 +10,7 @@ use std::{
     sync::LazyLock,
 };
 
-use super::translate_crate::{RustcItem, VirtualImplKind};
+use super::translate_crate::RustcItem;
 use super::translate_ctx::*;
 use crate::hax;
 use crate::hax::{BaseState, DefPathItem, SInto};
@@ -403,14 +403,23 @@ impl<'tcx> TranslateCtx<'tcx> {
         let def_id = item.def_id();
         trace!("Computing name for `{def_id:?}`");
 
-        let is_builtin = def_id.as_synthetic(&self.hax_state).is_some();
+        let is_builtin = match &def_id.base {
+            hax::DefIdBase::VirtualImpl(id) => id.self_item.as_synthetic(&self.hax_state).is_some(),
+            _ => def_id.as_synthetic(&self.hax_state).is_some(),
+        };
         let parent_name = if !is_builtin && let Some(parent_id) = def_id.parent(&self.hax_state) {
             // FIXME: We have lost the real context in which `item_ref` was defined; it may have
             // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
             // some impls. So it's incorrect to use `def_id` as owner here.
+            let s = &self.hax_state.with_hax_owner(def_id);
             if let RustcItem::Mono(item_ref) = item
-                && let Some(parent_item) =
-                    item_ref.typing_parent(&self.hax_state.with_hax_owner(def_id))
+                && let Some(parent_item) = match &def_id.base {
+                    // For virtual impls `typing_parent` is `Self`, so run it twice
+                    hax::DefIdBase::VirtualImpl(_) => item_ref
+                        .typing_parent(s)
+                        .and_then(|item| item.typing_parent(s)),
+                    _ => item_ref.typing_parent(s),
+                }
             {
                 self.name_for_item(&RustcItem::Mono(parent_item))?
             } else {
@@ -433,7 +442,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        let mut name = if let Some(parent) = src.parent() {
+        let mut name = if let Some(parent) = src.parent(&self.hax_state) {
             self.name_for_src(&parent)?
         } else {
             self.name_for_item(&src.item)?
@@ -449,11 +458,8 @@ impl<'tcx> TranslateCtx<'tcx> {
             | TransItemSourceKind::Module => {}
 
             TransItemSourceKind::TraitImpl(
-                kind @ (TransImplSource::Virtual(..) | TransImplSource::TraitAlias),
+                TransImplSource::Virtual(..) | TransImplSource::TraitAlias,
             ) => {
-                if let TransImplSource::Virtual(VirtualImplKind::Callable(..)) = kind {
-                    let _ = name.name.pop(); // Pop the `{closure}`
-                }
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
@@ -655,22 +661,25 @@ impl<'tcx> TranslateCtx<'tcx> {
                 .map_err(|err| err.msg)?;
             Ok(MaybeAssocItemId::Assoc(trait_id, item_id))
         } else {
-            let kind = match target_def.kind() {
+            let (target_item, kind) = match target_def.kind() {
                 // Point at the method that contains the closure code.
                 hax::FullDefKind::Closure(c) => {
-                    TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(
+                    let method_item = super::translate_closures::callable_impl_method_item(
+                        &self.hax_state.with_hax_owner(&target_def_id),
+                        &target_def,
                         super::translate_closures::translate_closure_kind(c.kind()),
-                    ))
+                    );
+                    (method_item, TransItemSourceKind::Fun)
                 }
-                _ => self
-                    .base_kind_for_item(&target_def_id)
-                    .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?,
+                _ => {
+                    let kind = self
+                        .base_kind_for_item(&target_def_id)
+                        .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?;
+                    (target_def.this().clone(), kind)
+                }
             };
-            let target_src = TransItemSource::from_item(
-                target_def.this(),
-                kind,
-                self.options.monomorphize_with_hax,
-            );
+            let target_src =
+                TransItemSource::from_item(&target_item, kind, self.options.monomorphize_with_hax);
             let item_id: ItemId = self.register_and_enqueue(&None, target_src).expect_item();
             Ok(MaybeAssocItemId::Free(item_id))
         }
@@ -906,6 +915,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             hax::FullDefKind::Fn(f) => f.inline(),
             hax::FullDefKind::AssocFn(f) => f.inline(),
             hax::FullDefKind::Closure(c) => c.inline(),
+            hax::FullDefKind::VirtualAssocFn(m) => &m.inline,
             _ => return None,
         };
         match inline {
@@ -1010,7 +1020,11 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_attr_info(&mut self, def: &hax::FullDef<'tcx>) -> AttrInfo {
         // Default to `false` for impl blocks and closures.
         let public = def.visibility.unwrap_or(false);
-        let exported = match def.def_id().base {
+        let def_id = match &def.def_id().base {
+            hax::DefIdBase::VirtualAssocFn(_) => def.def_id().origin(),
+            _ => def.def_id(),
+        };
+        let exported = match def_id.base {
             hax::DefIdBase::Real(def_id) => self.is_exported(def_id),
             hax::DefIdBase::Synthetic(_) => true,
             hax::DefIdBase::Promoted(..)
@@ -1081,11 +1095,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let span = def.source_span.as_ref().unwrap_or(&def.span);
         let span = self.translate_span(span);
         let is_local = def.def_id().is_local();
-        let (attr_info, lang_item, diagnostic_item) = if !item_src.is_derived_item()
-            || matches!(
-                item_src.kind,
-                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(..))
-            ) {
+        let (attr_info, lang_item, diagnostic_item) = if !item_src.is_derived_item() {
             let attr_info = self.translate_attr_info(def);
             let lang_item = def
                 .def_id()

@@ -149,7 +149,13 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_fun_decl(id, item_meta, &def)?;
+                let fun_decl = match def.def_id().as_virtual_impl() {
+                    Some(vimpl_id) => {
+                        let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
+                        bt_ctx.translate_virtual_method(id, item_meta, &def, kind)?
+                    }
+                    None => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
+                };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             TransItemSourceKind::Global => {
@@ -166,7 +172,13 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
-                    TransImplSource::Normal => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    TransImplSource::Normal => match def.def_id().as_virtual_impl() {
+                        Some(vimpl_id) => {
+                            let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
+                            bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?
+                        }
+                        None => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    },
                     TransImplSource::TraitAlias => {
                         bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
                     }

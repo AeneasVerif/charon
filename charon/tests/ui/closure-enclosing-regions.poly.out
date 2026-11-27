@@ -94,7 +94,7 @@ pub fn local_annotation<'a>(x: &'a u32) -> u32
     _4 = &f
     storage_live(_5)
     _5 = ()
-    _0 = {impl Fn<()> for test_crate::local_annotation::{closure}<'a, '_1, '_2>}::call<'32, '33, '34, '48>(move _4, move _5)
+    _0 = {impl Fn<()> for test_crate::local_annotation::{closure}<'a, '_1, '_2>}::call<'27, '28, '29, '35>(move _4, move _5)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_4)
@@ -141,7 +141,7 @@ pub fn no_capture<'a>()
     _3 = &f
     storage_live(_4)
     _4 = ()
-    _2 = {impl Fn<()> for test_crate::no_capture::{closure}<'a>}::call<'10, '16>(move _3, move _4)
+    _2 = {impl Fn<()> for test_crate::no_capture::{closure}<'a>}::call<'9, '13>(move _3, move _4)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
@@ -219,7 +219,7 @@ where
     _5 = &g
     storage_live(_6)
     _6 = ()
-    _0 = {impl Fn<()> for test_crate::nested::{closure}::{closure}<'a, '_1, '_2, '_3, '_4>}::call<'58, '59, '60, '61, '62, '84>(move _5, move _6)
+    _0 = {impl Fn<()> for test_crate::nested::{closure}::{closure}<'a, '_1, '_2, '_3, '_4>}::call<'49, '50, '51, '52, '53, '61>(move _5, move _6)
     ↳⚡ unwind_continue
     storage_dead(_6)
     storage_dead(_5)
@@ -249,7 +249,7 @@ pub fn nested<'a>(x: &'a u32) -> u32
     _4 = &f
     storage_live(_5)
     _5 = ()
-    _0 = {impl Fn<()> for test_crate::nested::{closure}<'a, '_1, '_2>}::call<'32, '33, '34, '48>(move _4, move _5)
+    _0 = {impl Fn<()> for test_crate::nested::{closure}<'a, '_1, '_2>}::call<'27, '28, '29, '35>(move _4, move _5)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_4)
@@ -316,7 +316,7 @@ extern "rust-call" fn {impl Fn<(&'a u32,)> for test_crate::enclosing_closure::{c
     _6 = &g
     storage_live(_7)
     _7 = ()
-    _0 = {impl Fn<()> for test_crate::enclosing_closure::{closure}::{closure}<'a, '_1, '_2>}::call<'34, '35, '36, '50>(move _6, move _7)
+    _0 = {impl Fn<()> for test_crate::enclosing_closure::{closure}::{closure}<'a, '_1, '_2>}::call<'29, '30, '31, '37>(move _6, move _7)
     ↳⚡ unwind_continue
     storage_dead(_7)
     storage_dead(_6)
@@ -349,7 +349,7 @@ pub fn enclosing_closure() -> u32
     _5 = &_6
     _4 = &(*_5)
     _3 = (move _4,)
-    _0 = {impl Fn<(&'a u32,)> for test_crate::enclosing_closure::{closure}}::call<'12, '19>(move _2, move _3)
+    _0 = {impl Fn<(&'a u32,)> for test_crate::enclosing_closure::{closure}}::call<'10, '14>(move _2, move _3)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
@@ -519,7 +519,7 @@ where
     _9 = &g
     storage_live(_10)
     _10 = ()
-    _8 = {impl Fn<()> for test_crate::mixed_regions::{closure}::{closure}<'early, 'late, '_2, '_3, '_4, '_5, 'inner, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14, '_15, T>[TraitClause0]}::call<'185, '186, '187, '188, '189, '190, '191, '192, '193, '194, '195, '196, '197, '198, '199, '200, '266, T>[TraitClause0](move _9, move _10)
+    _8 = {impl Fn<()> for test_crate::mixed_regions::{closure}::{closure}<'early, 'late, '_2, '_3, '_4, '_5, 'inner, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14, '_15, T>[TraitClause0]}::call<'154, '155, '156, '157, '158, '159, '160, '161, '162, '163, '164, '165, '166, '167, '168, '169, '188, T>[TraitClause0](move _9, move _10)
     ↳⚡ unwind_continue
     storage_dead(_10)
     storage_dead(_9)
@@ -566,7 +566,7 @@ where
     storage_live(_9)
     _9 = &(*x)
     _8 = (move _9,)
-    _6 = {impl Fn<(&'inner T,)> for test_crate::mixed_regions::{closure}<'early, 'late, '_2, '_3, '_4, '_5, T>[TraitClause0]}::call<'68, '69, '70, '71, '72, '73, '74, '105, T>[TraitClause0](move _7, move _8)
+    _6 = {impl Fn<(&'inner T,)> for test_crate::mixed_regions::{closure}<'early, 'late, '_2, '_3, '_4, '_5, T>[TraitClause0]}::call<'54, '55, '56, '57, '58, '59, '60, '70, T>[TraitClause0](move _7, move _8)
     ↳⚡ unwind_continue
     storage_dead(_9)
     storage_dead(_8)
