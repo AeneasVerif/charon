@@ -725,11 +725,12 @@ pub fn assoc_tys_for_trait<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
     typing_env: ty::TypingEnv<'tcx>,
     tref: ty::TraitRef<'tcx>,
-) -> Vec<ty::AliasTy<'tcx>> {
+) -> impl IntoIterator<Item = ty::AliasTy<'tcx>> {
+    type AssocTys<'tcx> = indexmap::IndexSet<ty::AliasTy<'tcx>, rustc_hash::FxBuildHasher>;
     fn gather_assoc_tys<'tcx>(
         tcx: ty::TyCtxt<'tcx>,
         typing_env: ty::TypingEnv<'tcx>,
-        assoc_tys: &mut Vec<ty::AliasTy<'tcx>>,
+        assoc_tys: &mut AssocTys<'tcx>,
         tref: ty::TraitRef<'tcx>,
     ) {
         assoc_tys.extend(
@@ -758,7 +759,7 @@ pub fn assoc_tys_for_trait<'tcx>(
             }
         }
     }
-    let mut ret = vec![];
+    let mut ret = AssocTys::default();
     gather_assoc_tys(tcx, typing_env, &mut ret, tref);
     ret
 }
