@@ -724,12 +724,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 vtable_item,
             )?
             .unwrap();
-
-        if self.translated.global_decls.get(vtable.id).is_none() {
-            Ok(VTableDecl::Lazy)
-        } else {
-            Ok(VTableDecl::VTable(vtable))
-        }
+        Ok(VTableDecl::VTable(vtable))
     }
 
     pub fn translate_vtable_instance_ref_maybe_enqueue(
@@ -807,21 +802,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         vtable_def: &front::FullDef<'tcx>,
     ) -> Result<GlobalDecl, Error> {
         let span = item_meta.span;
-
-        // Update the impl, in case it's vtable was lazy.
-        let impl_ref = vtable_def.this().peel_derived(self.frontend_state());
-        if impl_ref.def_id.as_derived() != Some(&front::DerivedItemKind::MarkerImpl) {
-            let impl_id: TraitImplId = self.register_item_maybe_enqueue(span, false, &impl_ref);
-            let vtable_ref = GlobalDeclRef {
-                id: global_id,
-                generics: Box::new(self.outermost_generics().identity_args()),
-            };
-            if let Some(timpl) = self.t_ctx.translated.trait_impls.get_mut(impl_id)
-                && timpl.vtable.is_lazy()
-            {
-                timpl.vtable = VTableDecl::VTable(vtable_ref);
-            }
-        }
 
         let (src, vtable_struct_ref) = self.get_vtable_instance_info(span, vtable_def)?;
 

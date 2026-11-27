@@ -272,8 +272,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
     }
 
-    /// Keep only the methods we marked as "used".
-    pub fn remove_unused_methods(&mut self) {
+    /// Cleanup the trait impls:
+    /// - keep only the methods we marked as "used"
+    /// - mark as lazy the impl vtables we didn't translate
+    pub fn cleanup_impls(&mut self) {
         let method_is_used = |trait_id: TraitDeclId, method_id: TraitMethodId| {
             matches!(self.method_status[trait_id][method_id], MethodStatus::Used)
         };
@@ -285,6 +287,11 @@ impl<'tcx> TranslateCtx<'tcx> {
         for timpl in self.translated.trait_impls.iter_mut() {
             let trait_id = timpl.impl_trait.id;
             timpl.methods.retain(|i, _m| method_is_used(trait_id, i));
+            if let VTableDecl::VTable(vtable) = &timpl.vtable
+                && self.translated.global_decls.get(vtable.id).is_none()
+            {
+                timpl.vtable = VTableDecl::Lazy;
+            }
         }
     }
 }
