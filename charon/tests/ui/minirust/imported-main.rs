@@ -1,5 +1,4 @@
 //@ output=run-with-minirust
-//@ known-failure
 
 unsafe extern "Rust" {
     safe fn minirust_print(value: u32);

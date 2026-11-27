@@ -1333,6 +1333,14 @@ pub fn translate<'tcx>(
                     add_if_matches(ldid)
                 }
             }
+            StartFrom::EntryPoint => {
+                if let Some((def_id, rustc_session::config::EntryFnType::Main { .. })) =
+                    tcx.entry_fn(())
+                {
+                    let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
+                    ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
+                }
+            }
             StartFrom::GlobalCtors => {
                 // Translate constructors that run before the program start; this is decided
                 // by the linker, which is a bit obscure, so we follow the same logic as Miri. See:
@@ -1435,6 +1443,20 @@ pub fn translate<'tcx>(
         if ctx.processed.insert(item_src.clone()) {
             ctx.translate_item(&item_src);
         }
+    }
+
+    // Store the entry point in the crate, if it was reached.
+    if let Some((def_id, rustc_session::config::EntryFnType::Main { .. })) = tcx.entry_fn(()) {
+        let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
+        let s = ctx.frontend_state.with_frontend_owner(&def_id);
+        // entry-points can't have generics.
+        let item = front::ItemRef::identity(&s, def_id.clone());
+        let item_src = TransItemSource::from_item(&item, ctx.options.monomorphize_with_frontend);
+        let id = ctx.register_no_enqueue(&None, &item_src).expect_item();
+        ctx.translated.entry_point = Some(FunDeclRef {
+            id,
+            generics: Box::new(GenericArgs::empty()),
+        });
     }
 
     // Save all the monomorphic layouts we encountered during translation.

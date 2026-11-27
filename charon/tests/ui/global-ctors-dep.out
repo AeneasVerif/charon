@@ -1,5 +1,7 @@
 # Final LLBC before serialization:
 
+// Entry point: main
+
 struct () {}
 
 // Full name: global_ctors_dep_aux::dep_ctor

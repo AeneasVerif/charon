@@ -1,5 +1,7 @@
 # Final LLBC before serialization:
 
+// Entry point: main
+
 // Full name: core::fmt::Arguments
 #[lang_item(FormatArguments)]
 pub opaque type Arguments<'a>

@@ -1,7 +1,1 @@
-error: MiniRust needs a `main()` function
-  --> tests/ui/minirust/imported-main.rs:15:23
-   |
-15 | use foo::bar as main;
-   |                      ^
-
-ERROR Could not compile the program to MiniRust
+42

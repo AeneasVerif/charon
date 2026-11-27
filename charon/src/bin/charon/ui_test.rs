@@ -130,7 +130,7 @@ pub fn run(args: UiTestArgs) -> Result<ExitStatus> {
         cmd.args([
             "--run-with-minirust",
             "--no-serialize",
-            "--start-from=crate::main",
+            "--start-from-entry-point",
         ]);
     } else if !matches!(magic_comments.expected, ExpectedResult::Success) {
         cmd.arg("--no-serialize");

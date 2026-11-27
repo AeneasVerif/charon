@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "charon"
-version = "0.1.333"
+version = "0.1.334"
 dependencies = [
  "annotate-snippets",
  "anstream",

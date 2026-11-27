@@ -2807,6 +2807,12 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
     | NonRecGroup id -> [ id ]
     | RecGroup ids -> ids
   in
+  Option.iter
+    (fun entry_point ->
+      emit (fun fmt ->
+          Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
+            entry_point))
+    m.entry_point;
   (match m.declarations with
   | None ->
       List.iter

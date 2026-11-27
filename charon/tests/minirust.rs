@@ -169,7 +169,7 @@ fn run_case(case: &Case, intrinsics_crate: &Path) -> Result<()> {
             "rustc",
             "--run-with-minirust",
             "--no-serialize",
-            "--start-from=crate::main",
+            "--start-from-entry-point",
             "--",
         ])
         .arg(&case.source)

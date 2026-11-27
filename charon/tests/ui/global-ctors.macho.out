@@ -1,3 +1,5 @@
+// Entry point: main
+
 struct () {}
 
 // Full name: test_crate::macho_ctor

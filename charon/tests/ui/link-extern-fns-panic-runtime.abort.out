@@ -1,5 +1,7 @@
 # Final LLBC before serialization:
 
+// Entry point: main
+
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
