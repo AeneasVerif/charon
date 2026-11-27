@@ -105,6 +105,11 @@ pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
     ↳⚡ undefined_behavior
 }
 
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
 unsafe fn std::alloc::_::__rust_alloc_error_handler(_1: usize, _2: usize) -> !
 = <opaque>
 
@@ -112,11 +117,38 @@ unsafe fn std::alloc::_::__rust_alloc_error_handler(_1: usize, _2: usize) -> !
 pub unsafe extern "C" fn __rdl_alloc(_1: usize, _2: usize) -> *mut u8
 = <opaque>
 
+// Full name: std::alloc::__default_lib_allocator::__rdl_dealloc
+pub unsafe extern "C" fn __rdl_dealloc(_1: *mut u8, _2: usize, _3: usize)
+= <opaque>
+
+// Full name: std::alloc::__default_lib_allocator::__rdl_realloc
+pub unsafe extern "C" fn __rdl_realloc(_1: *mut u8, _2: usize, _3: usize, _4: usize) -> *mut u8
+= <opaque>
+
+// Full name: std::alloc::__default_lib_allocator::__rdl_alloc_zeroed
+pub unsafe extern "C" fn __rdl_alloc_zeroed(_1: usize, _2: usize) -> *mut u8
+= <opaque>
+
 // Full name: alloc::alloc::__rust_alloc
 #[rustc_allocator_zeroed_variant = "__rust_alloc_zeroed"]
 #[rustc_allocator]
 extern unsafe fn __rust_alloc(_1: usize, _2: Alignment) -> *mut u8
 = <extern:_RNvCs<hash>_7___rustc12___rust_alloc> linked(alloc) to __rdl_alloc
+
+// Full name: alloc::alloc::__rust_dealloc
+#[rustc_deallocator]
+extern unsafe fn __rust_dealloc(_1: NonNull<u8>, _2: usize, _3: Alignment)
+= <extern:_RNvCs<hash>_7___rustc14___rust_dealloc> linked(alloc) to __rdl_dealloc
+
+// Full name: alloc::alloc::__rust_realloc
+#[rustc_reallocator]
+extern unsafe fn __rust_realloc(_1: NonNull<u8>, _2: usize, _3: Alignment, _4: usize) -> *mut u8
+= <extern:_RNvCs<hash>_7___rustc14___rust_realloc> linked(alloc) to __rdl_realloc
+
+// Full name: alloc::alloc::__rust_alloc_zeroed
+#[rustc_allocator_zeroed]
+extern unsafe fn __rust_alloc_zeroed(_1: usize, _2: Alignment) -> *mut u8
+= <extern:_RNvCs<hash>_7___rustc19___rust_alloc_zeroed> linked(alloc) to __rdl_alloc_zeroed
 
 extern unsafe fn alloc::alloc::__rust_alloc_error_handler(_1: usize, _2: usize) -> !
 = <extern:_RNvCs<hash>_7___rustc26___rust_alloc_error_handler> linked(strong) to std::alloc::_::__rust_alloc_error_handler
