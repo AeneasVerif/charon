@@ -80,20 +80,25 @@ fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
     let mut _0: (); // return
     let x: &'3 (dyn Super + Send + '4); // arg #1
     let mut _2: &'5 (dyn Super + Send + '6); // anonymous local
-    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super)); // anonymous local
+    let mut _3: &'18 (dyn Super + '19); // anonymous local
+    let mut _4: fn<'_0_1>(&'_0_1 (dyn Super)); // anonymous local
 
     storage_live(_0)
+    storage_live(_3)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    storage_live(_3)
-    _3 = vtable_lookup<method_method>(read _2.metadata)
-    _0 = (read _3)<'14>(move _2)
-    ↳⚡ storage_dead(x)
-        storage_dead(_3)
+    _3 = unsize_cast<&'18 (dyn Super + '19),  at []>(move _2)
+    storage_live(_4)
+    _4 = vtable_lookup<method_method>(read _3.metadata)
+    _0 = (read _4)<'22>(move _3)
+    ↳⚡ storage_dead(_3)
+        storage_dead(x)
+        storage_dead(_4)
         unwind_continue
     storage_dead(_2)
-    storage_dead(x)
     storage_dead(_3)
+    storage_dead(x)
+    storage_dead(_4)
     return
 }
 
@@ -104,59 +109,69 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
     let x: Box<(dyn Sub + '2)>; // arg #1
     let mut _2: Box<(dyn Sub + '3)>; // anonymous local
     let mut _3: *mut (dyn Sub + '10); // anonymous local
-    let mut _4: &'static test_crate::Super::{vtable}; // anonymous local
-    let mut _5: fn(*mut (dyn Super)); // anonymous local
+    let mut _4: *mut (dyn Super + '13); // anonymous local
+    let mut _5: *mut (dyn Super + '13); // anonymous local
+    let mut _6: fn(*mut (dyn Super)); // anonymous local
 
     storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
     storage_live(_2)
     _2 = move x
-    storage_live(_3)
     _3 = &raw mut (*_2) with_metadata(read _2.metadata)
-    storage_live(_4)
-    _4 = vtable_lookup<super_trait_0>(read _3.metadata)
+    _4 = unsize_cast<*mut (dyn Super + '13),  at [4]>(move _3)
     storage_live(_5)
-    _5 = vtable_lookup<method_by_value>(move _4)
-    _0 = (read _5)(move _3)
-    ↳⚡ conditional_drop[drop_glue<'15, (dyn Sub + '14), Global>] _2
-        ↳⚡ storage_dead(x)
-            storage_dead(_5)
-            storage_dead(_4)
+    _5 = &raw mut (*_4) with_metadata(read _4.metadata)
+    storage_live(_6)
+    _6 = vtable_lookup<method_by_value>(read _5.metadata)
+    _0 = (read _6)(move _5)
+    ↳⚡ conditional_drop[drop_glue<'20, (dyn Sub + '19), Global>] _2
+        ↳⚡ storage_dead(_4)
             storage_dead(_3)
-            unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'25, (dyn Sub + '24), Global>] x
-        ↳⚡ storage_dead(x)
+            storage_dead(x)
+            storage_dead(_6)
             storage_dead(_5)
-            storage_dead(_4)
-            storage_dead(_3)
             unwind_terminate(in_cleanup)
-        storage_dead(x)
-        storage_dead(_5)
+        conditional_drop[drop_glue<'30, (dyn Sub + '29), Global>] x
+        ↳⚡ storage_dead(_4)
+            storage_dead(_3)
+            storage_dead(x)
+            storage_dead(_6)
+            storage_dead(_5)
+            unwind_terminate(in_cleanup)
         storage_dead(_4)
         storage_dead(_3)
+        storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
         unwind_continue
-    conditional_drop[drop_glue<'20, (dyn Sub + '19), Global>] _2
-    ↳⚡ conditional_drop[drop_glue<'25, (dyn Sub + '24), Global>] x
-        ↳⚡ storage_dead(x)
-            storage_dead(_5)
-            storage_dead(_4)
+    conditional_drop[drop_glue<'25, (dyn Sub + '24), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'30, (dyn Sub + '29), Global>] x
+        ↳⚡ storage_dead(_4)
             storage_dead(_3)
+            storage_dead(x)
+            storage_dead(_6)
+            storage_dead(_5)
             unwind_terminate(in_cleanup)
-        storage_dead(x)
-        storage_dead(_5)
         storage_dead(_4)
         storage_dead(_3)
+        storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'30, (dyn Sub + '29), Global>] x
-    ↳⚡ storage_dead(x)
-        storage_dead(_5)
-        storage_dead(_4)
+    conditional_drop[drop_glue<'35, (dyn Sub + '34), Global>] x
+    ↳⚡ storage_dead(_4)
         storage_dead(_3)
+        storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
         unwind_continue
-    storage_dead(x)
-    storage_dead(_5)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(x)
+    storage_dead(_6)
+    storage_dead(_5)
     return
 }
 

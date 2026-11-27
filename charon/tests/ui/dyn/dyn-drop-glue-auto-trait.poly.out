@@ -112,25 +112,35 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
     let _1: &'1 mut A; // arg #1
-    let mut drop_arg: &'_ mut (dyn Super + Send + '6); // local
+    let mut _2: *mut (dyn Super + Send + '3); // anonymous local
+    let mut _3: *mut (dyn Super + '6); // anonymous local
+    let mut drop_arg: &'_ mut (dyn Super + '6); // local
     let mut drop_ret: (); // local
-    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)); // anonymous local
+    let mut _6: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)); // anonymous local
 
     storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = &raw mut (*_1)._0 with_metadata(read _1.metadata)
+    _3 = unsize_cast<*mut (dyn Super + '6),  at []>(move _2)
     storage_live(drop_arg)
-    drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
+    drop_arg = &mut (*_3) with_metadata(read _3.metadata)
     storage_live(drop_ret)
-    storage_live(_4)
-    _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
-    ↳⚡ storage_dead(_1)
-        storage_dead(_4)
+    storage_live(_6)
+    _6 = vtable_lookup<drop>(read drop_arg.metadata)
+    drop_ret = (read _6)<'9>(move drop_arg)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        storage_dead(_6)
         storage_dead(drop_ret)
         storage_dead(drop_arg)
         unwind_continue
     _0 = ()
+    storage_dead(_3)
+    storage_dead(_2)
     storage_dead(_1)
-    storage_dead(_4)
+    storage_dead(_6)
     storage_dead(drop_ret)
     storage_dead(drop_arg)
     return
@@ -152,25 +162,35 @@ unsafe fn impl_Destruct_for_B::drop_glue<'_0>(_1: &'_0 mut B)
 {
     let mut _0: (); // return
     let _1: &'1 mut B; // arg #1
-    let mut drop_arg: &'_ mut (dyn Sub + Send + '6); // local
+    let mut _2: *mut (dyn Sub + Send + '3); // anonymous local
+    let mut _3: *mut (dyn Sub + '6); // anonymous local
+    let mut drop_arg: &'_ mut (dyn Sub + '6); // local
     let mut drop_ret: (); // local
-    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
+    let mut _6: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
 
     storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = &raw mut (*_1)._0 with_metadata(read _1.metadata)
+    _3 = unsize_cast<*mut (dyn Sub + '6),  at []>(move _2)
     storage_live(drop_arg)
-    drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
+    drop_arg = &mut (*_3) with_metadata(read _3.metadata)
     storage_live(drop_ret)
-    storage_live(_4)
-    _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
-    ↳⚡ storage_dead(_1)
-        storage_dead(_4)
+    storage_live(_6)
+    _6 = vtable_lookup<drop>(read drop_arg.metadata)
+    drop_ret = (read _6)<'9>(move drop_arg)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        storage_dead(_6)
         storage_dead(drop_ret)
         storage_dead(drop_arg)
         unwind_continue
     _0 = ()
+    storage_dead(_3)
+    storage_dead(_2)
     storage_dead(_1)
-    storage_dead(_4)
+    storage_dead(_6)
     storage_dead(drop_ret)
     storage_dead(drop_arg)
     return
@@ -192,7 +212,7 @@ unsafe fn impl_Destruct_for_C::drop_glue<'_0>(_1: &'_0 mut C)
 {
     let mut _0: (); // return
     let _1: &'1 mut C; // arg #1
-    let mut drop_arg: &'_ mut (dyn Sub + '6); // local
+    let mut drop_arg: &'_ mut (dyn Sub + '3); // local
     let mut drop_ret: (); // local
     let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
 
@@ -202,7 +222,7 @@ unsafe fn impl_Destruct_for_C::drop_glue<'_0>(_1: &'_0 mut C)
     storage_live(drop_ret)
     storage_live(_4)
     _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
+    drop_ret = (read _4)<'6>(move drop_arg)
     ↳⚡ storage_dead(_1)
         storage_dead(_4)
         storage_dead(drop_ret)

@@ -134,7 +134,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
     let _1: &'1 mut A; // arg #1
-    let mut drop_arg: &'_ mut (dyn T + '6); // local
+    let mut drop_arg: &'_ mut (dyn T + '3); // local
     let mut drop_ret: (); // local
     let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn T)); // anonymous local
 
@@ -144,7 +144,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
     storage_live(drop_ret)
     storage_live(_4)
     _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
+    drop_ret = (read _4)<'6>(move drop_arg)
     ↳⚡ unwind_continue
     _0 = ()
     return

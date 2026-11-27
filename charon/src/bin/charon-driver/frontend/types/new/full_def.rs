@@ -1541,7 +1541,7 @@ fn gen_vtable_sig<'tcx>(
 
 /// The signature of `method_decl` as stored in a vtable, i.e. with its `Self` type replaced by
 /// the given `dyn Trait<..>` type.
-fn vtable_sig_with_dyn_self<'tcx>(
+pub fn vtable_sig_with_dyn_self<'tcx>(
     s: &impl UnderOwnerState<'tcx>,
     method_decl: &AssocFn<'tcx>,
     dyn_self: ty::Ty<'tcx>,
