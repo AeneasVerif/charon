@@ -2,6 +2,7 @@
 exclude = ["tests/popular-crates"]
 members = [
     "adt-into",
+    "rustc_bodysnatcher",
     "rustc_const_uneval",
     "rustc_trait_elaboration",
 ]
@@ -71,6 +72,7 @@ required-features = ["minirust"]
 
 [dependencies]
 hax-adt-into = { path = "./adt-into" }
+rustc_bodysnatcher = { path = "./rustc_bodysnatcher", optional = true }
 rustc_const_uneval = { path = "./rustc_const_uneval", optional = true }
 rustc_trait_elaboration = { path = "./rustc_trait_elaboration", optional = true }
 
@@ -131,7 +133,7 @@ default = ["rustc", "minirust", "jemalloc"]
 # Hook into rustc-internal APIs. Needed for the `charon-driver` binary but not
 # the main crate. Pass `--no-default-features` to compile `charon-lib` on a
 # stable toolchain.
-rustc = ["dep:rustc_const_uneval", "dep:rustc_trait_elaboration"]
+rustc = ["dep:rustc_bodysnatcher", "dep:rustc_const_uneval", "dep:rustc_trait_elaboration"]
 # Use jemalloc as the allocator of `charon-driver`.
 # Not available on Windows.
 jemalloc = ["dep:tikv-jemalloc-sys"]
