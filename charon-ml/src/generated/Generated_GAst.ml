@@ -306,11 +306,15 @@ and global_source =
           - [item_id]: The associated const this corresponds to.
           - [reuses_default]: True if the trait decl had a default value for
             this const and this item is a copy of the default item. *)
-  | VTableInstanceGlobal of ty * trait_decl_ref * trait_impl_ref option
+  | VTableInstanceGlobal of
+      ty * dyn_predicate * trait_decl_ref * trait_impl_ref option
       (** Defines the vtable for a trait impl.
 
           Fields:
           - [self_ty]: The concrete type this vtable is for.
+          - [dyn_ty]: The [dyn Trait<..>] type this vtable is for. Note that
+            this vtable may also be used by [dyn Trait<..> + MarkerTrait] types
+            since marker traits don't affect vtables.
           - [trait_ref]: The trait this vtable implements.
           - [impl_ref]: The originating impl. This is [None] in monomorphized
             mode: the vtable global itself identifies the concrete
