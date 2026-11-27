@@ -175,7 +175,7 @@ fn run_case(case: &Case, intrinsics_crate: &Path) -> Result<()> {
         .arg(&case.source)
         .args([
             "--crate-name=test_crate",
-            "--crate-type=rlib",
+            "--crate-type=bin",
             "--edition=2021",
             "--cap-lints=allow",
             "--cfg=miri",
