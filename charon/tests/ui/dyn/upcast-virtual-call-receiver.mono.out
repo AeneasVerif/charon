@@ -1,0 +1,190 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::Send
+#[lang_item(Send)]
+#[diagnostic_item("Send")]
+pub unsafe auto trait Send<Self>
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+struct () {}
+
+// Full name: alloc::boxed::Box::<(dyn Sub)>
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box::<(dyn Sub), Global>
+
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Sub), Global>}::drop_glue::<(dyn Sub), Global>
+unsafe fn drop_glue::<(dyn Sub), Global><'_0>(_1: &'_0 mut Box::<(dyn Sub), Global>)
+= <opaque>
+
+struct test_crate::Super::{vtable} {
+  size: usize,
+  align: usize,
+  drop: *const (),
+  method_method: *const (),
+  method_by_value: *const (),
+}
+
+// Full name: test_crate::Super
+trait Super<Self>
+
+struct test_crate::Sub::{vtable} {
+  size: usize,
+  align: usize,
+  drop: *const (),
+  method_sub_method: *const (),
+  super_trait_0: &'static test_crate::Super::{vtable},
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: Super)
+    vtable: test_crate::Sub::{vtable}
+}
+
+struct test_crate::SubSub::{vtable} {
+  size: usize,
+  align: usize,
+  drop: *const (),
+  super_trait_0: &'static test_crate::Sub::{vtable},
+}
+
+// Full name: test_crate::SubSub
+trait SubSub<Self>
+{
+    proof ImpliedClause0: (Self: Sub)
+    vtable: test_crate::SubSub::{vtable}
+}
+
+// Full name: test_crate::call_with_auto_trait
+fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
+{
+    let mut _0: (); // return
+    let x: &'3 (dyn Super + Send + '4); // arg #1
+    let mut _2: &'5 (dyn Super + Send + '6); // anonymous local
+    let mut _3: *const (); // anonymous local
+    let mut _4: fn(&'5 (dyn Super + Send + '6)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    storage_live(_3)
+    _3 = vtable_lookup<method_method>(read _2.metadata)
+    storage_live(_4)
+    _4 = cast<fn(&'5 (dyn Super + Send + '6))>(move _3)
+    _0 = (read _4)(move _2)
+    ↳⚡ storage_dead(x)
+        storage_dead(_4)
+        storage_dead(_3)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    storage_dead(_4)
+    storage_dead(_3)
+    return
+}
+
+// Full name: test_crate::call_super_by_value
+fn call_super_by_value(x: Box::<(dyn Sub), Global>)
+{
+    let mut _0: (); // return
+    let x: Box::<(dyn Sub), Global>; // arg #1
+    let mut _2: Box::<(dyn Sub), Global>; // anonymous local
+    let mut _3: *mut (dyn Sub + '7); // anonymous local
+    let mut _4: &'static test_crate::Super::{vtable}; // anonymous local
+    let mut _5: *const (); // anonymous local
+    let mut _6: fn(*mut (dyn Sub + '7)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move x
+    storage_live(_3)
+    _3 = &raw mut (*_2) with_metadata(read _2.metadata)
+    storage_live(_4)
+    _4 = vtable_lookup<super_trait_0>(read _3.metadata)
+    storage_live(_5)
+    _5 = vtable_lookup<method_by_value>(move _4)
+    storage_live(_6)
+    _6 = cast<fn(*mut (dyn Sub + '7))>(move _5)
+    _0 = (read _6)(move _3)
+    ↳⚡ conditional_drop[drop_glue::<(dyn Sub), Global><'8>] _2
+        ↳⚡ storage_dead(x)
+            storage_dead(_6)
+            storage_dead(_5)
+            storage_dead(_4)
+            storage_dead(_3)
+            unwind_terminate(in_cleanup)
+        conditional_drop[drop_glue::<(dyn Sub), Global><'10>] x
+        ↳⚡ storage_dead(x)
+            storage_dead(_6)
+            storage_dead(_5)
+            storage_dead(_4)
+            storage_dead(_3)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
+        storage_dead(_4)
+        storage_dead(_3)
+        unwind_continue
+    conditional_drop[drop_glue::<(dyn Sub), Global><'9>] _2
+    ↳⚡ conditional_drop[drop_glue::<(dyn Sub), Global><'10>] x
+        ↳⚡ storage_dead(x)
+            storage_dead(_6)
+            storage_dead(_5)
+            storage_dead(_4)
+            storage_dead(_3)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
+        storage_dead(_4)
+        storage_dead(_3)
+        unwind_continue
+    storage_dead(_2)
+    conditional_drop[drop_glue::<(dyn Sub), Global><'11>] x
+    ↳⚡ storage_dead(x)
+        storage_dead(_6)
+        storage_dead(_5)
+        storage_dead(_4)
+        storage_dead(_3)
+        unwind_continue
+    storage_dead(x)
+    storage_dead(_6)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_3)
+    return
+}
+
+// Full name: test_crate::upcast_nested
+fn upcast_nested<'_0>(x: &'_0 (dyn SubSub + '_0)) -> &'_0 (dyn Super + '_0)
+{
+    let mut _0: &'3 (dyn Super + '4); // return
+    let x: &'8 (dyn SubSub + '9); // arg #1
+    let mut _2: &'10 (dyn Super + '11); // anonymous local
+    let _3: &'12 (dyn Super + '13); // anonymous local
+    let mut _4: &'14 (dyn SubSub + '15); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x) with_metadata(read x.metadata)
+    _3 = unsize_cast<&'17 (dyn Super + '18),  at [4, 3]>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'20 (dyn Super + '21),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+
