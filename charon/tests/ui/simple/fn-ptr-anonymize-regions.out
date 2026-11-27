@@ -37,8 +37,6 @@ pub trait FnOnce<Self, Args>
     vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
 }
 
-struct () {}
-
 struct (_,)<A> {
   _0: A,
 }
@@ -79,6 +77,8 @@ where
     fn call_once = call_once<'_0, A, B>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>]
     vtable: lazy
 }
+
+struct () {}
 
 // Full name: test_crate::NeedsFn
 struct NeedsFn<F, A>

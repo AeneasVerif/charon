@@ -89,8 +89,6 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
-opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
-
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -117,6 +115,8 @@ pub trait FnMut<Self, Args>
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
     vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
 }
+
+opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::Fn
 #[fundamental]
@@ -367,6 +367,8 @@ pub const test_attributes::tests::test_ignore::{promoted_const#1}: str = "src/li
 
 pub const test_attributes::tests::test_ignore::{promoted_const}: str = "tests::test_ignore" with_metadata(18usize)
 
+struct test_attributes::tests::test_ignore::{closure} {}
+
 #[ignore]
 fn test_attributes::tests::test_ignore#1()
 {
@@ -376,8 +378,6 @@ fn test_attributes::tests::test_ignore#1()
     _0 = ()
     return
 }
-
-struct test_attributes::tests::test_ignore::{closure} {}
 
 // Full name: test_attributes::tests::test_ignore::{impl Fn<()> for test_attributes::tests::test_ignore::{closure}}::call
 extern "rust-call" fn {impl Fn<()> for test_attributes::tests::test_ignore::{closure}}::call<'_0>(_1: &'_0 test_attributes::tests::test_ignore::{closure}, tupled_args: ()) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]
@@ -508,6 +508,8 @@ pub const test_attributes::tests::test_should_panic::{promoted_const#1}: str = "
 
 pub const test_attributes::tests::test_should_panic::{promoted_const}: str = "tests::test_should_panic" with_metadata(24usize)
 
+struct test_attributes::tests::test_should_panic::{closure} {}
+
 pub const test_attributes::tests::test_should_panic#1::{promoted_const}: str = "This test should panic" with_metadata(22usize)
 
 #[should_panic]
@@ -528,8 +530,6 @@ fn test_attributes::tests::test_should_panic#1()
     _1 = panic_fmt<'11>(move _2)
     ↳⚡ unwind_continue
 }
-
-struct test_attributes::tests::test_should_panic::{closure} {}
 
 // Full name: test_attributes::tests::test_should_panic::{impl Fn<()> for test_attributes::tests::test_should_panic::{closure}}::call
 extern "rust-call" fn {impl Fn<()> for test_attributes::tests::test_should_panic::{closure}}::call<'_0>(_1: &'_0 test_attributes::tests::test_should_panic::{closure}, tupled_args: ()) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]
@@ -660,6 +660,8 @@ pub const test_attributes::tests::test_foo::{promoted_const#1}: str = "src/lib.r
 
 pub const test_attributes::tests::test_foo::{promoted_const}: str = "tests::test_foo" with_metadata(15usize)
 
+struct test_attributes::tests::test_foo::{closure} {}
+
 fn test_attributes::tests::test_foo#1()
 {
     let mut _0: (); // return
@@ -673,8 +675,6 @@ fn test_attributes::tests::test_foo#1()
     _0 = ()
     return
 }
-
-struct test_attributes::tests::test_foo::{closure} {}
 
 // Full name: test_attributes::tests::test_foo::{impl Fn<()> for test_attributes::tests::test_foo::{closure}}::call
 extern "rust-call" fn {impl Fn<()> for test_attributes::tests::test_foo::{closure}}::call<'_0>(_1: &'_0 test_attributes::tests::test_foo::{closure}, tupled_args: ()) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]

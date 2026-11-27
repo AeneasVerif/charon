@@ -52,14 +52,6 @@ where
     Outlives0: (Self: '_0),
 = <opaque>
 
-struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-}
-
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -74,13 +66,12 @@ pub trait FnOnce<Self, Args>
     vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
 }
 
-struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
+struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
   size: usize,
   align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
-  method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
+  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
   super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::ops::function::FnMut
@@ -96,13 +87,13 @@ pub trait FnMut<Self, Args>
     vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
 }
 
-struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
   size: usize,
   align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
-  method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
+  method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
   super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+  super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::ops::function::Fn
@@ -116,6 +107,15 @@ pub trait Fn<Self, Args>
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
     vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+}
+
+struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
+  method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  super_trait_0: &'static core::marker::MetaSized::{vtable},
+  super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -231,6 +231,30 @@ where
     return
 }
 
+// Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable_drop_shim}<'_0, T>(dyn_self: &'_0 mut (dyn FnOnce<(), Output = T>))
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'static),
+    Outlives1: (T: '_0),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn FnOnce<(), Output = T> + '0); // arg #1
+    let mut target_self: &'_0 mut test_crate::wrap::{closure}<T>[TraitClause0]; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut test_crate::wrap::{closure}<T>[TraitClause0]>(move dyn_self)
+    drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'2, T>[TraitClause0]] (*target_self)
+    ↳⚡ storage_dead(target_self)
+        storage_dead(dyn_self)
+        unwind_continue
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
 // Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::call_once
 extern "rust-call" fn {impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::call_once<T>(_1: test_crate::wrap::{closure}<T>[TraitClause0], tupled_args: ()) -> T
 where
@@ -274,30 +298,6 @@ where
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable_drop_shim}<'_0, T>(dyn_self: &'_0 mut (dyn FnOnce<(), Output = T>))
-where
-    TraitClause0: (T: Sized),
-    Outlives0: (T: 'static),
-    Outlives1: (T: '_0),
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnOnce<(), Output = T> + '0); // arg #1
-    let mut target_self: &'_0 mut test_crate::wrap::{closure}<T>[TraitClause0]; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut test_crate::wrap::{closure}<T>[TraitClause0]>(move dyn_self)
-    drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'2, T>[TraitClause0]] (*target_self)
-    ↳⚡ storage_dead(target_self)
-        storage_dead(dyn_self)
-        unwind_continue
-    storage_dead(target_self)
-    storage_dead(dyn_self)
     return
 }
 
@@ -378,6 +378,24 @@ where
 }
 
 struct test_crate::main::{closure#3} {}
+
+// Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnOnce<(&'_0 u32,), Output = u32>))
+where
+    Outlives0: ('_0: '_1),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_1 mut (dyn FnOnce<(&'_0 u32,), Output = u32> + '0); // arg #1
+    let mut target_self: &'_1 mut test_crate::main::{closure#3}; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_1 mut test_crate::main::{closure#3}>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
 
 // Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call
 extern "rust-call" fn {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call<'_0, '_1>(_1: &'_1 test_crate::main::{closure#3}, tupled_args: (&'_0 u32,)) -> u32
@@ -463,13 +481,16 @@ extern "rust-call" fn {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3
     return
 }
 
-// Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnOnce<(&'_0 u32,), Output = u32>))
+// Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
+vtable {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#3}> }
+
+// Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
+unsafe fn {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32>))
 where
     Outlives0: ('_0: '_1),
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn FnOnce<(&'_0 u32,), Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_1 mut test_crate::main::{closure#3}; // local
 
     storage_live(ret)
@@ -480,9 +501,6 @@ where
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#3}> }
 
 // Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}
 extern "rust-call" fn {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_1>(_1: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32>), _2: (&'_0 u32,)) -> u32
@@ -508,13 +526,16 @@ where
     return
 }
 
-// Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
-unsafe fn {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32>))
+// Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
+vtable {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
+
+// Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
+unsafe fn {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
 where
     Outlives0: ('_0: '_1),
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_1 mut (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_1 mut test_crate::main::{closure#3}; // local
 
     storage_live(ret)
@@ -525,9 +546,6 @@ where
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}
 extern "rust-call" fn {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}<'_0, '_1>(_1: &'_1 (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (&'_0 u32,)) -> u32
@@ -550,24 +568,6 @@ where
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
-unsafe fn {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
-where
-    Outlives0: ('_0: '_1),
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
-    let mut target_self: &'_1 mut test_crate::main::{closure#3}; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_1 mut test_crate::main::{closure#3}>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
     return
 }
 
@@ -624,6 +624,26 @@ unsafe fn {impl Destruct for test_crate::main::{closure#2}}::drop_glue<'_0>(_1: 
     return
 }
 
+// Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(), Output = Droppable>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn FnOnce<(), Output = Droppable> + '0); // arg #1
+    let mut target_self: &'_0 mut test_crate::main::{closure#2}; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut test_crate::main::{closure#2}>(move dyn_self)
+    drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'2>] (*target_self)
+    ↳⚡ storage_dead(target_self)
+        storage_dead(dyn_self)
+        unwind_continue
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::call_once
 extern "rust-call" fn {impl FnOnce<()> for test_crate::main::{closure#2}}::call_once(_1: test_crate::main::{closure#2}, tupled_args: ()) -> Droppable
 {
@@ -664,26 +684,6 @@ extern "rust-call" fn {impl FnOnce<()> for test_crate::main::{closure#2}}::call_
     return
 }
 
-// Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(), Output = Droppable>))
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnOnce<(), Output = Droppable> + '0); // arg #1
-    let mut target_self: &'_0 mut test_crate::main::{closure#2}; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut test_crate::main::{closure#2}>(move dyn_self)
-    drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'2>] (*target_self)
-    ↳⚡ storage_dead(target_self)
-        storage_dead(dyn_self)
-        unwind_continue
-    storage_dead(target_self)
-    storage_dead(dyn_self)
-    return
-}
-
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}
 vtable {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}: core::ops::function::FnOnce::{vtable}<(), Droppable> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#2}>(), align: align_of::<test_crate::main::{closure#2}>(), drop: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::call_once::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#2}> }
 
@@ -700,6 +700,22 @@ impl FnOnce<()> for test_crate::main::{closure#2} {
 
 struct test_crate::main::{closure#1}<'_0> {
   _0: &'_0 u32,
+}
+
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnOnce<(u32,), Output = u32>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_1 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
+    let mut target_self: &'_1 mut test_crate::main::{closure#1}<'_0>; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_1 mut test_crate::main::{closure#1}<'_0>>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call
@@ -802,11 +818,14 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0
     return
 }
 
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnOnce<(u32,), Output = u32>))
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#1}<'_0>> }
+
+// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
+unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_1 mut test_crate::main::{closure#1}<'_0>; // local
 
     storage_live(ret)
@@ -817,9 +836,6 @@ unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#1}<'_0>> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}
 extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_1>(_1: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
@@ -843,11 +859,14 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>
     return
 }
 
-// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
-unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
+// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
+
+// Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
+unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_1 mut test_crate::main::{closure#1}<'_0>; // local
 
     storage_live(ret)
@@ -858,9 +877,6 @@ unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_d
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}
 extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}<'_0, '_1>(_1: &'_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
@@ -881,22 +897,6 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
-unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
-    let mut target_self: &'_1 mut test_crate::main::{closure#1}<'_0>; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_1 mut test_crate::main::{closure#1}<'_0>>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
     return
 }
 
@@ -935,6 +935,22 @@ impl<'_0> Fn<(u32,)> for test_crate::main::{closure#1}<'_0> {
 }
 
 struct test_crate::main::{closure} {}
+
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
+    let mut target_self: &'_0 mut test_crate::main::{closure}; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut test_crate::main::{closure}>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::call
 extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure}}::call<'_0>(_1: &'_0 test_crate::main::{closure}, tupled_args: (u32,)) -> u32
@@ -1028,11 +1044,14 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::cal
     return
 }
 
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32>))
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure}> }
+
+// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
+unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_0 mut test_crate::main::{closure}; // local
 
     storage_live(ret)
@@ -1043,9 +1062,6 @@ unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_sh
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure}> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}
 extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_0>(_1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
@@ -1069,11 +1085,14 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::call
     return
 }
 
-// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
-unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
+// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable} }
+
+// Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
+unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
     let mut target_self: &'_0 mut test_crate::main::{closure}; // local
 
     storage_live(ret)
@@ -1084,9 +1103,6 @@ unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shi
     storage_dead(dyn_self)
     return
 }
-
-// Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable} }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}
 extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
@@ -1107,22 +1123,6 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure}}::call::{
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
-unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
-    let mut target_self: &'_0 mut test_crate::main::{closure}; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut test_crate::main::{closure}>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
     return
 }
 

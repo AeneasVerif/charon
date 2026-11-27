@@ -30,16 +30,6 @@ pub opaque type MaybeUninit<T>
 where
     TraitClause0: (T: Sized),
 
-struct () {}
-
-struct (_, _)<A, B>
-where
-    TraitClause0: (A: Sized),
-{
-  _0: A,
-  _1: B,
-}
-
 struct (_,)<A> {
   _0: A,
 }
@@ -64,6 +54,16 @@ where
     storage_dead(_2)
     storage_dead(_1)
     return
+}
+
+struct () {}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
 }
 
 struct test_crate::CLOSURE_STATELESS::{closure} {}

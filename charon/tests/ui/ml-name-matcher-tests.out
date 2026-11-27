@@ -164,16 +164,16 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
+struct (_,)<A> {
+  _0: A,
+}
+
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
   _0: A,
   _1: B,
-}
-
-struct (_,)<A> {
-  _0: A,
 }
 
 struct str {
