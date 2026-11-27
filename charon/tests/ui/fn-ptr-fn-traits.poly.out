@@ -203,8 +203,8 @@ where
     return
 }
 
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_method}
-extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_method}<A, B>(_1: *mut (dyn FnOnce<(A,), Output = B>), _2: (A,)) -> B
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}
+extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>(_1: *mut (dyn FnOnce<(A,), Output = B>), _2: (A,)) -> B
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
@@ -254,7 +254,7 @@ vtable {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B> }
+ = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B> }
 
 // Full name: {impl FnOnce<(A,)> for fn(A) -> B}
 impl<A, B> FnOnce<(A,)> for fn(A) -> B
@@ -414,8 +414,8 @@ where
     return
 }
 
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}::{vtable_method}
-extern "rust-call" fn {impl FnMut<(A,)> for fn(A) -> B}::{vtable_method}<'_0, A, B>(_1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>), _2: (A,)) -> B
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}
+extern "rust-call" fn {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_0, A, B>(_1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>), _2: (A,)) -> B
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
@@ -467,7 +467,7 @@ vtable {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::F
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+ = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
 
 // Full name: {impl Fn<(A,)> for fn(A) -> B}::call
 extern "rust-call" fn call<'_0, A, B>(_1: &'_0 fn(A) -> B, _2: (A,)) -> B
@@ -491,8 +491,8 @@ where
     return
 }
 
-// Full name: {impl Fn<(A,)> for fn(A) -> B}::{vtable_method}
-extern "rust-call" fn {impl Fn<(A,)> for fn(A) -> B}::{vtable_method}<'_0, A, B>(_1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>), _2: (A,)) -> B
+// Full name: {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}
+extern "rust-call" fn {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_0, A, B>(_1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>), _2: (A,)) -> B
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
@@ -544,7 +544,7 @@ vtable {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::Fn::
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+ = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
 
 // Full name: {impl FnMut<(A,)> for fn(A) -> B}
 impl<A, B> FnMut<(A,)> for fn(A) -> B

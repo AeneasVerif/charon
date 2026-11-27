@@ -442,7 +442,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        let mut name = if let Some(parent) = src.parent(&self.hax_state) {
+        let mut name = if let Some(parent) = src.parent() {
             self.name_for_src(&parent)?
         } else {
             self.name_for_item(&src.item)?
@@ -481,7 +481,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            TransItemSourceKind::VTableMethod(..) => {
+            TransItemSourceKind::VTableMethod => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableMethod,
                     Disambiguator::ZERO,

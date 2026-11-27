@@ -85,21 +85,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
         // `Fn*` impls have their own `DefId`; the `Destruct` impl is identified by its self type.
-        // The vtable is still identified by the self item.
-        let (vimpl, self_item) = if let hax::FullDefKind::VirtualImpl(v) = def.kind() {
-            let self_item = def.param_env().unwrap().parent.clone().unwrap();
-            (&v.vimpl, self_item)
+        let (vimpl, impl_kind) = if let hax::FullDefKind::VirtualImpl(v) = def.kind() {
+            (&v.vimpl, TransImplSource::Normal)
         } else {
             let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
-            (vimpl, def.this().clone())
+            (vimpl, TransImplSource::Virtual(kind))
         };
-        let mut timpl = self.translate_virtual_trait_impl(
-            impl_id,
-            item_meta,
-            &self_item,
-            TransImplSource::Virtual(kind),
-            vimpl,
-        )?;
+        let mut timpl =
+            self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), impl_kind, vimpl)?;
 
         // In mono mode trait decls have no methods except `Desctruct::drop_glue`
         if self.monomorphize() && kind != VirtualImplKind::Destruct {

@@ -76,10 +76,9 @@ pub enum TransItemSourceKind {
     /// The static vtable value for a specific impl.
     VTableInstance(TransImplSource),
     /// Shim function to store a method in a vtable; give a method with `self: Ptr<Self>` argument,
-    /// this takes a `Ptr<dyn Trait>` and forwards to the method. For a `Normal` impl the `DefId`
-    /// refers to the method implementation; for a `Callable` one it refers to the closure or fn
-    /// item, whose `call_*` method has no `DefId` of its own.
-    VTableMethod(TransImplSource),
+    /// this takes a `Ptr<dyn Trait>` and forwards to the method. The `DefId` refers to the method
+    /// implementation.
+    VTableMethod,
     /// The drop shim function to be used in the vtable as a field.
     VTableDropShim(TransImplSource),
     /// The fallback body of an intrinsic. The `DefId` is that of the intrinsic.
@@ -172,39 +171,8 @@ impl<'tcx> TransItemSource<'tcx> {
 
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
     /// not attempt to generally compute the parent of an item. Used to compute names.
-    pub(crate) fn parent(&self, s: &hax::StateWithBase<'tcx>) -> Option<Self> {
-        // The `Fn*` impls of callables have their own `DefId`.
-        // NOTE(virtual_impl): this goes away in the next commit :) 
-        if let TransItemSourceKind::VTableInstance(impl_kind)
-        | TransItemSourceKind::VTableDropShim(impl_kind)
-        | TransItemSourceKind::VTableMethod(impl_kind) = self.kind
-            && let TransImplSource::Virtual(VirtualImplKind::Callable(kind)) = impl_kind
-        {
-            let s = &s.with_hax_owner(self.def_id());
-            let impl_item = match &self.item {
-                RustcItem::Poly(def_id) => {
-                    let vtrait = VirtualImplKind::Callable(kind).virtual_trait();
-                    RustcItem::Poly(hax::VirtualImplId::new(def_id.clone(), vtrait).impl_def_id(s))
-                }
-                RustcItem::Mono(item) => {
-                    let vtrait = VirtualImplKind::Callable(kind).virtual_trait();
-                    let impl_id = hax::VirtualImplId::new(item.def_id.clone(), vtrait);
-                    let args = item.rustc_args(s);
-                    RustcItem::Mono(hax::ItemRef::translate_from_hax_def_id(
-                        s,
-                        impl_id.impl_def_id(s),
-                        args,
-                    ))
-                }
-                RustcItem::MonoTrait(_) => unreachable!(),
-            };
-            let kind = TransItemSourceKind::TraitImpl(TransImplSource::Normal);
-            return Some(TransItemSource::new(impl_item, kind));
-        }
+    pub(crate) fn parent(&self) -> Option<Self> {
         let parent_kind = match self.kind {
-            TransItemSourceKind::VTableMethod(impl_kind @ TransImplSource::Virtual(..)) => {
-                TransItemSourceKind::TraitImpl(impl_kind)
-            }
             TransItemSourceKind::VirtualMethod(kind) => {
                 TransItemSourceKind::TraitImpl(TransImplSource::Virtual(kind))
             }
@@ -253,9 +221,7 @@ impl TransItemSourceKind {
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
     pub fn has_self_borrow_region(&self) -> bool {
         match self {
-            Self::VirtualMethod(kind) | Self::VTableMethod(TransImplSource::Virtual(kind)) => {
-                kind.has_self_borrow()
-            }
+            Self::VirtualMethod(kind) => kind.has_self_borrow(),
             Self::VTableDropShim(..) => true,
             _ => false,
         }
@@ -264,13 +230,7 @@ impl TransItemSourceKind {
     /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
     /// early-bound ones.
     pub fn has_closure_late_params(&self) -> bool {
-        matches!(
-            self,
-            Self::VTableInstance(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VTableDropShim(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VTableMethod(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::ClosureAsFnCast
-        )
+        matches!(self, Self::ClosureAsFnCast)
     }
 }
 
@@ -617,7 +577,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Global | VTableInstance(..) => {
                         ItemId::Global(self.translated.global_decls.reserve_slot())
                     }
-                    Fun | ClosureAsFnCast | VirtualMethod(..) | VTableMethod(..)
+                    Fun | ClosureAsFnCast | VirtualMethod(..) | VTableMethod
                     | VTableDropShim(..) | IntrinsicFallback => {
                         ItemId::Fun(self.translated.fun_decls.reserve_slot())
                     }

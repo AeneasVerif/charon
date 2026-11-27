@@ -212,9 +212,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     bt_ctx.translate_vtable_instance(id, item_meta, &def, impl_kind)?;
                 self.translated.global_decls.set_slot(id, global_decl);
             }
-            &TransItemSourceKind::VTableMethod(impl_kind) => {
+            TransItemSourceKind::VTableMethod => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def, impl_kind)?;
+                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             &TransItemSourceKind::VTableDropShim(impl_kind) => {

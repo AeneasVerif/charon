@@ -4,7 +4,6 @@ use rustc_span::kw;
 use std::mem;
 
 use super::{
-    translate_closures::{callable_impl_method_item, callable_virtual_impl},
     translate_crate::{TransItemSourceKind, VirtualImplKind},
     translate_ctx::*,
     translate_generics::BindingLevel,
@@ -200,11 +199,7 @@ struct VTableInstanceData<'tcx, 'a> {
 /// Where the shims stored in a vtable's method fields come from.
 enum VTableMethodSource<'tcx, 'a> {
     ImplMethods(IndexVec<TraitMethodId, &'a hax::ImplAssocItem<'tcx>>),
-    FnTraitShim(
-        &'a hax::ItemRef<'tcx>,
-        TransImplSource,
-        &'a hax::PolyFnSig<'tcx>,
-    ),
+    FnTraitShim(hax::ItemRef<'tcx>, &'a hax::PolyFnSig<'tcx>),
 }
 
 /// Generate the vtable struct.
@@ -646,21 +641,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.translate_region_binder(span, &trait_proof.pred, |ctx, tref| {
                         // We're inside the binder of `trait_proof.pred`, so we can skip the
                         // binder of the `Self` type.
-                        // NOTE(virtual_impl): this gets simplified in the next commit.
-                        let callable;
                         let (impl_item, impl_kind) = match &trait_proof.kind {
                             hax::TraitProofKind::Concrete(impl_item) => {
-                                match impl_item.def_id.as_virtual_impl() {
-                                    // The vtables of virtual `Fn*` impls are keyed on the callable.
-                                    Some(id) => {
-                                        callable = impl_item
-                                            .typing_parent(ctx.hax_state_with_id())
-                                            .unwrap();
-                                        let kind = VirtualImplKind::from_virtual_trait(id.trait_);
-                                        (&callable, TransImplSource::Virtual(kind))
-                                    }
-                                    None => (impl_item, TransImplSource::Normal),
-                                }
+                                (impl_item, TransImplSource::Normal)
                             }
                             _ => (tref, TransImplSource::Marker),
                         };
@@ -786,16 +769,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
-        let impl_ref = match impl_kind {
-            _ if impl_kind == TransImplSource::Marker || self.monomorphize() => None,
-            TransImplSource::Virtual(VirtualImplKind::Callable(kind)) => {
-                Some(self.translate_callable_impl_ref(span, impl_def, kind)?)
-            }
-            _ => Some(self.translate_item(
+        let impl_ref = if impl_kind == TransImplSource::Marker || self.monomorphize() {
+            None
+        } else {
+            Some(self.translate_item(
                 span,
                 impl_def.this(),
                 TransItemSourceKind::TraitImpl(impl_kind),
-            )?),
+            )?)
         };
         Ok((
             GlobalSource::VTableInstance {
@@ -832,20 +813,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Update the impl, in case it's vtable was lazy.
         if impl_kind != TransImplSource::Marker {
-            let impl_id: TraitImplId = match impl_kind {
-                TransImplSource::Virtual(VirtualImplKind::Callable(kind)) => {
-                    let vtrait = VirtualImplKind::Callable(kind).virtual_trait();
-                    let impl_item = impl_def.virtual_fn_impl_ref(self.hax_state_with_id(), vtrait);
-                    let kind = TransItemSourceKind::TraitImpl(TransImplSource::Normal);
-                    self.register_item_maybe_enqueue(span, false, &impl_item, kind)
-                }
-                _ => self.register_item_maybe_enqueue(
-                    span,
-                    false,
-                    impl_def.this(),
-                    TransItemSourceKind::TraitImpl(impl_kind),
-                ),
-            };
+            let impl_id: TraitImplId = self.register_item_maybe_enqueue(
+                span,
+                false,
+                impl_def.this(),
+                TransItemSourceKind::TraitImpl(impl_kind),
+            );
             let vtable_ref = GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
@@ -864,12 +837,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let align = Size::from_expr(SizeExpr::align_of(&ty));
         let kind = if item_meta.opacity.with_private_contents().is_opaque() {
             ConstantExprKind::Opaque("VTable was chosen to be opaque".to_string())
-        } else if matches!(
-            impl_kind,
-            TransImplSource::Marker
-                | TransImplSource::Normal
-                | TransImplSource::Virtual(VirtualImplKind::Callable(..))
-        ) {
+        } else if matches!(impl_kind, TransImplSource::Marker | TransImplSource::Normal) {
             self.gen_vtable_value(span, impl_def, vtable_struct_ref, impl_kind)?
         } else {
             ConstantExprKind::Opaque("Couldn't compute vtable field".to_string())
@@ -897,18 +865,22 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         impl_kind: TransImplSource,
     ) -> VTableInstanceData<'tcx, 'a> {
         match (impl_kind, impl_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (TransImplSource::Virtual(VirtualImplKind::Callable(target_kind)), _) => {
-                let vimpl = callable_virtual_impl(self.hax_state(), impl_def, target_kind);
-                let vtable_sig = vimpl
+            (TransImplSource::Normal, hax::FullDefKind::VirtualImpl(v)) => {
+                let vtable_sig = &v
+                    .vimpl
                     .vtable_sig(self.hax_state(), 0)
                     .expect("a callable with a vtable must be dyn-compatible");
+                let s = self.hax_state();
+                let method_id = impl_def
+                    .def_id()
+                    .as_virtual_impl()
+                    .unwrap()
+                    .method_def_id(s);
                 VTableInstanceData {
-                    implemented_trait_ref: &vimpl.trait_pred.trait_ref,
-                    implied_trait_proofs: &vimpl.implied_trait_proofs,
+                    implemented_trait_ref: &v.vimpl.trait_pred.trait_ref,
+                    implied_trait_proofs: &v.vimpl.implied_trait_proofs,
                     methods: VTableMethodSource::FnTraitShim(
-                        impl_def.this(),
-                        impl_kind,
+                        impl_def.this().with_def_id(s, &method_id),
                         vtable_sig,
                     ),
                 }
@@ -962,11 +934,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         )
                     }
                 };
-                let shim = self.translate_fn_ptr(
-                    span,
-                    &item_ref,
-                    TransItemSourceKind::VTableMethod(TransImplSource::Normal),
-                )?;
+                let shim =
+                    self.translate_fn_ptr(span, &item_ref, TransItemSourceKind::VTableMethod)?;
 
                 // In mono mode the vtable fields are erased pointers, so we must compute the real type of
                 // each shim to cast it from.
@@ -983,7 +952,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.translate_item_generics(
                     span,
                     &assoc_fun_def,
-                    &TransItemSourceKind::VTableMethod(TransImplSource::Normal),
+                    &TransItemSourceKind::VTableMethod,
                 )?;
                 let vtable_sig = match assoc_fun_def.kind() {
                     hax::FullDefKind::AssocFn(f) => f.vtable_sig(self.hax_state()),
@@ -1010,12 +979,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.mark_method_as_used(trait_id, method_id);
                 Ok(VtableMethodValue::Cast(method_ty, shim))
             }
-            &VTableMethodSource::FnTraitShim(item, impl_source, vtable_sig) => {
-                let shim = self.translate_fn_ptr(
-                    span,
-                    item,
-                    TransItemSourceKind::VTableMethod(impl_source),
-                )?;
+            VTableMethodSource::FnTraitShim(item, vtable_sig) => {
+                let shim = self.translate_fn_ptr(span, item, TransItemSourceKind::VTableMethod)?;
                 if !self.monomorphize() {
                     return Ok(VtableMethodValue::Const(shim));
                 }
@@ -1278,10 +1243,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let span = item_meta.span;
 
         let (dyn_self, trait_pred) = match (impl_kind, impl_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (TransImplSource::Virtual(VirtualImplKind::Callable(target_kind)), _) => {
-                let vimpl = callable_virtual_impl(self.hax_state(), impl_def, target_kind);
-                (vimpl.dyn_self(self.hax_state()), &vimpl.trait_pred)
+            (TransImplSource::Normal, hax::FullDefKind::VirtualImpl(v)) => {
+                (v.vimpl.dyn_self(self.hax_state()), &v.vimpl.trait_pred)
             }
             (TransImplSource::Normal, hax::FullDefKind::TraitImpl(timpl)) => {
                 (timpl.dyn_self(self.hax_state()), timpl.trait_pred())
@@ -1338,7 +1301,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         fun_id: FunDeclId,
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
-        impl_kind: TransImplSource,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
 
@@ -1351,24 +1313,33 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // the item that implements the method.
         let target_item: hax::ItemRef<'tcx>;
 
-        if let TransImplSource::Virtual(VirtualImplKind::Callable(target_kind)) = impl_kind {
-            let vimpl = callable_virtual_impl(self.hax_state(), def, target_kind);
+        if let hax::FullDefKind::VirtualAssocFn(_) = def.kind() {
+            let impl_def = self.hax_def(def.param_env().unwrap().parent.as_ref().unwrap())?;
+            let hax::FullDefKind::VirtualImpl(v) = impl_def.kind() else {
+                unreachable!()
+            };
+            let vimpl = &v.vimpl;
             let vtable_sig = vimpl
                 .vtable_sig(self.hax_state(), 0)
                 .expect("a callable with a vtable must be dyn-compatible");
-            // Its only late-bound region is the one of the `call`/`call_mut` method, for which
-            // we have a dedicated parameter.
+            let target_kind = def.def_id().as_virtual_impl().unwrap().trait_;
+            let VirtualImplKind::Callable(target_kind) =
+                VirtualImplKind::from_virtual_trait(target_kind)
+            else {
+                unreachable!()
+            };
+            // The late-bound region of the `call`/`call_mut` method is the last parameter.
+            let self_borrow_region = (target_kind != ClosureKind::FnOnce).then(|| {
+                let params = &self.the_only_binder().params;
+                let rid = RegionId::new(params.regions.len() - 1);
+                Region::Var(DeBruijnVar::new_at_zero(rid))
+            });
+            // Its only late-bound region is the one of the `call`/`call_mut` method.
             signature = {
                 let bound_sig = self.translate_region_binder(span, vtable_sig, |ctx, sig| {
                     ctx.translate_fun_sig(span, sig)
                 })?;
-                bound_sig.apply(
-                    self.the_only_binder()
-                        .self_borrow_region
-                        .iter()
-                        .map(|r| Region::Var(DeBruijnVar::new_at_zero(*r)))
-                        .collect(),
-                )
+                bound_sig.apply(self_borrow_region.iter().cloned().collect())
             };
             // The receiver is `&closure`, `&mut closure` or `closure` depending on the trait.
             target_receiver = {
@@ -1380,17 +1351,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 match target_kind {
                     ClosureKind::FnOnce => state_ty,
                     ClosureKind::Fn | ClosureKind::FnMut => {
-                        let rid = self.the_only_binder().self_borrow_region.unwrap();
-                        let region = Region::Var(DeBruijnVar::new_at_zero(rid));
                         let mutability = RefKind::mutable(target_kind == ClosureKind::FnMut);
-                        TyKind::Ref(region, state_ty, mutability).into_ty()
+                        TyKind::Ref(self_borrow_region.unwrap(), state_ty, mutability).into_ty()
                     }
                 }
             };
             receiver_is_by_value = target_kind == ClosureKind::FnOnce;
             receiver_path = MetadataPath::new();
-            target_item =
-                callable_impl_method_item(self.hax_state_with_id(), def, target_kind);
+            target_item = def.this().clone();
         } else {
             let hax::FullDefKind::AssocFn(f) = def.kind() else {
                 raise_error!(

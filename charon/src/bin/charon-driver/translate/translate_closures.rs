@@ -57,15 +57,6 @@ pub fn translate_closure_kind(kind: &hax::ClosureKind) -> ClosureKind {
     }
 }
 
-/// The built-in `Fn*` impl of the given kind that we generate for this closure or function item.
-pub fn callable_virtual_impl<'a, 'tcx>(
-    s: &impl hax::BaseState<'tcx>,
-    def: &'a hax::FullDef<'tcx>,
-    target_kind: ClosureKind,
-) -> &'a hax::VirtualTraitImpl<'tcx> {
-    def.virtual_impl(s, VirtualImplKind::Callable(target_kind).virtual_trait())
-}
-
 /// A reference to the method of the virtual `Fn*` impl of the given kind for this callable item.
 pub fn callable_impl_method_item<'tcx>(
     s: &impl hax::UnderOwnerState<'tcx>,

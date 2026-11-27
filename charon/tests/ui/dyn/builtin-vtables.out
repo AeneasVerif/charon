@@ -148,8 +148,8 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for some_fn}::call_once(_1: some_fn, 
     return
 }
 
-// Full name: test_crate::{impl FnOnce<(u32,)> for some_fn}::{vtable_method}
-extern "rust-call" fn {impl FnOnce<(u32,)> for some_fn}::{vtable_method}(_1: *mut (dyn FnOnce<(u32,), Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::{impl FnOnce<(u32,)> for some_fn}::call_once::{vtable_method}
+extern "rust-call" fn {impl FnOnce<(u32,)> for some_fn}::call_once::{vtable_method}(_1: *mut (dyn FnOnce<(u32,), Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: *mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
@@ -187,7 +187,7 @@ unsafe fn {impl FnOnce<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &
 }
 
 // Full name: test_crate::{impl FnOnce<(u32,)> for some_fn}::{vtable}
-vtable {impl FnOnce<(u32,)> for some_fn}::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl FnOnce<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for some_fn}::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn> }
+vtable {impl FnOnce<(u32,)> for some_fn}::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl FnOnce<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for some_fn}::call_once::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn> }
 
 // Full name: test_crate::{impl FnMut<(u32,)> for some_fn}::call_mut
 extern "rust-call" fn {impl FnMut<(u32,)> for some_fn}::call_mut<'_0>(_1: &'_0 mut some_fn, _2: (u32,)) -> u32
@@ -206,8 +206,8 @@ extern "rust-call" fn {impl FnMut<(u32,)> for some_fn}::call_mut<'_0>(_1: &'_0 m
     return
 }
 
-// Full name: test_crate::{impl FnMut<(u32,)> for some_fn}::{vtable_method}
-extern "rust-call" fn {impl FnMut<(u32,)> for some_fn}::{vtable_method}<'_0>(_1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::{impl FnMut<(u32,)> for some_fn}::call_mut::{vtable_method}
+extern "rust-call" fn {impl FnMut<(u32,)> for some_fn}::call_mut::{vtable_method}<'_0>(_1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
@@ -245,7 +245,7 @@ unsafe fn {impl FnMut<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &'
 }
 
 // Full name: test_crate::{impl FnMut<(u32,)> for some_fn}::{vtable}
-vtable {impl FnMut<(u32,)> for some_fn}::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl FnMut<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for some_fn}::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn>, super_trait_1: &{impl FnOnce<(u32,)> for some_fn}::{vtable} }
+vtable {impl FnMut<(u32,)> for some_fn}::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl FnMut<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for some_fn}::call_mut::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn>, super_trait_1: &{impl FnOnce<(u32,)> for some_fn}::{vtable} }
 
 // Full name: test_crate::{impl Fn<(u32,)> for some_fn}::call
 extern "rust-call" fn {impl Fn<(u32,)> for some_fn}::call<'_0>(_1: &'_0 some_fn, _2: (u32,)) -> u32
@@ -264,8 +264,8 @@ extern "rust-call" fn {impl Fn<(u32,)> for some_fn}::call<'_0>(_1: &'_0 some_fn,
     return
 }
 
-// Full name: test_crate::{impl Fn<(u32,)> for some_fn}::{vtable_method}
-extern "rust-call" fn {impl Fn<(u32,)> for some_fn}::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::{impl Fn<(u32,)> for some_fn}::call::{vtable_method}
+extern "rust-call" fn {impl Fn<(u32,)> for some_fn}::call::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
@@ -303,7 +303,7 @@ unsafe fn {impl Fn<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 
 }
 
 // Full name: test_crate::{impl Fn<(u32,)> for some_fn}::{vtable}
-vtable {impl Fn<(u32,)> for some_fn}::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl Fn<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call: fnptr({impl Fn<(u32,)> for some_fn}::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn>, super_trait_1: &{impl FnMut<(u32,)> for some_fn}::{vtable} }
+vtable {impl Fn<(u32,)> for some_fn}::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<some_fn>(), align: align_of::<some_fn>(), drop: fnptr({impl Fn<(u32,)> for some_fn}::{vtable_drop_shim}<'_>), method_call: fnptr({impl Fn<(u32,)> for some_fn}::call::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<some_fn>, super_trait_1: &{impl FnMut<(u32,)> for some_fn}::{vtable} }
 
 // Full name: test_crate::{impl FnOnce<(u32,)> for some_fn}
 impl FnOnce<(u32,)> for some_fn {
@@ -372,8 +372,8 @@ where
     return
 }
 
-// Full name: test_crate::{impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}
-extern "rust-call" fn {impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<T>(_1: *mut (dyn FnOnce<(T,), Output = T>), _2: (T,)) -> T
+// Full name: test_crate::{impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::call_once::{vtable_method}
+extern "rust-call" fn {impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::call_once::{vtable_method}<T>(_1: *mut (dyn FnOnce<(T,), Output = T>), _2: (T,)) -> T
 where
     TraitClause0: (T: Sized),
 {
@@ -419,7 +419,7 @@ where
 vtable {impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>: core::ops::function::FnOnce::{vtable}<(T,), T>
 where
     TraitClause0: (T: Sized),
- = core::ops::function::FnOnce::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call_once: fnptr({impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]> }
+ = core::ops::function::FnOnce::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call_once: fnptr({impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::call_once::{vtable_method}<T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]> }
 
 // Full name: test_crate::{impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::call_mut
 extern "rust-call" fn {impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::call_mut<'_0, T>(_1: &'_0 mut generic_fn<T>[TraitClause0], _2: (T,)) -> T
@@ -441,8 +441,8 @@ where
     return
 }
 
-// Full name: test_crate::{impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}
-extern "rust-call" fn {impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<'_0, T>(_1: &'_0 mut (dyn FnMut<(T,), ImpliedClause1::Output = T>), _2: (T,)) -> T
+// Full name: test_crate::{impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::call_mut::{vtable_method}
+extern "rust-call" fn {impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::call_mut::{vtable_method}<'_0, T>(_1: &'_0 mut (dyn FnMut<(T,), ImpliedClause1::Output = T>), _2: (T,)) -> T
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -489,7 +489,7 @@ where
 vtable {impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>: core::ops::function::FnMut::{vtable}<(T,), T>
 where
     TraitClause0: (T: Sized),
- = core::ops::function::FnMut::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call_mut: fnptr({impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<'_, T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]>, super_trait_1: &{impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>[TraitClause0] }
+ = core::ops::function::FnMut::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call_mut: fnptr({impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::call_mut::{vtable_method}<'_, T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]>, super_trait_1: &{impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>[TraitClause0] }
 
 // Full name: test_crate::{impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::call
 extern "rust-call" fn {impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::call<'_0, T>(_1: &'_0 generic_fn<T>[TraitClause0], _2: (T,)) -> T
@@ -511,8 +511,8 @@ where
     return
 }
 
-// Full name: test_crate::{impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}
-extern "rust-call" fn {impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<'_0, T>(_1: &'_0 (dyn Fn<(T,), ImpliedClause1::ImpliedClause1::Output = T>), _2: (T,)) -> T
+// Full name: test_crate::{impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::call::{vtable_method}
+extern "rust-call" fn {impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::call::{vtable_method}<'_0, T>(_1: &'_0 (dyn Fn<(T,), ImpliedClause1::ImpliedClause1::Output = T>), _2: (T,)) -> T
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -559,7 +559,7 @@ where
 vtable {impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>: core::ops::function::Fn::{vtable}<(T,), T>
 where
     TraitClause0: (T: Sized),
- = core::ops::function::Fn::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call: fnptr({impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_method}<'_, T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]>, super_trait_1: &{impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>[TraitClause0] }
+ = core::ops::function::Fn::{vtable} { size: size_of::<generic_fn<T>[TraitClause0]>(), align: align_of::<generic_fn<T>[TraitClause0]>(), drop: fnptr({impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::{vtable_drop_shim}<'_, T>[TraitClause0]), method_call: fnptr({impl Fn<(T,)> for generic_fn<T>[TraitClause0]}::call::{vtable_method}<'_, T>[TraitClause0]), super_trait_0: &core::marker::MetaSized::{vtable}<generic_fn<T>[TraitClause0]>, super_trait_1: &{impl FnMut<(T,)> for generic_fn<T>[TraitClause0]}::{vtable}<T>[TraitClause0] }
 
 // Full name: test_crate::{impl FnOnce<(T,)> for generic_fn<T>[TraitClause0]}
 impl<T> FnOnce<(T,)> for generic_fn<T>[TraitClause0]
@@ -666,8 +666,8 @@ extern "rust-call" fn impl_FnOnce_tuple_for_closure::call_once(_1: {closure}, _2
     return
 }
 
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}::{vtable_method}
-extern "rust-call" fn impl_FnOnce_tuple_for_closure::{vtable_method}(_1: *mut (dyn FnOnce<(u32,), Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}::call_once::{vtable_method}
+extern "rust-call" fn impl_FnOnce_tuple_for_closure::call_once::{vtable_method}(_1: *mut (dyn FnOnce<(u32,), Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: *mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
@@ -705,10 +705,10 @@ unsafe fn impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}::{vtable}
-vtable impl_FnOnce_tuple_for_closure::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_>), method_call_once: fnptr(impl_FnOnce_tuple_for_closure::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}> }
+vtable impl_FnOnce_tuple_for_closure::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_>), method_call_once: fnptr(impl_FnOnce_tuple_for_closure::call_once::{vtable_method}), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}> }
 
-// Full name: test_crate::main::{impl FnMut<(u32,)> for {closure}}::{vtable_method}
-extern "rust-call" fn impl_FnMut_tuple_for_closure::{vtable_method}<'_0>(_1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::main::{impl FnMut<(u32,)> for {closure}}::call_mut::{vtable_method}
+extern "rust-call" fn impl_FnMut_tuple_for_closure::call_mut::{vtable_method}<'_0>(_1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '0); // arg #1
@@ -746,10 +746,10 @@ unsafe fn impl_FnMut_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 m
 }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for {closure}}::{vtable}
-vtable impl_FnMut_tuple_for_closure::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_FnMut_tuple_for_closure::{vtable_drop_shim}<'_>), method_call_mut: fnptr(impl_FnMut_tuple_for_closure::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}>, super_trait_1: &impl_FnOnce_tuple_for_closure::{vtable} }
+vtable impl_FnMut_tuple_for_closure::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_FnMut_tuple_for_closure::{vtable_drop_shim}<'_>), method_call_mut: fnptr(impl_FnMut_tuple_for_closure::call_mut::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}>, super_trait_1: &impl_FnOnce_tuple_for_closure::{vtable} }
 
-// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::{vtable_method}
-extern "rust-call" fn impl_Fn_tuple_for_closure::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
+// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::call::{vtable_method}
+extern "rust-call" fn impl_Fn_tuple_for_closure::call::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
@@ -787,7 +787,7 @@ unsafe fn impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut 
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::{vtable}
-vtable impl_Fn_tuple_for_closure::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_>), method_call: fnptr(impl_Fn_tuple_for_closure::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable} }
+vtable impl_Fn_tuple_for_closure::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_>), method_call: fnptr(impl_Fn_tuple_for_closure::call::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable} }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}
 impl "impl_FnOnce_tuple_for_closure" FnOnce<(u32,)> for {closure} {
