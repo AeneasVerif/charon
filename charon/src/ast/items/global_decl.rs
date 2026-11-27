@@ -99,6 +99,9 @@ pub enum GlobalSource {
     VTableInstance {
         /// The concrete type this vtable is for.
         self_ty: Ty,
+        /// The `dyn Trait<..>` type this vtable is for. This doesn't include auto-traits, since
+        /// those share a vtable.
+        dyn_ty: DynPredicate,
         /// The trait this vtable implements.
         trait_ref: TraitDeclRef,
         /// The originating impl. This is `None` in monomorphized mode: the vtable global itself
