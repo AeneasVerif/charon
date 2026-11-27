@@ -8,7 +8,6 @@ use rustc_middle::mir;
 use rustc_middle::ty;
 
 use charon_lib::ast::*;
-use charon_lib::options::MirLevel;
 
 use super::translate_ctx::ItemTransCtx;
 
@@ -37,9 +36,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         item_ref: &front::ItemRef<'tcx>,
     ) -> Result<Option<mir::Body<'tcx>>, Error> {
         let tcx = self.t_ctx.tcx;
-        let mir_level = self.t_ctx.options.mir_level;
         let def_id = &item_ref.def_id;
-        Ok(match get_mir_for_def_id_and_level(tcx, def_id, mir_level) {
+        Ok(match get_mir_for_def_id(tcx, def_id) {
             Some(body) => {
                 let s = self.frontend_state_with_id();
                 let typing_env = s.typing_env();
@@ -51,40 +49,21 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     }
 }
 
-/// Query the MIR for a function at a specific level. Return `None` in the case of a foreign body
-/// with no MIR available.
+/// Query the MIR for a function at the level we read (see `rustc_bodysnatcher`). Return `None` in
+/// the case of a foreign body with no MIR available.
 #[tracing::instrument(skip(tcx))]
-fn get_mir_for_def_id_and_level<'tcx>(
+fn get_mir_for_def_id<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
     def_id: &front::DefId,
-    level: MirLevel,
 ) -> Option<mir::Body<'tcx>> {
     match def_id.base {
         front::DefIdBase::Real(rust_def_id) => {
-            if let Some(local_def_id) = rust_def_id.as_local() {
-                match level {
-                    MirLevel::Built => {
-                        let body = tcx.mir_built(local_def_id);
-                        if !body.is_stolen() {
-                            return Some(body.borrow().clone());
-                        }
-                    }
-                    MirLevel::Promoted => {
-                        let (body, _) = tcx.mir_promoted(local_def_id);
-                        if !body.is_stolen() {
-                            return Some(body.borrow().clone());
-                        }
-                    }
-                    MirLevel::Elaborated => {
-                        let body = tcx.mir_drops_elaborated_and_const_checked(local_def_id);
-                        if !body.is_stolen() {
-                            return Some(body.borrow().clone());
-                        }
-                    }
-                    MirLevel::Optimized => {}
-                }
-                // We fall back to optimized MIR if the requested body was stolen.
+            if let Some(local_def_id) = rust_def_id.as_local()
+                && let Some(body) = rustc_bodysnatcher::read_body(tcx, local_def_id)
+            {
+                return Some(body);
             }
+            // We fall back to the final MIR if the body was stolen before we started reading it.
 
             // There are only two MIRs we can fetch for non-local bodies: CTFE mir for globals and const
             // fns, and optimized MIR for functions.
