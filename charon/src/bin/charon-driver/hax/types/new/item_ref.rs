@@ -279,9 +279,14 @@ impl<'tcx> ItemRef<'tcx> {
             | DefKind::AssocConst
             | DefKind::Closure
             | DefKind::AnonConst
-            | DefKind::PromotedConst => {
+            | DefKind::PromotedConst
+            | DefKind::Impl { .. } => {
                 let tcx = s.base().tcx;
-                let parent = self.def_id.generics_of(s).parent?.sinto(s);
+                let parent = match &self.def_id.base {
+                    DefIdBase::VirtualImpl(id) => id.self_item.clone(),
+                    DefIdBase::VirtualAssocFn(id) => id.impl_def_id(s),
+                    _ => self.def_id.generics_of(s).parent?.sinto(s),
+                };
                 let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
                 Some(ItemRef::translate_from_hax_def_id(s, parent, parent_args))
             }

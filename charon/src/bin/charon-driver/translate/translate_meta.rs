@@ -1015,7 +1015,9 @@ impl<'tcx> TranslateCtx<'tcx> {
             hax::DefIdBase::Synthetic(_) => true,
             hax::DefIdBase::Promoted(..)
             | hax::DefIdBase::ImplAssocItem(_)
-            | hax::DefIdBase::Alloc(_) => false,
+            | hax::DefIdBase::Alloc(_)
+            | hax::DefIdBase::VirtualImpl(_)
+            | hax::DefIdBase::VirtualAssocFn(_) => false,
         };
         let inline = self.translate_inline(def);
         let attributes = def

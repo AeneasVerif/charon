@@ -92,7 +92,7 @@ pub struct DefIdContents {
     pub kind: crate::hax::DefKind,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DefIdBase {
     Real(RDefId),
     Promoted(RDefId, PromotedId),
@@ -106,6 +106,10 @@ pub enum DefIdBase {
     /// A global standing for an anonymous const-eval allocation (e.g. the `[42]` in `&[42]`), so
     /// that pointers to the same memory stay aliased.
     Alloc(RAllocId),
+    /// A built-in trait impl that rustc doesn't give a `DefId` to.
+    VirtualImpl(VirtualImplId),
+    /// The method of a [`DefIdBase::VirtualImpl`].
+    VirtualAssocFn(VirtualImplId),
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
@@ -211,9 +215,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::Synthetic(synthetic) => {
                 synthetic.predicates_defined_on(s, self.clone(), direction)
             }
-            DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => {
-                ItemPredicates::new_unmapped(DUMMY_SP, [])
-            }
+            DefIdBase::Promoted(..)
+            | DefIdBase::Alloc(..)
+            | DefIdBase::VirtualImpl(..)
+            | DefIdBase::VirtualAssocFn(..) => ItemPredicates::new_unmapped(DUMMY_SP, []),
         }
     }
 
@@ -238,7 +243,11 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match self.base {
             DefIdBase::Real(def_id) => def_id.typeck_parent(&tcx).map(|def_id| def_id.sinto(s)),
             DefIdBase::Promoted(def_id, ..) => Some(tcx.typeck_root_def_id(def_id).sinto(s)),
-            DefIdBase::ImplAssocItem(..) | DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => None,
+            DefIdBase::ImplAssocItem(..)
+            | DefIdBase::Synthetic(..)
+            | DefIdBase::Alloc(..)
+            | DefIdBase::VirtualImpl(..)
+            | DefIdBase::VirtualAssocFn(..) => None,
         }
     }
 
@@ -247,6 +256,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match self.base {
             DefIdBase::Real(def_id) => def_id.parent_of_assoc(&tcx).map(|def_id| def_id.sinto(s)),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
+            DefIdBase::VirtualAssocFn(ref id) => Some(id.impl_def_id(s)),
             _ => None,
         }
     }
@@ -259,6 +269,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 .map(|def_id| def_id.sinto(s)),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
             DefIdBase::Promoted(def_id, _) => Some(def_id.sinto(s)),
+            DefIdBase::VirtualImpl(ref id) => Some(id.self_item.clone()),
+            DefIdBase::VirtualAssocFn(ref id) => Some(id.impl_def_id(s)),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => None,
         }
     }
@@ -270,7 +282,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 def_id.takes_explicit_self_clause(&tcx)
             }
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.takes_explicit_self_clause(&tcx),
-            DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => false,
+            DefIdBase::Synthetic(..)
+            | DefIdBase::Alloc(..)
+            | DefIdBase::VirtualImpl(..)
+            | DefIdBase::VirtualAssocFn(..) => false,
         }
     }
 
@@ -325,6 +340,18 @@ impl DefId {
             _ => None,
         }
     }
+    /// The rustc item this one is derived from. For virtual impls and their methods, it's the
+    /// `Self` type, otherwise it's this same item.
+    pub fn origin(&self) -> &DefId {
+        self.as_virtual_impl().map_or(self, |id| &id.self_item)
+    }
+    /// If this is a virtual impl or its method, returns the corresponding [`VirtualImplId`].
+    pub fn as_virtual_impl(&self) -> Option<&VirtualImplId> {
+        match &self.base {
+            DefIdBase::VirtualImpl(id) | DefIdBase::VirtualAssocFn(id) => Some(id),
+            _ => None,
+        }
+    }
 
     pub fn is_local(&self) -> bool {
         match self.base {
@@ -332,6 +359,9 @@ impl DefId {
             DefIdBase::ImplAssocItem(id) => id.trait_impl_id.is_local(),
             DefIdBase::Synthetic(..) => false,
             DefIdBase::Alloc(..) => true,
+            DefIdBase::VirtualImpl(ref id) | DefIdBase::VirtualAssocFn(ref id) => {
+                id.self_item.is_local()
+            }
         }
     }
     pub fn is_typeck_child<'tcx>(&self, s: &impl BaseState<'tcx>) -> bool {
@@ -409,13 +439,16 @@ impl DefId {
 impl DefId {
     fn crate_name_and_disambig<'tcx>(&self, s: &impl BaseState<'tcx>) -> (Symbol, u32) {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id)
             | DefIdBase::Promoted(def_id, ..)
             | DefIdBase::ImplAssocItem(VirtualImplAssocItem {
                 trait_impl_id: def_id,
                 ..
             }) => s.with_global_cache(|cache| cache.crate_name(tcx, def_id.krate)),
+            DefIdBase::VirtualImpl(id) | DefIdBase::VirtualAssocFn(id) => {
+                id.self_item.crate_name_and_disambig(s)
+            }
             DefIdBase::Synthetic(..) => (Symbol::intern(SYNTHETIC_CRATE_NAME), 0),
             DefIdBase::Alloc(..) => {
                 s.with_global_cache(|cache| cache.crate_name(tcx, rustc_hir::def_id::LOCAL_CRATE))
@@ -449,18 +482,21 @@ impl DefId {
             }
             DefIdBase::ImplAssocItem(id) => tcx.def_span(id.item_impl_id),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => rustc_span::DUMMY_SP,
+            DefIdBase::VirtualImpl(ref id) | DefIdBase::VirtualAssocFn(ref id) => {
+                return id.self_item.def_span(s);
+            }
         }
         .sinto(s)
     }
 
     /// The `PathItem` corresponding to this item.
     pub fn path_item<'tcx>(&self, s: &impl BaseState<'tcx>) -> DisambiguatedDefPathItem {
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => {
                 let tcx = s.base().tcx;
                 // Set the def_id so the `CrateRoot` path item can fetch the crate name.
                 let s = &s.with_hax_owner(self);
-                tcx.def_path(def_id)
+                tcx.def_path(*def_id)
                     .data
                     .last()
                     .map(|x| x.sinto(s))
@@ -495,17 +531,27 @@ impl DefId {
                 data: DefPathItem::PromotedConst,
                 // Number anonymous allocations in the order we encountered them.
                 disambiguator: s.with_global_cache(|cache| {
-                    cache.anon_allocs.get_index_of(&alloc_id).unwrap() as u32
+                    cache.anon_allocs.get_index_of(alloc_id).unwrap() as u32
                 }),
+            },
+            DefIdBase::VirtualImpl(_) => DisambiguatedDefPathItem {
+                data: DefPathItem::Impl,
+                disambiguator: 0,
+            },
+            DefIdBase::VirtualAssocFn(id) => DisambiguatedDefPathItem {
+                data: DefPathItem::ValueNs(Symbol::intern(id.method_name())),
+                disambiguator: 0,
             },
         }
     }
 
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
-        match self.base {
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(def_id),
-            DefIdBase::Promoted(def_id, _) => Some(def_id),
+        match &self.base {
+            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id),
+            DefIdBase::Promoted(def_id, _) => Some(*def_id),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id),
+            DefIdBase::VirtualImpl(id) => return id.self_item.parent(s),
+            DefIdBase::VirtualAssocFn(id) => return Some(id.impl_def_id(s)),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => {
                 Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id())
             }
@@ -518,6 +564,7 @@ impl DefId {
     pub fn can_have_generics<'tcx>(&self, s: &impl BaseState<'tcx>) -> bool {
         match self.base {
             DefIdBase::Real(..) | DefIdBase::ImplAssocItem(..) => can_have_generics(&self.kind),
+            DefIdBase::VirtualImpl(..) | DefIdBase::VirtualAssocFn(..) => true,
             DefIdBase::Promoted(def_id, ..) => def_id.sinto(s).can_have_generics(s),
             DefIdBase::Synthetic(synthetic) => synthetic.can_have_generics(s),
             DefIdBase::Alloc(..) => false,
@@ -534,6 +581,23 @@ impl DefId {
         match self.base {
             DefIdBase::Real(def_id) => tcx.generics_of(def_id),
             DefIdBase::Synthetic(synthetic) => synthetic.generics_of(s),
+            DefIdBase::VirtualImpl(ref id) | DefIdBase::VirtualAssocFn(ref id) => {
+                // These inherit the generics of their parent (`ItemRef::typing_parent` special cases it).
+                let parent_count = id.self_item.generics_of(s).count();
+                s.with_item_cache(self, |cache| {
+                    *cache.virtual_generics.get_or_insert_with(|| {
+                        Box::leak(Box::new(ty::Generics {
+                            parent: None,
+                            parent_count,
+                            own_params: Default::default(),
+                            param_def_id_to_index: Default::default(),
+                            has_self: false,
+                            has_arg_pos_consts: false,
+                            has_late_bound_regions: None,
+                        }))
+                    })
+                })
+            }
             DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => s.with_item_cache(self, |cache| {
                 if let Some(generics) = cache.virtual_generics {
                     return generics;
@@ -603,6 +667,9 @@ impl DefId {
             }
             DefIdBase::Synthetic(synthetic) => synthetic.identity_args(s),
             DefIdBase::Alloc(..) => ty::GenericArgs::default(),
+            DefIdBase::VirtualImpl(ref id) | DefIdBase::VirtualAssocFn(ref id) => {
+                id.self_item.identity_args(s)
+            }
             DefIdBase::ImplAssocItem(_) => panic!(
                 "virtual trait impl associated items do not have a \
                 sensible `identity_args`. consider `identity_args_for_item_decl`"
@@ -615,6 +682,9 @@ impl DefId {
         &self,
         s: &impl UnderOwnerState<'tcx>,
     ) -> (ty::GenericArgs<'tcx>, Vec<ty::PlaceholderRegion<'tcx>>) {
+        if let Some(id) = self.as_virtual_impl() {
+            return id.self_item.identity_args_with_extra_regions(s);
+        }
         let args = self.identity_args(s);
         // Only typeck children have erased regions in their identity args.
         if self.is_typeck_child(s) {
@@ -650,6 +720,9 @@ impl DefId {
             }
             DefIdBase::Synthetic(synthetic) => synthetic.param_env(s),
             DefIdBase::Alloc(..) => ty::ParamEnv::empty(),
+            DefIdBase::VirtualImpl(ref id) | DefIdBase::VirtualAssocFn(ref id) => {
+                id.self_item.param_env(s)
+            }
         }
     }
 
@@ -674,6 +747,9 @@ impl DefId {
             DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {
                 ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, alloc_id))
             }),
+            DefIdBase::VirtualImpl(..) | DefIdBase::VirtualAssocFn(..) => {
+                panic!("virtual impls don't have a type")
+            }
         }
     }
 }
@@ -683,6 +759,9 @@ impl DefId {
     /// meaningful visibility.
     pub fn visibility<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> Option<bool> {
         use DefKind::*;
+        if let DefIdBase::VirtualAssocFn(id) = &self.base {
+            return id.self_item.visibility(tcx);
+        }
         match self.kind {
             AssocConst { .. }
             | AssocFn
@@ -727,6 +806,9 @@ impl DefId {
     /// Gets the attributes of the definition.
     pub fn attrs<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
         use DefKind::*;
+        if let DefIdBase::VirtualAssocFn(id) = &self.base {
+            return id.self_item.attrs(tcx);
+        }
         let Some(def_id) = self.as_real_def_id() else {
             return &[];
         };
@@ -833,6 +915,16 @@ impl std::fmt::Debug for DefId {
             DefIdBase::ImplAssocItem(id) => {
                 write!(f, "{:?}::{:?}", id.trait_impl_id, id.item_decl_id)
             }
+            DefIdBase::VirtualImpl(ref id) => {
+                write!(f, "{:?}::<impl {:?}>", id.self_item, id.trait_)
+            }
+            DefIdBase::VirtualAssocFn(ref id) => write!(
+                f,
+                "{:?}::<impl {:?}>::{}",
+                id.self_item,
+                id.trait_,
+                id.method_name()
+            ),
         }
     }
 }

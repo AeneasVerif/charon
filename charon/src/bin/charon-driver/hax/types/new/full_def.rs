@@ -34,7 +34,7 @@ pub struct FullDef<'tcx> {
 }
 
 /// The built-in traits for which we construct virtual impls, see [`FullDef::virtual_impl`].
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum VirtualTrait {
     Destruct,
     FnOnce,
@@ -213,6 +213,44 @@ where
         }
         DefIdBase::ImplAssocItem(_) => {
             panic!("virtual trait impl associated items do not have `FullDef`s")
+        }
+        DefIdBase::VirtualImpl(ref id) => {
+            let self_def = id.self_item.full_def_maybe_instantiated(s, args);
+            kind = FullDefKind::VirtualImpl(VirtualImpl {
+                param_env: get_param_env(s, args, this.typing_parent(s)),
+                vimpl: self_def.virtual_impl(s, id.trait_).clone(),
+            });
+            source_span = None;
+            lang_item = Default::default();
+            diagnostic_item = Default::default();
+        }
+        DefIdBase::VirtualAssocFn(ref id) => {
+            let impl_def = id.impl_def_id(s).full_def_maybe_instantiated(s, args);
+            let FullDefKind::VirtualImpl(vimpl) = impl_def.kind() else {
+                unreachable!()
+            };
+            let method = &vimpl.vimpl.methods[0];
+            let self_def = id.self_item.full_def(s);
+            let inline = match self_def.kind() {
+                FullDefKind::Fn(f) => f.inline.clone(),
+                FullDefKind::AssocFn(f) => f.inline.clone(),
+                FullDefKind::Closure(c) => c.inline.clone(),
+                _ => InlineAttr::None,
+            };
+            kind = FullDefKind::VirtualAssocFn(VirtualAssocFn {
+                param_env: ParamEnv {
+                    late_bound: Some(LateBinder {
+                        binder: method.sig.rebind(()),
+                        def_id: method.def_id.clone(),
+                    }),
+                    ..get_param_env(s, args, this.typing_parent(s))
+                },
+                sig: method.sig.clone(),
+                inline,
+            });
+            source_span = None;
+            lang_item = Default::default();
+            diagnostic_item = Default::default();
         }
     }
 
@@ -456,6 +494,8 @@ pub enum FullDefKind<'tcx> {
     TraitAlias(TraitAlias<'tcx>),
     TraitImpl(TraitImpl<'tcx>),
     InherentImpl(InherentImpl<'tcx>),
+    /// A built-in trait impl that rustc doesn't give a `DefId` to: `impl Fn for {closure}`.
+    VirtualImpl(VirtualImpl<'tcx>),
 
     // Functions
     Fn(Fn<'tcx>),
@@ -467,6 +507,8 @@ pub enum FullDefKind<'tcx> {
     /// Associated function: `impl MyStruct { fn associated() {} }` or `trait Foo { fn associated()
     /// {} }`
     AssocFn(AssocFn<'tcx>),
+    /// The method of a [`FullDefKind::VirtualImpl`].
+    VirtualAssocFn(VirtualAssocFn<'tcx>),
     /// A closure, coroutine, or coroutine-closure.
     Closure(Closure<'tcx>),
 
@@ -510,6 +552,34 @@ pub enum FullDefKind<'tcx> {
     /// closure.
     SyntheticCoroutineBody,
     TestBinderConstraints,
+}
+
+/// A built-in trait impl that rustc doesn't give a `DefId` to.
+#[derive(Debug, Clone)]
+pub struct VirtualImpl<'tcx> {
+    param_env: ParamEnv<'tcx>,
+    pub vimpl: VirtualTraitImpl<'tcx>,
+}
+
+impl<'tcx> VirtualImpl<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
+}
+
+/// The method of a [`VirtualImpl`].
+#[derive(Debug, Clone)]
+pub struct VirtualAssocFn<'tcx> {
+    param_env: ParamEnv<'tcx>,
+    pub sig: PolyFnSig<'tcx>,
+    /// The inline attribute of the self item of the impl.
+    pub inline: InlineAttr,
+}
+
+impl<'tcx> VirtualAssocFn<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
 }
 
 /// ADts (`Struct`, `Enum` and `Union` map to this).
@@ -1693,12 +1763,12 @@ impl<'tcx> FullDef<'tcx> {
     {
         let s = &s.with_hax_owner(self.def_id());
         let tcx = s.base().tcx;
-        let (src, span) = match (self.kind(), self.def_id().base) {
-            (FullDefKind::Const(_) | FullDefKind::AssocConst(_), DefIdBase::Real(def_id)) => {
+        let (src, span) = match (self.kind(), &self.def_id().base) {
+            (FullDefKind::Const(_) | FullDefKind::AssocConst(_), &DefIdBase::Real(def_id)) => {
                 let args = self.this().rustc_args(s);
                 (ConstSource::Item { def_id, args }, tcx.def_span(def_id))
             }
-            (FullDefKind::Const(_), DefIdBase::Promoted(def_id, promoted)) => {
+            (FullDefKind::Const(_), &DefIdBase::Promoted(def_id, promoted)) => {
                 let args = self.this().rustc_args(s);
                 let src = ConstSource::Promoted {
                     def_id,
@@ -1711,11 +1781,11 @@ impl<'tcx> FullDef<'tcx> {
                     .map_or_else(|| tcx.def_span(def_id), Into::into);
                 (src, span)
             }
-            (FullDefKind::Static(_), DefIdBase::Real(def_id)) => {
+            (FullDefKind::Static(_), &DefIdBase::Real(def_id)) => {
                 let src = ConstSource::Global(GlobalRef::Static(def_id));
                 (src, tcx.def_span(def_id))
             }
-            (FullDefKind::Static(_), DefIdBase::Alloc(alloc_id)) => {
+            (FullDefKind::Static(_), &DefIdBase::Alloc(alloc_id)) => {
                 let src = ConstSource::Global(GlobalRef::Alloc(alloc_id));
                 (src, rustc_span::DUMMY_SP)
             }
@@ -1743,6 +1813,8 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Static(d) => Some(d.param_env()),
             FullDefKind::TraitImpl(d) => Some(d.param_env()),
             FullDefKind::InherentImpl(d) => Some(d.param_env()),
+            FullDefKind::VirtualImpl(d) => Some(d.param_env()),
+            FullDefKind::VirtualAssocFn(d) => Some(d.param_env()),
             _ => None,
         }
     }
