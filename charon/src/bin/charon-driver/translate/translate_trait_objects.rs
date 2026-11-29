@@ -246,9 +246,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         tref: &hax::TraitRef<'tcx>,
     ) -> Result<TypeDeclRef, Error> {
-        Ok(self
-            .translate_vtable_struct_ref_maybe_enqueue(true, span, tref)?
-            .expect("trait should be dyn-compatible"))
+        let Some(vtable) = self.translate_vtable_struct_ref_maybe_enqueue(true, span, tref)? else {
+            raise_error!(self, span, "Trait {:?} is not dyn-compatible", tref.def_id);
+        };
+        Ok(vtable)
     }
 
     pub fn translate_vtable_struct_ref_no_enqueue(
