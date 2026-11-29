@@ -668,7 +668,142 @@ impl<'tcx> BodyTransCtx<'tcx, '_, '_> {
         Ok(())
     }
 
-    /// Gather all the lines that start with `//` inside the given span.
+/// Find a `//` line comment on a single line of source code, ignoring `//`
+/// that appear inside string literals (including raw strings) or block
+/// comments.
+///
+/// Returns the comment text (without the leading `//`) and whether the
+/// comment occupies the whole line, i.e. there is no code before it on this
+/// line. Returns `None` if the line contains no line comment.
+fn extract_line_comment(line: &str) -> Option<(&str, bool)> {
+    let b = line.as_bytes();
+    let mut i = 0;
+    // Whether we have seen any non-whitespace character outside of a literal
+    // or a comment.
+    let mut seen_code = false;
+    while i < b.len() {
+        match b[i] {
+            b'/' if i + 1 < b.len() && b[i + 1] == b'/' => {
+                return Some((&line[i + 2..], !seen_code));
+            }
+            // Skip over block comments.
+            b'/' if i + 1 < b.len() && b[i + 1] == b'*' => {
+                match b[i + 2..].windows(2).position(|w| w == b"*/") {
+                    Some(end) => i += 2 + end + 2,
+                    // Unterminated block comment: the rest of the line is
+                    // commented out.
+                    None => return None,
+                }
+            }
+            // Skip over a string literal.
+            b'"' => i = skip_quoted_string(b, i),
+            // Skip over a byte string or c-string.
+            b'b' | b'c' if i + 1 < b.len() && b[i + 1] == b'"' => {
+                i = skip_quoted_string(b, i + 1)
+            }
+            // Skip over a raw string or raw byte string: `r"..."`,
+            // `r#"..."#`, `br"..."`, ...
+            b'r' | b'b' => match raw_string_hashes(&b[i..]) {
+                Some(hashes) => i = skip_raw_string(b, i, hashes),
+                None => {
+                    seen_code = true;
+                    i += 1;
+                }
+            },
+            // Skip over a character literal, e.g. `'"'` or `'\''`, so that
+            // a quote inside it is not mistaken for the start of a string.
+            b'\'' => i = skip_char_literal(b, i),
+            b' ' | b'\t' => i += 1,
+            _ => {
+                seen_code = true;
+                i += 1;
+            }
+        }
+    }
+    None
+}
+
+/// Index just past the closing `"` of the string literal starting at
+/// `b[start] == b'"'`, or `b.len()` if it is unterminated on this line.
+fn skip_quoted_string(b: &[u8], start: usize) -> usize {
+    let mut i = start + 1;
+    while i < b.len() {
+        match b[i] {
+            b'\\' => i += 2,
+            b'"' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    i
+}
+
+/// If the bytes at `b` start a raw string (`r"..."`, `r#"..."#`,
+/// `br"..."`, ...), return the number of `#` in its delimiter.
+fn raw_string_hashes(b: &[u8]) -> Option<usize> {
+    // Skip the optional `b` prefix of a raw byte string.
+    let mut i = 0;
+    if b.first() == Some(&b'b') {
+        i += 1;
+    }
+    if b.get(i) != Some(&b'r') {
+        return None;
+    }
+    i += 1;
+    let mut hashes = 0;
+    while b.get(i) == Some(&b'#') {
+        hashes += 1;
+        i += 1;
+    }
+    if b.get(i) == Some(&b'"') {
+        Some(hashes)
+    } else {
+        None
+    }
+}
+
+/// Index just past the closing quote of the raw string starting at
+/// `b[start]`, whose delimiter has `hashes` `#`. Returns `b.len()` if it is
+/// unterminated on this line.
+fn skip_raw_string(b: &[u8], start: usize, hashes: usize) -> usize {
+    // Skip the `r`/`br` prefix, the hashes and the opening quote.
+    let mut i = start;
+    if b[i] == b'b' {
+        i += 1;
+    }
+    i += 1 + hashes + 1;
+    while i < b.len() {
+        if b[i] == b'"' && (0..hashes).all(|k| b.get(i + 1 + k) == Some(&b'#')) {
+            return i + 1 + hashes;
+        }
+        i += 1;
+    }
+    b.len()
+}
+
+/// Index just past the closing `'` of the character literal starting at
+/// `b[start] == b'\''`, or `start + 1` if this does not look like a
+/// character literal (e.g. a lifetime `'a`).
+fn skip_char_literal(b: &[u8], start: usize) -> usize {
+    // `'x'`
+    if b.get(start + 2) == Some(&b'\'') {
+        return start + 3;
+    }
+    // `'\...'` (escape sequence): skip to the closing quote, if any.
+    if b.get(start + 1) == Some(&b'\\') {
+        let mut i = start + 2;
+        while i < b.len() {
+            match b[i] {
+                b'\\' => i += 2,
+                b'\'' => return i + 1,
+                _ => i += 1,
+            }
+        }
+    }
+    start + 1
+}
+
+    /// Gather all the `//` comments inside the given span, including
+    /// comments that trail after code on the same line.
     fn translate_body_comments(
         &mut self,
         source_text: &Option<String>,
@@ -684,23 +819,36 @@ impl<'tcx> BodyTransCtx<'tcx, '_, '_> {
                 .filter_map(|(i, line)| {
                     Some(((charon_span.data().end.line).checked_sub(i as u32)?, line))
                 })
-                // Extract the comment if this line starts with `//`
-                .map(|(line_nbr, line)| (line_nbr, line.trim_start().strip_prefix("//")))
+                // Extract the comment on this line, if any: either a comment
+                // that occupies the whole line, or a comment trailing after
+                // some code.
+                .map(|(line_nbr, line)| match extract_line_comment(line) {
+                    Some((comment, true)) => (line_nbr, Some(comment), None),
+                    Some((comment, false)) => (line_nbr, None, Some(comment)),
+                    None => (line_nbr, None, None),
+                })
                 .peekable()
                 .batching(|iter| {
-                    // Get the next line. This is not a comment: it's either the last line of the
-                    // body or a line that wasn't consumed by `peeking_take_while`.
-                    let (line_nbr, _first) = iter.next()?;
+                    // Get the next line. This is not a comment that occupies
+                    // a whole line: it's either the last line of the body or
+                    // a line that wasn't consumed by `peeking_take_while`. It
+                    // may still carry a trailing comment.
+                    let (line_nbr, _first, trailing) = iter.next()?;
                     // Collect all the comments before this line.
                     let mut comments = iter
                         // `peeking_take_while` ensures we don't consume a line that returns
                         // `false`. It will be consumed by the next round of `batching`.
-                        .peeking_take_while(|(_, opt_comment)| opt_comment.is_some())
-                        .map(|(_, opt_comment)| opt_comment.unwrap())
+                        .peeking_take_while(|(_, full_line, _)| full_line.is_some())
+                        .map(|(_, full_line, _)| full_line.unwrap())
                         .map(|s| s.strip_prefix(" ").unwrap_or(s))
                         .map(str::to_owned)
                         .collect_vec();
                     comments.reverse();
+                    // A comment trailing after the code on this line comes
+                    // after the comments on the lines above it.
+                    if let Some(trailing) = trailing {
+                        comments.push(trailing.strip_prefix(" ").unwrap_or(trailing).to_owned());
+                    }
                     Some((line_nbr, comments))
                 })
                 .filter(|(_, comments)| !comments.is_empty())
