@@ -90,3 +90,16 @@ fn fool() {
     // Fooled ya";
     ()
 }
+
+// Trailing comments after a statement (issue #817)
+fn trailing_comments(a: u32, b: u32) {
+    // COMMENT 1
+    let x = a + b; // COMMENT 2
+    let y = x * 2; // COMMENT 3
+    // COMMENT 4
+}
+
+fn trailing_comment_with_string() {
+    let url = "http://example.com"; // The URL is not a comment
+    let _ = url;
+}
