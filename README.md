@@ -51,7 +51,7 @@ Charon has to do today.
 If you're writing a rustc driver, chances are you could use Charon instead. Charon is however geared
 towards semantic analyses; it likely won't help you for syntactic analyses like many lints.
 
-Charon is, in Greek mythology, an old man carrying the souls of the deceased accross the Styx,
+Charon is, in Greek mythology, an old man carrying the souls of the deceased across the Styx,
 a river separating the world of the living from the world of the dead. In the present context,
 Charon allows us to cross the river of compiler internals to go from the world of Rust programs to
 the world of code analysis and verification.
