@@ -1,0 +1,52 @@
+# Final LLBC before serialization:
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::marker::Copy
+#[lang_item(Copy)]
+#[diagnostic_item("Copy")]
+pub trait Copy<Self>
+{
+    proof ImpliedClause0: (Self: Clone)
+    non-dyn-compatible
+}
+
+// Full name: test_crate::S
+pub struct S {
+  x: u32,
+}
+
+// Full name: test_crate::{impl Clone for S}::clone
+#[inline(hint)]
+pub fn clone<'_0>(self: &'_0 S) -> S
+{
+    let mut _0: S; // return
+    let self: &'1 S; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*self)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Clone for S}
+impl "impl_Clone_for_S" Clone for S {
+    fn clone<'_0_1> = clone<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Copy for S}
+impl "impl_Copy_for_S" Copy for S {
+    proof ImpliedClause0: (S: Clone) = impl_Clone_for_S
+    non-dyn-compatible
+}
+
+
+
