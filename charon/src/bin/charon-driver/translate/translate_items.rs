@@ -83,13 +83,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
         };
         let opacity = self.opacity_for_name(&name);
-        if opacity.is_invisible() {
+        // We always translate at least a skeleton of impls, so that names render.
+        if opacity.is_invisible() && !item_src.kind.is_trait_impl() {
             // Don't even start translating the item. In particular don't call `hax_def` on it.
             return Ok(());
         }
         let def = self.hax_def_for_item(&item_src.item)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
-        if item_meta.opacity.is_invisible() {
+        if item_meta.opacity.is_invisible() && !item_src.kind.is_trait_impl() {
             return Ok(());
         }
 
@@ -1219,9 +1220,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let is_unsafe = timpl.is_unsafe();
 
         // Translate the bare minimum needed for names.
-        if self.is_poly_in_mono(&self.item_src) {
+        if self.is_poly_in_mono(&self.item_src) || item_meta.opacity.is_invisible() {
             let implied_trait_refs =
                 self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
+            let msg = if self.is_poly_in_mono(&self.item_src) {
+                "polymorphic impl in monomorphic mode".into()
+            } else {
+                "excluded impl".into()
+            };
             return Ok(TraitImpl {
                 def_id,
                 item_meta,
@@ -1234,7 +1240,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 consts: Default::default(),
                 types: Default::default(),
                 methods: Default::default(),
-                vtable: VTableDecl::Unknown("polymorphic impl in monomorphic mode".into()),
+                vtable: VTableDecl::Unknown(msg),
             });
         }
 

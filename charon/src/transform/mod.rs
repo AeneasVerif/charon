@@ -125,11 +125,11 @@ pub fn run_transformation_passes(options: &CliOpts, ctx: &mut TransformCtx) {
         global(&simplify_output::duplicate_defaulted_methods::Transform),
         // Compute short names. We do it early to make pretty-printed output more legible in traces.
         global(&add_missing_info::compute_short_names::Transform),
-        // Check that translation emitted consistent types, and unify body lifetimes (best-effort).
-        global(&typecheck_and_unify::Check::PostTranslation),
         // Filter the trait impls that were marked invisible since we couldn't filter them out
         // earlier.
         global(&finish_translation::filter_invisible_trait_impls::Transform),
+        // Check that translation emitted consistent types, and unify body lifetimes (best-effort).
+        global(&typecheck_and_unify::Check::PostTranslation),
         // Move clauses on associated types to be implied clauses of the trait.
         global(&simplify_output::lift_associated_item_clauses::Transform),
         // Infer some erased higher-ranked clause arguments.
