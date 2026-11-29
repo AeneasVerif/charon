@@ -17,6 +17,7 @@ UNSUPPORTED_FEATURES = (
     "rustc_private",
     "default_field_values",
     "specialization",
+    "view_types",
 )
 
 EXPENSIVE_RUSTC_STRESS_TESTS = {
@@ -49,6 +50,7 @@ EXPENSIVE_RUSTC_STRESS_TESTS = {
     "traits/next-solver/coercion/unfulfilled-unsize-coercion-recursion-limit.rs",
     "traits/next-solver/coercion/unsize-coercion-recursion-limit.rs",
     "traits/next-solver/deeply-nested-stalled-on-coroutines.rs",
+    "traits/next-solver/overflow/dont-lower-depth-for-witness-and-rigid-opaque.rs",
     "traits/next-solver/overflow/fcw-overflow-to-ambig-with-constraints.rs",
     "typeck/nested-generic-traits-performance.rs",
 }
@@ -58,6 +60,7 @@ EXPENSIVE_RUSTC_STRESS_TESTS = {
 UNTRANSLATABLE_CHECK_ONLY_TESTS = {
     "coercion/vtable-impossible-predicates-async.rs",
     "type-alias/lack-of-wfcheck.rs",
+    "type-alias/lack-of-wfcheck-generic-const-args.rs",
 }
 
 SPECIAL_UNSUPPORTED_FILES = {

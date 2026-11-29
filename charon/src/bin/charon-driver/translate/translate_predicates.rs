@@ -13,8 +13,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 match x {
                     hax::DestructData::Noop => BuiltinImplData::NoopDestruct,
                     hax::DestructData::Implicit => BuiltinImplData::UntrackedDestruct,
-                    // This is unconditionally replaced by a `TraitImpl` earlier.
-                    hax::DestructData::Glue { .. } => unreachable!(),
+                    // Supported types are replaced by a `TraitImpl` earlier. Unsupported types
+                    // like coroutines have drop glue that we cannot translate yet.
+                    hax::DestructData::Glue { .. } => return None,
                 }
             }
             hax::BuiltinTraitData::Alias => unreachable!(),

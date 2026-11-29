@@ -11,8 +11,8 @@
 let
   # The rustc commit we use to get the tests. We should update it every now and
   # then to match the version of rustc we're using.
-  tests_commit = "923c95cdf5ba65cea505aa2ea829f578e1506ed8";
-  tests_hash = "sha256-XLM1+dyraGnCnir9kpjttf5y1Yyuo/jEdtoz45XTxyk=";
+  tests_commit = "739adecd444342128b4ef32cbbd8352856cb1651";
+  tests_hash = "sha256-9nD6JvGGQLpuXLXMyE7eXNdjAjonI66JkpsPMSUgYqg=";
 
   rustc-test-suite = fetchFromGitHub {
     owner = "rust-lang";
