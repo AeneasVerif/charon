@@ -23,7 +23,7 @@ where
 = <opaque>
 
 // Full name: test_crate::{impl Trait<'a> for &'a ()}
-impl<'a> Trait<'a> for &'a () {
+impl<'a> "impl_Trait_for_ref" Trait<'a> for &'a () {
     proof ImpliedClause0: (&'a (): MetaSized) = {built_in impl MetaSized for &'a ()}
     fn method<'b> = method<'a, 'b>
     vtable: lazy

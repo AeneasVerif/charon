@@ -119,7 +119,7 @@ fn compare<'a>(self: &'a (), _other: &'a ()) -> bool
 }
 
 // Full name: test_crate::{impl MyCompare<&'a ()> for &'a ()}
-impl<'a> MyCompare<&'a ()> for &'a () {
+impl<'a> "impl_MyCompare_ref_for_ref" MyCompare<&'a ()> for &'a () {
     proof ImpliedClause0: (&'a (): Sized) = {built_in impl Sized for &'a ()}
     proof ImpliedClause1: (&'a (): Sized) = {built_in impl Sized for &'a ()}
     fn compare = compare<'a>

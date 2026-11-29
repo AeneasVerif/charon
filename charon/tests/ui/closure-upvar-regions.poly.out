@@ -37,19 +37,19 @@ impl "impl_Clone_for_u8" Clone for u8 {
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}::clone
 #[diagnostic_item("noop_method_clone")]
-pub fn {impl Clone for &'_0 T}::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
+pub fn impl_Clone_for_ref::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
 where
     Outlives0: ('_0: '_1),
     Outlives1: (T: '_0),
 = <opaque>
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}
-impl<'_0, T> Clone for &'_0 T
+impl<'_0, T> "impl_Clone_for_ref" Clone for &'_0 T
 where
     Outlives0: (T: '_0),
 {
     proof ImpliedClause0: (&'_0 T: Sized) = {built_in impl Sized for &'_0 T}
-    fn clone<'_0_1> = {impl Clone for &'_0 T}::clone<'_0, '_0_1, T>
+    fn clone<'_0_1> = impl_Clone_for_ref::clone<'_0, '_0_1, T>
     non-dyn-compatible
 }
 
@@ -71,12 +71,12 @@ impl "impl_Copy_for_u8" Copy for u8 {
 }
 
 // Full name: core::marker::{impl Copy for &'_0 T}
-impl<'_0, T> Copy for &'_0 T
+impl<'_0, T> "impl_Copy_for_ref" Copy for &'_0 T
 where
     Outlives0: (T: '_0),
 {
     proof ImpliedClause0: (&'_0 T: MetaSized) = {built_in impl MetaSized for &'_0 T}
-    proof ImpliedClause1: (&'_0 T: Clone) = {impl Clone for &'_0 T}<'_, T>
+    proof ImpliedClause1: (&'_0 T: Clone) = impl_Clone_for_ref<'_, T>
     non-dyn-compatible
 }
 
@@ -239,7 +239,7 @@ where
 }
 
 struct test_crate::captured_generic_closure::{closure}<'a, '_1, '_2> {
-  _0: test_crate::generic_closure::{closure}<&'_2 u8>[{built_in impl Sized for &'_2 u8}, {impl Copy for &'_0 T}<'_, u8>],
+  _0: test_crate::generic_closure::{closure}<&'_2 u8>[{built_in impl Sized for &'_2 u8}, impl_Copy_for_ref<'_, u8>],
 }
 
 // Full name: test_crate::captured_generic_closure
@@ -247,14 +247,14 @@ pub fn captured_generic_closure<'a>(x: &'a u8) -> test_crate::captured_generic_c
 {
     let mut _0: test_crate::captured_generic_closure::{closure}<'3, '4, '5>; // return
     let x: &'7 u8; // arg #1
-    let inner: test_crate::generic_closure::{closure}<&'18 u8>[{built_in impl Sized for &'18 u8}, {impl Copy for &'_0 T}<'18, u8>]; // local
+    let inner: test_crate::generic_closure::{closure}<&'18 u8>[{built_in impl Sized for &'18 u8}, impl_Copy_for_ref<'18, u8>]; // local
     let mut _3: &'24 u8; // anonymous local
 
     storage_live(_0)
     storage_live(inner)
     storage_live(_3)
     _3 = copy x
-    inner = generic_closure<&'39 u8>[{built_in impl Sized for &'39 u8}, {impl Copy for &'_0 T}<'39, u8>](move _3)
+    inner = generic_closure<&'39 u8>[{built_in impl Sized for &'39 u8}, impl_Copy_for_ref<'39, u8>](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -276,7 +276,7 @@ where
     let mut _1: &'6 test_crate::captured_generic_closure::{closure}<'a, '_1, '_2>; // arg #1
     let mut tupled_args: (); // arg #2
     let _3: &'7 u8; // anonymous local
-    let mut _4: &'25 test_crate::generic_closure::{closure}<&'26 u8>[{built_in impl Sized for &'26 u8}, {impl Copy for &'_0 T}<'26, u8>]; // anonymous local
+    let mut _4: &'25 test_crate::generic_closure::{closure}<&'26 u8>[{built_in impl Sized for &'26 u8}, impl_Copy_for_ref<'26, u8>]; // anonymous local
     let mut _5: (); // anonymous local
 
     storage_live(_0)
@@ -285,7 +285,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'105, &'65 u8>[{built_in impl Sized for &'65 u8}, {impl Copy for &'_0 T}<'65, u8>](move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'105, &'65 u8>[{built_in impl Sized for &'65 u8}, impl_Copy_for_ref<'65, u8>](move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue

@@ -278,7 +278,7 @@ where
 }
 
 // Full name: test_crate::{impl Hrtb<&'a ()> for S}
-impl<'a> "impl_Hrtb_for_S" Hrtb<&'a ()> for S {
+impl<'a> "impl_Hrtb_ref_for_S" Hrtb<&'a ()> for S {
     proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
     proof ImpliedClause1: (&'a (): Sized) = {built_in impl Sized for &'a ()}
     vtable: lazy
@@ -287,7 +287,7 @@ impl<'a> "impl_Hrtb_for_S" Hrtb<&'a ()> for S {
 // Full name: test_crate::{impl WithParent for S}
 impl "impl_WithParent_for_S" WithParent for S {
     proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
-    for<'a> proof ImpliedClause1: (S: Hrtb<&'a ()>) = impl_Hrtb_for_S<'_>
+    for<'a> proof ImpliedClause1: (S: Hrtb<&'a ()>) = impl_Hrtb_ref_for_S<'_>
     vtable: lazy
 }
 

@@ -20,7 +20,7 @@ impl "impl_PartialEq_u8_for_u8" PartialEq<u8> for u8 {
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<&'_0 B> for &'_1 A}::eq
-pub fn {impl PartialEq<&'_0 B> for &'_1 A}::eq<'_0, '_1, '_2, '_3, A, B>(_1: &'_2 &'_1 A, _2: &'_3 &'_0 B) -> bool
+pub fn impl_PartialEq_ref_for_ref::eq<'_0, '_1, '_2, '_3, A, B>(_1: &'_2 &'_1 A, _2: &'_3 &'_0 B) -> bool
 where
     TraitClause0: (A: PartialEq<B>),
     Outlives0: ('_1: '_2),
@@ -138,7 +138,7 @@ pub fn impl_PartialEq_Enum_for_Enum::eq<'_0, '_1>(self: &'_0 Enum, other: &'_1 E
                     _13 = &__self_0
                     storage_live(_14)
                     _14 = &__arg1_0
-                    _0 = {impl PartialEq<&'_0 B> for &'_1 A}::eq<'55, '56, '63, '64, u8, u8>[impl_PartialEq_u8_for_u8](move _13, move _14)
+                    _0 = impl_PartialEq_ref_for_ref::eq<'55, '56, '63, '64, u8, u8>[impl_PartialEq_u8_for_u8](move _13, move _14)
                     ↳⚡ storage_dead(other)
                         storage_dead(self)
                         unwind_continue

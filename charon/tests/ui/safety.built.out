@@ -210,7 +210,7 @@ pub unsafe trait BuiltinDeref<Self>
 
 // Full name: core::intrinsics::bounds::{impl BuiltinDeref for &'_0 T}
 // unsafe to declare
-unsafe impl<'_0, T> BuiltinDeref for &'_0 T
+unsafe impl<'_0, T> "impl_BuiltinDeref_for_ref" BuiltinDeref for &'_0 T
 where
     Outlives0: (T: '_0),
 {
@@ -238,13 +238,13 @@ pub trait ChangePointee<Self, U>
 }
 
 // Full name: core::intrinsics::bounds::{impl ChangePointee<U> for &'a T}
-impl<'a, T, U> ChangePointee<U> for &'a T
+impl<'a, T, U> "impl_ChangePointee_for_ref" ChangePointee<U> for &'a T
 where
     Outlives0: (T: 'a),
     Outlives1: (U: 'a),
 {
     proof ImpliedClause0: (&'a T: MetaSized) = {built_in impl MetaSized for &'a T}
-    proof ImpliedClause1: (&'a T: BuiltinDeref) = {impl BuiltinDeref for &'_0 T}<'_, T>
+    proof ImpliedClause1: (&'a T: BuiltinDeref) = impl_BuiltinDeref_for_ref<'_, T>
     proof ImpliedClause2: (&'a U: Sized) = {built_in impl Sized for &'a U}
     type Output = &'a U
     non-dyn-compatible
@@ -1104,7 +1104,7 @@ fn unsafe_builtins<'_0>(x: u32, p: *const u32, s: &'_0 [u32], i: usize)
     storage_live(_9)
     _9 = copy i
     // unsafe
-    _7 = slice_get_unchecked<&'28 u32, &'29 [u32], u32>[{built_in impl Sized for &'28 u32}, {built_in impl Sized for &'29 [u32]}, {built_in impl Sized for u32}, {impl ChangePointee<U> for &'a T}<'28, u32, [u32]>](move _8, move _9)
+    _7 = slice_get_unchecked<&'28 u32, &'29 [u32], u32>[{built_in impl Sized for &'28 u32}, {built_in impl Sized for &'29 [u32]}, {built_in impl Sized for u32}, impl_ChangePointee_for_ref<'28, u32, [u32]>](move _8, move _9)
     ↳⚡ storage_dead(i)
         storage_dead(s)
         storage_dead(p)
