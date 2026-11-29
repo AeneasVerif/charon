@@ -45,7 +45,7 @@ fn set_mir_options(config: &mut Config) {
 
 /// Enable rustc's parallel front-end.
 fn set_parallel_frontend(config: &mut Config) {
-    if !config.opts.jobs.frontend.is_parallel() {
+    if config.opts.unstable_opts.threads.is_none() {
         // Match rustc's `--jobs-frontend=0` behavior.
         const RUSTC_MAX_THREADS_CAP: usize = u8::MAX as usize;
         let threads = std::thread::available_parallelism()
