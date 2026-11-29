@@ -215,6 +215,10 @@ impl TransItemSourceKind {
         )
     }
 
+    pub fn is_trait_impl(&self) -> bool {
+        matches!(self, Self::TraitImpl(..))
+    }
+
     pub fn is_for_trait(&self) -> bool {
         matches!(
             self,
