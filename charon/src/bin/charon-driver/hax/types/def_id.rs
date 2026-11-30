@@ -119,13 +119,22 @@ pub enum DerivedItemKind {
     Initializer,
     /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
     TraitAliasImpl,
+    /// A fictitious `impl Destruct for Type` whose `drop_glue` method contains the drop glue code
+    /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
+    /// that of the ADT or closure.
+    DestructImpl,
+    /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
+    /// The `DefId` is that of the ADT, closure, or synthetic `FnPtr` `DefId`.
+    FnImpl(ClosureKind),
 }
 
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
             DerivedItemKind::Initializer => DefKind::Fn,
-            DerivedItemKind::TraitAliasImpl => DefKind::Impl { of_trait: true },
+            DerivedItemKind::TraitAliasImpl
+            | DerivedItemKind::DestructImpl
+            | DerivedItemKind::FnImpl(_) => DefKind::Impl { of_trait: true },
         }
     }
 }

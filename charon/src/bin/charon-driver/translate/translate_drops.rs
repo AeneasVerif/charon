@@ -45,7 +45,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(Body::Missing);
         };
 
-        let body = def.this().drop_glue_shim(self.hax_state());
+        let body = def
+            .this()
+            .derived_base(self.hax_state())
+            .drop_glue_shim(self.hax_state());
         Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
     }
 

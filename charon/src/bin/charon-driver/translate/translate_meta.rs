@@ -244,7 +244,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         item: &RustcItem<'tcx>,
     ) -> Result<Option<PathElem>, Error> {
         let def_id = item.def_id();
-        if let Some(synthetic) = def_id.as_synthetic(&self.hax_state) {
+        if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.hax_state) {
             return Ok(match synthetic {
                 hax::SyntheticItem::Tuple(n) => Some(PathElem::Builtin(
                     BuiltinPathElem::Tuple(n),
@@ -403,7 +403,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         let def_id = item.def_id();
         trace!("Computing name for `{def_id:?}`");
 
-        let is_builtin = def_id.as_synthetic(&self.hax_state).is_some();
+        let is_builtin = def_id
+            .derived_base()
+            .as_synthetic(&self.hax_state)
+            .is_some();
         let parent_name = if !is_builtin && let Some(parent_id) = def_id.parent(&self.hax_state) {
             // FIXME: We have lost the real context in which `item_ref` was defined; it may have
             // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
@@ -456,12 +459,15 @@ impl<'tcx> TranslateCtx<'tcx> {
             )
             | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
 
-            (TransItemSourceKind::TraitImpl(kind @ TransImplSource::Virtual(..)), None)
-            | (
-                TransItemSourceKind::TraitImpl(kind @ TransImplSource::Normal),
-                Some(hax::DerivedItemKind::TraitAliasImpl),
+            (
+                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
+                Some(
+                    hax::DerivedItemKind::TraitAliasImpl
+                    | hax::DerivedItemKind::DestructImpl
+                    | hax::DerivedItemKind::FnImpl(_),
+                ),
             ) => {
-                if let TransImplSource::Virtual(VirtualImplKind::Callable(..)) = kind {
+                if let Some(hax::DerivedItemKind::FnImpl(_)) = derived {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
@@ -470,7 +476,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             (TransItemSourceKind::TraitImpl(TransImplSource::Marker), None) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            (TransItemSourceKind::VirtualMethod(kind), None) => {
+            (
+                TransItemSourceKind::VirtualMethod(kind @ VirtualImplKind::Destruct),
+                Some(hax::DerivedItemKind::DestructImpl),
+            )
+            | (
+                TransItemSourceKind::VirtualMethod(kind @ VirtualImplKind::Callable(_)),
+                Some(hax::DerivedItemKind::FnImpl(_)),
+            ) => {
                 name.name.push(kind.method_path_elem());
             }
             (TransItemSourceKind::ClosureAsFnCast, None) => {
@@ -479,19 +492,19 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance(..), None) => {
+            (TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance(..), _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTable,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTableMethod(..), None) => {
+            (TransItemSourceKind::VTableMethod(..), _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableMethod,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTableDropShim(..), None) => {
+            (TransItemSourceKind::VTableDropShim(..), _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableDropShim,
                     Disambiguator::ZERO,
@@ -503,7 +516,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (_, Some(kind)) => unreachable!("unhandled derived kind {kind:?}"),
+            _ => unreachable!("unhandled item source {src:?}"),
         }
         Ok(name)
     }
@@ -677,11 +690,20 @@ impl<'tcx> TranslateCtx<'tcx> {
                     .base_kind_for_item(&target_def_id)
                     .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?,
             };
-            let target_src = TransItemSource::from_item(
-                target_def.this(),
-                kind,
-                self.options.monomorphize_with_hax,
-            );
+            let target_item = match kind {
+                TransItemSourceKind::VirtualMethod(kind) => {
+                    let kind = match kind {
+                        VirtualImplKind::Destruct => hax::DerivedItemKind::DestructImpl,
+                        VirtualImplKind::Callable(kind) => {
+                            hax::DerivedItemKind::FnImpl(kind.into())
+                        }
+                    };
+                    &target_def.this().make_derived(&self.hax_state, kind)
+                }
+                _ => target_def.this(),
+            };
+            let target_src =
+                TransItemSource::from_item(target_item, kind, self.options.monomorphize_with_hax);
             let item_id: ItemId = self.register_and_enqueue(&None, target_src).expect_item();
             Ok(MaybeAssocItemId::Free(item_id))
         }

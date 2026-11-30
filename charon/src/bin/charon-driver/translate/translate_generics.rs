@@ -635,11 +635,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         assert!(self.binding_levels.is_empty());
         self.binding_levels.push(BindingLevel::new());
         // For closures, we only bind late-bound variables on the impl/methods, not the state struct.
-        let include_late_bound =
-            !matches!(def.kind(), hax::FullDefKind::Closure(_)) || kind.has_closure_late_params();
+        let include_late_bound = !matches!(def.kind(), hax::FullDefKind::Closure(_))
+            || kind.has_closure_late_params(self.item_src.def_id());
         self.push_generics_for_def(def, true, include_late_bound)?;
 
-        if kind.has_self_borrow_region() {
+        if kind.has_self_borrow_region(self.item_src.def_id()) {
             self.the_only_binder_mut().push_self_borrow_region();
         }
 

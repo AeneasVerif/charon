@@ -57,6 +57,16 @@ pub fn translate_closure_kind(kind: &hax::ClosureKind) -> ClosureKind {
     }
 }
 
+impl From<ClosureKind> for hax::ClosureKind {
+    fn from(kind: ClosureKind) -> Self {
+        match kind {
+            ClosureKind::Fn => Self::Fn,
+            ClosureKind::FnMut => Self::FnMut,
+            ClosureKind::FnOnce => Self::FnOnce,
+        }
+    }
+}
+
 /// If this trait proof is a built-in impl of a `Fn*` trait, return the `Self` type it is
 /// implemented for and the kind of the implemented trait.
 pub fn recognize_fn_trait_impl_proof<'a, 'tcx>(
@@ -228,13 +238,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &hax::FullDef<'tcx>,
         target_kind: ClosureKind,
     ) -> Result<RegionBinder<TraitImplRef>, Error> {
-        let kind = TransItemSourceKind::TraitImpl(TransImplSource::Virtual(
-            VirtualImplKind::Callable(target_kind),
-        ));
+        let impl_item = def.this().make_derived(
+            self.hax_state(),
+            hax::DerivedItemKind::FnImpl(target_kind.into()),
+        );
+        let callable = Callable {
+            item: &impl_item,
+            ..Callable::for_closure_def(def)
+        };
         let bound_dref = self.translate_callable_bound_ref_with_late_bound(
             span,
-            Callable::for_closure_def(def),
-            kind,
+            callable,
+            TransItemSourceKind::TraitImpl(TransImplSource::Normal),
         )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
@@ -246,12 +261,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         item: &hax::ItemRef<'tcx>,
         target_kind: ClosureKind,
     ) -> Result<TraitImplRef, Error> {
+        let item = item.make_derived(
+            self.hax_state(),
+            hax::DerivedItemKind::FnImpl(target_kind.into()),
+        );
         self.translate_item(
             span,
-            item,
-            TransItemSourceKind::TraitImpl(TransImplSource::Virtual(VirtualImplKind::Callable(
-                target_kind,
-            ))),
+            &item,
+            TransItemSourceKind::TraitImpl(TransImplSource::Normal),
         )
     }
 
@@ -266,9 +283,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let kind = translate_closure_kind(closure.kind());
 
+        let impl_item = def
+            .this()
+            .make_derived(self.hax_state(), hax::DerivedItemKind::FnImpl(kind.into()));
         let closure_body = self.translate_item(
             span,
-            def.this(),
+            &impl_item,
             TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(kind)),
         )?;
 
@@ -351,7 +371,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 def,
                 source_kind,
                 target_kind,
-                callable.item(),
+                &callable.item().derived_base(self.hax_state()),
                 signature,
             ),
             CallableKind::FnDef | CallableKind::FnPtr => {
@@ -469,9 +489,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   self.call(reborrow, args)
             // }
             (FnMut, Fn) => {
+                let impl_item = closure.make_derived(
+                    self.hax_state(),
+                    hax::DerivedItemKind::FnImpl(source_kind.into()),
+                );
                 let fun_id: FunDeclId = self.register_item(
                     span,
-                    def.this(),
+                    &impl_item,
                     TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(source_kind)),
                 );
                 let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
@@ -563,9 +587,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   let args = (arg0, ..., argN);
             //   closure.call(args)
             // }
+            let impl_item = def.this().make_derived(
+                self.hax_state(),
+                hax::DerivedItemKind::FnImpl(hax::ClosureKind::FnOnce),
+            );
             let fun_id: FunDeclId = self.register_item(
                 span,
-                def.this(),
+                &impl_item,
                 TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(ClosureKind::FnOnce)),
             );
             let impl_ref =

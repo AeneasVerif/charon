@@ -68,17 +68,17 @@ pub enum TransItemSourceKind {
     Module,
     /// A cast of a stateless closure to a function pointer.
     ClosureAsFnCast,
-    /// The method we generate for a [`TransImplSource::Virtual`] impl, e.g. the `drop_glue`
+    /// The method we generate for a built-in impl, e.g. the `drop_glue`
     /// method of a `Destruct` impl. The `DefId` is the same as for the impl.
     VirtualMethod(VirtualImplKind),
     /// The virtual table struct definition for a trait. The `DefId` is that of the trait.
     VTable,
     /// The static vtable value for a specific impl.
     VTableInstance(TransImplSource),
-    /// Shim function to store a method in a vtable; give a method with `self: Ptr<Self>` argument,
-    /// this takes a `Ptr<dyn Trait>` and forwards to the method. For a `Normal` impl the `DefId`
-    /// refers to the method implementation; for a `Callable` one it refers to the closure or fn
-    /// item, whose `call_*` method has no `DefId` of its own.
+    /// Shim function to store a method in a vtable; given a method with `self: Ptr<Self>` argument,
+    /// this takes a `Ptr<dyn Trait>` and forwards to the method. For a normal impl the `DefId`
+    /// refers to the method implementation; for a derived `FnImpl` item it refers to the impl,
+    /// whose `call_*` method has no `DefId` of its own.
     VTableMethod(TransImplSource),
     /// The drop shim function to be used in the vtable as a field.
     VTableDropShim(TransImplSource),
@@ -91,14 +91,11 @@ pub enum TransItemSourceKind {
 pub enum TransImplSource {
     /// A user-written trait impl with a `DefId`, or a hax derived item.
     Normal,
-    /// A trait impl that rustc provides without source code, for which we generate the impl and
-    /// its method. See `translate_virtual_impls`. The `DefId` is that of the type that the impl is for.
-    Virtual(VirtualImplKind),
     /// A marker-trait implementation. The `DefId` is that of the trait.
     Marker,
 }
 
-/// The kind of a [`TransImplSource::Virtual`] impl.
+/// The built-in impl or method to generate. These impls use a hax derived id.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VirtualImplKind {
     /// A fictitious `impl Destruct for T` whose `drop_glue` method contains the drop glue code for
@@ -172,11 +169,9 @@ impl<'tcx> TransItemSource<'tcx> {
     /// not attempt to generally compute the parent of an item. Used to compute names.
     pub(crate) fn parent(&self) -> Option<Self> {
         let parent_kind = match self.kind {
-            TransItemSourceKind::VTableMethod(impl_kind @ TransImplSource::Virtual(..)) => {
-                TransItemSourceKind::TraitImpl(impl_kind)
-            }
-            TransItemSourceKind::VirtualMethod(kind) => {
-                TransItemSourceKind::TraitImpl(TransImplSource::Virtual(kind))
+            TransItemSourceKind::VTableMethod(TransImplSource::Normal)
+            | TransItemSourceKind::VirtualMethod(_) => {
+                TransItemSourceKind::TraitImpl(TransImplSource::Normal)
             }
             TransItemSourceKind::VTableInstance(TransImplSource::Marker)
             | TransItemSourceKind::VTableDropShim(TransImplSource::Marker) => {
@@ -239,10 +234,19 @@ impl TransItemSourceKind {
     }
 
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
-    pub fn has_self_borrow_region(&self) -> bool {
+    pub fn has_self_borrow_region(&self, def_id: &hax::DefId) -> bool {
         match self {
-            Self::VirtualMethod(kind) | Self::VTableMethod(TransImplSource::Virtual(kind)) => {
-                kind.has_self_borrow()
+            Self::VirtualMethod(kind) => kind.has_self_borrow(),
+            Self::VTableMethod(TransImplSource::Normal) => {
+                matches!(
+                    def_id.base,
+                    hax::DefIdBase::DerivedItem(
+                        _,
+                        hax::DerivedItemKind::FnImpl(
+                            hax::ClosureKind::Fn | hax::ClosureKind::FnMut
+                        )
+                    )
+                )
             }
             Self::VTableDropShim(..) => true,
             _ => false,
@@ -251,16 +255,11 @@ impl TransItemSourceKind {
 
     /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
     /// early-bound ones.
-    pub fn has_closure_late_params(&self) -> bool {
+    pub fn has_closure_late_params(&self, def_id: &hax::DefId) -> bool {
         matches!(
-            self,
-            Self::TraitImpl(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VTableInstance(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VTableDropShim(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::VirtualMethod(VirtualImplKind::Callable(..))
-                | Self::VTableMethod(TransImplSource::Virtual(VirtualImplKind::Callable(..)))
-                | Self::ClosureAsFnCast
-        )
+            def_id.base,
+            hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(_))
+        ) || matches!(self, Self::ClosureAsFnCast)
     }
 }
 
@@ -971,7 +970,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<T, Error> {
-        let hax_item = if kind.is_derived_item() {
+        let hax_item = if kind.is_derived_item()
+            || matches!(hax_item.def_id.base, hax::DefIdBase::DerivedItem(..))
+        {
             // If the original item is an associated item we should ignore that and refer to it
             // like a top-level item.
             &hax_item.re_resolve(self.hax_state_with_id(), hax::AssocItemResolution::None)
@@ -1006,7 +1007,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // Add regions to make sure the item args match the params we set up in
         // `translate_item_generics`.
         if matches!(
-            hax_item.def_id.kind,
+            hax_item.def_id.derived_base().kind,
             hax::DefKind::Fn
                 | hax::DefKind::FnPtr
                 | hax::DefKind::AssocFn
@@ -1017,7 +1018,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
                 && (!matches!(def.kind(), hax::FullDefKind::Closure(_))
-                    || kind.has_closure_late_params())
+                    || kind.has_closure_late_params(&hax_item.def_id))
             {
                 generics.regions.extend(
                     late_bound
@@ -1030,7 +1031,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             // If we're in the process of translating this same item (possibly with a
             // different `TransItemSourceKind`), we can reuse the generics they have in
             // common.
-            if self.item_src.def_id() == &hax_item.def_id {
+            if self.item_src.def_id().derived_base() == hax_item.def_id.derived_base() {
                 let depth = self.binding_levels.depth();
                 for (a, b) in generics.regions.iter_mut().zip(
                     self.outermost_binder()
@@ -1042,7 +1043,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             }
         }
-        if kind.has_self_borrow_region() {
+        if kind.has_self_borrow_region(&hax_item.def_id) {
             generics = generics.concat(&self.self_borrow_generic_args());
         }
 

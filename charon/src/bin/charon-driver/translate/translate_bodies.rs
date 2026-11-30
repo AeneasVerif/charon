@@ -2051,7 +2051,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 // We also get the inverse: `#[unsafe(force_target_feature)]` functions have a safe signature, but calling
                 // them is unsafe if the caller does not enable the feature.
                 let attrs = tcx.codegen_fn_attrs(*def_id);
-                let caller = self.item_src.def_id().as_real_or_promoted();
+                let caller = self.item_src.def_id().derived_base().as_real_or_promoted();
                 let caller_features = caller
                     .map(|caller| tcx.typeck_root_def_id(caller))
                     .filter(|caller| tcx.def_kind(*caller).has_codegen_attrs())

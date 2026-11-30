@@ -88,7 +88,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     hax::TyKind::Tuple(tuple) => &tuple.item,
                     _ => return None,
                 };
-                Some((item.clone(), VirtualImplKind::Destruct))
+                Some((
+                    item.make_derived(self.hax_state_with_id(), hax::DerivedItemKind::DestructImpl),
+                    VirtualImplKind::Destruct,
+                ))
             }
             hax::BuiltinTraitData::Other(lang_item) => {
                 let kind = match lang_item {
@@ -106,7 +109,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     .as_type()?;
                 let item = callable_ty.callable_item()?;
                 let item = item.erase(self.hax_state_with_id());
-                Some((item, VirtualImplKind::Callable(kind)))
+                Some((
+                    item.make_derived(
+                        self.hax_state_with_id(),
+                        hax::DerivedItemKind::FnImpl(kind.into()),
+                    ),
+                    VirtualImplKind::Callable(kind),
+                ))
             }
             _ => None,
         }
@@ -430,13 +439,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             self.translate_trait_proofs(span, trait_proofs)?;
                         TraitRefKind::TraitImpl(impl_ref)
                     }
-                    _ if let Some((item, kind)) =
-                        self.recognize_generated_impl_proof(impl_source) =>
-                    {
+                    _ if let Some((item, _)) = self.recognize_generated_impl_proof(impl_source) => {
                         TraitRefKind::TraitImpl(self.translate_trait_impl_ref(
                             span,
                             &item,
-                            TransImplSource::Virtual(kind),
+                            TransImplSource::Normal,
                         )?)
                     }
                     _ if let Some(builtin_data) = self.recognize_builtin_impl(trait_data) => {

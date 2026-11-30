@@ -283,7 +283,8 @@ impl<'tcx> ItemRef<'tcx> {
 
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
-        match self.def_id.kind {
+        // Derived items inherit the generic context of their base.
+        match self.def_id.derived_base().kind {
             DefKind::AssocTy
             | DefKind::AssocFn
             | DefKind::AssocConst

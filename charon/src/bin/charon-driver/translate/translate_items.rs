@@ -167,16 +167,29 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
-                    TransImplSource::Normal => {
-                        if matches!(def.kind(), hax::FullDefKind::TraitAlias(_)) {
-                            bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
-                        } else {
-                            bt_ctx.translate_trait_impl(id, item_meta, &def)?
+                    TransImplSource::Normal => match &item_src.def_id().base {
+                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::DestructImpl) => {
+                            bt_ctx.translate_virtual_impl(
+                                id,
+                                item_meta,
+                                &def,
+                                VirtualImplKind::Destruct,
+                            )?
                         }
-                    }
-                    &TransImplSource::Virtual(kind) => {
-                        bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?
-                    }
+                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(kind)) => {
+                            let kind = super::translate_closures::translate_closure_kind(kind);
+                            bt_ctx.translate_virtual_impl(
+                                id,
+                                item_meta,
+                                &def,
+                                VirtualImplKind::Callable(kind),
+                            )?
+                        }
+                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::TraitAliasImpl) => {
+                            bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
+                        }
+                        _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    },
                     TransImplSource::Marker => {
                         unreachable!("marker impls are only used as vtable item sources")
                     }
@@ -204,9 +217,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     bt_ctx.translate_vtable_instance(id, item_meta, &def, impl_kind)?;
                 self.translated.global_decls.set_slot(id, global_decl);
             }
-            &TransItemSourceKind::VTableMethod(impl_kind) => {
+            TransItemSourceKind::VTableMethod(_) => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def, impl_kind)?;
+                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             &TransItemSourceKind::VTableDropShim(impl_kind) => {

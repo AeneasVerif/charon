@@ -517,6 +517,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
+        let item = &item.derived_base(self.hax_state());
         // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
         // anon/promoted consts can have extra early regions somewhere in the soft parent chain
         if !item.def_id.is_typeck_child(self.hax_state())

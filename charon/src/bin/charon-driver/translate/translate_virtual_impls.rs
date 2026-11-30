@@ -101,7 +101,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             impl_id,
             item_meta,
             def.this(),
-            TransImplSource::Virtual(kind),
+            TransImplSource::Normal,
             vimpl,
         )?;
 
@@ -169,7 +169,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let impl_id = self.register_item(
                 span,
                 def.this(),
-                TransItemSourceKind::TraitImpl(TransImplSource::Virtual(kind)),
+                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
             );
             FunSource::TraitImpl {
                 impl_ref: TraitImplRef {

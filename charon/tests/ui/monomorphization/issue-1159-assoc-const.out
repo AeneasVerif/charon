@@ -39,7 +39,7 @@ fn ARR() -> [u64; 1usize]
 const ARR: [u64; 1usize] = ARR()
 
 // Full name: test_crate::{impl MyConfig for Concrete}::SLICE_HOLDER
-pub fn {impl MyConfig for Concrete}::SLICE_HOLDER() -> Option::<&'_ [u64]>
+pub fn SLICE_HOLDER() -> Option::<&'_ [u64]>
 {
     let mut _0: Option::<&'_ [u64]>; // return
     let mut _1: &'1 [u64]; // anonymous local
@@ -73,7 +73,7 @@ pub fn {impl MyConfig for Concrete}::SLICE_HOLDER() -> Option::<&'_ [u64]>
 }
 
 // Full name: test_crate::{impl MyConfig for Concrete}::SLICE_HOLDER
-pub const {impl MyConfig for Concrete}::SLICE_HOLDER: Option::<&'_ [u64]> = {impl MyConfig for Concrete}::SLICE_HOLDER()
+pub const SLICE_HOLDER: Option::<&'_ [u64]> = SLICE_HOLDER()
 
 // Full name: test_crate::{impl MyConfig for Concrete}::op
 pub fn op(x: u64) -> u64
