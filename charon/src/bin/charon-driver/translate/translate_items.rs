@@ -805,7 +805,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else {
             // Default: the value is a call to the initializer function, which uses the same
             // generic parameters as the global.
-            let initializer = self.register_item(span, def.this(), TransItemSourceKind::Fun);
+            let initializer = self.register_item(
+                span,
+                &def.this()
+                    .make_derived(self.hax_state_with_id(), hax::DerivedItemKind::Initializer),
+                TransItemSourceKind::Fun,
+            );
             ConstantExpr::new(
                 ConstantExprKind::Call(
                     FnPtr::new(

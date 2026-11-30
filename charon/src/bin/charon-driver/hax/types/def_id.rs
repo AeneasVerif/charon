@@ -113,11 +113,17 @@ pub enum DefIdBase {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum DerivedItemKind {}
+pub enum DerivedItemKind {
+    /// A function with no arguments and the body of a constant/static, working as its initializer.
+    /// The `DefId` is that of the constant/static.
+    Initializer,
+}
 
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
-        match self {}
+        match self {
+            DerivedItemKind::Initializer => DefKind::Fn,
+        }
     }
 }
 
@@ -504,10 +510,9 @@ impl DefId {
                         }
                     })
             }
-            DefIdBase::DerivedItem(_, kind) => DisambiguatedDefPathItem {
-                data: DefPathItem::DerivedItem(kind.clone()),
-                disambiguator: 0,
-            },
+            // We can't change the item parent right now as it's entangled with generics, so we let
+            // Charon handle names for now.
+            DefIdBase::DerivedItem(def_id, _) => def_id.path_item(s),
             DefIdBase::Promoted(_, id) => DisambiguatedDefPathItem {
                 data: DefPathItem::PromotedConst,
                 // Reuse the promoted id as disambiguator, like for inline consts.
@@ -939,8 +944,6 @@ pub enum DefPathItem {
     AnonConst,
     #[disable_mapping]
     PromotedConst,
-    #[disable_mapping]
-    DerivedItem(DerivedItemKind),
     OpaqueTy,
     OpaqueLifetime(Symbol),
     AnonAssocTy(Symbol),
