@@ -29,18 +29,6 @@ impl VirtualImplKind {
     pub fn has_self_borrow(self) -> bool {
         !matches!(self, VirtualImplKind::Callable(ClosureKind::FnOnce))
     }
-
-    /// The name of the method we generate.
-    pub fn method_path_elem(self) -> PathElem {
-        match self {
-            VirtualImplKind::Destruct => {
-                PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
-            }
-            VirtualImplKind::Callable(kind) => {
-                PathElem::Ident(kind.method_name().into(), Disambiguator::ZERO)
-            }
-        }
-    }
 }
 
 impl<'tcx> ItemTransCtx<'tcx, '_> {

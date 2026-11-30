@@ -466,8 +466,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             TransItemSourceKind::TraitImpl(TransImplSource::Marker) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            TransItemSourceKind::VirtualMethod(kind) => {
-                name.name.push(kind.method_path_elem());
+            // TODO(virtual_impl): migrate `Destruct` to hax.
+            TransItemSourceKind::VirtualMethod(_) => {
+                name.name.push(PathElem::Builtin(
+                    BuiltinPathElem::DropGlue,
+                    Disambiguator::ZERO,
+                ));
             }
             TransItemSourceKind::ClosureAsFnCast => {
                 name.name.push(PathElem::Builtin(

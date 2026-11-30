@@ -272,17 +272,6 @@ impl Field {
     }
 }
 
-impl ClosureKind {
-    // pub fn trait_name(self) -> &'static str {}
-    pub fn method_name(self) -> &'static str {
-        match self {
-            ClosureKind::FnOnce => "call_once",
-            ClosureKind::FnMut => "call_mut",
-            ClosureKind::Fn => "call",
-        }
-    }
-}
-
 impl PtrMetadata {
     pub fn into_type(self) -> Ty {
         match self {
