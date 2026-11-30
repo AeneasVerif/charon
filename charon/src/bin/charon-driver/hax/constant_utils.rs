@@ -1,4 +1,5 @@
 use crate::hax::prelude::*;
+use rustc_middle::ty;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ConstantInt {
@@ -142,6 +143,29 @@ pub enum FnPtrTarget<'tcx> {
     Fn(ItemRef<'tcx>),
     /// A stateless closure coerced to a function pointer.
     ClosureAsFn(ClosureTy<'tcx>),
+}
+
+impl<'tcx> FnPtrTarget<'tcx> {
+    /// The signature of the target function.
+    pub fn rustc_sig(&self, s: &impl UnderOwnerState<'tcx>) -> ty::PolyFnSig<'tcx> {
+        let tcx = s.base().tcx;
+        match self {
+            FnPtrTarget::Fn(item) if item.def_id.as_virtual_impl().is_some() => {
+                let def = item.instantiated_full_def(s);
+                let FullDefKind::VirtualAssocFn(m) = def.kind() else {
+                    unreachable!()
+                };
+                m.rustc_sig
+            }
+            FnPtrTarget::Fn(item) => {
+                let sig = tcx.fn_sig(item.def_id.real_rust_def_id());
+                inst_binder(tcx, s.typing_env(), Some(item.rustc_args(s)), sig)
+            }
+            FnPtrTarget::ClosureAsFn(closure) => {
+                closure_sig(tcx, closure.item.rustc_args(s).as_closure())
+            }
+        }
+    }
 }
 
 /// What a pointer byte in an evaluated constant points to.

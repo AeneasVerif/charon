@@ -1,6 +1,5 @@
 //! Functions to translate constants to LLBC.
 use crate::hax;
-use crate::hax::state::UnderOwnerState;
 use itertools::Itertools;
 use rustc_middle::ty;
 
@@ -271,29 +270,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 ConstantExprKind::FnDef(fn_ptr)
             }
             hax::ConstantExprKind::FnPtr(target) => {
-                let rustc_sig = match target {
-                    hax::FnPtrTarget::Fn(item) if item.def_id.as_virtual_impl().is_some() => {
-                        let def = item.instantiated_full_def(self.hax_state_with_id());
-                        let hax::FullDefKind::VirtualAssocFn(m) = def.kind() else {
-                            unreachable!()
-                        };
-                        m.rustc_sig
-                    }
-                    hax::FnPtrTarget::Fn(item) => {
-                        let args = item.rustc_args(self.hax_state_with_id());
-                        let sig = self.tcx.fn_sig(item.def_id.real_rust_def_id());
-                        hax::inst_binder(
-                            self.tcx,
-                            self.hax_state_with_id().typing_env(),
-                            Some(args),
-                            sig,
-                        )
-                    }
-                    hax::FnPtrTarget::ClosureAsFn(closure) => {
-                        let args = closure.item.rustc_args(self.hax_state_with_id());
-                        hax::closure_sig(self.tcx, args.as_closure())
-                    }
-                };
+                let rustc_sig = target.rustc_sig(self.hax_state_with_id());
                 let rustc_fn_ptr = ty::Ty::new_fn_ptr(self.tcx, rustc_sig);
                 let source_ty = self.translate_rustc_ty(span, &rustc_fn_ptr)?;
                 let fn_ptr = self.translate_bound_fn_ptr_target(span, target)?;
