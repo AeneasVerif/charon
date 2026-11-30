@@ -60,20 +60,12 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
         impl_generics: GenericArgs<'tcx>,
     ) -> Option<(Self, GenericArgs<'tcx>, bool)>;
 
-    /// The item representing the given function pointer type, along with its generics.
-    fn fn_ptr_item<'tcx>(
-        _state: &Self::State<'tcx>,
-        _sig: ty::PolyFnSig<'tcx>,
-    ) -> Option<(Self, GenericArgs<'tcx>)> {
-        None
-    }
-
-    /// The item representing the built-in impl of the given trait for the given self item, if any.
+    /// A reference to the built-in impl of the given trait ref, if it is represented as an item.
     fn builtin_impl<'tcx>(
+        _searcher: &mut PredicateSearcher<'tcx, Self>,
         _state: &Self::State<'tcx>,
-        _self_item: &Self,
-        _trait_id: DefId,
-    ) -> Option<Self> {
+        _tref: ty::TraitRef<'tcx>,
+    ) -> Option<ItemRef<'tcx, Self>> {
         None
     }
 }

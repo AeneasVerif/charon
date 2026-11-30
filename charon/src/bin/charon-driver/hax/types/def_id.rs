@@ -15,7 +15,7 @@ pub use rustc_middle::mir::Promoted as PromotedId;
 pub use rustc_middle::mir::interpret::AllocId as RAllocId;
 use rustc_middle::ty::CallerBoundsIterator;
 use rustc_span::DUMMY_SP;
-use rustc_trait_elaboration::param_env_from_clauses;
+use rustc_trait_elaboration::{AssocItemResolution, PredicateSearcher, param_env_from_clauses};
 use {rustc_hir as hir, rustc_hir::def_id::DefId as RDefId, rustc_middle::ty};
 
 sinto_reexport!(hir::Safety);
@@ -310,23 +310,36 @@ impl rustc_trait_elaboration::ItemId for DefId {
         }
     }
 
-    fn fn_ptr_item<'tcx>(
-        s: &Self::State<'tcx>,
-        sig: ty::PolyFnSig<'tcx>,
-    ) -> Option<(Self, ty::GenericArgs<'tcx>)> {
-        let (shape, args) = FnPtrShape::extract_shape(s.base().tcx, sig);
-        Some((DefId::make_synthetic(s, SyntheticItem::FnPtr(shape)), args))
-    }
-
     fn builtin_impl<'tcx>(
+        searcher: &mut PredicateSearcher<'tcx, Self>,
         s: &Self::State<'tcx>,
-        self_item: &Self,
-        trait_id: RDefId,
-    ) -> Option<Self> {
-        let vtrait = VirtualTrait::from_lang_item(s.base().tcx.as_lang_item(trait_id)?)?;
+        tref: ty::TraitRef<'tcx>,
+    ) -> Option<rustc_trait_elaboration::ItemRef<'tcx, Self>> {
+        let tcx = s.base().tcx;
         // TODO(virtual_impl): only `Fn*` get a hax-side impl for now.
-        (vtrait != VirtualTrait::Destruct)
-            .then(|| VirtualImplId::new(self_item.clone(), vtrait).impl_def_id(s))
+        let vtrait = VirtualTrait::from_lang_item(tcx.as_lang_item(tref.def_id)?)
+            .filter(|vtrait| *vtrait != VirtualTrait::Destruct)?;
+        let (self_item, self_args) = match *tref.self_ty().kind() {
+            ty::Closure(def_id, args) => (def_id.sinto(s), args),
+            ty::FnDef(def_id, args) => {
+                // Point to the implemented method if this is a trait method.
+                let args = tcx.instantiate_bound_regions_with_erased(args);
+                let item = searcher.resolve_item_reference(
+                    s,
+                    def_id.sinto(s),
+                    args,
+                    AssocItemResolution::ImplItem,
+                );
+                (item.def_id.clone(), item.generics())
+            }
+            ty::FnPtr(sig_tys, header) => {
+                let (shape, args) = FnPtrShape::extract_shape(tcx, sig_tys.with(header));
+                (DefId::make_synthetic(s, SyntheticItem::FnPtr(shape)), args)
+            }
+            _ => return None,
+        };
+        let impl_id = VirtualImplId::new(self_item, vtrait).impl_def_id(s);
+        Some(searcher.resolve_item_reference(s, impl_id, self_args, AssocItemResolution::None))
     }
 }
 
