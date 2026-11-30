@@ -918,6 +918,18 @@ impl<'tcx> TranslateCtx<'tcx> {
     }
 
     /// Whether this item can be named from outside its crate.
+    pub(crate) fn hax_def_id_is_exported(&mut self, def_id: &hax::DefId) -> bool {
+        match &def_id.base {
+            hax::DefIdBase::Real(def_id) => self.is_exported(*def_id),
+            hax::DefIdBase::DerivedItem(def_id, _) => self.hax_def_id_is_exported(def_id),
+            hax::DefIdBase::Synthetic(_) => true,
+            hax::DefIdBase::Promoted(..)
+            | hax::DefIdBase::ImplAssocItem(_)
+            | hax::DefIdBase::Alloc(_) => false,
+        }
+    }
+
+    /// Whether this item can be named from outside its crate.
     pub(crate) fn is_exported(&mut self, def_id: RDefId) -> bool {
         use rustc_hir::def::DefKind;
         let tcx = self.tcx;
@@ -1010,13 +1022,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_attr_info(&mut self, def: &hax::FullDef<'tcx>) -> AttrInfo {
         // Default to `false` for impl blocks and closures.
         let public = def.visibility.unwrap_or(false);
-        let exported = match def.def_id().base {
-            hax::DefIdBase::Real(def_id) => self.is_exported(def_id),
-            hax::DefIdBase::Synthetic(_) => true,
-            hax::DefIdBase::Promoted(..)
-            | hax::DefIdBase::ImplAssocItem(_)
-            | hax::DefIdBase::Alloc(_) => false,
-        };
+        let exported = self.hax_def_id_is_exported(def.def_id());
         let inline = self.translate_inline(def);
         let attributes = def
             .attributes

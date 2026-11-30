@@ -195,6 +195,7 @@ where
                 .sinto(s);
             diagnostic_item = tcx.get_diagnostic_name(rust_def_id).sinto(s);
         }
+        DefIdBase::DerivedItem(..) => unreachable!(),
         DefIdBase::Alloc(alloc_id) => {
             kind = FullDefKind::Static(Static {
                 param_env: ParamEnv::empty(s, None),
@@ -249,6 +250,10 @@ impl DefId {
     where
         S: BaseState<'tcx>,
     {
+        if let DefIdBase::DerivedItem(base, _) = &self.base {
+            // Derived items use the same `FullDef` for now.
+            return base.full_def_maybe_instantiated(s, args);
+        }
         if let Some(def) = s.with_item_cache(self, |cache| cache.full_defs.get(&args).cloned()) {
             return def;
         }
@@ -1693,12 +1698,12 @@ impl<'tcx> FullDef<'tcx> {
     {
         let s = &s.with_hax_owner(self.def_id());
         let tcx = s.base().tcx;
-        let (src, span) = match (self.kind(), self.def_id().base) {
-            (FullDefKind::Const(_) | FullDefKind::AssocConst(_), DefIdBase::Real(def_id)) => {
+        let (src, span) = match (self.kind(), &self.def_id().base) {
+            (FullDefKind::Const(_) | FullDefKind::AssocConst(_), &DefIdBase::Real(def_id)) => {
                 let args = self.this().rustc_args(s);
                 (ConstSource::Item { def_id, args }, tcx.def_span(def_id))
             }
-            (FullDefKind::Const(_), DefIdBase::Promoted(def_id, promoted)) => {
+            (FullDefKind::Const(_), &DefIdBase::Promoted(def_id, promoted)) => {
                 let args = self.this().rustc_args(s);
                 let src = ConstSource::Promoted {
                     def_id,
@@ -1711,11 +1716,11 @@ impl<'tcx> FullDef<'tcx> {
                     .map_or_else(|| tcx.def_span(def_id), Into::into);
                 (src, span)
             }
-            (FullDefKind::Static(_), DefIdBase::Real(def_id)) => {
+            (FullDefKind::Static(_), &DefIdBase::Real(def_id)) => {
                 let src = ConstSource::Global(GlobalRef::Static(def_id));
                 (src, tcx.def_span(def_id))
             }
-            (FullDefKind::Static(_), DefIdBase::Alloc(alloc_id)) => {
+            (FullDefKind::Static(_), &DefIdBase::Alloc(alloc_id)) => {
                 let src = ConstSource::Global(GlobalRef::Alloc(alloc_id));
                 (src, rustc_span::DUMMY_SP)
             }

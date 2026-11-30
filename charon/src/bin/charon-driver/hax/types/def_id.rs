@@ -92,9 +92,13 @@ pub struct DefIdContents {
     pub kind: crate::hax::DefKind,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DefIdBase {
     Real(RDefId),
+    /// An item with the same definition as `DefId`, but interpreted differently. E.g. the
+    /// initializer of a global, or the blanket impl of a trait alias.
+    DerivedItem(DefId, DerivedItemKind),
+    /// A promoted constant coming from the body of `RDefId`.
     Promoted(RDefId, PromotedId),
     /// This represents the context made of the trait impl generics plus the associated item
     /// generics declared in the trait. We use that context to trait solve the mapping from
@@ -106,6 +110,15 @@ pub enum DefIdBase {
     /// A global standing for an anonymous const-eval allocation (e.g. the `[42]` in `&[42]`), so
     /// that pointers to the same memory stay aliased.
     Alloc(RAllocId),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum DerivedItemKind {}
+
+impl DerivedItemKind {
+    pub fn def_kind(&self) -> DefKind {
+        match self {}
+    }
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
@@ -201,8 +214,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
         direction: PredicateDirection,
     ) -> ItemPredicates<'tcx, Self> {
         let tcx = s.base().tcx;
-        match self.base {
-            DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, def_id, direction),
+        match &self.base {
+            DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
+            DefIdBase::DerivedItem(def_id, _) => def_id.predicates_defined_on(s, direction),
             DefIdBase::ImplAssocItem(id) => {
                 let item_args = id.identity_args_for_item_decl(s);
                 ItemPredicates::defined_on(tcx, s, id.item_decl_id, direction)
@@ -235,17 +249,19 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn typeck_parent<'tcx>(&self, s: &Self::State<'tcx>) -> Option<Self> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => def_id.typeck_parent(&tcx).map(|def_id| def_id.sinto(s)),
-            DefIdBase::Promoted(def_id, ..) => Some(tcx.typeck_root_def_id(def_id).sinto(s)),
+            DefIdBase::DerivedItem(def_id, _) => def_id.typeck_parent(s),
+            DefIdBase::Promoted(def_id, ..) => Some(tcx.typeck_root_def_id(*def_id).sinto(s)),
             DefIdBase::ImplAssocItem(..) | DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => None,
         }
     }
 
     fn parent_of_assoc<'tcx>(&self, s: &Self::State<'tcx>) -> Option<Self> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => def_id.parent_of_assoc(&tcx).map(|def_id| def_id.sinto(s)),
+            DefIdBase::DerivedItem(def_id, _) => def_id.parent_of_assoc(s),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
             _ => None,
         }
@@ -253,10 +269,11 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn parent_for_clauses<'tcx>(&self, s: &Self::State<'tcx>) -> Option<Self> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => def_id
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
+            DefIdBase::DerivedItem(def_id, _) => def_id.parent_for_clauses(s),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
             DefIdBase::Promoted(def_id, _) => Some(def_id.sinto(s)),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => None,
@@ -265,10 +282,11 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn takes_explicit_self_clause<'tcx>(&self, s: &Self::State<'tcx>) -> bool {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
                 def_id.takes_explicit_self_clause(&tcx)
             }
+            DefIdBase::DerivedItem(def_id, _) => def_id.takes_explicit_self_clause(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.takes_explicit_self_clause(&tcx),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => false,
         }
@@ -327,8 +345,9 @@ impl DefId {
     }
 
     pub fn is_local(&self) -> bool {
-        match self.base {
+        match &self.base {
             DefIdBase::Real(did) | DefIdBase::Promoted(did, ..) => did.is_local(),
+            DefIdBase::DerivedItem(def_id, _) => def_id.is_local(),
             DefIdBase::ImplAssocItem(id) => id.trait_impl_id.is_local(),
             DefIdBase::Synthetic(..) => false,
             DefIdBase::Alloc(..) => true,
@@ -349,6 +368,17 @@ impl DefId {
             kind: get_def_kind(tcx, def_id).sinto(s),
         };
         contents.make_def_id(s)
+    }
+
+    /// Construct a derived item based on this one.
+    pub fn make_derived(self, kind: DerivedItemKind) -> Self {
+        let def_kind = kind.def_kind();
+        Self {
+            contents: HashConsed::new(DefIdContents {
+                base: DefIdBase::DerivedItem(self, kind),
+                kind: def_kind,
+            }),
+        }
     }
 
     pub fn make_synthetic<'tcx, S: BaseState<'tcx>>(s: &S, synthetic: SyntheticItem) -> Self {
@@ -409,13 +439,14 @@ impl DefId {
 impl DefId {
     fn crate_name_and_disambig<'tcx>(&self, s: &impl BaseState<'tcx>) -> (Symbol, u32) {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id)
             | DefIdBase::Promoted(def_id, ..)
             | DefIdBase::ImplAssocItem(VirtualImplAssocItem {
                 trait_impl_id: def_id,
                 ..
             }) => s.with_global_cache(|cache| cache.crate_name(tcx, def_id.krate)),
+            DefIdBase::DerivedItem(def_id, _) => def_id.crate_name_and_disambig(s),
             DefIdBase::Synthetic(..) => (Symbol::intern(SYNTHETIC_CRATE_NAME), 0),
             DefIdBase::Alloc(..) => {
                 s.with_global_cache(|cache| cache.crate_name(tcx, rustc_hir::def_id::LOCAL_CRATE))
@@ -432,7 +463,7 @@ impl DefId {
     pub fn def_span<'tcx>(&self, s: &impl BaseState<'tcx>) -> Span {
         use DefKind::*;
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
                 if let ForeignMod = &self.kind {
                     // This kind causes `def_span` to panic.
@@ -444,9 +475,10 @@ impl DefId {
                     // This kind causes `def_span` to panic.
                     rustc_span::DUMMY_SP
                 } else {
-                    tcx.def_span(def_id)
+                    tcx.def_span(*def_id)
                 }
             }
+            DefIdBase::DerivedItem(def_id, _) => def_id.def_span(s),
             DefIdBase::ImplAssocItem(id) => tcx.def_span(id.item_impl_id),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => rustc_span::DUMMY_SP,
         }
@@ -455,12 +487,12 @@ impl DefId {
 
     /// The `PathItem` corresponding to this item.
     pub fn path_item<'tcx>(&self, s: &impl BaseState<'tcx>) -> DisambiguatedDefPathItem {
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => {
                 let tcx = s.base().tcx;
                 // Set the def_id so the `CrateRoot` path item can fetch the crate name.
                 let s = &s.with_hax_owner(self);
-                tcx.def_path(def_id)
+                tcx.def_path(*def_id)
                     .data
                     .last()
                     .map(|x| x.sinto(s))
@@ -472,6 +504,10 @@ impl DefId {
                         }
                     })
             }
+            DefIdBase::DerivedItem(_, kind) => DisambiguatedDefPathItem {
+                data: DefPathItem::DerivedItem(kind.clone()),
+                disambiguator: 0,
+            },
             DefIdBase::Promoted(_, id) => DisambiguatedDefPathItem {
                 data: DefPathItem::PromotedConst,
                 // Reuse the promoted id as disambiguator, like for inline consts.
@@ -495,16 +531,17 @@ impl DefId {
                 data: DefPathItem::PromotedConst,
                 // Number anonymous allocations in the order we encountered them.
                 disambiguator: s.with_global_cache(|cache| {
-                    cache.anon_allocs.get_index_of(&alloc_id).unwrap() as u32
+                    cache.anon_allocs.get_index_of(alloc_id).unwrap() as u32
                 }),
             },
         }
     }
 
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
-        match self.base {
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(def_id),
-            DefIdBase::Promoted(def_id, _) => Some(def_id),
+        match &self.base {
+            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id),
+            DefIdBase::DerivedItem(def_id, _) => return def_id.parent(s),
+            DefIdBase::Promoted(def_id, _) => Some(*def_id),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => {
                 Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id())
@@ -516,8 +553,9 @@ impl DefId {
 
 impl DefId {
     pub fn can_have_generics<'tcx>(&self, s: &impl BaseState<'tcx>) -> bool {
-        match self.base {
+        match &self.base {
             DefIdBase::Real(..) | DefIdBase::ImplAssocItem(..) => can_have_generics(&self.kind),
+            DefIdBase::DerivedItem(def_id, _) => def_id.can_have_generics(s),
             DefIdBase::Promoted(def_id, ..) => def_id.sinto(s).can_have_generics(s),
             DefIdBase::Synthetic(synthetic) => synthetic.can_have_generics(s),
             DefIdBase::Alloc(..) => false,
@@ -531,8 +569,9 @@ impl DefId {
 
     pub fn generics_of<'tcx>(&self, s: &impl BaseState<'tcx>) -> &'tcx ty::Generics {
         let tcx = s.base().tcx;
-        match self.base {
-            DefIdBase::Real(def_id) => tcx.generics_of(def_id),
+        match &self.base {
+            DefIdBase::Real(def_id) => tcx.generics_of(*def_id),
+            DefIdBase::DerivedItem(def_id, _) => def_id.generics_of(s),
             DefIdBase::Synthetic(synthetic) => synthetic.generics_of(s),
             DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => s.with_item_cache(self, |cache| {
                 if let Some(generics) = cache.virtual_generics {
@@ -593,14 +632,15 @@ impl DefId {
 
     pub fn identity_args<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::GenericArgs<'tcx> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
                 if self.can_have_generics(s) {
-                    identity_args_with_inferred(tcx, def_id)
+                    identity_args_with_inferred(tcx, *def_id)
                 } else {
                     ty::GenericArgs::default()
                 }
             }
+            DefIdBase::DerivedItem(def_id, _) => def_id.identity_args(s),
             DefIdBase::Synthetic(synthetic) => synthetic.identity_args(s),
             DefIdBase::Alloc(..) => ty::GenericArgs::default(),
             DefIdBase::ImplAssocItem(_) => panic!(
@@ -627,7 +667,15 @@ impl DefId {
 
     pub fn param_env<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::ParamEnv<'tcx> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
+            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
+                if self.can_have_generics(s) {
+                    tcx.param_env(*def_id)
+                } else {
+                    ty::ParamEnv::empty()
+                }
+            }
+            DefIdBase::DerivedItem(def_id, _) => def_id.param_env(s),
             DefIdBase::ImplAssocItem(id) => {
                 let item_args = id.identity_args_for_item_decl(s);
                 let impl_predicates = tcx
@@ -640,13 +688,6 @@ impl DefId {
                     .instantiate_own(tcx, item_args)
                     .map(|(predicate, _)| predicate.skip_normalization());
                 param_env_from_clauses(tcx, impl_predicates.chain(item_predicates))
-            }
-            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
-                if self.can_have_generics(s) {
-                    tcx.param_env(def_id)
-                } else {
-                    ty::ParamEnv::empty()
-                }
             }
             DefIdBase::Synthetic(synthetic) => synthetic.param_env(s),
             DefIdBase::Alloc(..) => ty::ParamEnv::empty(),
@@ -667,12 +708,13 @@ impl DefId {
 
     pub fn type_of<'tcx, S: BaseState<'tcx>>(&self, s: &S) -> ty::EarlyBinder<'tcx, ty::Ty<'tcx>> {
         let tcx: ty::TyCtxt<'tcx> = s.base().tcx;
-        match self.base {
-            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => tcx.type_of(def_id),
+        match &self.base {
+            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => tcx.type_of(*def_id),
+            DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => tcx.type_of(id.item_decl_id),
             DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {
-                ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, alloc_id))
+                ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, *alloc_id))
             }),
         }
     }
@@ -823,8 +865,9 @@ impl std::ops::Deref for DefId {
 
 impl std::fmt::Debug for DefId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => write!(f, "{def_id:?}"),
+            DefIdBase::DerivedItem(def_id, kind) => write!(f, "{def_id:?}::{kind:?}"),
             DefIdBase::Promoted(def_id, promoted) => {
                 write!(f, "{def_id:?}::promoted#{}", promoted.as_u32())
             }
@@ -896,6 +939,8 @@ pub enum DefPathItem {
     AnonConst,
     #[disable_mapping]
     PromotedConst,
+    #[disable_mapping]
+    DerivedItem(DerivedItemKind),
     OpaqueTy,
     OpaqueLifetime(Symbol),
     AnonAssocTy(Symbol),

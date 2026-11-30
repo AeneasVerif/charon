@@ -271,6 +271,11 @@ impl<'tcx> ItemRef<'tcx> {
         self.mutate_def_id(s, |d| *d = def_id.clone())
     }
 
+    /// Refer to the derived item, with the same generics.
+    pub fn make_derived<S: BaseState<'tcx>>(&self, s: &S, kind: DerivedItemKind) -> Self {
+        self.with_def_id(s, &self.def_id.clone().make_derived(kind))
+    }
+
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
         match self.def_id.kind {
