@@ -167,9 +167,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
-                    TransImplSource::Normal => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
-                    TransImplSource::TraitAlias => {
-                        bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
+                    TransImplSource::Normal => {
+                        if matches!(def.kind(), hax::FullDefKind::TraitAlias(_)) {
+                            bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
+                        } else {
+                            bt_ctx.translate_trait_impl(id, item_meta, &def)?
+                        }
                     }
                     &TransImplSource::Virtual(kind) => {
                         bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?

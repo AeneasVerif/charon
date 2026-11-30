@@ -438,18 +438,28 @@ impl<'tcx> TranslateCtx<'tcx> {
         } else {
             self.name_for_item(&src.item)?
         };
-        match &src.kind {
-            // Nothing to do for the real items.
-            TransItemSourceKind::Type
-            | TransItemSourceKind::Fun
-            | TransItemSourceKind::Global
-            | TransItemSourceKind::TraitImpl(TransImplSource::Normal)
-            | TransItemSourceKind::TraitDecl
-            | TransItemSourceKind::InherentImpl
-            | TransItemSourceKind::Module => {}
+        let derived = match &src.def_id().base {
+            hax::DefIdBase::DerivedItem(_, kind) => Some(kind),
+            _ => None,
+        };
+        match (&src.kind, derived) {
+            // These items keep the base name.
+            (
+                TransItemSourceKind::Type
+                | TransItemSourceKind::Fun
+                | TransItemSourceKind::Global
+                | TransItemSourceKind::TraitImpl(TransImplSource::Normal)
+                | TransItemSourceKind::TraitDecl
+                | TransItemSourceKind::InherentImpl
+                | TransItemSourceKind::Module,
+                None,
+            )
+            | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
 
-            TransItemSourceKind::TraitImpl(
-                kind @ (TransImplSource::Virtual(..) | TransImplSource::TraitAlias),
+            (TransItemSourceKind::TraitImpl(kind @ TransImplSource::Virtual(..)), None)
+            | (
+                TransItemSourceKind::TraitImpl(kind @ TransImplSource::Normal),
+                Some(hax::DerivedItemKind::TraitAliasImpl),
             ) => {
                 if let TransImplSource::Virtual(VirtualImplKind::Callable(..)) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
@@ -457,42 +467,43 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            TransItemSourceKind::TraitImpl(TransImplSource::Marker) => {
+            (TransItemSourceKind::TraitImpl(TransImplSource::Marker), None) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            TransItemSourceKind::VirtualMethod(kind) => {
+            (TransItemSourceKind::VirtualMethod(kind), None) => {
                 name.name.push(kind.method_path_elem());
             }
-            TransItemSourceKind::ClosureAsFnCast => {
+            (TransItemSourceKind::ClosureAsFnCast, None) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::ClosureAsFn,
                     Disambiguator::ZERO,
                 ));
             }
-            TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance(..) => {
+            (TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance(..), None) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTable,
                     Disambiguator::ZERO,
                 ));
             }
-            TransItemSourceKind::VTableMethod(..) => {
+            (TransItemSourceKind::VTableMethod(..), None) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableMethod,
                     Disambiguator::ZERO,
                 ));
             }
-            TransItemSourceKind::VTableDropShim(..) => {
+            (TransItemSourceKind::VTableDropShim(..), None) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableDropShim,
                     Disambiguator::ZERO,
                 ));
             }
-            TransItemSourceKind::IntrinsicFallback => {
+            (TransItemSourceKind::IntrinsicFallback, None) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::IntrinsicFallback,
                     Disambiguator::ZERO,
                 ));
             }
+            (_, Some(kind)) => unreachable!("unhandled derived kind {kind:?}"),
         }
         Ok(name)
     }
@@ -1085,11 +1096,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let span = def.source_span.as_ref().unwrap_or(&def.span);
         let span = self.translate_span(span);
         let is_local = def.def_id().is_local();
-        let (attr_info, lang_item, diagnostic_item) = if !item_src.is_derived_item()
-            || matches!(
-                item_src.kind,
-                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(..))
-            ) {
+        let (attr_info, lang_item, diagnostic_item) = if item_src.use_base_attr_info() {
             let attr_info = self.translate_attr_info(def);
             let lang_item = def
                 .def_id()

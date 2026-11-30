@@ -89,10 +89,8 @@ pub enum TransItemSourceKind {
 /// The kind of a [`TransItemSourceKind::TraitImpl`].
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransImplSource {
-    /// A user-written trait impl with a `DefId`.
+    /// A user-written trait impl with a `DefId`, or a hax derived item.
     Normal,
-    /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
-    TraitAlias,
     /// A trait impl that rustc provides without source code, for which we generate the impl and
     /// its method. See `translate_virtual_impls`. The `DefId` is that of the type that the impl is for.
     Virtual(VirtualImplKind),
@@ -193,10 +191,24 @@ impl<'tcx> TransItemSource<'tcx> {
         Some(self.with_kind(parent_kind))
     }
 
-    /// Whether this item is the "main" item for this def_id or not (e.g. Destruct impl/methods are not
+    /// Whether this item is the "main" item for this def_id (e.g. Destruct impl/methods are not
     /// the main item).
-    pub(crate) fn is_derived_item(&self) -> bool {
+    pub(crate) fn is_charon_derived_item(&self) -> bool {
         self.kind.is_derived_item()
+    }
+
+    /// Whether this item keeps the attribute information of the underlying Rust DefId.
+    pub(crate) fn use_base_attr_info(&self) -> bool {
+        !(matches!(self.def_id().base, hax::DefIdBase::DerivedItem(..))
+            || self.is_charon_derived_item())
+            || matches!(
+                self.def_id().base,
+                hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::Initializer)
+            )
+            || matches!(
+                self.kind,
+                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(..))
+            )
     }
 }
 

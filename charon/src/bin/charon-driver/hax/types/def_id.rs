@@ -117,12 +117,15 @@ pub enum DerivedItemKind {
     /// A function with no arguments and the body of a constant/static, working as its initializer.
     /// The `DefId` is that of the constant/static.
     Initializer,
+    /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
+    TraitAliasImpl,
 }
 
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
             DerivedItemKind::Initializer => DefKind::Fn,
+            DerivedItemKind::TraitAliasImpl => DefKind::Impl { of_trait: true },
         }
     }
 }

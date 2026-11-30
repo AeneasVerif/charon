@@ -412,11 +412,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let trait_def = self.poly_hax_def(&tref.hax_skip_binder_ref().def_id)?;
                 match trait_data {
                     hax::BuiltinTraitData::Alias => {
-                        // We reuse the same `def_id` to generate a blanket impl for the trait.
+                        let s = self.hax_state_with_id();
+                        let alias_impl = tref
+                            .hax_skip_binder_ref()
+                            .erase(s)
+                            .make_derived(s, hax::DerivedItemKind::TraitAliasImpl);
                         let mut impl_ref: TraitImplRef = self.translate_item(
                             span,
-                            &tref.hax_skip_binder_ref().erase(self.hax_state_with_id()),
-                            TransItemSourceKind::TraitImpl(TransImplSource::TraitAlias),
+                            &alias_impl,
+                            TransItemSourceKind::TraitImpl(TransImplSource::Normal),
                         )?;
                         assert!(
                             impl_ref.generics.trait_refs.is_empty(),
