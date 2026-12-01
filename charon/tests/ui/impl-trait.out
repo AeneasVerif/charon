@@ -37,19 +37,19 @@ impl "impl_Clone_for_u32" Clone for u32 {
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}::clone
 #[diagnostic_item("noop_method_clone")]
-pub fn {impl Clone for &'_0 T}::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
+pub fn impl_Clone_for_ref::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
 where
     Outlives0: ('_0: '_1),
     Outlives1: (T: '_0),
 = <opaque>
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}
-impl<'_0, T> Clone for &'_0 T
+impl<'_0, T> "impl_Clone_for_ref" Clone for &'_0 T
 where
     Outlives0: (T: '_0),
 {
     proof ImpliedClause0: (&'_0 T: Sized) = {built_in impl Sized for &'_0 T}
-    fn clone<'_0_1> = {impl Clone for &'_0 T}::clone<'_0, '_0_1, T>
+    fn clone<'_0_1> = impl_Clone_for_ref::clone<'_0, '_0_1, T>
     non-dyn-compatible
 }
 
@@ -286,12 +286,12 @@ where
 }
 
 // Full name: test_crate::wrap::{impl FnOnce<(&'_0 U,)> for {closure}<U>[TraitClause0]}::call_once
-extern "rust-call" fn call_once<'_0, U>(_1: {closure}<U>[TraitClause0], tupled_args: (&'_0 U,)) -> WrapClone<&'_0 U>[{built_in impl Sized for &'_0 U}, {impl Clone for &'_0 T}<'_, U>]
+extern "rust-call" fn call_once<'_0, U>(_1: {closure}<U>[TraitClause0], tupled_args: (&'_0 U,)) -> WrapClone<&'_0 U>[{built_in impl Sized for &'_0 U}, impl_Clone_for_ref<'_, U>]
 where
     TraitClause0: (U: Sized),
     Outlives0: (U: '_0),
 {
-    let mut _0: WrapClone<&'11 U>[{built_in impl Sized for &'11 U}, {impl Clone for &'_0 T}<'11, U>]; // return
+    let mut _0: WrapClone<&'11 U>[{built_in impl Sized for &'11 U}, impl_Clone_for_ref<'11, U>]; // return
     let mut _1: {closure}<U>[TraitClause0]; // arg #1
     let mut tupled_args: (&'_0 U,); // arg #2
     let x: &'17 U; // local
@@ -315,8 +315,8 @@ pub fn use_wrap()
 {
     let mut _0: (); // return
     let f: {closure}<u32>[{built_in impl Sized for u32}]; // local
-    let mut _2: WrapClone<&'14 u32>[{built_in impl Sized for &'14 u32}, {impl Clone for &'_0 T}<'14, u32>]; // anonymous local
-        where _2 :< WrapClone<&'2 u32>[{built_in impl Sized for &'2 u32}, {impl Clone for &'_0 T}<'2, u32>];
+    let mut _2: WrapClone<&'14 u32>[{built_in impl Sized for &'14 u32}, impl_Clone_for_ref<'14, u32>]; // anonymous local
+        where _2 :< WrapClone<&'2 u32>[{built_in impl Sized for &'2 u32}, impl_Clone_for_ref<'2, u32>];
     let mut _3: {closure}<u32>[{built_in impl Sized for u32}]; // anonymous local
     let mut _4: (&'21 u32,); // anonymous local
     let mut _5: &'22 u32; // anonymous local

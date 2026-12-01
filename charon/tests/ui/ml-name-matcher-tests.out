@@ -566,7 +566,7 @@ trait Get<'a, Self, T>
 
 // Full name: test_crate::{impl Get<'a, T> for &'a MonoContainer<T>[TraitClause0]}::get
 #[pattern::to_name("test_cratetest_crateGetASharedAtest_crateMonoContainerTTget")]
-fn {impl Get<'a, T> for &'a MonoContainer<T>[TraitClause0]}::get<'a, T>(self: &'a MonoContainer<T>[TraitClause0]) -> &'a T
+fn impl_Get_for_ref::get<'a, T>(self: &'a MonoContainer<T>[TraitClause0]) -> &'a T
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -584,14 +584,14 @@ where
 }
 
 // Full name: test_crate::{impl Get<'a, T> for &'a MonoContainer<T>[TraitClause0]}
-impl<'a, T> Get<'a, T> for &'a MonoContainer<T>[TraitClause0]
+impl<'a, T> "impl_Get_for_ref" Get<'a, T> for &'a MonoContainer<T>[TraitClause0]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
     proof ImpliedClause0: (&'a MonoContainer<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for &'a MonoContainer<T>[TraitClause0]}
     proof ImpliedClause1: (T: Sized) = TraitClause0
-    fn get = {impl Get<'a, T> for &'a MonoContainer<T>[TraitClause0]}::get<'a, T>[TraitClause0]
+    fn get = impl_Get_for_ref::get<'a, T>[TraitClause0]
     vtable: lazy
 }
 

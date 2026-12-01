@@ -624,7 +624,7 @@ pub trait Project<'a, Self>
 }
 
 // Full name: test_crate::{impl Project<'a> for &'b u32}
-impl<'a, 'b> Project<'a> for &'b u32
+impl<'a, 'b> "impl_Project_for_ref" Project<'a> for &'b u32
 where
     Outlives0: ('b: 'a),
 {

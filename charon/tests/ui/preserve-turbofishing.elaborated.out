@@ -37,19 +37,19 @@ impl "impl_Clone_for_u32" Clone for u32 {
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}::clone
 #[diagnostic_item("noop_method_clone")]
-pub fn {impl Clone for &'_0 T}::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
+pub fn impl_Clone_for_ref::clone<'_0, '_1, T>(_1: &'_1 &'_0 T) -> &'_0 T
 where
     Outlives0: ('_0: '_1),
     Outlives1: (T: '_0),
 = <opaque>
 
 // Full name: core::clone::impls::{impl Clone for &'_0 T}
-impl<'_0, T> Clone for &'_0 T
+impl<'_0, T> "impl_Clone_for_ref" Clone for &'_0 T
 where
     Outlives0: (T: '_0),
 {
     proof ImpliedClause0: (&'_0 T: Sized) = {built_in impl Sized for &'_0 T}
-    fn clone<'_0_1> = {impl Clone for &'_0 T}::clone<'_0, '_0_1, T>
+    fn clone<'_0_1> = impl_Clone_for_ref::clone<'_0, '_0_1, T>
     non-dyn-compatible
 }
 
@@ -71,12 +71,12 @@ impl "impl_Copy_for_u32" Copy for u32 {
 }
 
 // Full name: core::marker::{impl Copy for &'_0 T}
-impl<'_0, T> Copy for &'_0 T
+impl<'_0, T> "impl_Copy_for_ref" Copy for &'_0 T
 where
     Outlives0: (T: '_0),
 {
     proof ImpliedClause0: (&'_0 T: MetaSized) = {built_in impl MetaSized for &'_0 T}
-    proof ImpliedClause1: (&'_0 T: Clone) = {impl Clone for &'_0 T}<'_, T>
+    proof ImpliedClause1: (&'_0 T: Clone) = impl_Clone_for_ref<'_, T>
     non-dyn-compatible
 }
 
@@ -298,7 +298,7 @@ pub trait Project<'a, Self>
 }
 
 // Full name: test_crate::{impl Project<'a> for &'b u32}
-impl<'a, 'b> Project<'a> for &'b u32
+impl<'a, 'b> "impl_Project_for_ref" Project<'a> for &'b u32
 where
     Outlives0: ('b: 'a),
 {
@@ -505,7 +505,7 @@ pub fn explicit_aggregates(value: &'static u32)
 {
     let mut _0: (); // return
     let value: &'1 u32; // arg #1
-    let record: Record<'13, &'14 u32>[{built_in impl Sized for &'14 u32}, {impl Copy for &'_0 T}<'14, u32>]; // local
+    let record: Record<'13, &'14 u32>[{built_in impl Sized for &'14 u32}, impl_Copy_for_ref<'14, u32>]; // local
     let mut _3: &'20 u32; // anonymous local
     let mut _4: &'21 u32; // anonymous local
     let choice: Choice<&'29 u32>[{built_in impl Sized for &'29 u32}]; // local
@@ -554,10 +554,10 @@ pub fn named_aggregate<'a, 'b>(value: &'a u32, other: &'b u32)
     let mut _0: (); // return
     let value: &'1 u32; // arg #1
     let other: &'2 u32; // arg #2
-    let record: Record<'14, &'15 u32>[{built_in impl Sized for &'15 u32}, {impl Copy for &'_0 T}<'15, u32>]; // local
+    let record: Record<'14, &'15 u32>[{built_in impl Sized for &'15 u32}, impl_Copy_for_ref<'15, u32>]; // local
     let mut _4: &'21 u32; // anonymous local
     let mut _5: &'22 u32; // anonymous local
-    let updated: Record<'23, &'24 u32>[{built_in impl Sized for &'24 u32}, {impl Copy for &'_0 T}<'24, u32>]; // local
+    let updated: Record<'23, &'24 u32>[{built_in impl Sized for &'24 u32}, impl_Copy_for_ref<'24, u32>]; // local
     let mut _7: &'30 u32; // anonymous local
 
     storage_live(_0)

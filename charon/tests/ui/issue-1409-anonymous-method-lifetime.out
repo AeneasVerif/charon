@@ -91,7 +91,7 @@ pub fn from<'_0>(_1: &'_0 u64) -> S
 }
 
 // Full name: test_crate::{impl From<&'_0 u64> for S}
-impl<'_0> "impl_From_for_S" From<&'_0 u64> for S {
+impl<'_0> "impl_From_ref_for_S" From<&'_0 u64> for S {
     proof ImpliedClause0: (S: Sized) = {built_in impl Sized for S}
     proof ImpliedClause1: (&'_0 u64: Sized) = {built_in impl Sized for &'_0 u64}
     fn from = from<'_0>

@@ -130,6 +130,8 @@ fn trait_impl_short_name(
             TyKind::Scalar(scalar) => scalar.to_string(),
             TyKind::Slice(..) => "slice".to_owned(),
             TyKind::Array(..) => "array".to_owned(),
+            TyKind::Ref(_, _, RefKind::Shared) => "ref".to_owned(),
+            TyKind::Ref(_, _, RefKind::Mut) => "ref_mut".to_owned(),
             TyKind::Adt(tref) => item_to_ident(item_names, ItemId::Type(tref.id))?,
             _ => return None,
         })

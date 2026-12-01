@@ -82,7 +82,7 @@ where
 }
 
 // Full name: test_crate::{impl Tr<u32> for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}::overridden
-fn impl_Tr_u32_for_Pair_bool::overridden<'a, '_1, T>(self: &'_1 Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}])
+fn impl_Tr_u32_for_Pair_ref_bool::overridden<'a, '_1, T>(self: &'_1 Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}])
 where
     TraitClause0: (T: Sized),
     Outlives0: ('a: '_1),
@@ -98,7 +98,7 @@ where
 }
 
 // Full name: test_crate::{impl Tr<u32> for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}
-impl<'a, T> "impl_Tr_u32_for_Pair_bool" Tr<u32> for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]
+impl<'a, T> "impl_Tr_u32_for_Pair_ref_bool" Tr<u32> for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -106,7 +106,7 @@ where
     proof ImpliedClause0: (Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]: MetaSized) = {built_in impl MetaSized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}
     proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
     fn inherited<'_0_1> = inherited<'_0_1, u32, Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}]
-    fn overridden<'_0_1> = impl_Tr_u32_for_Pair_bool::overridden<'a, '_0_1, T>[TraitClause0]
+    fn overridden<'_0_1> = impl_Tr_u32_for_Pair_ref_bool::overridden<'a, '_0_1, T>[TraitClause0]
     vtable: lazy
 }
 
@@ -185,7 +185,7 @@ fn main()
     _7 = move _10
     _6 = &(*_7)
     _5 = &(*_6)
-    _4 = impl_Tr_u32_for_Pair_bool::overridden<'68, '273, u8>[{built_in impl Sized for u8}](move _5)
+    _4 = impl_Tr_u32_for_Pair_ref_bool::overridden<'68, '273, u8>[{built_in impl Sized for u8}](move _5)
     ↳⚡ storage_dead(_8)
         storage_dead(_7)
         storage_dead(_18)

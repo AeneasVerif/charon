@@ -50,7 +50,7 @@ pub unsafe auto trait Send<Self>
 pub unsafe auto trait Sync<Self>
 
 // Full name: core::marker::{impl Send for &'_0 T}
-unsafe impl<'_0, T> Send for &'_0 T
+unsafe impl<'_0, T> "impl_Send_for_ref" Send for &'_0 T
 where
     TraitClause0: (T: Sync),
     Outlives0: (T: '_0),
@@ -277,7 +277,7 @@ fn panic9()
     storage_live(_0)
     storage_live(_1)
     _1 = &test_crate::panic9::{promoted_const} with_metadata(const 14usize)
-    panic(begin_panic<&'18 str>[{built_in impl Sized for &'18 str}, impl_Any_for_T<&'18 str>[{built_in impl MetaSized for &'18 str}], {impl Send for &'_0 T}<'18, str>[{built_in impl Sync for str}]](move _1))
+    panic(begin_panic<&'18 str>[{built_in impl Sized for &'18 str}, impl_Any_for_T<&'18 str>[{built_in impl MetaSized for &'18 str}], impl_Send_for_ref<'18, str>[{built_in impl Sync for str}]](move _1))
     ↳⚡ storage_dead(_1)
         unwind_continue
 }
