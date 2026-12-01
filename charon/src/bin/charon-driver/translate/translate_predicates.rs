@@ -111,7 +111,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let item = item.erase(s);
                 Some((
                     item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.into())),
-                    item.make_derived(s, hax::DerivedItemKind::FnCallMethod(kind.into())),
+                    item.make_derived(s, hax::DerivedItemKind::FnCallMethodImpl(kind.into())),
                 ))
             }
             _ => None,

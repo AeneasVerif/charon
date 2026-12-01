@@ -477,7 +477,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::FnCallMethod(kind))) => {
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::FnCallMethodImpl(kind))) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(
                     kind.method_name().into(),
@@ -683,7 +683,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 hax::FullDefKind::Closure(c) => (
                     &target_def.this().make_derived(
                         &self.hax_state,
-                        hax::DerivedItemKind::FnCallMethod(c.kind().clone()),
+                        hax::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
                     ),
                     TransItemSourceKind::Fun,
                 ),

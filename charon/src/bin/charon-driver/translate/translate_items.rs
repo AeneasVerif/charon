@@ -158,7 +158,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let fun_decl = match def.def_id().as_derived() {
                     Some(
                         hax::DerivedItemKind::DropGlueMethodImpl
-                        | hax::DerivedItemKind::FnCallMethod(_),
+                        | hax::DerivedItemKind::FnCallMethodImpl(_),
                     ) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
                     Some(hax::DerivedItemKind::VTableMethodShim) => {
                         bt_ctx.translate_vtable_shim(id, item_meta, &def)?

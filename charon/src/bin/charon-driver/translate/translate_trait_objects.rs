@@ -863,7 +863,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .expect("a callable with a vtable must be dyn-compatible");
                 let method = impl_ref.peel_derived(self.hax_state()).make_derived(
                     self.hax_state(),
-                    hax::DerivedItemKind::FnCallMethod(target_kind.into()),
+                    hax::DerivedItemKind::FnCallMethodImpl(target_kind.into()),
                 );
                 VTableInstanceData {
                     implemented_trait_ref: &vimpl.trait_pred.trait_ref,
@@ -1304,7 +1304,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // the path to the pointer carrying the vtable in the receiver.
         let receiver_path: MetadataPath;
         let method_ref = def.this().peel_derived(s);
-        if let Some(hax::DerivedItemKind::FnCallMethod(target_kind)) =
+        if let Some(hax::DerivedItemKind::FnCallMethodImpl(target_kind)) =
             method_ref.def_id.as_derived()
         {
             let target_kind = super::translate_closures::translate_closure_kind(target_kind);

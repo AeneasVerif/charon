@@ -137,7 +137,7 @@ pub enum DerivedItemKind {
     FnImpl(ClosureKind),
     /// The `call_*` method of the `FnImpl` impl. The `DefId` is that of the ADT, closure, or
     /// synthetic `FnPtr` `DefId`.
-    FnCallMethod(ClosureKind),
+    FnCallMethodImpl(ClosureKind),
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -169,7 +169,7 @@ impl DerivedItemKind {
             },
             DerivedItemKind::DropGlueMethodDef
             | DerivedItemKind::DropGlueMethodImpl
-            | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
+            | DerivedItemKind::FnCallMethodImpl(_) => DefKind::AssocFn,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl

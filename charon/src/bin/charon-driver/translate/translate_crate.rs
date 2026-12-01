@@ -145,7 +145,7 @@ impl<'tcx> TransItemSource<'tcx> {
                 item = item.make_derived(s, hax::DerivedItemKind::DestructImpl);
                 TransItemSourceKind::TraitImpl
             }
-            hax::DerivedItemKind::FnCallMethod(kind) => {
+            hax::DerivedItemKind::FnCallMethodImpl(kind) => {
                 item = item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.clone()));
                 TransItemSourceKind::TraitImpl
             }
@@ -181,7 +181,7 @@ impl<'tcx> TransItemSource<'tcx> {
             || (self.kind == TransItemSourceKind::Fun
                 && matches!(
                     self.def_id().as_derived(),
-                    Some(hax::DerivedItemKind::FnCallMethod(_))
+                    Some(hax::DerivedItemKind::FnCallMethodImpl(_))
                 ))
     }
 }
@@ -212,7 +212,9 @@ impl TransItemSourceKind {
         match def_id.as_derived() {
             Some(
                 hax::DerivedItemKind::DropGlueMethodImpl
-                | hax::DerivedItemKind::FnCallMethod(hax::ClosureKind::Fn | hax::ClosureKind::FnMut)
+                | hax::DerivedItemKind::FnCallMethodImpl(
+                    hax::ClosureKind::Fn | hax::ClosureKind::FnMut,
+                )
                 | hax::DerivedItemKind::VTableDropShim,
             ) => true,
             Some(hax::DerivedItemKind::VTableMethodShim) => {
@@ -237,7 +239,7 @@ impl TransItemSourceKind {
         }
         matches!(
             def_id.as_derived(),
-            Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::FnCallMethod(_))
+            Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::FnCallMethodImpl(_))
         ) || matches!(self, Self::ClosureAsFnCast)
     }
 }

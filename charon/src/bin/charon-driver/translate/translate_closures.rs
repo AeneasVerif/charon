@@ -281,7 +281,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let method_item = def.this().make_derived(
             self.hax_state(),
-            hax::DerivedItemKind::FnCallMethod(kind.into()),
+            hax::DerivedItemKind::FnCallMethodImpl(kind.into()),
         );
         let closure_body = self.translate_item(span, &method_item, TransItemSourceKind::Fun)?;
 
@@ -484,7 +484,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             (FnMut, Fn) => {
                 let method_item = closure.make_derived(
                     self.hax_state(),
-                    hax::DerivedItemKind::FnCallMethod(source_kind.into()),
+                    hax::DerivedItemKind::FnCallMethodImpl(source_kind.into()),
                 );
                 let fun_id: FunDeclId =
                     self.register_item(span, &method_item, TransItemSourceKind::Fun);
@@ -579,7 +579,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // }
             let method_item = def.this().make_derived(
                 self.hax_state(),
-                hax::DerivedItemKind::FnCallMethod(hax::ClosureKind::FnOnce),
+                hax::DerivedItemKind::FnCallMethodImpl(hax::ClosureKind::FnOnce),
             );
             let fun_id: FunDeclId =
                 self.register_item(span, &method_item, TransItemSourceKind::Fun);
