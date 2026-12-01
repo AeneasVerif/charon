@@ -428,80 +428,43 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        use ItemOrModuleKind::Item;
-
+        use hax::DerivedItemKind::*;
         let mut name = if let Some(parent) = src.naming_parent(&self.hax_state) {
             self.name_for_src(&parent)?
         } else {
             self.name_for_item(&src.item)?
         };
-        let derived = src.def_id().as_derived();
-        match (&src.kind, &derived) {
+        match src.def_id().as_derived() {
             // These items keep the base name.
-            (_, None) | (Item(ItemKind::Fun), Some(hax::DerivedItemKind::Initializer)) => {}
+            None | Some(Initializer) => {}
 
-            (
-                Item(ItemKind::TraitImpl),
-                Some(
-                    hax::DerivedItemKind::TraitAliasImpl
-                    | hax::DerivedItemKind::DestructImpl
-                    | hax::DerivedItemKind::FnImpl(_),
-                ),
-            ) => {
-                if let Some(hax::DerivedItemKind::FnImpl(_)) = derived {
+            Some(kind @ (TraitAliasImpl | DestructImpl | FnImpl(_))) => {
+                if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            (Item(ItemKind::TraitImpl), Some(hax::DerivedItemKind::MarkerImpl)) => {
-                unreachable!("marker impls are only used as vtable item sources")
-            }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::DropGlueMethodImpl)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::DropGlue,
-                    Disambiguator::ZERO,
-                ));
-            }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::FnCallMethodImpl(kind))) => {
+            Some(MarkerImpl) => unreachable!("marker impls are only used as vtable item sources"),
+            Some(FnCallMethodImpl(kind)) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(
                     kind.method_name().into(),
                     Disambiguator::ZERO,
                 ));
             }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::ClosureAsFnCast)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::ClosureAsFn,
-                    Disambiguator::ZERO,
-                ));
+            Some(kind) => {
+                let elem = match kind {
+                    DropGlueMethodImpl => BuiltinPathElem::DropGlue,
+                    ClosureAsFnCast => BuiltinPathElem::ClosureAsFn,
+                    VTableDef | VTableImpl => BuiltinPathElem::VTable,
+                    VTableMethodShim => BuiltinPathElem::VTableMethod,
+                    VTableDropShim => BuiltinPathElem::VTableDropShim,
+                    IntrinsicFallback => BuiltinPathElem::IntrinsicFallback,
+                    _ => unreachable!("unhandled item source {kind:?}"),
+                };
+                name.name.push(PathElem::Builtin(elem, Disambiguator::ZERO));
             }
-            (Item(ItemKind::Type), Some(hax::DerivedItemKind::VTableDef))
-            | (Item(ItemKind::Global), Some(hax::DerivedItemKind::VTableImpl)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::VTable,
-                    Disambiguator::ZERO,
-                ));
-            }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::VTableMethodShim)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::VTableMethod,
-                    Disambiguator::ZERO,
-                ));
-            }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::VTableDropShim)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::VTableDropShim,
-                    Disambiguator::ZERO,
-                ));
-            }
-            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::IntrinsicFallback)) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::IntrinsicFallback,
-                    Disambiguator::ZERO,
-                ));
-            }
-            _ => unreachable!("unhandled item source {src:?}"),
         }
         Ok(name)
     }
