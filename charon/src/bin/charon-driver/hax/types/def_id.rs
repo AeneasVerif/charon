@@ -632,6 +632,7 @@ impl DefId {
         }
     }
 
+    /// The syntactic parent of this item.
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match &self.base {
             DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id),
@@ -643,6 +644,22 @@ impl DefId {
             }
         }
         .sinto(s)
+    }
+
+    /// The semantic parent of this item, i.e. parent if they share typing contexts.
+    pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
+        // Derived items inherit the generic context of their base.
+        let base = self.derived_base();
+        match base.kind {
+            DefKind::AssocTy
+            | DefKind::AssocFn
+            | DefKind::AssocConst
+            | DefKind::Closure
+            | DefKind::AnonConst
+            | DefKind::PromotedConst => Some(base.generics_of(s).parent?.sinto(s)),
+            DefKind::Ctor(..) | DefKind::Variant => Some(self.parent(s).unwrap()),
+            _ => None,
+        }
     }
 }
 

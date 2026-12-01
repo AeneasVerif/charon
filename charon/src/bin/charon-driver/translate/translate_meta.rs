@@ -241,7 +241,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     fn path_elem_for_def(
         &mut self,
         span: Span,
-        item: &RustcItem<'tcx>,
+        item: &TransItemSource<'tcx>,
     ) -> Result<Option<PathElem>, Error> {
         let def_id = item.def_id();
         if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.hax_state) {
@@ -288,9 +288,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                         // We need to convert the type, which may contain quantified
                         // substs and bounds. In order to properly do so, we introduce
                         // a body translation context.
-                        let item_src = TransItemSource::new(item.clone());
-                        let item_id = ItemOrModuleId::Module(item_src.def_id().real_rust_def_id());
-                        let mut bt_ctx = ItemTransCtx::new(item_src, item_id, self);
+                        let item_id = ItemOrModuleId::Module(item.def_id().real_rust_def_id());
+                        let mut bt_ctx = ItemTransCtx::new(item.clone(), item_id, self);
                         bt_ctx.translate_item_generics(span, &full_def)?;
                         let ty = bt_ctx.translate_ty(span, i.ty())?;
                         ImplElem::Ty(Box::new(Binder {
@@ -301,10 +300,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     }
                     // Trait implementation
                     hax::DefKind::Impl { of_trait: true } => {
-                        let impl_id = {
-                            let item_src = TransItemSource::new(item.clone());
-                            self.register_and_enqueue(&None, item_src).expect_item()
-                        };
+                        let impl_id = self.register_and_enqueue(&None, item.clone()).expect_item();
                         ImplElem::Trait(impl_id)
                     }
                     _ => unreachable!(),
@@ -388,7 +384,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// The names we will generate for `foo` and `bar` are:
     /// `[Ident("test"), Ident("bla"), Ident("Foo"), Impl(impl<T> Ty<T>, Disambiguator(0)), Ident("foo")]`
     /// `[Ident("test"), Ident("bla"), Ident("Foo"), Impl(impl<T> Ty<T>, Disambiguator(1)), Ident("bar")]`
-    fn name_for_item(&mut self, item: &RustcItem<'tcx>) -> Result<Name, Error> {
+    fn name_for_base_item(&mut self, item: &TransItemSource<'tcx>) -> Result<Name, Error> {
         if let Some(name) = self.cached_names.get(item) {
             return Ok(name.clone());
         }
@@ -403,13 +399,13 @@ impl<'tcx> TranslateCtx<'tcx> {
             // FIXME: We have lost the real context in which `item_ref` was defined; it may have
             // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
             // some impls. So it's incorrect to use `def_id` as owner here.
-            if let RustcItem::Mono(item_ref) = item
-                && let Some(parent_item) =
-                    item_ref.typing_parent(&self.hax_state.with_hax_owner(def_id))
+            let s = &self.hax_state.with_hax_owner(def_id);
+            if let RustcItem::Mono(item_ref) = &item.item
+                && let Some(parent_item) = item_ref.typing_parent(s)
             {
-                self.name_for_item(&RustcItem::Mono(parent_item))?
+                self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))?
             } else {
-                self.name_for_item(&RustcItem::Poly(parent_id.clone()))?
+                self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))?
             }
         } else {
             Name { name: Vec::new() }
@@ -427,12 +423,12 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
-    pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
+    pub fn name_for_item(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
         use hax::DerivedItemKind::*;
         let mut name = if let Some(parent) = src.naming_parent(&self.hax_state) {
-            self.name_for_src(&parent)?
+            self.name_for_item(&parent)?
         } else {
-            self.name_for_item(&src.item)?
+            self.name_for_base_item(src)?
         };
         match src.def_id().as_derived() {
             // These items keep the base name.
@@ -471,7 +467,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     /// Retrieve the name for an item.
     pub fn translate_name(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        let mut name = self.name_for_src(src)?;
+        let mut name = self.name_for_item(src)?;
         // Push the generics used for monomorphization, if any. We skip mono trait impls as the
         // generics are already included in the `PathElem::Impl` reference.
         if let RustcItem::Mono(item_ref) = &src.item

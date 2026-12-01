@@ -89,7 +89,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             // Don't even start translating the item. In particular don't call `hax_def` on it.
             return Ok(());
         }
-        let def = self.hax_def_for_item(&item_src.item)?;
+        let def = self.hax_def_for_item(item_src)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             return Ok(());

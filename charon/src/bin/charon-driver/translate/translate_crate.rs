@@ -20,8 +20,10 @@ use rustc_hash::{FxHashMap, FxHashSet as HashSet};
 use rustc_hir::def_id::LOCAL_CRATE;
 use rustc_middle::ty::{self, TyCtxt};
 use rustc_span::{def_id::DefId, sym};
+use std::any::Any;
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::translate_ctx::*;
 use crate::hax;
@@ -189,6 +191,21 @@ impl<'tcx> TransItemSource<'tcx> {
                     self.def_id().as_derived(),
                     Some(hax::DerivedItemKind::FnCallMethodImpl(_))
                 ))
+    }
+
+    /// Return the hax `FullDef` for this item.
+    pub fn full_def<S: hax::BaseState<'tcx>>(
+        &self,
+        s: &S,
+    ) -> Result<Arc<hax::FullDef<'tcx>>, Box<dyn Any + Send>> {
+        let _guard = charon_lib::timing::scope("hax-full-def");
+        let unwind_safe_s = std::panic::AssertUnwindSafe(s);
+        // Hax takes care of caching the translation.
+        std::panic::catch_unwind(move || match &self.item {
+            RustcItem::Poly(def_id) => def_id.full_def(*unwind_safe_s),
+            RustcItem::Mono(item_ref) => item_ref.instantiated_full_def(*unwind_safe_s),
+            RustcItem::MonoTrait(def_id) => def_id.full_def(*unwind_safe_s),
+        })
     }
 }
 
