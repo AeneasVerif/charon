@@ -68,6 +68,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: &TransItemSource<'tcx>,
         trans_id: ItemOrModuleId,
     ) -> Result<(), Error> {
+        use hax::DerivedItemKind;
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
@@ -141,10 +142,11 @@ impl<'tcx> TranslateCtx<'tcx> {
             ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();
                 let ty = match def.def_id().as_derived() {
-                    Some(hax::DerivedItemKind::VTableDef) => {
+                    Some(DerivedItemKind::VTableDef) => {
                         bt_ctx.translate_vtable_struct(id, item_meta, &def)?
                     }
-                    _ => bt_ctx.translate_type_decl(id, item_meta, &def)?,
+                    None => bt_ctx.translate_type_decl(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.type_decls.set_slot(id, ty);
             }
@@ -152,29 +154,33 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 let fun_decl = match def.def_id().as_derived() {
                     Some(
-                        hax::DerivedItemKind::DropGlueMethodImpl
-                        | hax::DerivedItemKind::FnCallMethodImpl(_),
+                        DerivedItemKind::DropGlueMethodImpl | DerivedItemKind::FnCallMethodImpl(_),
                     ) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
-                    Some(hax::DerivedItemKind::VTableMethodShim) => {
+                    Some(DerivedItemKind::VTableMethodShim) => {
                         bt_ctx.translate_vtable_shim(id, item_meta, &def)?
                     }
-                    Some(hax::DerivedItemKind::VTableDropShim) => {
+                    Some(DerivedItemKind::VTableDropShim) => {
                         bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?
                     }
-                    Some(hax::DerivedItemKind::ClosureAsFnCast) => {
+                    Some(DerivedItemKind::ClosureAsFnCast) => {
                         bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?
                     }
-                    _ => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
+                    None
+                    | Some(DerivedItemKind::Initializer | DerivedItemKind::IntrinsicFallback) => {
+                        bt_ctx.translate_fun_decl(id, item_meta, &def)?
+                    }
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             ItemOrModuleKind::Item(ItemKind::Global) => {
                 let id = trans_id.expect_item();
                 let global_decl = match def.def_id().as_derived() {
-                    Some(hax::DerivedItemKind::VTableImpl) => {
+                    Some(DerivedItemKind::VTableImpl) => {
                         bt_ctx.translate_vtable_instance(id, item_meta, &def)?
                     }
-                    _ => bt_ctx.translate_global(id, item_meta, &def)?,
+                    None => bt_ctx.translate_global(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.global_decls.set_slot(id, global_decl);
             }
@@ -187,16 +193,17 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match def.def_id().as_derived() {
-                    Some(hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(_)) => {
+                    Some(DerivedItemKind::DestructImpl | DerivedItemKind::FnImpl(_)) => {
                         bt_ctx.translate_virtual_impl(id, item_meta, &def)?
                     }
-                    Some(hax::DerivedItemKind::TraitAliasImpl) => {
+                    Some(DerivedItemKind::TraitAliasImpl) => {
                         bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
                     }
-                    Some(hax::DerivedItemKind::MarkerImpl) => {
+                    Some(DerivedItemKind::MarkerImpl) => {
                         unreachable!("marker impls are only used as vtable item sources")
                     }
-                    _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    None => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
             }
