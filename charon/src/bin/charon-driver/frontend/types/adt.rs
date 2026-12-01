@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 use rustc_middle::ty;
 

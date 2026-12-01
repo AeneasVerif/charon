@@ -46,7 +46,7 @@
 - [Internals](internals.md)
   - [`rustc_trait_elaboration`](internals/rustc_trait_elaboration.md)
   - [`rustc_const_uneval`](internals/rustc_const_uneval.md)
-  - [`hax`](internals/hax.md)
+  - [`frontend`](internals/frontend.md)
   - [`charon_lib`](internals/charon_lib.md)
   - [Charon translation](internals/charon-translation.md)
     - [Translating generics](internals/translating-generics.md)

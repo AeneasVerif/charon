@@ -4,7 +4,7 @@ use rustc_middle::ty;
 use rustc_trait_elaboration::ItemId;
 
 use super::translate_ctx::*;
-use crate::hax::{self, UnderOwnerState, Visibility};
+use crate::frontend::{self as front, UnderOwnerState, Visibility};
 use charon_lib::ast::*;
 use charon_lib::ids::IndexVec;
 
@@ -17,7 +17,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         if self.options.hide_marker_traits {
             return Ok(None);
         }
-        let proof = hax::solve_sized(&self.hax_state, ty);
+        let proof = front::solve_sized(&self.frontend_state, ty);
         self.translate_trait_proof(span, &proof)
             .map(PolyTraitRef::no_bound_vars)
             .map(Some)
@@ -49,13 +49,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_region(
         &mut self,
         span: Span,
-        region: &hax::Region,
+        region: &front::Region,
     ) -> Result<Region, Error> {
-        use crate::hax::RegionKind::*;
+        use crate::frontend::RegionKind::*;
         match &region.kind {
             ReErased => Ok(self.translate_erased_region()),
             ReStatic => Ok(Region::Static),
-            ReBound(hax::BoundVarIndexKind::Bound(id), br) => {
+            ReBound(front::BoundVarIndexKind::Bound(id), br) => {
                 Ok(match self.lookup_bound_region(span, *id, br.var) {
                     Ok(var) => Region::Var(var),
                     Err(_) => Region::Erased,
@@ -73,7 +73,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         return Ok(Region::Var(DeBruijnVar::bound(dbid, rid)));
                     }
                 }
-                if let hax::BoundRegionKind::NamedForPrinting(name) = placeholder.bound.kind
+                if let front::BoundRegionKind::NamedForPrinting(name) = placeholder.bound.kind
                     && name.to_string().starts_with("__charon_closure_region_")
                 {
                     return Ok(self.translate_erased_region());
@@ -94,19 +94,19 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         }
     }
 
-    pub(crate) fn translate_hax_int_ty(int_ty: &hax::IntTy) -> IntTy {
+    pub(crate) fn translate_frontend_int_ty(int_ty: &front::IntTy) -> IntTy {
         match int_ty {
-            hax::IntTy::Isize => IntTy::Isize,
-            hax::IntTy::I8 => IntTy::I8,
-            hax::IntTy::I16 => IntTy::I16,
-            hax::IntTy::I32 => IntTy::I32,
-            hax::IntTy::I64 => IntTy::I64,
-            hax::IntTy::I128 => IntTy::I128,
+            front::IntTy::Isize => IntTy::Isize,
+            front::IntTy::I8 => IntTy::I8,
+            front::IntTy::I16 => IntTy::I16,
+            front::IntTy::I32 => IntTy::I32,
+            front::IntTy::I64 => IntTy::I64,
+            front::IntTy::I128 => IntTy::I128,
         }
     }
 
-    pub(crate) fn translate_hax_uint_ty(uint_ty: &hax::UintTy) -> UIntTy {
-        use crate::hax::UintTy;
+    pub(crate) fn translate_frontend_uint_ty(uint_ty: &front::UintTy) -> UIntTy {
+        use crate::frontend::UintTy;
         match uint_ty {
             UintTy::Usize => UIntTy::Usize,
             UintTy::U8 => UIntTy::U8,
@@ -126,20 +126,24 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// regions can be translated in several manners (non-erased region or erased
     /// regions), in which case the return type is different.
     #[tracing::instrument(skip(self, span))]
-    pub(crate) fn translate_ty(&mut self, span: Span, hax_ty: &hax::Ty<'tcx>) -> Result<Ty, Error> {
+    pub(crate) fn translate_ty(
+        &mut self,
+        span: Span,
+        frontend_ty: &front::Ty<'tcx>,
+    ) -> Result<Ty, Error> {
         let mut ty = if let Some(ty) = self
             .innermost_binder()
             .type_trans_cache
-            .get(hax_ty)
+            .get(frontend_ty)
             .cloned()
         {
             ty
         } else {
             let ty = self
-                .translate_ty_inner(span, hax_ty)
+                .translate_ty_inner(span, frontend_ty)
                 .unwrap_or_else(|e| TyKind::Error(e.msg).into_ty());
             self.innermost_binder_mut().type_trans_cache.insert(
-                hax_ty.clone(),
+                frontend_ty.clone(),
                 ty.clone().replace_erased_regions(|| Region::Erased),
             );
             ty
@@ -153,34 +157,34 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             self.recording_mono_layouts = true;
             // Drop the lifetime freshener, so regions are erased and can be used as keys.
             let lifetime_freshener = self.lifetime_freshener.take();
-            self.record_monomorphic_layout(span, hax_ty, &ty);
+            self.record_monomorphic_layout(span, frontend_ty, &ty);
             self.lifetime_freshener = lifetime_freshener;
             self.recording_mono_layouts = false;
         }
         Ok(ty)
     }
 
-    fn translate_ty_inner(&mut self, span: Span, ty: &hax::Ty<'tcx>) -> Result<Ty, Error> {
+    fn translate_ty_inner(&mut self, span: Span, ty: &front::Ty<'tcx>) -> Result<Ty, Error> {
         trace!("{:?}", ty);
         let kind = match ty.kind() {
-            hax::TyKind::Bool => TyKind::Scalar(ScalarTy::Bool),
-            hax::TyKind::Char => TyKind::Scalar(ScalarTy::Char),
-            hax::TyKind::Int(int_ty) => TyKind::Scalar(ScalarTy::Integer(IntegerTy::Signed(
-                Self::translate_hax_int_ty(int_ty),
+            front::TyKind::Bool => TyKind::Scalar(ScalarTy::Bool),
+            front::TyKind::Char => TyKind::Scalar(ScalarTy::Char),
+            front::TyKind::Int(int_ty) => TyKind::Scalar(ScalarTy::Integer(IntegerTy::Signed(
+                Self::translate_frontend_int_ty(int_ty),
             ))),
-            hax::TyKind::Uint(uint_ty) => TyKind::Scalar(ScalarTy::Integer(IntegerTy::Unsigned(
-                Self::translate_hax_uint_ty(uint_ty),
+            front::TyKind::Uint(uint_ty) => TyKind::Scalar(ScalarTy::Integer(IntegerTy::Unsigned(
+                Self::translate_frontend_uint_ty(uint_ty),
             ))),
-            hax::TyKind::Float(float_ty) => TyKind::Scalar(ScalarTy::Float(match float_ty {
-                hax::FloatTy::F16 => FloatTy::F16,
-                hax::FloatTy::F32 => FloatTy::F32,
-                hax::FloatTy::F64 => FloatTy::F64,
-                hax::FloatTy::F128 => FloatTy::F128,
+            front::TyKind::Float(float_ty) => TyKind::Scalar(ScalarTy::Float(match float_ty {
+                front::FloatTy::F16 => FloatTy::F16,
+                front::FloatTy::F32 => FloatTy::F32,
+                front::FloatTy::F64 => FloatTy::F64,
+                front::FloatTy::F128 => FloatTy::F128,
             })),
-            hax::TyKind::Never => TyKind::Never,
+            front::TyKind::Never => TyKind::Never,
 
-            hax::TyKind::Alias(alias) => match &alias.kind {
-                hax::AliasKind::Projection(item) => {
+            front::TyKind::Alias(alias) => match &alias.kind {
+                front::AliasKind::Projection(item) => {
                     let trait_ref = self
                         .translate_trait_proof(
                             span,
@@ -194,7 +198,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     let generics = self.translate_generic_args(span, item)?;
                     TyKind::TraitType(trait_ref, assoc_type_id, generics)
                 }
-                hax::AliasKind::Opaque { hidden_ty, .. } => {
+                front::AliasKind::Opaque { hidden_ty, .. } => {
                     return self.translate_ty(span, hidden_ty);
                 }
                 _ => {
@@ -202,15 +206,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             },
 
-            hax::TyKind::Adt(adt) => {
+            front::TyKind::Adt(adt) => {
                 let tref = self.translate_type_decl_ref(span, &adt.item)?;
                 TyKind::Adt(tref)
             }
-            hax::TyKind::Str(str_ty) => {
+            front::TyKind::Str(str_ty) => {
                 let tref = self.translate_type_decl_ref(span, &str_ty.item)?;
                 TyKind::Adt(tref)
             }
-            hax::TyKind::Array(array) => {
+            front::TyKind::Array(array) => {
                 let item_ref = &array.item;
                 let item_ty_is_sized = if let Some(proof) = array.element_sized_proof() {
                     Some(self.translate_trait_proof(span, proof)?.no_bound_vars())
@@ -225,12 +229,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     item_ty_is_sized,
                 )
             }
-            hax::TyKind::Pat(pattern) => {
+            front::TyKind::Pat(pattern) => {
                 let ty = self.translate_ty(span, &pattern.ty)?;
                 let pat = self.translate_pattern(span, &pattern.pat)?;
                 TyKind::Pattern(ty, pat)
             }
-            hax::TyKind::Slice(slice) => {
+            front::TyKind::Slice(slice) => {
                 let item_ref = &slice.item;
                 let item_ty_is_sized = if let Some(proof) = slice.element_sized_proof() {
                     Some(self.translate_trait_proof(span, proof)?.no_bound_vars())
@@ -241,11 +245,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 assert!(args.types.len() == 1);
                 TyKind::Slice(args.types.pop().unwrap(), item_ty_is_sized)
             }
-            hax::TyKind::Tuple(tuple) => {
+            front::TyKind::Tuple(tuple) => {
                 let tref = self.translate_type_decl_ref(span, &tuple.item)?;
                 TyKind::Adt(tref)
             }
-            hax::TyKind::Ref(reference) => {
+            front::TyKind::Ref(reference) => {
                 trace!("Ref");
 
                 let region = self.translate_region(span, &reference.region)?;
@@ -257,7 +261,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 TyKind::Ref(region, ty, kind)
             }
-            hax::TyKind::RawPtr(ptr) => {
+            front::TyKind::RawPtr(ptr) => {
                 trace!("RawPtr: {:?}", (&ptr.ty, &ptr.mutbl));
                 let ty = self.translate_ty(span, &ptr.ty)?;
                 let kind = if ptr.mutbl.is_mut() {
@@ -268,7 +272,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 TyKind::RawPtr(ty, kind)
             }
 
-            hax::TyKind::Param(param) => {
+            front::TyKind::Param(param) => {
                 // A type parameter, for example `T` in `fn f<T>(x : T) {}`.
                 match self.lookup_type_var(span, param) {
                     Ok(var) => TyKind::TypeVar(var),
@@ -276,27 +280,27 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             }
 
-            hax::TyKind::Foreign(foreign) => {
+            front::TyKind::Foreign(foreign) => {
                 let tref = self.translate_type_decl_ref(span, &foreign.item)?;
                 TyKind::Adt(tref)
             }
 
-            hax::TyKind::FnPtr(fn_ptr) => {
+            front::TyKind::FnPtr(fn_ptr) => {
                 trace!("FnPtr");
                 trace!("bound vars: {:?}", fn_ptr.sig.bound_vars);
                 let sig = self.translate_poly_fun_sig(span, &fn_ptr.sig)?;
                 TyKind::FnPtr(sig)
             }
-            hax::TyKind::FnDef(fn_def) => {
+            front::TyKind::FnDef(fn_def) => {
                 let fnref = self.translate_bound_fn_ptr(span, &fn_def.item)?;
                 TyKind::FnDef(fnref)
             }
-            hax::TyKind::Closure(args) => {
+            front::TyKind::Closure(args) => {
                 let tref = self.translate_closure_type_ref(span, &args.item)?;
                 TyKind::Adt(tref)
             }
 
-            hax::TyKind::DynTrait(dyn_trait) => {
+            front::TyKind::DynTrait(dyn_trait) => {
                 // self.check_no_monomorphize(span)?;
                 // Translate the region outside the binder.
                 let region = self.translate_region(span, &dyn_trait.region)?;
@@ -315,7 +319,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     })?;
 
                 if let Some(clause) = dyn_trait.principal_trait_clause()
-                    && let hax::ClauseKind::Trait(trait_predicate) = clause.hax_skip_binder_ref()
+                    && let front::ClauseKind::Trait(trait_predicate) =
+                        clause.frontend_skip_binder_ref()
                 {
                     // TODO(dyn): for now, we consider traits with associated types to not be dyn
                     // compatible because we don't know how to handle them; for these we skip
@@ -323,33 +328,33 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
                         // Ensure the vtable type is translated. The first predicate is the one that
                         // can have methods, i.e. a vtable.
-                        let s = self.hax_state_with_id();
+                        let s = self.frontend_state_with_id();
                         let vtable_ref = trait_predicate
                             .trait_ref
-                            .make_derived(s, hax::DerivedItemKind::VTableDef);
+                            .make_derived(s, front::DerivedItemKind::VTableDef);
                         let _: TypeDeclId = self.register_item(span, &vtable_ref);
                     }
                 }
                 TyKind::DynTrait(DynPredicate { binder })
             }
 
-            hax::TyKind::Infer(_) => {
+            front::TyKind::Infer(_) => {
                 raise_error!(self, span, "Unsupported type: infer type")
             }
-            hax::TyKind::Coroutine(..) => {
+            front::TyKind::Coroutine(..) => {
                 raise_error!(self, span, "Coroutine types are not supported yet")
             }
-            hax::TyKind::Bound(_) => {
+            front::TyKind::Bound(_) => {
                 raise_error!(self, span, "Unexpected type kind: bound")
             }
-            hax::TyKind::Placeholder(_) => {
+            front::TyKind::Placeholder(_) => {
                 raise_error!(self, span, "Unsupported type: placeholder")
             }
 
-            hax::TyKind::Error => {
+            front::TyKind::Error => {
                 raise_error!(self, span, "Type checking error")
             }
-            hax::TyKind::Todo(s) => {
+            front::TyKind::Todo(s) => {
                 raise_error!(self, span, "Unsupported type: {:?}", s)
             }
         };
@@ -357,15 +362,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// If `ty` is monomorphic, record its computed layout for `TypeDecl::monomorphic_layouts`.
-    fn record_monomorphic_layout(&mut self, span: Span, hax_ty: &hax::Ty<'tcx>, ty: &Ty) {
+    fn record_monomorphic_layout(&mut self, span: Span, frontend_ty: &front::Ty<'tcx>, ty: &Ty) {
         if
         // Select types that have a `TypeDecl`...
         let TyKind::Adt(tref) = ty.kind()
             // ...where the decl does take generics
             && tref.generics.has_non_lt_explicits()
-            && let hax::TyKind::Adt(hax::AdtTy { item })
-            | hax::TyKind::Tuple(hax::TupleTy { item })
-            | hax::TyKind::Closure(hax::ClosureTy { item }) = hax_ty.kind()
+            && let front::TyKind::Adt(front::AdtTy { item })
+            | front::TyKind::Tuple(front::TupleTy { item })
+            | front::TyKind::Closure(front::ClosureTy { item }) = frontend_ty.kind()
             // ...instantiated with monomorphic arguments
             && !item.has_non_lt_param
             && let tref = tref.clone().replace_regions(|| Region::Erased)
@@ -382,20 +387,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_pattern(
         &mut self,
         span: Span,
-        pat: &hax::Pattern<'tcx>,
+        pat: &front::Pattern<'tcx>,
     ) -> Result<TypePattern, Error> {
         Ok(match pat {
-            hax::Pattern::Range { start, end } => TypePattern::Range(
+            front::Pattern::Range { start, end } => TypePattern::Range(
                 self.translate_constant_expr(span, start)?,
                 self.translate_constant_expr(span, end)?,
             ),
-            hax::Pattern::Or(patterns) => TypePattern::OrPattern(
+            front::Pattern::Or(patterns) => TypePattern::OrPattern(
                 patterns
                     .iter()
                     .map(|pat| self.translate_pattern(span, pat))
                     .try_collect()?,
             ),
-            hax::Pattern::NotNull => TypePattern::NotNull,
+            front::Pattern::NotNull => TypePattern::NotNull,
         })
     }
 
@@ -404,21 +409,21 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         ty: &ty::Ty<'tcx>,
     ) -> Result<Ty, Error> {
-        let ty = self.t_ctx.catch_sinto(&self.hax_state, span, ty)?;
+        let ty = self.t_ctx.catch_sinto(&self.frontend_state, span, ty)?;
         self.translate_ty(span, &ty)
     }
 
     pub fn translate_poly_fun_sig(
         &mut self,
         span: Span,
-        sig: &hax::Binder<hax::TyFnSig<'tcx>>,
+        sig: &front::Binder<front::TyFnSig<'tcx>>,
     ) -> Result<RegionBinder<FunSig>, Error> {
         self.translate_region_binder(span, sig, |ctx, sig| ctx.translate_fun_sig(span, sig))
     }
     pub fn translate_fun_sig(
         &mut self,
         span: Span,
-        sig: &hax::TyFnSig<'tcx>,
+        sig: &front::TyFnSig<'tcx>,
     ) -> Result<FunSig, Error> {
         let inputs = sig
             .inputs
@@ -427,7 +432,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             .try_collect()?;
         let output = self.translate_ty(span, &sig.output)?;
         Ok(FunSig {
-            is_unsafe: sig.safety == hax::Safety::Unsafe,
+            is_unsafe: sig.safety == front::Safety::Unsafe,
             abi: self
                 .t_ctx
                 .translate_rustc_extern_abi(&sig.abi)
@@ -444,7 +449,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_generic_args(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
     ) -> Result<GenericArgs, Error> {
         self.translate_generic_args_inner(span, item, true)
     }
@@ -454,7 +459,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_generic_args_without_trait_refs(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
     ) -> Result<GenericArgs, Error> {
         self.translate_generic_args_inner(span, item, false)
     }
@@ -462,15 +467,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_generic_args_inner(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
         include_trait_refs: bool,
     ) -> Result<GenericArgs, Error> {
         // Items that have a typeck parent use their extra arguments for inference variables that
         // we don't translate directly. Instead, use `translate_closure_region_args` to extract the
         // arguments we do translate.
         // FIXME: iterate through parents and find some uniform scheme
-        let substs = if let Some(parent) = item.def_id.typeck_parent(self.hax_state()) {
-            &item.generic_args[..parent.generics_of(self.hax_state()).count()]
+        let substs = if let Some(parent) = item.def_id.typeck_parent(self.frontend_state()) {
+            &item.generic_args[..parent.generics_of(self.frontend_state()).count()]
         } else {
             &item.generic_args
         };
@@ -486,18 +491,18 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_raw_generic_args(
         &mut self,
         span: Span,
-        substs: &[hax::GenericArg<'tcx>],
+        substs: &[front::GenericArg<'tcx>],
     ) -> Result<GenericArgs, Error> {
         let mut args = GenericArgs::empty();
         for arg in substs {
             match arg {
-                hax::GenericArg::Type(ty) => {
+                front::GenericArg::Type(ty) => {
                     args.types.push(self.translate_ty(span, ty)?);
                 }
-                hax::GenericArg::Lifetime(region) => {
+                front::GenericArg::Lifetime(region) => {
                     args.regions.push(self.translate_region(span, region)?);
                 }
-                hax::GenericArg::Const(c) => {
+                front::GenericArg::Const(c) => {
                     args.const_generics
                         .push(self.translate_constant_expr(span, c)?);
                 }
@@ -506,7 +511,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         Ok(args)
     }
 
-    /// In rustc/hax, closures and inline consts take a few extra generic types, which get inferred
+    /// In rustc/frontend, closures and inline consts take a few extra generic types, which get inferred
     /// and represent closure upvars and signature, or inline const return type. These types are
     /// known so we don't consider them parameters in charon, however they still need to be given
     /// lifetimes. These are the "extra early regions". On top of that, inner bodies may mention
@@ -514,31 +519,31 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn recover_extra_early_regions(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
-        let item = &item.derived_base(self.hax_state());
+        let item = &item.derived_base(self.frontend_state());
         // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
         // anon/promoted consts can have extra early regions somewhere in the soft parent chain
-        if !item.def_id.is_typeck_child(self.hax_state())
+        if !item.def_id.is_typeck_child(self.frontend_state())
             && !matches!(
                 item.def_id.kind,
-                hax::DefKind::AnonConst | hax::DefKind::PromotedConst
+                front::DefKind::AnonConst | front::DefKind::PromotedConst
             )
         {
             return Ok(vec![]);
         }
-        let def = self.hax_def(item)?;
+        let def = self.frontend_def(item)?;
         let Some(param_env) = def.param_env() else {
             return Ok(vec![]);
         };
         if param_env.extra_early_regions.is_empty() && param_env.soft_parent.is_none() {
             return Ok(vec![]);
         }
-        let (parent, actual, template) = item.soft_typing_parent(self.hax_state_with_id());
+        let (parent, actual, template) = item.soft_typing_parent(self.frontend_state_with_id());
         // Recover parent arguments, in the same order as `push_generics_for_def`.
         let mut regions = if let Some(parent) = parent {
             let mut regions = self.recover_extra_early_regions(span, &parent)?;
-            let parent_def = self.hax_def(&parent)?;
+            let parent_def = self.frontend_def(&parent)?;
             if let Some(parent_env) = parent_def.param_env()
                 && let Some(late_bound) = &parent_env.late_bound
             {
@@ -563,7 +568,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // arguments, except that `template` has placeholder regions corresponding to the items
         // `extra_early_regions`, and actual has actual regions in the same locations. We zip the
         // two to infer a mapping.
-        let mapping = hax::match_region_args(self.tcx, template, actual);
+        let mapping = front::match_region_args(self.tcx, template, actual);
         let mapping = match mapping {
             Ok(mapping) => mapping,
             Err(err) => raise_error!(
@@ -572,7 +577,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 "Inferred arguments don't match their definition: {template:?} vs {actual:?}: {err:?}"
             ),
         };
-        let mapping: HashMap<hax::PlaceholderRegion, ty::Region<'tcx>> = mapping
+        let mapping: HashMap<front::PlaceholderRegion, ty::Region<'tcx>> = mapping
             .into_iter()
             .map(|(placeholder, region)| Ok((self.catch_sinto(span, &placeholder)?, region)))
             .collect::<Result<_, Error>>()?;
@@ -591,16 +596,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// Whether Rust treats this type specially, i.e. whether it is a tuple, `str` or `Box`.
     pub(crate) fn recognize_builtin_adt(
         &mut self,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
     ) -> Option<BuiltinAdt> {
         item.def_id
-            .as_synthetic(self.hax_state())
+            .as_synthetic(self.frontend_state())
             .and_then(|synthetic| match synthetic {
-                hax::SyntheticItem::Tuple(_) => Some(BuiltinAdt::Tuple),
-                hax::SyntheticItem::Str => Some(BuiltinAdt::Str),
-                hax::SyntheticItem::Array
-                | hax::SyntheticItem::Slice
-                | hax::SyntheticItem::FnPtr(_) => None,
+                front::SyntheticItem::Tuple(_) => Some(BuiltinAdt::Tuple),
+                front::SyntheticItem::Str => Some(BuiltinAdt::Str),
+                front::SyntheticItem::Array
+                | front::SyntheticItem::Slice
+                | front::SyntheticItem::FnPtr(_) => None,
             })
             .or_else(|| {
                 let def_id = item.def_id.as_real_def_id()?;
@@ -616,21 +621,21 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_ptr_metadata(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
     ) -> Result<PtrMetadata, Error> {
         // prepare the call to the method
         use rustc_middle::ty;
         let tcx = self.t_ctx.tcx;
-        let hax_state = &self.hax_state;
-        let ty_env = hax_state.typing_env();
+        let frontend_state = &self.frontend_state;
+        let ty_env = frontend_state.typing_env();
         let ty = item
             .def_id
-            .type_of(hax_state)
-            .instantiate(tcx, item.rustc_args(hax_state));
-        let ty = hax::normalize(tcx, ty_env, ty);
+            .type_of(frontend_state)
+            .instantiate(tcx, item.rustc_args(frontend_state));
+        let ty = front::normalize(tcx, ty_env, ty);
 
         // Get the tail type, which determines the metadata of `ty`.
-        let tail_ty = ty.ptr_metadata_ty_or_tail(tcx, |ty| hax::normalize(tcx, ty_env, ty));
+        let tail_ty = ty.ptr_metadata_ty_or_tail(tcx, |ty| front::normalize(tcx, ty_env, ty));
         let ret = match tail_ty {
             Ok(ty) if ty.is_unit() => PtrMetadata::None,
             Ok(ty) if ty.is_usize() => PtrMetadata::Length,
@@ -657,8 +662,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             // extra check, as `ptr_metadata_ty_or_tail` ignores `Sized` bounds
             Err(ty) if ty.is_sized(tcx, ty_env) => PtrMetadata::None,
             Err(ty) => {
-                let hax_ty = self.t_ctx.catch_sinto(hax_state, span, &ty)?;
-                PtrMetadata::InheritFrom(self.translate_ty(span, &hax_ty)?)
+                let frontend_ty = self.t_ctx.catch_sinto(frontend_state, span, &ty)?;
+                PtrMetadata::InheritFrom(self.translate_ty(span, &frontend_ty)?)
             }
         };
 
@@ -672,7 +677,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_layout(
         &mut self,
         span: Span,
-        item: &hax::ItemRef<'tcx>,
+        item: &front::ItemRef<'tcx>,
         fallback: Option<&TypeDeclKind>,
     ) -> Option<Layout> {
         use rustc_abi as r_abi;
@@ -819,18 +824,18 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         }
 
         let tcx = self.t_ctx.tcx;
-        let hax_state = self.hax_state_with_id();
-        let ty_env = hax_state.typing_env();
+        let frontend_state = self.frontend_state_with_id();
+        let ty_env = frontend_state.typing_env();
         let ty = item
             .def_id
-            .type_of(hax_state)
-            .instantiate(tcx, item.rustc_args(hax_state));
-        let ty = hax::normalize(tcx, ty_env, ty);
+            .type_of(frontend_state)
+            .instantiate(tcx, item.rustc_args(frontend_state));
+        let ty = front::normalize(tcx, ty_env, ty);
         let pseudo_input = ty_env.as_query_input(ty);
         let ptr_size = self.translated.the_target_information().target_pointer_size;
 
-        let repr = match &self.poly_hax_def(&item.def_id).ok()?.kind {
-            hax::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
+        let repr = match &self.poly_frontend_def(&item.def_id).ok()?.kind {
+            front::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
             _ => ReprOptions::default(),
         };
         let ty_layout = match tcx.layout_of(pseudo_input) {
@@ -858,10 +863,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             if this.recording_mono_layouts {
                 for i in 0..variant.fields.count() {
                     let field_ty = variant.field(&layout_cx, i).ty;
-                    if let Ok(hax_ty) = this.catch_sinto(span, &field_ty)
-                        && let Ok(ty) = this.translate_ty(span, &hax_ty)
+                    if let Ok(frontend_ty) = this.catch_sinto(span, &field_ty)
+                        && let Ok(ty) = this.translate_ty(span, &frontend_ty)
                     {
-                        this.record_monomorphic_layout(span, &hax_ty, &ty);
+                        this.record_monomorphic_layout(span, &frontend_ty, &ty);
                     }
                 }
             }
@@ -1156,10 +1161,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         trans_id: TypeDeclId,
         def_span: Span,
         item_meta: &ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<TypeDeclKind, Error> {
-        use crate::hax::AdtKind;
-        let hax::FullDefKind::Adt(adt) = def.kind() else {
+        use crate::frontend::AdtKind;
+        let front::FullDefKind::Adt(adt) = def.kind() else {
             unreachable!()
         };
 
@@ -1172,7 +1177,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             return Ok(TypeDeclKind::Opaque);
         }
 
-        // hax's synthetic ADTs have no variants; we must construct the fields ourselves
+        // The frontend's synthetic ADTs have no variants; we must construct the fields ourselves
         let synthetic_fields = match adt_kind {
             AdtKind::Tuple => {
                 let item = def.this();
@@ -1212,7 +1217,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             AdtKind::Struct | AdtKind::Union => {
                 // Check the unique variant
                 error_assert!(self, def_span, variants.len() == 1);
-                variants[hax::VariantIdx::from(0usize)]
+                variants[front::VariantIdx::from(0usize)]
                     .fields
                     .iter()
                     .all(|f| matches!(f.vis, Visibility::Public))
@@ -1240,7 +1245,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let field_span = self.t_ctx.translate_span(&field_def.span);
                 // Translate the field type
                 let ty = self.translate_ty(field_span, &field_def.ty)?;
-                let field_full_def = self.poly_hax_def(&field_def.did)?;
+                let field_full_def = self.poly_frontend_def(&field_def.did)?;
                 let field_attrs = self.t_ctx.translate_attr_info(&field_full_def);
 
                 // Retrieve the field name.
@@ -1263,7 +1268,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let discriminant = self.translate_discriminant(def_span, &var_def.discr_val)?;
             let variant_span = self.t_ctx.translate_span(&var_def.span);
             let variant_name = var_def.name.to_string();
-            let variant_full_def = self.poly_hax_def(&var_def.def_id)?;
+            let variant_full_def = self.poly_frontend_def(&var_def.def_id)?;
 
             let mut variant_attrs = self.t_ctx.translate_attr_info(&variant_full_def);
             // Propagate a `#[charon::variants_prefix(..)]` or `#[charon::variants_suffix(..)]` attribute to the variants.
@@ -1314,7 +1319,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_discriminant(
         &mut self,
         def_span: Span,
-        discr: &hax::DiscriminantValue<'tcx>,
+        discr: &front::DiscriminantValue<'tcx>,
     ) -> Result<IntegerValue, Error> {
         let ty = self.translate_ty(def_span, &discr.ty)?;
         let scalar_ty = ty.kind().as_scalar().unwrap();
@@ -1363,34 +1368,41 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         .into_pred())
     }
 
-    pub fn translate_repr_options(&mut self, hax_repr_options: &hax::ReprOptions) -> ReprOptions {
-        let repr_algo = if hax_repr_options.flags.is_simd {
+    pub fn translate_repr_options(
+        &mut self,
+        frontend_repr_options: &front::ReprOptions,
+    ) -> ReprOptions {
+        let repr_algo = if frontend_repr_options.flags.is_simd {
             ReprAlgorithm::Simd
-        } else if hax_repr_options.flags.is_c {
+        } else if frontend_repr_options.flags.is_c {
             ReprAlgorithm::C
         } else {
             ReprAlgorithm::Rust
         };
 
-        let align_mod = if let Some(align) = &hax_repr_options.align {
+        let align_mod = if let Some(align) = &frontend_repr_options.align {
             Some(AlignmentModifier::Align(align.bytes()))
-        } else if let Some(pack) = &hax_repr_options.pack {
+        } else if let Some(pack) = &frontend_repr_options.pack {
             Some(AlignmentModifier::Pack(pack.bytes()))
         } else {
             None
         };
 
         let explicit_discr_type =
-            hax_repr_options
+            frontend_repr_options
                 .int_specified
-                .then(|| match hax_repr_options.typ.kind() {
-                    hax::TyKind::Int(ty) => IntegerTy::Signed(Self::translate_hax_int_ty(ty)),
-                    hax::TyKind::Uint(ty) => IntegerTy::Unsigned(Self::translate_hax_uint_ty(ty)),
+                .then(|| match frontend_repr_options.typ.kind() {
+                    front::TyKind::Int(ty) => {
+                        IntegerTy::Signed(Self::translate_frontend_int_ty(ty))
+                    }
+                    front::TyKind::Uint(ty) => {
+                        IntegerTy::Unsigned(Self::translate_frontend_uint_ty(ty))
+                    }
                     ty => unreachable!("explicit enum discriminant type is not an integer: {ty:?}"),
                 });
 
         ReprOptions {
-            transparent: hax_repr_options.flags.is_transparent,
+            transparent: frontend_repr_options.flags.is_transparent,
             explicit_discr_type,
             repr_algo,
             align_modif: align_mod,

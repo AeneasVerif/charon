@@ -13,7 +13,7 @@ use std::ops::DerefMut;
 use std::panic;
 use std::rc::Rc;
 
-use crate::hax;
+use crate::frontend as front;
 use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_span::{Symbol, kw, sym};
@@ -69,7 +69,7 @@ impl<'tcx, 'tctx, 'ictx> BodyTransCtx<'tcx, 'tctx, 'ictx> {
             ..Default::default()
         };
         let mut locals_map = rustc_index::IndexVec::with_capacity(body.local_decls.len());
-        let mut names = hax::local_names(body);
+        let mut names = front::local_names(body);
         // Translate the parameters
         for (index, var) in body.local_decls.iter_enumerated() {
             let name = names[index].take();
@@ -198,15 +198,15 @@ impl<'tcx, 'tctx, 'ictx, 'bctx> DerefMut for BlockTransCtx<'tcx, 'tctx, 'ictx, '
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
-    pub fn translate_variant_id(&self, id: hax::VariantIdx) -> VariantId {
+    pub fn translate_variant_id(&self, id: front::VariantIdx) -> VariantId {
         VariantId::new(id.as_usize())
     }
 
-    pub fn translate_field_id(&self, id: hax::FieldIdx) -> FieldId {
+    pub fn translate_field_id(&self, id: front::FieldIdx) -> FieldId {
         FieldId::new(id.index())
     }
 
-    pub fn translate_metadata_path(&self, path: &[hax::FieldIdx]) -> MetadataPath {
+    pub fn translate_metadata_path(&self, path: &[front::FieldIdx]) -> MetadataPath {
         path.iter().map(|id| self.translate_field_id(*id)).collect()
     }
 
@@ -235,7 +235,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// Translate the names of the arguments of this function, if they are available.
     pub fn translate_argument_names(
         &mut self,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
         n_args: usize,
     ) -> Vec<Option<String>> {
         let Some(def_id) = def.def_id().as_real_def_id() else {
@@ -248,7 +248,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
     /// Translate the MIR body of this definition if it has one. Catches any error and returns
     /// `Body::Error` instead
-    pub fn translate_def_body(&mut self, span: Span, def: &hax::FullDef<'tcx>) -> Body {
+    pub fn translate_def_body(&mut self, span: Span, def: &front::FullDef<'tcx>) -> Body {
         match self.translate_def_body_inner(span, def) {
             Ok(body) => body,
             Err(e) => Body::Error(e),
@@ -258,13 +258,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn translate_def_body_inner(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
         // Retrieve the body
-        if let Some(body) = self.get_mir(&def.this().derived_base(self.hax_state()), span)? {
+        if let Some(body) = self.get_mir(&def.this().derived_base(self.frontend_state()), span)? {
             Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
         } else if let Some(value) =
-            def.evaluate(self.hax_state_with_id(), hax::ReadMode::Structured)
+            def.evaluate(self.frontend_state_with_id(), front::ReadMode::Structured)
         {
             // For globals without MIR, generate a body by evaluating the global. This is how we
             // get the value of statics (which have no cross-crate MIR at all) and of "trivial"
@@ -297,7 +297,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let mut ctx = panic::AssertUnwindSafe(&mut *self);
         let body = panic::AssertUnwindSafe(body);
-        // Stopgap measure because there are still many panics in charon and hax.
+        // Stopgap measure because there are still many panics in charon and the frontend.
         let res = panic::catch_unwind(move || {
             let body = Rc::new({ body }.0);
             let ctx = BodyTransCtx::new(*ctx, &body, drop_kind)?;
@@ -318,19 +318,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn translate_unsizing_metadata(
         &mut self,
         span: Span,
-        meta: &hax::UnsizingMetadata<'tcx>,
+        meta: &front::UnsizingMetadata<'tcx>,
     ) -> Result<UnsizingMetadata, Error> {
         Ok(match meta {
-            hax::UnsizingMetadata::Length(len) => {
+            front::UnsizingMetadata::Length(len) => {
                 let len = self.translate_constant_expr(span, len)?;
                 UnsizingMetadata::Length(len)
             }
-            hax::UnsizingMetadata::DirectVTable(trait_proof) => {
+            front::UnsizingMetadata::DirectVTable(trait_proof) => {
                 let tref = self.translate_trait_proof(span, trait_proof)?;
                 let vtable = self.translate_vtable_instance_const(span, trait_proof)?;
                 UnsizingMetadata::VTable(Box::new(tref), vtable)
             }
-            hax::UnsizingMetadata::NestedVTable(dyn_trait_proof) => {
+            front::UnsizingMetadata::NestedVTable(dyn_trait_proof) => {
                 // This binds a fake `T: SrcTrait` variable.
                 let binder =
                     self.translate_dyn_binder(span, dyn_trait_proof, |ctx, _, trait_proof| {
@@ -366,10 +366,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 assert_eq!(field_path.len(), clause_path.len());
                 UnsizingMetadata::VTableUpcast(field_path)
             }
-            hax::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
+            front::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
                 self.translate_trait_proof(span, trait_proof)?.erase(),
             ),
-            hax::UnsizingMetadata::CoerceUnsizedClause(trait_proof) => {
+            front::UnsizingMetadata::CoerceUnsizedClause(trait_proof) => {
                 UnsizingMetadata::CoerceUnsizedClause(
                     self.translate_trait_proof(span, trait_proof)?.erase(),
                 )
@@ -381,14 +381,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn build_ctor_body(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
-        let hax::FullDefKind::Ctor(ctor) = def.kind() else {
+        let front::FullDefKind::Ctor(ctor) = def.kind() else {
             unreachable!()
         };
         let tref = self.translate_type_decl_ref(
             span,
-            &def.this().with_def_id(self.hax_state(), ctor.adt_def_id()),
+            &def.this()
+                .with_def_id(self.frontend_state(), ctor.adt_def_id()),
         )?;
         let output_ty = self.translate_ty(span, ctor.output_ty())?;
 
@@ -404,8 +405,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             })
             .try_collect()?;
         let variant = match ctor.ctor_of() {
-            hax::CtorOf::Struct => None,
-            hax::CtorOf::Variant => Some(self.translate_variant_id(ctor.variant_id())),
+            front::CtorOf::Struct => None,
+            front::CtorOf::Variant => Some(self.translate_variant_id(ctor.variant_id())),
         };
         builder.push_statement(StatementKind::Assign(
             return_place,
@@ -419,7 +420,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn build_box_assume_init_into_vec_unsafe(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
         // pub fn box_assume_init_into_vec_unsafe<T, const N: usize>(
         //     b: Box<MaybeUninit<[T; N]>>,
@@ -429,19 +430,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         //     core::slice::into_vec(y)
         // }
         let tcx = self.tcx;
-        let hax::FullDefKind::Fn(f) = def.kind() else {
+        let front::FullDefKind::Fn(f) = def.kind() else {
             unreachable!()
         };
-        let hax_sig = f.sig().hax_skip_binder_ref();
-        let sig = self.translate_fun_sig(span, hax_sig)?;
+        let frontend_sig = f.sig().frontend_skip_binder_ref();
+        let sig = self.translate_fun_sig(span, frontend_sig)?;
 
         // Get the `[T; N]` and `A` parameters.
         let (array_rust_ty, alloc_rust_ty) = {
             let input_box_rust_args = {
-                let hax::TyKind::Adt(input_box) = hax_sig.inputs[0].kind() else {
-                    raise_error!(self, span, "expected a boxed input in the hax signature");
+                let front::TyKind::Adt(input_box) = frontend_sig.inputs[0].kind() else {
+                    raise_error!(
+                        self,
+                        span,
+                        "expected a boxed input in the frontend signature"
+                    );
                 };
-                input_box.item.rustc_args(self.hax_state_with_id())
+                input_box.item.rustc_args(self.frontend_state_with_id())
             };
             let maybe_uninit_array_rust_ty = input_box_rust_args[0].as_type().unwrap();
             let alloc_rust_ty = input_box_rust_args[1].as_type().unwrap();
@@ -449,7 +454,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 raise_error!(
                     self,
                     span,
-                    "expected `MaybeUninit<[T; N]>` in the hax signature"
+                    "expected `MaybeUninit<[T; N]>` in the frontend signature"
                 );
             };
             let Some(array_rust_ty) = maybe_uninit_rust_args[0].as_type() else {
@@ -477,15 +482,21 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let path = NamePattern::parse(names::BOX_NEW).unwrap();
             let box_new_def_id = self.resolve_single_path(span, &path)?;
             let box_new_args = tcx.mk_args(&[array_rust_ty.into()]);
-            let box_new_item =
-                hax::ItemRef::translate(self.hax_state_with_id(), box_new_def_id, box_new_args);
+            let box_new_item = front::ItemRef::translate(
+                self.frontend_state_with_id(),
+                box_new_def_id,
+                box_new_args,
+            );
             let _ = self.translate_fn_ptr(span, &box_new_item)?;
 
             let path = NamePattern::parse(names::BOX_WRITE).unwrap();
             let box_write_def_id = self.resolve_single_path(span, &path)?;
             let box_write_args = tcx.mk_args(&[array_rust_ty.into(), alloc_rust_ty.into()]);
-            let box_write_item =
-                hax::ItemRef::translate(self.hax_state_with_id(), box_write_def_id, box_write_args);
+            let box_write_item = front::ItemRef::translate(
+                self.frontend_state_with_id(),
+                box_write_def_id,
+                box_write_args,
+            );
             let _ = self.translate_fn_ptr(span, &box_write_item)?;
         }
 
@@ -513,8 +524,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         .unwrap();
                     let assume_init_args =
                         tcx.mk_args(&[array_rust_ty.into(), alloc_rust_ty.into()]);
-                    let assume_init_item = hax::ItemRef::translate(
-                        self.hax_state_with_id(),
+                    let assume_init_item = front::ItemRef::translate(
+                        self.frontend_state_with_id(),
                         assume_init_def_id,
                         assume_init_args,
                     );
@@ -529,8 +540,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             builder.call(initialized_box.clone(), call);
 
             builder.push_statement({
-                let (path, meta) = hax::compute_unsizing_metadata(
-                    &self.hax_state,
+                let (path, meta) = front::compute_unsizing_metadata(
+                    &self.frontend_state,
                     box_array_rust_ty,
                     box_slice_rust_ty,
                 );
@@ -550,8 +561,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let path = NamePattern::parse("slice::into_vec").unwrap();
                     let into_vec_def_id = self.resolve_single_path(span, &path)?;
                     let into_vec_args = tcx.mk_args(&[elem_rust_ty.into(), alloc_rust_ty.into()]);
-                    let into_vec_item = hax::ItemRef::translate(
-                        self.hax_state_with_id(),
+                    let into_vec_item = front::ItemRef::translate(
+                        self.frontend_state_with_id(),
                         into_vec_def_id,
                         into_vec_args,
                     );
@@ -596,14 +607,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn build_drop_glue_body(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        let hax::FullDefKind::Fn(_) = def.kind() else {
+        let front::FullDefKind::Fn(_) = def.kind() else {
             unreachable!()
         };
         let def_id = def.def_id().as_real_def_id().unwrap();
-        let rustc_args = def.this().rustc_args(self.hax_state_with_id());
+        let rustc_args = def.this().rustc_args(self.frontend_state_with_id());
         let rustc_sig = self.tcx.fn_sig(def_id).instantiate(self.tcx, rustc_args);
         // `skip_binder` is ok because we have that lifetime in scope.
         let input_ty = rustc_sig.skip_binder().inputs()[0];
@@ -807,7 +818,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         def_id: rustc_hir::def_id::DefId,
     ) -> Result<Rvalue, Error> {
         let args = ty::GenericArgs::empty();
-        let item = hax::translate_item_ref(&self.hax_state, def_id, args);
+        let item = front::translate_item_ref(&self.frontend_state, def_id, args);
         let global_ref = self.translate_global_decl_ref(span, &item)?;
 
         let ptr_ty = self.tcx.thread_local_ptr_ty(def_id);
@@ -885,10 +896,10 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         span: Span,
         mir_place: &mir::Place<'tcx>,
     ) -> Result<Place, Error> {
-        use crate::hax::{BaseState, SInto};
+        use crate::frontend::{BaseState, SInto};
         use rustc_middle::ty;
 
-        let tcx = self.hax_state.base().tcx;
+        let tcx = self.frontend_state.base().tcx;
         let local_decls = self.local_decls;
         let mut place_ty: mir::PlaceTy = mir::Place::from(mir_place.local).ty(local_decls, tcx);
         let var_id = self.translate_local(&mir_place.local).unwrap();
@@ -902,7 +913,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 });
             }
             let projected_place_ty = place_ty.projection_ty(tcx, *elem);
-            let next_place_ty = projected_place_ty.ty.sinto(&self.hax_state);
+            let next_place_ty = projected_place_ty.ty.sinto(&self.frontend_state);
             let next_place_ty = self.translate_ty(span, &next_place_ty)?;
             let proj_elem = match elem {
                 Deref => ProjectionElem::Deref,
@@ -945,7 +956,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                                     // Some sanity checks
                                     assert!(generics.regions.is_empty());
                                     assert!(
-                                        self.t_ctx.options.monomorphize_with_hax
+                                        self.t_ctx.options.monomorphize_with_frontend
                                             || generics.types.len() == 2
                                     );
                                     assert!(generics.const_generics.is_empty());
@@ -1030,7 +1041,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             mir::Operand::Copy(place) => {
                 let ty = place.ty(self.local_decls, self.tcx).ty;
                 let p = self.translate_place(span, place)?;
-                if let Some(proof) = hax::solve_copy(&self.hax_state, ty) {
+                if let Some(proof) = front::solve_copy(&self.frontend_state, ty) {
                     let proof = self.translate_trait_proof(span, &proof)?.no_bound_vars();
                     Operand::Copy(p, proof)
                 } else {
@@ -1051,11 +1062,11 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 };
                 let const_op = self.catch_sinto(span, &const_op)?;
                 let operand = match &const_op.kind {
-                    hax::ConstOperandKind::Value(constant) => {
+                    front::ConstOperandKind::Value(constant) => {
                         let constant = self.translate_constant_expr(span, constant)?;
                         Operand::Const(constant)
                     }
-                    hax::ConstOperandKind::Promoted(item) => {
+                    front::ConstOperandKind::Promoted(item) => {
                         // A promoted constant that could not be evaluated.
                         let global_ref = self.translate_global_decl_ref(span, item)?;
                         let constant = ConstantExpr::new(
@@ -1133,7 +1144,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             mir::Rvalue::Repeat(operand, _) => {
                 let copy_proof = {
                     let rust_ty = operand.ty(self.local_decls, self.tcx);
-                    hax::solve_copy(&self.hax_state, rust_ty)
+                    front::solve_copy(&self.frontend_state, rust_ty)
                 };
                 let operand = self.translate_operand(span, operand)?;
                 let TyKind::Array(elem_ty, len, ty_is_sized) = tgt_ty.kind() else {
@@ -1234,10 +1245,10 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         ty::adjustment::PointerCoercion::ClosureFnPointer(_),
                         ..,
                     ) => {
-                        let hax_op_ty: hax::Ty = self.catch_sinto(span, &op_ty)?;
+                        let frontend_op_ty: front::Ty = self.catch_sinto(span, &op_ty)?;
                         // We model casts of closures to function pointers by generating a new
                         // function item without the closure's state, that calls the actual closure.
-                        let hax::TyKind::Closure(closure) = hax_op_ty.kind() else {
+                        let front::TyKind::Closure(closure) = frontend_op_ty.kind() else {
                             unreachable!("Non-closure type in PointerCoercion::ClosureFnPointer");
                         };
                         let fn_ref: RegionBinder<FunDeclRef> =
@@ -1263,8 +1274,11 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     mir::CastKind::BoxDerefTransmute => CastKind::BoxDerefTransmute(tgt_ty.clone()),
                     mir::CastKind::Subtype => CastKind::Subtype(tgt_ty.clone()),
                     mir::CastKind::PointerCoercion(ty::adjustment::PointerCoercion::Unsize, ..) => {
-                        let (path, meta) =
-                            hax::compute_unsizing_metadata(&self.hax_state, op_ty, *rust_tgt_ty);
+                        let (path, meta) = front::compute_unsizing_metadata(
+                            &self.frontend_state,
+                            op_ty,
+                            *rust_tgt_ty,
+                        );
                         let meta = self.translate_unsizing_metadata(span, &meta)?;
                         CastKind::Unsize(tgt_ty.clone(), meta, self.translate_metadata_path(&path))
                     }
@@ -1276,7 +1290,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     let rustc_sig = match op_ty.kind() {
                         ty::TyKind::FnDef(..) => op_ty.fn_sig(self.tcx),
                         ty::TyKind::Closure(_, args) => {
-                            hax::closure_sig(self.tcx, args.as_closure())
+                            front::closure_sig(self.tcx, args.as_closure())
                         }
                         _ => unreachable!("Expected a function definition or closure"),
                     };
@@ -1346,7 +1360,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     mir::UnOp::PtrMetadata => match operand {
                         Operand::Copy(p, _) | Operand::Read(p) | Operand::Move(p) => {
                             let metadata_ty = unop.ty(self.tcx, operand_ty);
-                            let proof = hax::solve_copy(&self.hax_state, metadata_ty)
+                            let proof = front::solve_copy(&self.frontend_state, metadata_ty)
                                 .expect("pointer metadata is always Copy");
                             let proof = self.translate_trait_proof(span, &proof)?.no_bound_vars();
                             return Ok(Rvalue::Use(
@@ -1398,7 +1412,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                             let fields =
                                 operands_t.iter().map(|operand| operand.as_const().unwrap());
                             if let Ok(field) = fields.dedup().exactly_one()
-                                && let Some(copy_proof) = hax::solve_copy(&self.hax_state, *ty)
+                                && let Some(copy_proof) =
+                                    front::solve_copy(&self.frontend_state, *ty)
                             {
                                 let ty_is_copy = self
                                     .translate_trait_proof(span, &copy_proof)?
@@ -1447,7 +1462,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                             };
                             tref.clone()
                         } else {
-                            let item = hax::translate_item_ref(&self.hax_state, *def_id, *generics);
+                            let item =
+                                front::translate_item_ref(&self.frontend_state, *def_id, *generics);
                             self.translate_type_decl_ref(span, &item)?
                         };
                         let variant_id = match adt_kind {
@@ -1463,7 +1479,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         Ok(Rvalue::Aggregate(akind, operands_t))
                     }
                     mir::AggregateKind::Closure(def_id, generics) => {
-                        let item = hax::translate_item_ref(&self.hax_state, *def_id, *generics);
+                        let item =
+                            front::translate_item_ref(&self.frontend_state, *def_id, *generics);
                         let tref = self.translate_closure_type_ref(span, &item)?;
                         let akind = AggregateKind::Adt(tref, None, None);
                         Ok(Rvalue::Aggregate(akind, operands_t))
@@ -1670,7 +1687,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             }
         };
         assert!(self.tcx.is_rustc_intrinsic(def_id, name));
-        let item = hax::ItemRef::translate(self.hax_state_with_id(), def_id, generic_args);
+        let item = front::ItemRef::translate(self.frontend_state_with_id(), def_id, generic_args);
         let func = FnOperand::Regular(self.translate_fn_ptr(span, &item)?);
         self.push_nounwind_call(
             span,
@@ -1756,8 +1773,11 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 let def_id = self
                     .tcx
                     .require_lang_item(lang_item, terminator.source_info.span);
-                let item =
-                    hax::translate_item_ref(&self.hax_state, def_id, ty::GenericArgs::empty());
+                let item = front::translate_item_ref(
+                    &self.frontend_state,
+                    def_id,
+                    ty::GenericArgs::empty(),
+                );
                 let func = self.translate_fn_ptr(span, &item)?;
                 let assert = Assert {
                     cond: self.translate_operand(span, cond)?,
@@ -1899,8 +1919,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                                 AsmOperand::SymFn(fn_ptr.clone())
                             }
                             mir::InlineAsmOperand::SymStatic { def_id } => {
-                                let item = hax::translate_item_ref(
-                                    &self.hax_state,
+                                let item = front::translate_item_ref(
+                                    &self.frontend_state,
                                     *def_id,
                                     ty::GenericArgs::empty(),
                                 );
@@ -2002,7 +2022,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         &mut self,
         span: Span,
         func: &mir::Operand<'tcx>,
-        args: &[hax::Spanned<mir::Operand<'tcx>>],
+        args: &[front::Spanned<mir::Operand<'tcx>>],
         destination: &mir::Place<'tcx>,
         target: &Option<mir::BasicBlock>,
         unwind: &mir::UnwindAction,
@@ -2222,7 +2242,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         let def_id = self
             .tcx
             .require_lang_item(reason.lang_item(), rustc_span::DUMMY_SP);
-        let item = hax::translate_item_ref(&self.hax_state, def_id, ty::GenericArgs::empty());
+        let item =
+            front::translate_item_ref(&self.frontend_state, def_id, ty::GenericArgs::empty());
         let fun_ref = self.translate_item(span, &item)?;
         let reason = match reason {
             mir::UnwindTerminateReason::Abi => UnwindTerminateReason::Abi,
@@ -2236,7 +2257,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
     fn translate_arguments(
         &mut self,
         span: Span,
-        args: &[hax::Spanned<mir::Operand<'tcx>>],
+        args: &[front::Spanned<mir::Operand<'tcx>>],
     ) -> Result<Vec<Operand>, Error> {
         let mut t_args: Vec<Operand> = Vec::new();
         for arg in args.iter().map(|x| &x.node) {

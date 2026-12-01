@@ -1,10 +1,10 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 use annotate_snippets::Level;
 use rustc_middle::ty::{self, TyCtxt};
 use std::cell::RefCell;
 
 mod base {
-    use crate::hax::prelude::*;
+    use crate::frontend::prelude::*;
     use itertools::Itertools;
     use rustc_hash::FxHashMap;
     use rustc_hir::def_id::{CrateNum, LOCAL_CRATE};
@@ -36,7 +36,7 @@ mod base {
     pub struct GlobalCache<'tcx> {
         /// Per-item cache.
         pub per_item: HashMap<DefId, Rc<RefCell<ItemCache<'tcx>>>>,
-        /// Map rustc def ids to their hax counterpart.
+        /// Map rustc def ids to their frontend counterpart.
         pub def_ids: HashMap<RDefId, DefId>,
         /// Data for synthetic items. See the `synthetic_items` module.
         pub synthetic_item_data: HashMap<SyntheticItem, SyntheticItemData<'tcx>>,
@@ -106,7 +106,8 @@ mod base {
         /// Cache the `ItemRef` translations. This is fast because `GenericArgs` is interned.
         pub item_refs: HashMap<ItemRefKey<'tcx, DefId>, ItemRef<'tcx>>,
         /// Cache of trait refs to resolved trait proofs.
-        pub trait_proofs: HashMap<ty::PolyTraitRef<'tcx>, crate::hax::traits::TraitProof<'tcx>>,
+        pub trait_proofs:
+            HashMap<ty::PolyTraitRef<'tcx>, crate::frontend::traits::TraitProof<'tcx>>,
         /// Generics for this item, if it is virtual.
         pub virtual_generics: Option<&'tcx ty::Generics>,
     }
@@ -116,19 +117,19 @@ mod base {
         pub ty_interner: &'tcx Interner<'tcx, TyKind<'tcx>>,
         pub trait_proof_interner: &'tcx Interner<'tcx, TraitProofContents<'tcx>>,
         pub item_ref_interner: &'tcx Interner<'tcx, ItemRefContents<'tcx>>,
-        pub options: Rc<crate::hax::options::Options>,
+        pub options: Rc<crate::frontend::options::Options>,
         pub local_ctx: Rc<RefCell<LocalContextS>>,
         pub opt_def_id: Option<rustc_hir::def_id::DefId>,
         pub cache: Rc<RefCell<GlobalCache<'tcx>>>,
-        pub elab_ctx: crate::hax::traits::ElaborationCtx<'tcx, DefId>,
+        pub elab_ctx: crate::frontend::traits::ElaborationCtx<'tcx, DefId>,
         pub tcx: ty::TyCtxt<'tcx>,
     }
 
     impl<'tcx> Base<'tcx> {
         pub fn new(
             tcx: rustc_middle::ty::TyCtxt<'tcx>,
-            options: crate::hax::options::Options,
-            bounds_options: crate::hax::options::BoundsOptions,
+            options: crate::frontend::options::Options,
+            bounds_options: crate::frontend::options::BoundsOptions,
         ) -> Self {
             Self {
                 tcx,
@@ -169,7 +170,7 @@ pub trait BaseState<'tcx>: Sized {
     }
 
     /// Create a state with the given owner.
-    fn with_hax_owner(&self, owner: &DefId) -> StateWithOwner<'tcx> {
+    fn with_frontend_owner(&self, owner: &DefId) -> StateWithOwner<'tcx> {
         let mut base = self.base().clone();
         base.opt_def_id = owner.as_real_or_promoted();
         State {
@@ -183,7 +184,7 @@ pub trait BaseState<'tcx>: Sized {
     /// Create a state with the given owner.
     fn with_rustc_owner(&self, owner_id: RDefId) -> StateWithOwner<'tcx> {
         let owner = &owner_id.sinto(self);
-        Self::with_hax_owner(self, owner)
+        Self::with_frontend_owner(self, owner)
     }
 
     /// State with only access to the global state.
@@ -271,8 +272,8 @@ pub type StateWithOwner<'tcx> = State<'tcx, Owner<'tcx>>;
 impl<'tcx> StateWithBase<'tcx> {
     pub fn new(
         tcx: rustc_middle::ty::TyCtxt<'tcx>,
-        options: crate::hax::options::Options,
-        bounds_options: crate::hax::options::BoundsOptions,
+        options: crate::frontend::options::Options,
+        bounds_options: crate::frontend::options::BoundsOptions,
     ) -> Self {
         Self {
             base: Base::new(tcx, options, bounds_options),

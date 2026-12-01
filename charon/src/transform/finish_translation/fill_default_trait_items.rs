@@ -8,7 +8,7 @@ pub struct Transform;
 impl TransformPass for Transform {
     fn should_run(&self, options: &TranslateOptions) -> bool {
         // In mono mode, impls deliberately have no associated items.
-        !options.monomorphize_with_hax
+        !options.monomorphize_with_frontend
     }
 
     fn transform_ctx(&self, ctx: &mut TransformCtx) {

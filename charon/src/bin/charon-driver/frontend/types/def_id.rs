@@ -1,13 +1,8 @@
 //! This module contains the type definition for `DefId` and the types
 //! `DefId` depends on.
-//!
-//! This is purposely a very small isolated module:
-//! `hax-engine-names-extract` uses those types, but we don't want
-//! `hax-engine-names-extract` to have a build dependency on the whole
-//! frontend, that double the build times for the Rust part of hax.
 
-use crate::hax::AdtInto;
-use crate::hax::prelude::*;
+use crate::frontend::AdtInto;
+use crate::frontend::prelude::*;
 use charon_lib::ast::HashConsed;
 
 use itertools::Itertools;
@@ -61,7 +56,7 @@ pub enum DefKind {
     ForeignMod,
     AnonConst,
     #[disable_mapping]
-    /// Added by hax: promoted constants don't have def_ids in rustc but they do in hax.
+    /// Added by the frontend: promoted constants don't have def_ids in rustc but they do in the frontend.
     PromotedConst,
     OpaqueTy,
     Field,
@@ -89,7 +84,7 @@ pub struct DefId {
 pub struct DefIdContents {
     pub base: DefIdBase,
     /// The kind of definition this `DefId` points to.
-    pub kind: crate::hax::DefKind,
+    pub kind: crate::frontend::DefKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -416,7 +411,7 @@ impl DefId {
             _ => None,
         }
     }
-    /// Returns the [`SyntheticItem`] encoded by this hax [`DefId`], if any.
+    /// Returns the [`SyntheticItem`] encoded by this frontend [`DefId`], if any.
     pub fn as_synthetic<'tcx>(&self, _s: &impl BaseState<'tcx>) -> Option<SyntheticItem> {
         match self.base {
             DefIdBase::Synthetic(v) => Some(v),
@@ -489,7 +484,7 @@ impl DefId {
         contents.make_def_id(s)
     }
 
-    /// Construct a hax `DefId` for the nth promoted constant of the current item. That `DefId` has
+    /// Construct a frontend `DefId` for the nth promoted constant of the current item. That `DefId` has
     /// no corresponding rustc `DefId`.
     pub fn make_promoted_child<'tcx, S: BaseState<'tcx>>(
         &self,
@@ -587,7 +582,7 @@ impl DefId {
             DefIdBase::Real(def_id) => {
                 let tcx = s.base().tcx;
                 // Set the def_id so the `CrateRoot` path item can fetch the crate name.
-                let s = &s.with_hax_owner(self);
+                let s = &s.with_frontend_owner(self);
                 tcx.def_path(*def_id)
                     .data
                     .last()
@@ -609,7 +604,7 @@ impl DefId {
                 disambiguator: id.as_u32(),
             },
             DefIdBase::ImplAssocItem(id) => {
-                let s = &s.with_hax_owner(self);
+                let s = &s.with_frontend_owner(self);
                 s.base()
                     .tcx
                     .def_path(id.item_decl_id)

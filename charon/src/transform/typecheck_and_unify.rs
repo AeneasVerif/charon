@@ -103,7 +103,7 @@ impl TypeCheckVisitor<'_> {
                 self.match_generics(&a.generics, &b.generics)?
             }
             (TyKind::Adt(a), TyKind::Adt(b))
-                if self.ctx.options.monomorphize_with_hax
+                if self.ctx.options.monomorphize_with_frontend
                     && self.ctx.translated.item_name(a.id).mono_args().is_some()
                         != self.ctx.translated.item_name(b.id).mono_args().is_some() =>
             {
@@ -284,7 +284,7 @@ impl TypeCheckVisitor<'_> {
                 assert_eq!(src_kind, tar_kind);
             }
             (TyKind::Adt(src), TyKind::Adt(tar)) => {
-                if !self.ctx.options.monomorphize_with_hax {
+                if !self.ctx.options.monomorphize_with_frontend {
                     assert_eq!(src.id, tar.id);
                 } else {
                     // In mono `Box<dyn Trait> -> Box<T>`, have different declarations,

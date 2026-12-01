@@ -1,8 +1,8 @@
-//! Hax representations of Rust types and related type operations.
+//! Frontend representations of Rust types and related type operations.
 
 use super::predicates::resolve_for_dyn;
 
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 use rustc_data_structures::intern::Interned;
 use rustc_middle::ty;
@@ -215,13 +215,13 @@ impl<'tcx> ClosureTy<'tcx> {
     /// The base kind of this closure. The kinds are ordered by inclusion: any `Fn` works as an
     /// `FnMut`, and any `FnMut` works as an `FnOnce`.
     pub fn kind(&self, s: &impl BaseState<'tcx>) -> ClosureKind {
-        let s = &s.with_hax_owner(&self.item.def_id);
+        let s = &s.with_frontend_owner(&self.item.def_id);
         self.item.rustc_args(s).as_closure().kind().sinto(s)
     }
 
     /// The signature of the function that this closure implements, e.g. `fn(A, B, C) -> D`.
     pub fn fn_sig(&self, s: &impl BaseState<'tcx>) -> PolyFnSig<'tcx> {
-        let s = &s.with_hax_owner(&self.item.def_id);
+        let s = &s.with_frontend_owner(&self.item.def_id);
         let args = self.item.rustc_args(s);
         closure_sig(s.tcx(), args.as_closure()).sinto(s)
     }
@@ -319,7 +319,7 @@ impl<'tcx> DynTraitTy<'tcx> {
     /// The principal trait clause, if any.
     pub fn principal_trait_clause(&self) -> Option<&Binder<ClauseKind<'tcx>>> {
         let clause = &self.binder.predicates.predicates.first()?.clause.kind;
-        if matches!(clause.hax_skip_binder_ref(), ClauseKind::Trait(_)) {
+        if matches!(clause.frontend_skip_binder_ref(), ClauseKind::Trait(_)) {
             Some(clause)
         } else {
             None

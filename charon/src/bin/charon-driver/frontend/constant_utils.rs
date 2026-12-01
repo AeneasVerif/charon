@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ConstantInt {
@@ -165,7 +165,7 @@ pub struct ConstantFieldExpr<'tcx> {
 
 /// Rustc has different representations for constants: one for MIR
 /// ([`rustc_middle::mir::Const`]), one for the type system
-/// ([`rustc_middle::ty::ConstKind`]). For simplicity hax maps those
+/// ([`rustc_middle::ty::ConstKind`]). For simplicity the frontend maps those
 /// two constructs to the same `ConstantExpr` type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ConstantExpr<'tcx> {

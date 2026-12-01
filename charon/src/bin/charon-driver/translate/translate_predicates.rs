@@ -1,26 +1,26 @@
 use super::translate_ctx::*;
-use crate::hax;
+use crate::frontend as front;
 use charon_lib::{ast::*, ids::IndexVec};
 
 impl<'tcx> TranslateCtx<'tcx> {
     pub fn recognize_builtin_impl(
         &self,
-        trait_data: &hax::BuiltinTraitData,
+        trait_data: &front::BuiltinTraitData,
     ) -> Option<BuiltinImplData> {
         Some(match trait_data {
-            hax::BuiltinTraitData::Destruct(x) => {
+            front::BuiltinTraitData::Destruct(x) => {
                 match x {
-                    hax::DestructData::Noop => BuiltinImplData::NoopDestruct,
-                    hax::DestructData::Implicit => BuiltinImplData::UntrackedDestruct,
+                    front::DestructData::Noop => BuiltinImplData::NoopDestruct,
+                    front::DestructData::Implicit => BuiltinImplData::UntrackedDestruct,
                     // Supported types are replaced by a `TraitImpl` earlier. Unsupported types
                     // like coroutines have drop glue that we cannot translate yet.
-                    hax::DestructData::Glue { .. } => return None,
+                    front::DestructData::Glue { .. } => return None,
                 }
             }
-            hax::BuiltinTraitData::Alias => unreachable!(),
-            hax::BuiltinTraitData::Auto => BuiltinImplData::Auto,
-            hax::BuiltinTraitData::Other(item) => {
-                use hax::SolverTraitLangItem;
+            front::BuiltinTraitData::Alias => unreachable!(),
+            front::BuiltinTraitData::Auto => BuiltinImplData::Auto,
+            front::BuiltinTraitData::Other(item) => {
+                use front::SolverTraitLangItem;
                 // The ones for which we return `None` are those I don't think would show up in a
                 // builtin impl.
                 match item {
@@ -72,46 +72,46 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// resolved references to the impl and method.
     pub fn recognize_generated_impl_proof(
         &self,
-        trait_proof: &hax::TraitProof<'tcx>,
-    ) -> Option<(hax::ItemRef<'tcx>, hax::ItemRef<'tcx>)> {
-        let s = self.hax_state_with_id();
-        let hax::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
+        trait_proof: &front::TraitProof<'tcx>,
+    ) -> Option<(front::ItemRef<'tcx>, front::ItemRef<'tcx>)> {
+        let s = self.frontend_state_with_id();
+        let front::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
             return None;
         };
         match trait_data {
-            hax::BuiltinTraitData::Destruct(hax::DestructData::Glue { ty }) => {
+            front::BuiltinTraitData::Destruct(front::DestructData::Glue { ty }) => {
                 let item = match ty.kind() {
-                    hax::TyKind::Adt(adt) => &adt.item,
-                    hax::TyKind::Closure(closure) => &closure.item,
-                    hax::TyKind::Array(array) => &array.item,
-                    hax::TyKind::Slice(slice) => &slice.item,
-                    hax::TyKind::Tuple(tuple) => &tuple.item,
+                    front::TyKind::Adt(adt) => &adt.item,
+                    front::TyKind::Closure(closure) => &closure.item,
+                    front::TyKind::Array(array) => &array.item,
+                    front::TyKind::Slice(slice) => &slice.item,
+                    front::TyKind::Tuple(tuple) => &tuple.item,
                     _ => return None,
                 };
                 Some((
-                    item.make_derived(s, hax::DerivedItemKind::DestructImpl),
-                    item.make_derived(s, hax::DerivedItemKind::DropGlueMethodImpl),
+                    item.make_derived(s, front::DerivedItemKind::DestructImpl),
+                    item.make_derived(s, front::DerivedItemKind::DropGlueMethodImpl),
                 ))
             }
-            hax::BuiltinTraitData::Other(lang_item) => {
+            front::BuiltinTraitData::Other(lang_item) => {
                 let kind = match lang_item {
-                    hax::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
-                    hax::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
-                    hax::SolverTraitLangItem::Fn => ClosureKind::Fn,
+                    front::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
+                    front::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
+                    front::SolverTraitLangItem::Fn => ClosureKind::Fn,
                     _ => return None,
                 };
                 // We skip the binder and erase regions to avoid bound vars escaping.
                 let callable_ty = trait_proof
                     .pred
-                    .hax_skip_binder_ref()
+                    .frontend_skip_binder_ref()
                     .generic_args
                     .first()?
                     .as_type()?;
                 let item = callable_ty.callable_item()?;
                 let item = item.erase(s);
                 Some((
-                    item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.into())),
-                    item.make_derived(s, hax::DerivedItemKind::FnCallMethodImpl(kind.into())),
+                    item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into())),
+                    item.make_derived(s, front::DerivedItemKind::FnCallMethodImpl(kind.into())),
                 ))
             }
             _ => None,
@@ -125,7 +125,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// regions...).
     pub(crate) fn register_predicates(
         &mut self,
-        preds: &hax::GenericPredicates<'tcx>,
+        preds: &front::GenericPredicates<'tcx>,
         origin: PredicateOrigin,
     ) -> Result<(), Error> {
         self.translate_predicates(preds, origin, None)?;
@@ -136,7 +136,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// generics (type parameters, regions...).
     pub(crate) fn translate_predicates(
         &mut self,
-        preds: &hax::GenericPredicates<'tcx>,
+        preds: &front::GenericPredicates<'tcx>,
         origin: PredicateOrigin,
         // Either put clauses there or in the innermost binder.
         mut trait_clauses: Option<&mut IndexVec<TraitClauseId, TraitParam>>,
@@ -152,8 +152,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 .iter()
                 .filter(|pred| {
                     matches!(
-                        pred.clause.kind.hax_skip_binder_ref(),
-                        hax::ClauseKind::Trait(_)
+                        pred.clause.kind.frontend_skip_binder_ref(),
+                        front::ClauseKind::Trait(_)
                     )
                 })
                 .enumerate()
@@ -174,7 +174,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_poly_trait_ref(
         &mut self,
         span: Span,
-        bound_trait_ref: &hax::Binder<hax::TraitRef<'tcx>>,
+        bound_trait_ref: &front::Binder<front::TraitRef<'tcx>>,
     ) -> Result<PolyTraitDeclRef, Error> {
         self.translate_region_binder(span, bound_trait_ref, move |ctx, trait_ref| {
             ctx.translate_trait_ref(span, trait_ref)
@@ -184,7 +184,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_trait_predicate(
         &mut self,
         span: Span,
-        trait_pred: &hax::TraitPredicate<'tcx>,
+        trait_pred: &front::TraitPredicate<'tcx>,
     ) -> Result<TraitDeclRef, Error> {
         // we don't handle negative trait predicates.
         assert!(trait_pred.is_positive);
@@ -194,25 +194,25 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_trait_ref(
         &mut self,
         span: Span,
-        trait_ref: &hax::TraitRef<'tcx>,
+        trait_ref: &front::TraitRef<'tcx>,
     ) -> Result<TraitDeclRef, Error> {
         self.translate_trait_decl_ref(span, trait_ref)
     }
 
     pub(crate) fn translate_predicate(
         &mut self,
-        pred: &hax::GenericPredicate<'tcx>,
+        pred: &front::GenericPredicate<'tcx>,
         mut origin: PredicateOrigin,
         // Either put clauses there or in the innermost binder.
         mut trait_clauses: Option<&mut IndexVec<TraitClauseId, TraitParam>>,
     ) -> Result<(), Error> {
-        use crate::hax::ClauseKind;
+        use crate::frontend::ClauseKind;
         let clause = &pred.clause;
         trace!("{:?}", clause);
         let span = self.translate_span(&pred.span);
-        match clause.kind.hax_skip_binder_ref() {
+        match clause.kind.frontend_skip_binder_ref() {
             ClauseKind::Trait(trait_pred) => {
-                if matches!(pred.id, hax::GenericPredicateId::TraitSelf) {
+                if matches!(pred.id, front::GenericPredicateId::TraitSelf) {
                     origin = PredicateOrigin::TraitSelf;
                 }
                 let trait_pred = self.translate_region_binder(span, &clause.kind, |ctx, _| {
@@ -301,7 +301,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_trait_proofs(
         &mut self,
         span: Span,
-        impl_sources: &[hax::TraitProof<'tcx>],
+        impl_sources: &[front::TraitProof<'tcx>],
     ) -> Result<IndexVec<TraitClauseId, PolyTraitRef>, Error> {
         impl_sources
             .iter()
@@ -313,7 +313,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_trait_proof(
         &mut self,
         span: Span,
-        trait_proof: &hax::TraitProof<'tcx>,
+        trait_proof: &front::TraitProof<'tcx>,
     ) -> Result<PolyTraitRef, Error> {
         let trait_decl_ref = self.translate_poly_trait_ref(span, &trait_proof.pred)?;
 
@@ -332,11 +332,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_trait_proof_aux(
         &mut self,
         span: Span,
-        impl_source: &hax::TraitProof<'tcx>,
+        impl_source: &front::TraitProof<'tcx>,
         trait_decl_ref: PolyTraitDeclRef,
     ) -> Result<PolyTraitRef, Error> {
         trace!("trait_proof: {:#?}", impl_source);
-        use crate::hax::TraitProofKind;
+        use crate::frontend::TraitProofKind;
 
         let kind = match &impl_source.kind {
             TraitProofKind::Concrete(item) => {
@@ -356,7 +356,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             } => {
                 let trait_ref = self.translate_trait_proof(span, base)?.erase();
                 match path_elem {
-                    hax::TraitProofImpliedPredicate::AssocItem {
+                    front::TraitProofImpliedPredicate::AssocItem {
                         item,
                         index,
                         bound_region_count,
@@ -372,7 +372,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             clause_args: self.translate_erased_region_args(*bound_region_count),
                         }
                     }
-                    hax::TraitProofImpliedPredicate::Parent {
+                    front::TraitProofImpliedPredicate::Parent {
                         index,
                         bound_region_count,
                     } => TraitRefKind::ParentClause(
@@ -414,14 +414,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 ..
             } => {
                 let tref = &impl_source.pred;
-                let trait_def = self.poly_hax_def(&tref.hax_skip_binder_ref().def_id)?;
+                let trait_def = self.poly_frontend_def(&tref.frontend_skip_binder_ref().def_id)?;
                 match trait_data {
-                    hax::BuiltinTraitData::Alias => {
-                        let s = self.hax_state_with_id();
+                    front::BuiltinTraitData::Alias => {
+                        let s = self.frontend_state_with_id();
                         let alias_impl = tref
-                            .hax_skip_binder_ref()
+                            .frontend_skip_binder_ref()
                             .erase(s)
-                            .make_derived(s, hax::DerivedItemKind::TraitAliasImpl);
+                            .make_derived(s, front::DerivedItemKind::TraitAliasImpl);
                         let mut impl_ref: TraitImplRef = self.translate_item(span, &alias_impl)?;
                         assert!(
                             impl_ref.generics.trait_refs.is_empty(),
@@ -458,8 +458,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                                 span,
                                 tref,
                                 &tref.make_derived(
-                                    ctx.hax_state_with_id(),
-                                    hax::DerivedItemKind::MarkerImpl,
+                                    ctx.frontend_state_with_id(),
+                                    front::DerivedItemKind::MarkerImpl,
                                 ),
                             )
                         })?;

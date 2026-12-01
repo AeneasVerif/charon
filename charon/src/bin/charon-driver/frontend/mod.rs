@@ -1,3 +1,4 @@
+//! A frontend to rustc internals, to massage its representations and queries into a more uniform shape.
 #![allow(rustdoc::private_intra_doc_links)]
 #![allow(clippy::unneeded_struct_pattern, clippy::should_implement_trait)]
 

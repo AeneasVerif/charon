@@ -1,8 +1,8 @@
 //! Machinery to resolve a string path into a `DefId`. Based on `clippy_utils::def_path_res`.
 use std::sync::Arc;
 
-use crate::hax;
-use crate::hax::{BaseState, SInto};
+use crate::frontend as front;
+use crate::frontend::{BaseState, SInto};
 use anyhow::bail;
 use charon_lib::name_matcher::NamePattern;
 use itertools::Itertools;
@@ -57,7 +57,7 @@ fn find_primitive_impls<'tcx>(
 /// `memchr::memchr` could return the functions from both memchr 1.0 and memchr 2.0.
 ///
 /// Also returns multiple results when there are multiple paths under the same name e.g. `std::vec`
-/// would have both a [`hax::DefKind::Mod`] and [`hax::DefKind::Macro`].
+/// would have both a [`front::DefKind::Mod`] and [`front::DefKind::Macro`].
 ///
 /// This function is expensive and should be used sparingly.
 ///
@@ -149,8 +149,8 @@ pub fn def_path_def_ids<'a, 'tcx>(
             }
         } else {
             let nameable_children = items.iter().copied().flat_map(|def_id| {
-                let hax_def: Arc<hax::FullDef<'tcx>> = def_id.sinto(s).full_def(s);
-                hax_def.nameable_children(s)
+                let frontend_def: Arc<front::FullDef<'tcx>> = def_id.sinto(s).full_def(s);
+                frontend_def.nameable_children(s)
             });
             match elem {
                 PatElem::Ident { name: elem, .. } => {

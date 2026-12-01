@@ -1,4 +1,4 @@
-//! Translate constants to hax: type-system constants, and the values read by `rustc_const_uneval`.
+//! Translate constants to the frontend: type-system constants, and the values read by `rustc_const_uneval`.
 use super::*;
 use annotate_snippets::Level;
 use rustc_const_uneval::{AllocTarget, Byte, ConstReader, PtrTarget, ReadError};

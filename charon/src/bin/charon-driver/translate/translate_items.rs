@@ -1,7 +1,7 @@
 use super::translate_crate::*;
 use super::translate_ctx::*;
-use crate::hax;
-use crate::hax::{BaseState, SInto, UnderOwnerState};
+use crate::frontend as front;
+use crate::frontend::{BaseState, SInto, UnderOwnerState};
 use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::options::ConstHandling;
@@ -35,7 +35,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             let span = ctx.def_span(def_id);
             // Catch cycles
             let res = {
-                // Stopgap measure because there are still many panics in charon and hax.
+                // Stopgap measure because there are still many panics in charon and the frontend.
                 let mut ctx = std::panic::AssertUnwindSafe(&mut ctx);
                 std::panic::catch_unwind(move || ctx.translate_item_aux(item_src, trans_id))
             };
@@ -68,7 +68,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: &TransItemSource<'tcx>,
         trans_id: ItemOrModuleId,
     ) -> Result<(), Error> {
-        use hax::DerivedItemKind;
+        use front::DerivedItemKind;
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
@@ -86,10 +86,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
         if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
-            // Don't even start translating the item. In particular don't call `hax_def` on it.
+            // Don't even start translating the item. In particular don't call `frontend_def` on it.
             return Ok(());
         }
-        let def = self.hax_def_for_item(item_src)?;
+        let def = self.frontend_def_for_item(item_src)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             return Ok(());
@@ -111,7 +111,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             impl<'tcx> intravisit::Visitor<'tcx> for EnqueueNestedItems<'_, 'tcx> {
                 fn visit_nested_item(&mut self, id: rustc_hir::ItemId) {
                     let def_id = id.owner_id.def_id.to_def_id();
-                    let def_id = def_id.sinto(&self.ctx.hax_state);
+                    let def_id = def_id.sinto(&self.ctx.frontend_state);
                     self.ctx.enqueue_module_item(&def_id, self.parent);
                 }
             }
@@ -307,23 +307,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     // TODO: we may want to accumulate the set of modules we found, to check that all
     // the opaque modules given as arguments actually exist
     #[tracing::instrument(skip(self, item_meta, def))]
-    pub(crate) fn register_module(&mut self, item_meta: ItemMeta, def: &hax::FullDef<'tcx>) {
+    pub(crate) fn register_module(&mut self, item_meta: ItemMeta, def: &front::FullDef<'tcx>) {
         if !item_meta.opacity.is_transparent() {
             return;
         }
         let this: ContainmentNode = self.item_id.into();
         match def.kind() {
-            hax::FullDefKind::InherentImpl(i) => {
-                for assoc in i.items(self.hax_state()) {
+            front::FullDefKind::InherentImpl(i) => {
+                for assoc in i.items(self.frontend_state()) {
                     self.t_ctx.enqueue_module_item(&assoc.def_id, this);
                 }
             }
-            hax::FullDefKind::Mod(m) => {
-                for (_, def_id) in m.items(self.hax_state()) {
+            front::FullDefKind::Mod(m) => {
+                for (_, def_id) in m.items(self.frontend_state()) {
                     self.t_ctx.enqueue_module_item(def_id, this);
                 }
             }
-            hax::FullDefKind::ForeignMod(m) => {
+            front::FullDefKind::ForeignMod(m) => {
                 for def_id in m.items() {
                     self.t_ctx.enqueue_module_item(def_id, this);
                 }
@@ -335,11 +335,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn get_trait_item_source(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<Option<TraitItemSource>, Error> {
         let assoc = match def.kind() {
-            hax::FullDefKind::AssocConst(c) => c.associated_item(),
-            hax::FullDefKind::AssocFn(f) => f.associated_item(),
+            front::FullDefKind::AssocConst(c) => c.associated_item(),
+            front::FullDefKind::AssocFn(f) => f.associated_item(),
             _ => return Ok(None),
         };
         Ok(Some(match &assoc.container {
@@ -349,14 +349,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   fn new() -> Self { ... } <- inherent method
             // }
             // ```
-            hax::AssocItemContainer::InherentImplContainer { .. } => return Ok(None),
+            front::AssocItemContainer::InherentImplContainer { .. } => return Ok(None),
             // E.g.:
             // ```
             // impl Foo for Bar {
             //   fn baz(...) { ... } // <- implementation of a trait method
             // }
             // ```
-            hax::AssocItemContainer::TraitImplContainer {
+            front::AssocItemContainer::TraitImplContainer {
                 impl_,
                 implemented_trait_ref,
                 ..
@@ -364,7 +364,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), hax::FullDefKind::AssocFn(_)) {
+                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
                     // If the implementation is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -384,12 +384,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   fn baz(...); // <- declaration of a trait method
             // }
             // ```
-            hax::AssocItemContainer::TraitContainer { trait_ref, .. } => {
+            front::AssocItemContainer::TraitContainer { trait_ref, .. } => {
                 // The trait id should be Some(...): trait markers (that we may eliminate)
                 // don't have associated items.
                 let trait_ref = self.translate_trait_ref(span, trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), hax::FullDefKind::AssocFn(_)) {
+                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
                     // If the method fundecl is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -411,12 +411,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         trans_id: TypeDeclId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<TypeDecl, Error> {
         let span = item_meta.span;
 
         // Get the kind of the type decl.
-        let src = if let hax::FullDefKind::Closure(_) = def.kind() {
+        let src = if let front::FullDefKind::Closure(_) = def.kind() {
             let info = self.translate_closure_info(span, def)?;
             TypeSource::Closure { info }
         } else if let Some(builtin) = self.recognize_builtin_adt(def.this()) {
@@ -428,14 +428,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Translate type body
         let kind = match &def.kind {
             _ if item_meta.opacity.is_opaque() => Ok(TypeDeclKind::Opaque),
-            hax::FullDefKind::OpaqueTy | hax::FullDefKind::ForeignTy => Ok(TypeDeclKind::Opaque),
-            hax::FullDefKind::TyAlias(a) => {
+            front::FullDefKind::OpaqueTy | front::FullDefKind::ForeignTy => {
+                Ok(TypeDeclKind::Opaque)
+            }
+            front::FullDefKind::TyAlias(a) => {
                 // Don't error on missing trait refs.
                 self.error_on_trait_proof_error = false;
                 self.translate_ty(span, a.ty()).map(TypeDeclKind::Alias)
             }
-            hax::FullDefKind::Adt(_) => self.translate_adt_def(trans_id, span, &item_meta, def),
-            hax::FullDefKind::Closure(c) => self.translate_closure_adt(span, c),
+            front::FullDefKind::Adt(_) => self.translate_adt_def(trans_id, span, &item_meta, def),
+            front::FullDefKind::Closure(c) => self.translate_closure_adt(span, c),
             _ => panic!("Unexpected item when translating types: {def:?}"),
         };
 
@@ -451,12 +453,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
         let ptr_metadata = self.translate_ptr_metadata(span, def.this())?;
         let marker_traits = self.outermost_generics().is_empty().then(|| {
-            let ty = def.type_of(&self.hax_state).unwrap();
-            let tcx = self.hax_state.base().tcx;
-            let typing_env = self.hax_state.typing_env();
+            let ty = def.type_of(&self.frontend_state).unwrap();
+            let tcx = self.frontend_state.base().tcx;
+            let typing_env = self.frontend_state.typing_env();
             let implements = |trait_id| {
                 let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, trait_id, [ty]));
-                !hax::solve_trait(&self.hax_state, tref).kind.is_error()
+                !front::solve_trait(&self.frontend_state, tref)
+                    .kind
+                    .is_error()
             };
             Box::new(ImplementsMarkerTraits {
                 is_sized: ty.is_sized(tcx, typing_env),
@@ -485,25 +489,26 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         def_id: FunDeclId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
 
         let src = if matches!(
             def.kind(),
-            hax::FullDefKind::Const(_)
-                | hax::FullDefKind::AssocConst(_)
-                | hax::FullDefKind::Static(_)
+            front::FullDefKind::Const(_)
+                | front::FullDefKind::AssocConst(_)
+                | front::FullDefKind::Static(_)
         ) {
-            let global_id = self.register_item(span, &def.this().derived_base(self.hax_state()));
+            let global_id =
+                self.register_item(span, &def.this().derived_base(self.frontend_state()));
             FunSource::GlobalInitializer(GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
             })
-        } else if matches!(def.kind(), hax::FullDefKind::Ctor(_)) {
+        } else if matches!(def.kind(), front::FullDefKind::Ctor(_)) {
             FunSource::AdtConstructor
-        } else if let hax::FullDefKind::AssocFn(f) = def.kind()
-            && let hax::AssocItemContainer::InherentImplContainer { self_ty, .. } =
+        } else if let front::FullDefKind::AssocFn(f) = def.kind()
+            && let front::AssocItemContainer::InherentImplContainer { self_ty, .. } =
                 &f.associated_item().container
         {
             FunSource::InherentImpl {
@@ -530,7 +535,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             }
         };
 
-        if let hax::FullDefKind::Ctor(ctor) = def.kind() {
+        if let front::FullDefKind::Ctor(ctor) = def.kind() {
             let signature = FunSig {
                 inputs: ctor
                     .fields()
@@ -561,15 +566,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Translate the function signature
         trace!("Translating function signature");
         let signature = match &def.kind {
-            hax::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
-            hax::FullDefKind::AssocFn(f) => self.translate_fun_sig(span, &f.sig().value)?,
-            hax::FullDefKind::Const(_)
-            | hax::FullDefKind::AssocConst(_)
-            | hax::FullDefKind::Static(_) => {
+            front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
+            front::FullDefKind::AssocFn(f) => self.translate_fun_sig(span, &f.sig().value)?,
+            front::FullDefKind::Const(_)
+            | front::FullDefKind::AssocConst(_)
+            | front::FullDefKind::Static(_) => {
                 let ty = match &def.kind {
-                    hax::FullDefKind::Const(c) => c.ty(),
-                    hax::FullDefKind::AssocConst(c) => c.ty(),
-                    hax::FullDefKind::Static(s) => s.ty(),
+                    front::FullDefKind::Const(c) => c.ty(),
+                    front::FullDefKind::AssocConst(c) => c.ty(),
+                    front::FullDefKind::Static(s) => s.ty(),
                     _ => unreachable!(),
                 };
                 FunSig {
@@ -591,11 +596,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let body = if let Some(intrinsic) = intrinsic
             && intrinsic.name == ty::Intrinsic::Rustc(sym::type_id)
-            && def.def_id().as_derived() == Some(&hax::DerivedItemKind::IntrinsicFallback)
+            && def.def_id().as_derived() == Some(&front::DerivedItemKind::IntrinsicFallback)
         {
             self.build_type_id_body(span, &signature)?
         } else if let Some(intrinsic) = intrinsic
-            && def.def_id().as_derived() != Some(&hax::DerivedItemKind::IntrinsicFallback)
+            && def.def_id().as_derived() != Some(&front::DerivedItemKind::IntrinsicFallback)
         {
             // we special-case type_id: we give it a custom fallback that is the spec
             let is_type_id = intrinsic.name == ty::Intrinsic::Rustc(sym::type_id);
@@ -604,8 +609,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 None
             } else {
                 let fallback = def.this().make_derived(
-                    self.hax_state_with_id(),
-                    hax::DerivedItemKind::IntrinsicFallback,
+                    self.frontend_state_with_id(),
+                    front::DerivedItemKind::IntrinsicFallback,
                 );
                 Some(self.translate_item(span, &fallback)?)
             };
@@ -625,12 +630,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else if let Some(symbol) = self.t_ctx.extern_item_symbol_name(def) {
             let mut definition = LinkedExtern::Unlinked;
             if self.options.link_extern_fns
-                && let hax::FullDefKind::Fn(..) = def.kind()
+                && let front::FullDefKind::Fn(..) = def.kind()
             {
                 let exported = self.t_ctx.exported_fns(&symbol);
                 let mut translate_fn = |instance: ty::Instance<'tcx>| {
-                    let item = hax::ItemRef::translate(
-                        self.hax_state_with_id(),
+                    let item = front::ItemRef::translate(
+                        self.frontend_state_with_id(),
                         instance.def_id(),
                         instance.args,
                     );
@@ -689,7 +694,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         def_id: GlobalDeclId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<GlobalDecl, Error> {
         let span = item_meta.span;
 
@@ -715,14 +720,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         trace!("Translating global type");
         let ty = match &def.kind {
-            hax::FullDefKind::Const(c) => c.ty(),
-            hax::FullDefKind::AssocConst(c) => c.ty(),
-            hax::FullDefKind::Static(s) => s.ty(),
+            front::FullDefKind::Const(c) => c.ty(),
+            front::FullDefKind::AssocConst(c) => c.ty(),
+            front::FullDefKind::Static(s) => s.ty(),
             _ => panic!("Unexpected def for constant: {def:?}"),
         };
         let ty = self.translate_ty(span, ty)?;
 
-        let (size, align) = if let hax::DefIdBase::Alloc(alloc_id) = def.def_id().base {
+        let (size, align) = if let front::DefIdBase::Alloc(alloc_id) = def.def_id().base {
             let tcx = self.t_ctx.tcx;
             let alloc = rustc_const_uneval::GlobalRef::Alloc(alloc_id)
                 .memory(tcx)
@@ -734,7 +739,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             )
         } else {
             let mut align = SizeExpr::align_of(&ty);
-            if let hax::FullDefKind::Static(_) = def.kind()
+            if let front::FullDefKind::Static(_) = def.kind()
                 && let Some(rust_def_id) = def.def_id().as_real_def_id()
                 && let Some(attr_align) = self.t_ctx.tcx.codegen_fn_attrs(rust_def_id).alignment
             {
@@ -750,9 +755,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         let global_kind = match &def.kind {
-            hax::FullDefKind::Static(s) => {
-                let is_mut = s.mutability() == hax::Mutability::Mut;
-                let is_safe = s.safety() == hax::Safety::Safe;
+            front::FullDefKind::Static(s) => {
+                let is_mut = s.mutability() == front::Mutability::Mut;
+                let is_safe = s.safety() == front::Safety::Safe;
                 let is_thread_local = s.thread_local();
                 GlobalKind::Static {
                     is_mut,
@@ -760,11 +765,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     is_thread_local,
                 }
             }
-            hax::FullDefKind::Const(c) if matches!(c.kind(), hax::ConstKind::TopLevel) => {
+            front::FullDefKind::Const(c) if matches!(c.kind(), front::ConstKind::TopLevel) => {
                 GlobalKind::NamedConst
             }
-            hax::FullDefKind::AssocConst(_) => GlobalKind::NamedConst,
-            hax::FullDefKind::Const(_) => GlobalKind::AnonConst,
+            front::FullDefKind::AssocConst(_) => GlobalKind::NamedConst,
+            front::FullDefKind::Const(_) => GlobalKind::AnonConst,
             _ => panic!("Unexpected def for constant: {def:?}"),
         };
 
@@ -772,15 +777,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // possible (e.g. for generic constants or recursive statics), in which case we fall back
         // to a call to the initializer below. Globals that stand for an anonymous allocation have
         // no initializer, so they are always evaluated.
-        let is_anon_alloc = matches!(def.def_id().base, hax::DefIdBase::Alloc(..));
+        let is_anon_alloc = matches!(def.def_id().base, front::DefIdBase::Alloc(..));
         let mode = match self.options.consts {
-            ConstHandling::Bytes => Some(hax::ReadMode::Bytes),
-            ConstHandling::Values => Some(hax::ReadMode::Structured),
-            ConstHandling::Initializers if is_anon_alloc => Some(hax::ReadMode::Structured),
+            ConstHandling::Bytes => Some(front::ReadMode::Bytes),
+            ConstHandling::Values => Some(front::ReadMode::Structured),
+            ConstHandling::Initializers if is_anon_alloc => Some(front::ReadMode::Structured),
             ConstHandling::Initializers => None,
         };
-        let evaluated = mode.and_then(|mode| def.evaluate(self.hax_state_with_id(), mode));
-        let value = if let hax::FullDefKind::Static(_) = def.kind()
+        let evaluated = mode.and_then(|mode| def.evaluate(self.frontend_state_with_id(), mode));
+        let value = if let front::FullDefKind::Static(_) = def.kind()
             && let Some(rust_def_id) = def.def_id().as_real_def_id()
             && self
                 .t_ctx
@@ -806,8 +811,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // generic parameters as the global.
             let initializer = self.register_item(
                 span,
-                &def.this()
-                    .make_derived(self.hax_state_with_id(), hax::DerivedItemKind::Initializer),
+                &def.this().make_derived(
+                    self.frontend_state_with_id(),
+                    front::DerivedItemKind::Initializer,
+                ),
             );
             ConstantExpr::new(
                 ConstantExprKind::Call(
@@ -841,21 +848,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         trait_decl_id: TraitDeclId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<TraitDecl, Error> {
         let span = item_meta.span;
 
         let implied_predicates = match def.kind() {
-            hax::FullDefKind::Trait(t) => t.implied_predicates(),
-            hax::FullDefKind::TraitAlias(t) => t.implied_predicates(),
+            front::FullDefKind::Trait(t) => t.implied_predicates(),
+            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
             _ => raise_error!(self, span, "Unexpected definition: {def:?}"),
         };
         let (src, is_unsafe, is_auto) = match def.kind() {
-            hax::FullDefKind::Trait(tr) => (TraitDeclSource::Normal, tr.is_unsafe(), tr.is_auto()),
-            hax::FullDefKind::TraitAlias(_) => (TraitDeclSource::TraitAlias, false, false),
+            front::FullDefKind::Trait(tr) => {
+                (TraitDeclSource::Normal, tr.is_unsafe(), tr.is_auto())
+            }
+            front::FullDefKind::TraitAlias(_) => (TraitDeclSource::TraitAlias, false, false),
             _ => unreachable!(),
         };
-        let impl_restriction = if let hax::FullDefKind::Trait(tr) = def.kind()
+        let impl_restriction = if let front::FullDefKind::Trait(tr) = def.kind()
             && let Some(mod_id) = tr.impl_restriction()
         {
             let mod_src = TransItemSource::polymorphic(mod_id);
@@ -875,7 +884,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let vtable = self.translate_vtable_struct_ref_no_enqueue(span, def.this())?;
 
-        if let hax::FullDefKind::TraitAlias(_) = def.kind() {
+        if let front::FullDefKind::TraitAlias(_) = def.kind() {
             // Trait aliases don't have any items. Everything interesting is in the parent clauses.
             return Ok(TraitDecl {
                 def_id: trait_decl_id,
@@ -893,7 +902,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        let hax::FullDefKind::Trait(t) = &def.kind else {
+        let front::FullDefKind::Trait(t) = &def.kind else {
             unreachable!()
         };
         let self_trait_ref = TraitRef::new(
@@ -971,8 +980,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        for hax_item in t.items(self.hax_state()) {
-            let item_def_id = &hax_item.def_id;
+        for frontend_item in t.items(self.frontend_state()) {
+            let item_def_id = &frontend_item.def_id;
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_decl_id, item_def_id)?;
             let item_name = self
@@ -981,12 +990,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
-            let item_def = self.poly_hax_def(item_def_id)?;
+            let item_def = self.poly_frontend_def(item_def_id)?;
             let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 
             match item_def.kind() {
-                hax::FullDefKind::AssocFn(f) => {
+                front::FullDefKind::AssocFn(f) => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
                     let method_name = self.translate_name(&item_src)?;
                     let method_opacity = self.opacity_for_name(&method_name);
@@ -998,7 +1007,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // impl). If the trait is transparent, we enqueue all its methods.
                     if self.options.translate_all_methods
                         || item_meta.opacity.is_transparent()
-                        || !hax_item.has_value
+                        || !frontend_item.has_value
                     {
                         self.mark_method_as_used(trait_decl_id, trait_method_id);
                         self.record_containment(
@@ -1039,8 +1048,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             });
                             // `skip_binder` is allowed because `translate_binder_for_def` puts the
                             // late bound params in scope.
-                            let signature =
-                                bt_ctx.translate_fun_sig(span, f.sig().hax_skip_binder_ref())?;
+                            let signature = bt_ctx
+                                .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?;
                             Ok(TraitMethod {
                                 name: item_name,
                                 item_meta: method_item_meta,
@@ -1049,7 +1058,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             })
                         },
                     )?;
-                    // In hax, associated items take an extra explicit `Self: Trait` clause, but we
+                    // In the frontend, associated items take an extra explicit `Self: Trait` clause, but we
                     // don't want that to be part of the method clauses. Hence we remove the first
                     // bound clause and replace its uses with references to the ambient `Self`
                     // clause available in trait declarations.
@@ -1090,7 +1099,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // ones that correspond to unused methods at the end of translation.
                     methods.set_slot_extend(trait_method_id, method);
                 }
-                hax::FullDefKind::AssocConst(c) => {
+                front::FullDefKind::AssocConst(c) => {
                     let assoc_const_id = *assoc_item_id.as_const().unwrap();
                     // The const is defined in a context that has an extra `Self: Trait` clause, so
                     // we translate it bound first.
@@ -1100,7 +1109,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &item_def,
                         |ctx| {
                             // Check if the constant has a value (i.e., a body).
-                            let default = hax_item.has_value.then(|| {
+                            let default = frontend_item.has_value.then(|| {
                                 // The parameters of the constant are the same as those of the item that
                                 // declares them.
                                 let id = ctx.register_and_enqueue(item_span, item_src);
@@ -1143,7 +1152,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     });
                     consts.set_slot_extend(assoc_const_id, assoc_const);
                 }
-                hax::FullDefKind::AssocTy(assoc_ty_def) => {
+                front::FullDefKind::AssocTy(assoc_ty_def) => {
                     let assoc_type_id = *assoc_item_id.as_type().unwrap();
                     let binder_kind = BinderKind::TraitType(trait_decl_id, assoc_type_id);
                     let assoc_ty =
@@ -1157,7 +1166,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             )?;
 
                             let default = assoc_ty_def
-                                .value(ctx.hax_state())
+                                .value(ctx.frontend_state())
                                 .map(|(ty, trait_proofs)| -> Result<_, Error> {
                                     let ty = ctx.translate_ty(item_span, &ty)?;
                                     let trefs = ctx.translate_trait_proofs(span, &trait_proofs)?;
@@ -1201,11 +1210,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         def_id: TraitImplId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
 
-        let hax::FullDefKind::TraitImpl(timpl) = &def.kind else {
+        let front::FullDefKind::TraitImpl(timpl) = &def.kind else {
             unreachable!()
         };
 
@@ -1269,7 +1278,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             );
         }
 
-        let implemented_trait_def = self.poly_hax_def(&trait_pred.trait_ref.def_id)?;
+        let implemented_trait_def = self.poly_frontend_def(&trait_pred.trait_ref.def_id)?;
         if implemented_trait_def.lang_item == Some(sym::destruct) {
             raise_error!(
                 self,
@@ -1301,7 +1310,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        for impl_item in timpl.items(self.hax_state()) {
+        for impl_item in timpl.items(self.frontend_state()) {
             let item_def_id = impl_item.def_id().unwrap_or(impl_item.decl_def_id());
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_id, item_def_id)?;
@@ -1309,7 +1318,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // In not-mono mode, we use the polymorphic item as usual.
             let item_src = TransItemSource::polymorphic(item_def_id);
             match item_def_id.kind {
-                hax::DefKind::AssocFn => {
+                front::DefKind::AssocFn => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
                     let binder_kind = BinderKind::TraitMethod(trait_id, trait_method_id);
                     let bound_fn_ref = match &impl_item.value {
@@ -1365,7 +1374,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // ones that correspond to unused methods at the end of translation.
                     methods.set_slot_extend(trait_method_id, bound_fn_ref);
                 }
-                hax::DefKind::AssocConst => {
+                front::DefKind::AssocConst => {
                     let assoc_const_id = *assoc_item_id.as_const().unwrap();
                     let id = self.register_and_enqueue(item_span, item_src);
                     if item_meta.opacity.is_transparent() && impl_item.value.is_some() {
@@ -1390,7 +1399,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     };
                     consts.set_slot_extend(assoc_const_id, gref);
                 }
-                hax::DefKind::AssocTy => {
+                front::DefKind::AssocTy => {
                     let assoc_type_id = *assoc_item_id.as_type().unwrap();
                     let binder_kind = BinderKind::TraitType(trait_id, assoc_type_id);
                     let assoc_ty = match &impl_item.value {
@@ -1454,11 +1463,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         def_id: TraitImplId,
         item_meta: ItemMeta,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
 
-        let hax::FullDefKind::TraitAlias(t) = &def.kind else {
+        let front::FullDefKind::TraitAlias(t) = &def.kind else {
             raise_error!(self, span, "Unexpected definition: {def:?}");
         };
 
@@ -1544,15 +1553,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(timpl)
     }
 
-    /// Make a trait impl from a hax `VirtualTraitImpl`. Used for constructing fake trait impls for
+    /// Make a trait impl from a frontend `VirtualTraitImpl`. Used for constructing fake trait impls for
     /// builtin types like `FnOnce`.
     #[tracing::instrument(skip(self, item_meta))]
     pub fn translate_virtual_trait_impl(
         &mut self,
         def_id: TraitImplId,
         item_meta: ItemMeta,
-        vtable_item: &hax::ItemRef<'tcx>,
-        vimpl: &hax::VirtualTraitImpl<'tcx>,
+        vtable_item: &front::ItemRef<'tcx>,
+        vimpl: &front::VirtualTraitImpl<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
         let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
@@ -1563,14 +1572,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         // Monomorphic traits have no associated types.
         if !self.monomorphize() {
-            let trait_def = self.poly_hax_def(&vimpl.trait_pred.trait_ref.def_id)?;
-            let hax::FullDefKind::Trait(t) = trait_def.kind() else {
+            let trait_def = self.poly_frontend_def(&vimpl.trait_pred.trait_ref.def_id)?;
+            let front::FullDefKind::Trait(t) = trait_def.kind() else {
                 panic!()
             };
-            let trait_items = t.items(self.hax_state());
+            let trait_items = t.items(self.frontend_state());
             let type_items = trait_items
                 .iter()
-                .filter(|assoc| matches!(assoc.kind, hax::AssocKind::Type { .. }));
+                .filter(|assoc| matches!(assoc.kind, front::AssocKind::Type { .. }));
             for ((ty, trait_proofs), assoc) in vimpl.types.iter().zip(type_items) {
                 let assoc_type_id =
                     self.translate_assoc_type_id(implemented_trait.id, &assoc.def_id)?;

@@ -2,8 +2,8 @@
 use super::translate_crate::RustcItem;
 pub use super::translate_crate::TransItemSource;
 use super::translate_generics::{BindingLevel, LifetimeMutabilityComputer};
-use crate::hax;
-use crate::hax::SInto;
+use crate::frontend as front;
+use crate::frontend::SInto;
 use charon_lib::ast::*;
 use charon_lib::formatter::{FmtCtx, IntoFormatter};
 use charon_lib::ids::IndexVec;
@@ -41,13 +41,13 @@ pub enum ItemOrModuleKind {
 }
 
 impl ItemOrModuleKind {
-    pub fn from_def_kind(kind: &hax::DefKind) -> Option<Self> {
-        use hax::DefKind::*;
+    pub fn from_def_kind(kind: &front::DefKind) -> Option<Self> {
+        use front::DefKind::*;
         Some(match kind {
             Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
                 Self::Item(ItemKind::Type)
             }
-            Fn | AssocFn | Ctor(_, hax::CtorKind::Fn) => Self::Item(ItemKind::Fun),
+            Fn | AssocFn | Ctor(_, front::CtorKind::Fn) => Self::Item(ItemKind::Fun),
             Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
                 Self::Item(ItemKind::Global)
             }
@@ -133,8 +133,8 @@ pub struct TranslateCtx<'tcx> {
     pub tcx: TyCtxt<'tcx>,
     /// Path to the toolchain root.
     pub sysroot: PathBuf,
-    /// The Hax context
-    pub hax_state: hax::StateWithBase<'tcx>,
+    /// The frontend context
+    pub frontend_state: front::StateWithBase<'tcx>,
 
     /// The options that control translation.
     pub options: TranslateOptions,
@@ -156,7 +156,7 @@ pub struct TranslateCtx<'tcx> {
     /// The reverse map of ids.
     pub reverse_id_map: HashMap<ItemId, TransItemSource<'tcx>>,
     /// Map from rustc id to associated item id
-    pub assoc_item_id_map: HashMap<hax::DefId, AssocItemId>,
+    pub assoc_item_id_map: HashMap<front::DefId, AssocItemId>,
     /// The reverse filename map.
     pub file_to_id: HashMap<FileName, FileId>,
 
@@ -259,8 +259,8 @@ pub(crate) struct ItemTransCtx<'tcx, 'ctx> {
     pub item_id: ItemOrModuleId,
     /// The translation context containing the top-level definitions/ids.
     pub t_ctx: &'ctx mut TranslateCtx<'tcx>,
-    /// The Hax context with the current `DefId`.
-    pub hax_state: hax::StateWithOwner<'tcx>,
+    /// The frontend context with the current `DefId`.
+    pub frontend_state: front::StateWithOwner<'tcx>,
     /// Whether to consider a `TraitProofKind::Error` as an error for us. True except inside type
     /// aliases, because rust does not enforce correct trait bounds on type aliases.
     pub error_on_trait_proof_error: bool,
@@ -278,7 +278,7 @@ pub(crate) struct ItemTransCtx<'tcx, 'ctx> {
     pub recording_mono_layouts: bool,
 }
 
-/// Translates `T` into `U` using `hax`'s `SInto` trait, catching any hax panics.
+/// Translates `T` into `U` using `frontend`'s `SInto` trait, catching any frontend panics.
 pub fn catch_sinto<S, T, U>(
     s: &S,
     err: &mut ErrorCtx,
@@ -296,7 +296,7 @@ where
             err,
             crate(krate),
             span,
-            "Hax panicked when translating `{x:?}`."
+            "The frontend panicked when translating `{x:?}`."
         )
     })
 }
@@ -313,7 +313,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         self.tcx.sess.opts.target_triple.tuple().to_owned()
     }
 
-    /// Translates `T` into `U` using `hax`'s `SInto` trait, catching any hax panics.
+    /// Translates `T` into `U` using `frontend`'s `SInto` trait, catching any frontend panics.
     pub fn catch_sinto<S, T, U>(&mut self, s: &S, span: Span, x: &T) -> Result<U, Error>
     where
         T: Debug + SInto<S, U>,
@@ -321,30 +321,37 @@ impl<'tcx> TranslateCtx<'tcx> {
         catch_sinto(s, &mut self.errors.borrow_mut(), &self.translated, span, x)
     }
 
-    /// Return the polymorphic definition for this item. Use with care, prefer `hax_def` whenever
+    /// Return the polymorphic definition for this item. Use with care, prefer `frontend_def` whenever
     /// possible.
     ///
     /// Used for computing names, for associated items, and for various checks.
-    pub fn poly_hax_def(&mut self, def_id: &hax::DefId) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        self.hax_def_for_item(&TransItemSource::polymorphic(def_id))
+    pub fn poly_frontend_def(
+        &mut self,
+        def_id: &front::DefId,
+    ) -> Result<Arc<front::FullDef<'tcx>>, Error> {
+        self.frontend_def_for_item(&TransItemSource::polymorphic(def_id))
     }
 
     /// Return the definition for this item. This uses the polymorphic or monomorphic definition
     /// depending on user choice.
-    pub fn hax_def_for_item(
+    pub fn frontend_def_for_item(
         &mut self,
         item: &TransItemSource<'tcx>,
-    ) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        item.full_def(&self.hax_state).or_else(|_| {
+    ) -> Result<Arc<front::FullDef<'tcx>>, Error> {
+        item.full_def(&self.frontend_state).or_else(|_| {
             let def_id = item.def_id();
             let span = self.def_span(def_id);
-            raise_error!(self, span, "Hax panicked when translating `{def_id:?}`.")
+            raise_error!(
+                self,
+                span,
+                "The frontend panicked when translating `{def_id:?}`."
+            )
         })
     }
 
     pub(crate) fn with_def_id<F, T>(
         &mut self,
-        def_id: &hax::DefId,
+        def_id: &front::DefId,
         item_id: &ItemOrModuleId,
         f: F,
     ) -> T
@@ -370,13 +377,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         item_id: ItemOrModuleId,
         t_ctx: &'ctx mut TranslateCtx<'tcx>,
     ) -> Self {
-        use crate::hax::BaseState;
-        let hax_state_with_id = t_ctx.hax_state.clone().with_hax_owner(item_src.def_id());
+        use crate::frontend::BaseState;
+        let frontend_state_with_id = t_ctx
+            .frontend_state
+            .clone()
+            .with_frontend_owner(item_src.def_id());
         ItemTransCtx {
             item_src,
             item_id,
             t_ctx,
-            hax_state: hax_state_with_id,
+            frontend_state: frontend_state_with_id,
             error_on_trait_proof_error: true,
             binding_levels: Default::default(),
             lifetime_freshener: None,
@@ -393,10 +403,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// Whether to translate this particular item monomorphically.
-    pub fn should_monomorphize_item(&self, item: &hax::ItemRef) -> bool {
+    pub fn should_monomorphize_item(&self, item: &front::ItemRef) -> bool {
         // Traits and vtables use `MonoTrait` in mono mode. Other items are translated
         // monomorphically when their arguments are concrete, even if the context is poly.
-        self.options.monomorphize_with_hax
+        self.options.monomorphize_with_frontend
             && (TransItemSource::is_for_trait(&item.def_id) || !item.has_non_lt_param)
     }
 
@@ -404,31 +414,34 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         self.t_ctx.span_err(span, msg, level)
     }
 
-    pub fn hax_state(&self) -> &hax::StateWithBase<'tcx> {
-        &self.t_ctx.hax_state
+    pub fn frontend_state(&self) -> &front::StateWithBase<'tcx> {
+        &self.t_ctx.frontend_state
     }
 
-    pub fn hax_state_with_id(&self) -> &hax::StateWithOwner<'tcx> {
-        &self.hax_state
+    pub fn frontend_state_with_id(&self) -> &front::StateWithOwner<'tcx> {
+        &self.frontend_state
     }
 
     pub fn catch_sinto<T, U>(&mut self, span: Span, x: &T) -> Result<U, Error>
     where
-        T: Debug + SInto<hax::StateWithOwner<'tcx>, U>,
+        T: Debug + SInto<front::StateWithOwner<'tcx>, U>,
     {
-        self.t_ctx.catch_sinto(&self.hax_state, span, x)
+        self.t_ctx.catch_sinto(&self.frontend_state, span, x)
     }
 
     /// Return the definition for this item. This uses the polymorphic or monomorphic definition
     /// depending on user choice. For traits and vtable structs, we always use polymorphic definitions.
-    pub fn hax_def(&mut self, item: &hax::ItemRef<'tcx>) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
+    pub fn frontend_def(
+        &mut self,
+        item: &front::ItemRef<'tcx>,
+    ) -> Result<Arc<front::FullDef<'tcx>>, Error> {
         let item = if self.monomorphize() && !TransItemSource::is_for_trait(self.item_src.def_id())
         {
             TransItemSource::monomorphic(item)
         } else {
             TransItemSource::polymorphic(&item.def_id)
         };
-        self.hax_def_for_item(&item)
+        self.frontend_def_for_item(&item)
     }
 }
 

@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 use crate::translate::resolve_path::def_path_def_ids;
 use charon_lib::name_matcher::NamePattern;
 
@@ -233,7 +233,7 @@ impl<'tcx> GlobalCache<'tcx> {
             has_arg_pos_consts: false,
             has_late_bound_regions: None,
         };
-        // The synthetic item itself is hax-only. We still need rustc defs for its generic
+        // The synthetic item itself is frontend-only. We still need rustc defs for its generic
         // parameters because rustc generic params carry a `DefId`, and const params need a
         // `type_of` entry. We do a little compiler crime to get such `DefId`s, see
         // `GenericParamDefIds`.
@@ -466,8 +466,8 @@ impl<'tcx> ItemRef<'tcx> {
         synthetic: SyntheticItem,
         generics: ty::GenericArgs<'tcx>,
     ) -> ItemRef<'tcx> {
-        let hax_def_id = DefId::make_synthetic(s, synthetic);
-        ItemRef::translate_from_hax_def_id(s, hax_def_id, generics)
+        let frontend_def_id = DefId::make_synthetic(s, synthetic);
+        ItemRef::translate_from_frontend_def_id(s, frontend_def_id, generics)
     }
 
     /// Take a fn pointer and construct a reference to the corresponding synthetic item.
@@ -485,8 +485,8 @@ impl<'tcx> ItemRef<'tcx> {
 /// u32>` is considered to be an instantiation of the shape `for<'a> fn(&'a A) -> Adt<'a, B>` with
 /// `A=B=u32`.
 ///
-/// It's a `PolyFnSig` with erased `'tcx`, to avoid threading that lifetime through `hax::DefId`.
-/// The hax infrastructure never escapes the compiler session, so this should be fine.
+/// It's a `PolyFnSig` with erased `'tcx`, to avoid threading that lifetime through `frontend::DefId`.
+/// The frontend infrastructure never escapes the compiler session, so this should be fine.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub struct FnPtrShape(ty::PolyFnSig<'static>);
 

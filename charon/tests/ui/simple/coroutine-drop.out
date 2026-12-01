@@ -1,0 +1,37 @@
+error: Coroutine types are not supported yet
+ --> tests/ui/simple/coroutine-drop.rs:4:1
+  |
+4 | async fn future() {}
+  | ^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutines are not supported
+ --> tests/ui/simple/coroutine-drop.rs:4:19
+  |
+4 | async fn future() {}
+  |                   ^^
+
+error: Coroutine types are not supported yet
+ --> tests/ui/simple/coroutine-drop.rs:7:9
+  |
+7 |     let _future = future();
+  |         ^^^^^^^
+
+error: Coroutine types are not supported yet
+ --> tests/ui/simple/coroutine-drop.rs:8:1
+  |
+8 | }
+  | ^
+
+error: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+ --> tests/ui/simple/coroutine-drop.rs:8:1
+  |
+8 | }
+  | ^
+
+error: Error during trait resolution: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+ --> tests/ui/simple/coroutine-drop.rs:8:1
+  |
+8 | }
+  | ^
+
+ERROR Charon failed to translate this code (6 errors)

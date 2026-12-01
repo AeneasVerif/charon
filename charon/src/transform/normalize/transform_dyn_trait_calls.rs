@@ -244,7 +244,7 @@ fn transform_dyn_trait_call(
         vtable_ptr,
     );
 
-    let fn_ptr_place = if ctx.ctx.options.monomorphize_with_hax {
+    let fn_ptr_place = if ctx.ctx.options.monomorphize_with_frontend {
         // In mono mode, the vtable contains erased function pointers, cast to `*const ()`.
         // This casts back to the expected signature.
         let is_unsafe = is_drop_glue || call.safety.is_unsafe();

@@ -275,7 +275,7 @@ fn main()
     ↳⚡ unwind_continue
     storage_dead(_3)
     _0 = ()
-    // FIXME(#543): this causes a panic in hax
+    // FIXME(#543): this causes a panic in the frontend
     // unsafe {
     //     let _ = 255u8.unchecked_add(1);
     // }

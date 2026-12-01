@@ -2,8 +2,8 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::fmt::Debug;
 use std::mem;
 
-use crate::hax;
-use crate::hax::{BaseState, Symbol};
+use crate::frontend as front;
+use crate::frontend::{BaseState, Symbol};
 use rustc_middle::ty;
 
 use super::translate_ctx::{ItemTransCtx, TransItemSource};
@@ -25,8 +25,8 @@ use charon_lib::utils::CycleDetector;
 pub(crate) struct BindingLevel<'tcx> {
     /// The parameters and predicates bound at this level.
     pub params: GenericParams,
-    /// Whether this binding level exists in Hax's De Bruijn indices. `dyn Trait` introduces an
-    /// existential binder in Charon that has no corresponding binder in rustc/Hax.
+    /// Whether this binding level exists in the frontend's De Bruijn indices. `dyn Trait` introduces an
+    /// existential binder in Charon that has no corresponding binder in rustc/frontend.
     pub counts_for_de_bruijn: bool,
 
     /// Rust makes the distinction between early and late-bound region parameters. We do not make
@@ -35,16 +35,16 @@ pub(crate) struct BindingLevel<'tcx> {
     /// <https://smallcultfollowing.com/babysteps/blog/2013/11/04/intermingled-parameter-lists/>
     ///
     /// The map of early regions bound at this binder.
-    pub early_region_vars: HashMap<hax::EarlyParamRegion, RegionId>,
+    pub early_region_vars: HashMap<front::EarlyParamRegion, RegionId>,
     /// Extra early regions recovered by unerasing some regions that rustc keeps erased in args.
-    /// Relevant for closures and inline consts. Hax represents these regions with placeholder
+    /// Relevant for closures and inline consts. The frontend represents these regions with placeholder
     /// regions.
-    pub extra_early_region_vars: HashMap<hax::PlaceholderRegion, RegionId>,
+    pub extra_early_region_vars: HashMap<front::PlaceholderRegion, RegionId>,
     /// The map of named `ReLateParam` regions bound at this binder.
-    pub late_named_region_vars: HashMap<hax::DefId, RegionId>,
+    pub late_named_region_vars: HashMap<front::DefId, RegionId>,
     /// The map of anon `ReLateParam` regions bound at this binder, indexed by the scope `DefId`
     /// and variable index.
-    pub late_anon_region_vars: HashMap<hax::DefId, Vec<RegionId>>,
+    pub late_anon_region_vars: HashMap<front::DefId, Vec<RegionId>>,
     /// The map of `ReBound` regions bound at this binder, indexed by their bound variable index.
     pub bound_region_vars: Vec<RegionId>,
     /// Region added for the borrow of `self` accepted by a virtual impl method (e.g. `drop_glue` or
@@ -55,32 +55,32 @@ pub(crate) struct BindingLevel<'tcx> {
     pub used_region_names: HashSet<Symbol>,
 
     /// The map from rust type variable indices to translated type variable indices. `None` marks
-    /// inference-only parameters, which hax should normally never give us.
+    /// inference-only parameters, which the frontend should normally never give us.
     pub type_vars: HashMap<u32, Option<TypeVarId>>,
     /// The map from rust const generic variables to translated const generic variable indices.
     pub const_generic_vars: HashMap<u32, ConstGenericVarId>,
     /// The map from trait predicates to the translated trait clause indices, and the number of
     /// bound higher-kinded regions.
-    pub trait_preds: HashMap<hax::GenericPredicateId, (TraitClauseId, usize)>,
+    pub trait_preds: HashMap<front::GenericPredicateId, (TraitClauseId, usize)>,
 
-    /// Cache the translation of types. This harnesses the deduplication of `Ty` that hax does.
+    /// Cache the translation of types. This harnesses the deduplication of `Ty` that the frontend does.
     // Important: we can't reuse type caches from earlier binders as the new binder may change what
     // a given variable resolves to.
-    pub type_trans_cache: HashMap<hax::Ty<'tcx>, Ty>,
+    pub type_trans_cache: HashMap<front::Ty<'tcx>, Ty>,
 }
 
 /// Small helper: we ignore some region names (when they are equal to "'_")
-fn translate_region_name(s: hax::Symbol) -> Option<String> {
+fn translate_region_name(s: front::Symbol) -> Option<String> {
     let s = s.to_string();
     if s == "'_" { None } else { Some(s) }
 }
 
-fn translate_variance(variance: Option<&hax::Variance>) -> Variance {
+fn translate_variance(variance: Option<&front::Variance>) -> Variance {
     match variance {
-        Some(hax::Variance::Covariant) => Variance::Covariant,
-        Some(hax::Variance::Invariant) => Variance::Invariant,
-        Some(hax::Variance::Contravariant) => Variance::Contravariant,
-        Some(hax::Variance::Bivariant) => Variance::Bivariant,
+        Some(front::Variance::Covariant) => Variance::Covariant,
+        Some(front::Variance::Invariant) => Variance::Invariant,
+        Some(front::Variance::Contravariant) => Variance::Contravariant,
+        Some(front::Variance::Bivariant) => Variance::Bivariant,
         None => Variance::Unknown,
     }
 }
@@ -102,8 +102,8 @@ impl<'tcx> BindingLevel<'tcx> {
     /// Important: we must push all the early-bound regions before pushing any other region.
     pub(crate) fn push_early_region(
         &mut self,
-        region: hax::EarlyParamRegion,
-        def_id: hax::DefId,
+        region: front::EarlyParamRegion,
+        def_id: front::DefId,
         variance: Variance,
         mutability: LifetimeMutability,
     ) -> RegionId {
@@ -133,11 +133,11 @@ impl<'tcx> BindingLevel<'tcx> {
     /// Important: we must push all the early-bound regions before pushing any other region.
     pub(crate) fn push_bound_region(
         &mut self,
-        region: hax::BoundRegionKind,
+        region: front::BoundRegionKind,
         variance: Variance,
-        late_param_def_id: Option<&hax::DefId>,
+        late_param_def_id: Option<&front::DefId>,
     ) -> RegionId {
-        use crate::hax::BoundRegionKind::*;
+        use crate::frontend::BoundRegionKind::*;
         let (name, def_id) = match region {
             Anon => (None, None),
             NamedForPrinting(symbol) => (translate_region_name(symbol), None),
@@ -162,9 +162,9 @@ impl<'tcx> BindingLevel<'tcx> {
         rid
     }
 
-    /// Extra lifetimes unerased from the closure arguments. Hax represents them with placeholder
+    /// Extra lifetimes unerased from the closure arguments. The frontend represents them with placeholder
     /// regions; they are parameters of the closure struct.
-    pub fn push_unerased_region(&mut self, region: hax::PlaceholderRegion) {
+    pub fn push_unerased_region(&mut self, region: front::PlaceholderRegion) {
         let region_id = self
             .params
             .regions
@@ -184,7 +184,7 @@ impl<'tcx> BindingLevel<'tcx> {
     pub(crate) fn push_type_var(
         &mut self,
         rid: u32,
-        name: hax::Symbol,
+        name: front::Symbol,
         variance: Variance,
     ) -> TypeVarId {
         // Type vars comping from `impl Trait` arguments have as their name the whole `impl Trait`
@@ -205,7 +205,7 @@ impl<'tcx> BindingLevel<'tcx> {
         var_id
     }
 
-    pub(crate) fn push_const_generic_var(&mut self, rid: u32, ty: Ty, name: hax::Symbol) {
+    pub(crate) fn push_const_generic_var(&mut self, rid: u32, ty: Ty, name: front::Symbol) {
         let var_id = self
             .params
             .const_generics
@@ -222,8 +222,8 @@ impl<'tcx> BindingLevel<'tcx> {
     /// variables.
     pub(crate) fn push_bound_params(
         &mut self,
-        binder: &hax::Binder<()>,
-        late_param_def_id: Option<&hax::DefId>,
+        binder: &front::Binder<()>,
+        late_param_def_id: Option<&front::DefId>,
     ) {
         if late_param_def_id.is_none() {
             assert!(
@@ -231,7 +231,7 @@ impl<'tcx> BindingLevel<'tcx> {
                 "Trying to use two binders at the same binding level"
             );
         }
-        use crate::hax::BoundVariableKind::*;
+        use crate::frontend::BoundVariableKind::*;
         for p in &binder.bound_vars {
             match p {
                 Region(region, variance) => {
@@ -292,14 +292,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_bound_region(
         &mut self,
         span: Span,
-        hax_dbid: hax::DebruijnIndex,
-        var: hax::BoundVar,
+        frontend_dbid: front::DebruijnIndex,
+        var: front::BoundVar,
     ) -> Result<RegionDbVar, Error> {
         if let Some((charon_dbid, level)) = self
             .binding_levels
             .iter_enumerated()
             .filter(|(_, l)| l.counts_for_de_bruijn)
-            .nth(hax_dbid)
+            .nth(frontend_dbid)
             && let Some(rid) = level.bound_region_vars.get(var)
         {
             Ok(DeBruijnVar::bound(charon_dbid, *rid))
@@ -307,7 +307,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             raise_error!(
                 self,
                 span,
-                "Unexpected error: could not find region '{hax_dbid}_{var}"
+                "Unexpected error: could not find region '{frontend_dbid}_{var}"
             )
         }
     }
@@ -330,7 +330,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_early_region(
         &mut self,
         span: Span,
-        region: &hax::EarlyParamRegion,
+        region: &front::EarlyParamRegion,
     ) -> Result<RegionDbVar, Error> {
         self.lookup_param(
             span,
@@ -347,9 +347,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_late_param_region(
         &mut self,
         span: Span,
-        region: &hax::LateParamRegion,
+        region: &front::LateParamRegion,
     ) -> Result<RegionDbVar, Error> {
-        use hax::LateParamRegionKind::*;
+        use front::LateParamRegionKind::*;
         match &region.kind {
             Anon(index) | NamedAnon(index, _) => {
                 let Some((dbid, regions)) =
@@ -393,7 +393,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_type_var(
         &mut self,
         span: Span,
-        param: &hax::ParamTy,
+        param: &front::ParamTy,
     ) -> Result<TypeDbVar, Error> {
         let var = self.lookup_param(
             span,
@@ -418,7 +418,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_const_generic_var(
         &mut self,
         span: Span,
-        param: &hax::ParamConst,
+        param: &front::ParamConst,
     ) -> Result<ConstGenericDbVar, Error> {
         self.lookup_param(
             span,
@@ -435,7 +435,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_clause_var(
         &mut self,
         span: Span,
-        id: &hax::GenericPredicateId,
+        id: &front::GenericPredicateId,
     ) -> Result<(ClauseDbVar, usize), Error> {
         self.lookup_param(
             span,
@@ -471,7 +471,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
     pub(crate) fn push_generic_params(
         &mut self,
-        generics: &hax::TyGenerics<'tcx>,
+        generics: &front::TyGenerics<'tcx>,
     ) -> Result<(), Error> {
         for param in &generics.params {
             self.push_generic_param(param)?;
@@ -481,12 +481,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
     pub(crate) fn push_generic_param(
         &mut self,
-        param: &hax::GenericParamDef<'tcx>,
+        param: &front::GenericParamDef<'tcx>,
     ) -> Result<(), Error> {
         let variance = translate_variance(param.variance.as_ref());
         match &param.kind {
-            hax::GenericParamDefKind::Lifetime => {
-                let region = hax::EarlyParamRegion {
+            front::GenericParamDefKind::Lifetime => {
+                let region = front::EarlyParamRegion {
                     index: param.index,
                     name: param.name,
                 };
@@ -494,7 +494,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     .t_ctx
                     .lt_mutability_computer
                     .compute_lifetime_mutability(
-                        &self.hax_state,
+                        &self.frontend_state,
                         self.item_src.def_id(),
                         param.index,
                     );
@@ -505,17 +505,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     mutability,
                 );
             }
-            hax::GenericParamDefKind::Type {
+            front::GenericParamDefKind::Type {
                 inference_value: Some(_),
                 ..
             } => {
                 // Inference-only type parameter, as used in closures and inline consts. We make
-                // sure to get rid of them in hax, and error if found in Charon.
+                // sure to get rid of them in the frontend, and error if found in Charon.
                 self.innermost_binder_mut()
                     .type_vars
                     .insert(param.index, None);
             }
-            hax::GenericParamDefKind::Type {
+            front::GenericParamDefKind::Type {
                 inference_value: None,
                 ..
             } => {
@@ -523,7 +523,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     self.innermost_binder_mut()
                         .push_type_var(param.index, param.name, variance);
             }
-            hax::GenericParamDefKind::Const { ty, .. } => {
+            front::GenericParamDefKind::Const { ty, .. } => {
                 let span = self.def_span(&param.def_id);
                 // The type should be primitive, meaning it shouldn't contain variables,
                 // non-primitive adts, etc. As a result, we can use an empty context.
@@ -540,14 +540,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     #[tracing::instrument(skip(self, def))]
     fn push_generics_for_def(
         &mut self,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
         is_current_item: bool,
         include_late_bound: bool,
     ) -> Result<(), Error> {
         if let Some(param_env) = def.param_env() {
             // Add generics from the parent item, recursively.
             if let Some(parent_item) = &param_env.soft_parent {
-                let parent_def = self.hax_def(parent_item)?;
+                let parent_def = self.frontend_def(parent_item)?;
                 self.push_generics_for_def(&parent_def, false, true)?;
             }
             let origin = Self::predicate_origin_for_def(def);
@@ -561,8 +561,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         Ok(())
     }
 
-    fn predicate_origin_for_def(def: &hax::FullDef<'tcx>) -> PredicateOrigin {
-        use crate::hax::FullDefKind;
+    fn predicate_origin_for_def(def: &front::FullDef<'tcx>) -> PredicateOrigin {
+        use crate::frontend::FullDefKind;
         match &def.kind {
             FullDefKind::Adt(_)
             | FullDefKind::Variant(_)
@@ -588,7 +588,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
     fn push_param_env_without_parents(
         &mut self,
-        param_env: &hax::ParamEnv<'tcx>,
+        param_env: &front::ParamEnv<'tcx>,
         origin: PredicateOrigin,
         is_current_item: bool,
         include_late_bound: bool,
@@ -629,12 +629,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn translate_item_generics(
         &mut self,
         _span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<(), Error> {
         assert!(self.binding_levels.is_empty());
         self.binding_levels.push(BindingLevel::new());
         // For closures, we only bind late-bound variables on the impl/methods, not the state struct.
-        let include_late_bound = !matches!(def.kind(), hax::FullDefKind::Closure(_))
+        let include_late_bound = !matches!(def.kind(), front::FullDefKind::Closure(_))
             || TransItemSource::has_closure_late_params(def.def_id());
         self.push_generics_for_def(def, true, include_late_bound)?;
 
@@ -671,22 +671,22 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn inside_item_binder<F, U>(
         &mut self,
         kind: BinderKind,
-        owner: &hax::DefId,
-        param_env: &hax::ParamEnv<'tcx>,
+        owner: &front::DefId,
+        param_env: &front::ParamEnv<'tcx>,
         predicate_origin: PredicateOrigin,
         f: F,
     ) -> Result<Binder<U>, Error>
     where
         F: FnOnce(&mut Self) -> Result<U, Error>,
     {
-        let inner_hax_state = self.t_ctx.hax_state.clone().with_hax_owner(owner);
-        let outer_hax_state = mem::replace(&mut self.hax_state, inner_hax_state);
+        let inner_frontend_state = self.t_ctx.frontend_state.clone().with_frontend_owner(owner);
+        let outer_frontend_state = mem::replace(&mut self.frontend_state, inner_frontend_state);
         let ret = self.inside_binder(kind, |this| {
             this.push_param_env_without_parents(param_env, predicate_origin, true, true)?;
             this.innermost_binder().params.check_consistency();
             f(this)
         });
-        self.hax_state = outer_hax_state;
+        self.frontend_state = outer_frontend_state;
         ret
     }
 
@@ -696,7 +696,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         _span: Span,
         kind: BinderKind,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
         f: F,
     ) -> Result<Binder<U>, Error>
     where
@@ -713,7 +713,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         _span: Span,
         kind: BinderKind,
-        binder: &hax::TraitItemBinder<'tcx, T>,
+        binder: &front::TraitItemBinder<'tcx, T>,
         predicate_origin: PredicateOrigin,
         f: F,
     ) -> Result<Binder<U>, Error>
@@ -735,7 +735,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_region_binder<F, T, U>(
         &mut self,
         _span: Span,
-        binder: &hax::Binder<T>,
+        binder: &front::Binder<T>,
         f: F,
     ) -> Result<RegionBinder<U>, Error>
     where
@@ -744,7 +744,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let binder = self.inside_binder(BinderKind::Other, |this| {
             this.innermost_binder_mut()
                 .push_bound_params(&binder.rebind(()), None);
-            f(this, binder.hax_skip_binder_ref())
+            f(this, binder.frontend_skip_binder_ref())
         })?;
         // Convert to a region-only binder.
         Ok(RegionBinder {
@@ -763,7 +763,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 /// Struct to compute the "mutability" of each lifetime.
 #[derive(Default)]
 pub struct LifetimeMutabilityComputer {
-    lt_mutability: HashMap<hax::DefId, CycleDetector<HashSet<u32>>>,
+    lt_mutability: HashMap<front::DefId, CycleDetector<HashSet<u32>>>,
 }
 
 impl LifetimeMutabilityComputer {
@@ -771,7 +771,7 @@ impl LifetimeMutabilityComputer {
     pub(crate) fn compute_lifetime_mutability<'tcx>(
         &mut self,
         s: &impl BaseState<'tcx>,
-        item: &hax::DefId,
+        item: &front::DefId,
         index: u32,
     ) -> LifetimeMutability {
         match self.compute_lifetime_mutabilities(s, item) {
@@ -791,11 +791,14 @@ impl LifetimeMutabilityComputer {
     fn compute_lifetime_mutabilities<'tcx>(
         &mut self,
         s: &impl BaseState<'tcx>,
-        item: &hax::DefId,
+        item: &front::DefId,
     ) -> Option<&HashSet<u32>> {
         if !matches!(
             item.kind,
-            hax::DefKind::Struct | hax::DefKind::Enum | hax::DefKind::Union | hax::DefKind::FnPtr
+            front::DefKind::Struct
+                | front::DefKind::Enum
+                | front::DefKind::Union
+                | front::DefKind::FnPtr
         ) {
             return None;
         }
@@ -809,7 +812,7 @@ impl LifetimeMutabilityComputer {
             .or_default()
             .start_processing()
         {
-            use crate::hax::SInto;
+            use crate::frontend::SInto;
             use ty::{TypeSuperVisitable, TypeVisitable};
 
             struct LtMutabilityVisitor<'a, S> {
@@ -852,7 +855,7 @@ impl LifetimeMutabilityComputer {
             };
 
             let tcx = s.base().tcx;
-            if matches!(item.as_synthetic(s), Some(hax::SyntheticItem::FnPtr(_))) {
+            if matches!(item.as_synthetic(s), Some(front::SyntheticItem::FnPtr(_))) {
                 item.type_of(s)
                     .instantiate_identity()
                     .skip_normalization()

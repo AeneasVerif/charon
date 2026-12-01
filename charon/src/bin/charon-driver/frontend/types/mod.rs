@@ -16,8 +16,8 @@ pub use traits::*;
 pub use ty::*;
 pub use vars::*;
 
-use crate::hax::prelude::*;
-use crate::hax::sinto_todo;
+use crate::frontend::prelude::*;
+use crate::frontend::sinto_todo;
 
 sinto_reexport!(rustc_span::Span);
 
