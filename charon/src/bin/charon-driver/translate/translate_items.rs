@@ -173,19 +173,18 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
-                    TransImplSource::Normal => match &item_src.def_id().base {
-                        hax::DefIdBase::DerivedItem(
-                            _,
-                            hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(..),
+                    TransImplSource::Normal => match def.def_id().as_derived() {
+                        Some(
+                            hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(_),
                         ) => bt_ctx.translate_virtual_impl(id, item_meta, &def)?,
-                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::TraitAliasImpl) => {
+                        Some(hax::DerivedItemKind::TraitAliasImpl) => {
                             bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
+                        }
+                        Some(hax::DerivedItemKind::MarkerImpl) => {
+                            unreachable!("marker impls are only used as vtable item sources")
                         }
                         _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
                     },
-                    TransImplSource::Marker => {
-                        unreachable!("marker impls are only used as vtable item sources")
-                    }
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
             }

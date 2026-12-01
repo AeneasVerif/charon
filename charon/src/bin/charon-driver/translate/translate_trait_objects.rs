@@ -660,7 +660,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                 );
                                 (&derived_item, TransImplSource::Normal)
                             }
-                            (_, None) => (tref, TransImplSource::Marker),
+                            (_, None) => {
+                                derived_item = tref.make_derived(
+                                    ctx.hax_state(),
+                                    hax::DerivedItemKind::MarkerImpl,
+                                );
+                                (&derived_item, TransImplSource::Normal)
+                            }
                         };
                         ctx.translate_vtable_instance_ref(span, tref, impl_item, impl_kind)
                     })?;
@@ -784,7 +790,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
-        let impl_ref = if impl_kind == TransImplSource::Marker || self.monomorphize() {
+        let impl_ref = if impl_def.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl)
+            || self.monomorphize()
+        {
             None
         } else {
             Some(self.translate_item(
@@ -827,7 +835,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let span = item_meta.span;
 
         // Update the impl, in case it's vtable was lazy.
-        if impl_kind != TransImplSource::Marker {
+        if impl_def.def_id().as_derived() != Some(&hax::DerivedItemKind::MarkerImpl) {
             let impl_id: TraitImplId = self.register_item_maybe_enqueue(
                 span,
                 false,
@@ -909,7 +917,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     methods: VTableMethodSource::ImplMethods(methods),
                 }
             }
-            (TransImplSource::Marker, _, hax::FullDefKind::Trait(t)) => VTableInstanceData {
+            (
+                TransImplSource::Normal,
+                hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::MarkerImpl),
+                hax::FullDefKind::Trait(t),
+            ) => VTableInstanceData {
                 implemented_trait_ref: &t.self_predicate().trait_ref,
                 implied_trait_proofs: t.implied_trait_proofs(self.hax_state()),
                 methods: VTableMethodSource::ImplMethods(IndexVec::new()),
@@ -1260,13 +1272,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let span = item_meta.span;
 
         let (dyn_self, trait_pred) =
-            match (impl_kind, &self.item_src.def_id().base, impl_def.kind()) {
+            match (impl_kind, impl_def.def_id().as_derived(), impl_def.kind()) {
                 // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-                (
-                    TransImplSource::Normal,
-                    hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(target_kind)),
-                    _,
-                ) => {
+                (TransImplSource::Normal, Some(hax::DerivedItemKind::FnImpl(target_kind)), _) => {
                     let target_kind =
                         super::translate_closures::translate_closure_kind(target_kind);
                     let vimpl = callable_virtual_impl(self.hax_state(), impl_def, target_kind);
@@ -1275,9 +1283,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 (TransImplSource::Normal, _, hax::FullDefKind::TraitImpl(timpl)) => {
                     (timpl.dyn_self(self.hax_state()), timpl.trait_pred())
                 }
-                (TransImplSource::Marker, _, hax::FullDefKind::Trait(t)) => {
-                    (t.dyn_self().cloned(), t.self_predicate())
-                }
+                (
+                    TransImplSource::Normal,
+                    Some(hax::DerivedItemKind::MarkerImpl),
+                    hax::FullDefKind::Trait(t),
+                ) => (t.dyn_self().cloned(), t.self_predicate()),
                 _ => unreachable!(),
             };
         let Some(dyn_self) = dyn_self else {

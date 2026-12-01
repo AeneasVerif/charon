@@ -119,6 +119,9 @@ pub enum DerivedItemKind {
     Initializer,
     /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
     TraitAliasImpl,
+    /// A fictitious `impl<T: Marker> Marker for T {}` impl for marker traits like `Send`. This
+    /// is used only for vtable generation. The `DefId` is that of the trait.
+    MarkerImpl,
     /// A fictitious `impl Destruct for Type` whose `drop_glue` method contains the drop glue code
     /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
     /// that of the ADT or closure.
@@ -142,6 +145,7 @@ impl DerivedItemKind {
             DerivedItemKind::Initializer => DefKind::Fn,
             DerivedItemKind::DropGlueMethod | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
             DerivedItemKind::TraitAliasImpl
+            | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_) => DefKind::Impl { of_trait: true },
         }
@@ -267,8 +271,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn self_pred<'tcx>(&self, s: &Self::State<'tcx>) -> Option<ty::PolyTraitRef<'tcx>> {
         let tcx = s.base().tcx;
-        match self.base {
+        match &self.base {
             DefIdBase::Real(def_id) => def_id.self_pred(&tcx),
+            DefIdBase::DerivedItem(def_id, _) => def_id.self_pred(s),
             _ => None,
         }
     }

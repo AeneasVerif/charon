@@ -87,8 +87,6 @@ pub enum TransItemSourceKind {
 pub enum TransImplSource {
     /// A user-written trait impl with a `DefId`, or a hax derived item.
     Normal,
-    /// A marker-trait implementation. The `DefId` is that of the trait.
-    Marker,
 }
 
 /// The built-in impl or method to generate. These impls use a hax derived id.
@@ -182,9 +180,13 @@ impl<'tcx> TransItemSource<'tcx> {
             TransItemSourceKind::VTableMethod(TransImplSource::Normal) => {
                 TransItemSourceKind::TraitImpl(TransImplSource::Normal)
             }
-            TransItemSourceKind::VTableInstance(TransImplSource::Marker)
-            | TransItemSourceKind::VTableDropShim(TransImplSource::Marker) => {
-                TransItemSourceKind::TraitDecl
+            TransItemSourceKind::VTableInstance(_) | TransItemSourceKind::VTableDropShim(_)
+                if self.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) =>
+            {
+                return Some(Self::new(
+                    self.item.derived_base(s),
+                    TransItemSourceKind::TraitDecl,
+                ));
             }
             TransItemSourceKind::VTableInstance(impl_kind)
             | TransItemSourceKind::VTableDropShim(impl_kind) => {

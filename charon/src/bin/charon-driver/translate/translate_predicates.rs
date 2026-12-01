@@ -466,8 +466,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             ctx.translate_vtable_instance_ref_no_enqueue(
                                 span,
                                 tref,
-                                tref,
-                                TransImplSource::Marker,
+                                &tref.make_derived(
+                                    ctx.hax_state(),
+                                    hax::DerivedItemKind::MarkerImpl,
+                                ),
+                                TransImplSource::Normal,
                             )
                         })?;
                         let vtable = self.erase_region_binder(vtable);
