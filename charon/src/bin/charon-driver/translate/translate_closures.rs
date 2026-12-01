@@ -184,7 +184,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
             kind,
-            TransItemSourceKind::TraitImpl(..) | TransItemSourceKind::ClosureAsFnCast
+            TransItemSourceKind::TraitImpl | TransItemSourceKind::ClosureAsFnCast
         ) {
             raise_error!(
                 self,
@@ -249,7 +249,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let bound_dref = self.translate_callable_bound_ref_with_late_bound(
             span,
             callable,
-            TransItemSourceKind::TraitImpl(TransImplSource::Normal),
+            TransItemSourceKind::TraitImpl,
         )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
@@ -265,11 +265,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.hax_state(),
             hax::DerivedItemKind::FnImpl(target_kind.into()),
         );
-        self.translate_item(
-            span,
-            &item,
-            TransItemSourceKind::TraitImpl(TransImplSource::Normal),
-        )
+        self.translate_item(span, &item, TransItemSourceKind::TraitImpl)
     }
 
     pub fn translate_closure_info(

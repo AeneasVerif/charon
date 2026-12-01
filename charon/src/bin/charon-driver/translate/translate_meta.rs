@@ -307,10 +307,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Trait implementation
                     hax::DefKind::Impl { of_trait: true } => {
                         let impl_id = {
-                            let item_src = TransItemSource::new(
-                                item.clone(),
-                                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
-                            );
+                            let item_src =
+                                TransItemSource::new(item.clone(), TransItemSourceKind::TraitImpl);
                             self.register_and_enqueue(&None, item_src).expect_item()
                         };
                         ImplElem::Trait(impl_id)
@@ -448,7 +446,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 TransItemSourceKind::Type
                 | TransItemSourceKind::Fun
                 | TransItemSourceKind::Global
-                | TransItemSourceKind::TraitImpl(TransImplSource::Normal)
+                | TransItemSourceKind::TraitImpl
                 | TransItemSourceKind::TraitDecl
                 | TransItemSourceKind::InherentImpl
                 | TransItemSourceKind::Module,
@@ -457,7 +455,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
 
             (
-                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
+                TransItemSourceKind::TraitImpl,
                 Some(
                     hax::DerivedItemKind::TraitAliasImpl
                     | hax::DerivedItemKind::DestructImpl
@@ -470,10 +468,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            (
-                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
-                Some(hax::DerivedItemKind::MarkerImpl),
-            ) => {
+            (TransItemSourceKind::TraitImpl, Some(hax::DerivedItemKind::MarkerImpl)) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
             (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::DropGlueMethod)) => {
@@ -495,19 +490,19 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance(..), _) => {
+            (TransItemSourceKind::VTable | TransItemSourceKind::VTableInstance, _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTable,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTableMethod(..), _) => {
+            (TransItemSourceKind::VTableMethod, _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableMethod,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::VTableDropShim(..), _) => {
+            (TransItemSourceKind::VTableDropShim, _) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableDropShim,
                     Disambiguator::ZERO,

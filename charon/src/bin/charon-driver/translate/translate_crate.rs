@@ -59,7 +59,7 @@ pub enum RustcItem<'tcx> {
 pub enum TransItemSourceKind {
     Global,
     TraitDecl,
-    TraitImpl(TransImplSource),
+    TraitImpl,
     Fun,
     Type,
     /// We don't translate these as proper items, but we translate them a bit in names.
@@ -71,22 +71,15 @@ pub enum TransItemSourceKind {
     /// The virtual table struct definition for a trait. The `DefId` is that of the trait.
     VTable,
     /// The static vtable value for a specific impl.
-    VTableInstance(TransImplSource),
+    VTableInstance,
     /// Shim function to store a method in a vtable; given a method with `self: Ptr<Self>` argument,
     /// this takes a `Ptr<dyn Trait>` and forwards to the method. For a normal impl the `DefId`
     /// refers to the method implementation; for a derived `FnImpl` item it refers to the impl.
-    VTableMethod(TransImplSource),
+    VTableMethod,
     /// The drop shim function to be used in the vtable as a field.
-    VTableDropShim(TransImplSource),
+    VTableDropShim,
     /// The fallback body of an intrinsic. The `DefId` is that of the intrinsic.
     IntrinsicFallback,
-}
-
-/// The kind of a [`TransItemSourceKind::TraitImpl`].
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum TransImplSource {
-    /// A user-written trait impl with a `DefId`, or a hax derived item.
-    Normal,
 }
 
 /// The built-in impl or method to generate. These impls use a hax derived id.
@@ -172,15 +165,10 @@ impl<'tcx> TransItemSource<'tcx> {
                     _ => return None,
                 };
                 let item = self.item.derived_base(s).make_derived(s, impl_kind);
-                return Some(Self::new(
-                    item,
-                    TransItemSourceKind::TraitImpl(TransImplSource::Normal),
-                ));
+                return Some(Self::new(item, TransItemSourceKind::TraitImpl));
             }
-            TransItemSourceKind::VTableMethod(TransImplSource::Normal) => {
-                TransItemSourceKind::TraitImpl(TransImplSource::Normal)
-            }
-            TransItemSourceKind::VTableInstance(_) | TransItemSourceKind::VTableDropShim(_)
+            TransItemSourceKind::VTableMethod => TransItemSourceKind::TraitImpl,
+            TransItemSourceKind::VTableInstance | TransItemSourceKind::VTableDropShim
                 if self.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) =>
             {
                 return Some(Self::new(
@@ -188,9 +176,8 @@ impl<'tcx> TransItemSource<'tcx> {
                     TransItemSourceKind::TraitDecl,
                 ));
             }
-            TransItemSourceKind::VTableInstance(impl_kind)
-            | TransItemSourceKind::VTableDropShim(impl_kind) => {
-                TransItemSourceKind::TraitImpl(impl_kind)
+            TransItemSourceKind::VTableInstance | TransItemSourceKind::VTableDropShim => {
+                TransItemSourceKind::TraitImpl
             }
             _ => return None,
         };
@@ -224,18 +211,12 @@ impl TransItemSourceKind {
         use TransItemSourceKind::*;
         !matches!(
             self,
-            Global
-                | TraitDecl
-                | TraitImpl(TransImplSource::Normal)
-                | InherentImpl
-                | Module
-                | Fun
-                | Type
+            Global | TraitDecl | TraitImpl | InherentImpl | Module | Fun | Type
         )
     }
 
     pub fn is_trait_impl(&self) -> bool {
-        matches!(self, Self::TraitImpl(..))
+        matches!(self, Self::TraitImpl)
     }
 
     pub fn is_for_trait(&self) -> bool {
@@ -257,7 +238,7 @@ impl TransItemSourceKind {
                         )
                 )
             ),
-            Self::VTableMethod(TransImplSource::Normal) => {
+            Self::VTableMethod => {
                 matches!(
                     def_id.as_derived(),
                     Some(hax::DerivedItemKind::FnImpl(
@@ -265,7 +246,7 @@ impl TransItemSourceKind {
                     ))
                 )
             }
-            Self::VTableDropShim(..) => true,
+            Self::VTableDropShim => true,
             _ => false,
         }
     }
@@ -428,7 +409,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             Fn | AssocFn => TransItemSourceKind::Fun,
             Const | Static { .. } | AssocConst => TransItemSourceKind::Global,
             Trait | TraitAlias => TransItemSourceKind::TraitDecl,
-            Impl { of_trait: true } => TransItemSourceKind::TraitImpl(TransImplSource::Normal),
+            Impl { of_trait: true } => TransItemSourceKind::TraitImpl,
             Impl { of_trait: false } => TransItemSourceKind::InherentImpl,
             Mod | ForeignMod => TransItemSourceKind::Module,
 
@@ -637,12 +618,13 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let trans_id = match src.kind {
                     Type | VTable => ItemId::Type(self.translated.type_decls.reserve_slot()),
                     TraitDecl => ItemId::TraitDecl(self.translated.trait_decls.reserve_slot()),
-                    TraitImpl(..) => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
-                    Global | VTableInstance(..) => {
+                    TraitImpl => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
+                    Global | VTableInstance => {
                         ItemId::Global(self.translated.global_decls.reserve_slot())
                     }
-                    Fun | ClosureAsFnCast | VTableMethod(..) | VTableDropShim(..)
-                    | IntrinsicFallback => ItemId::Fun(self.translated.fun_decls.reserve_slot()),
+                    Fun | ClosureAsFnCast | VTableMethod | VTableDropShim | IntrinsicFallback => {
+                        ItemId::Fun(self.translated.fun_decls.reserve_slot())
+                    }
                     InherentImpl | Module => {
                         return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
                     }
@@ -1329,9 +1311,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransImplSource,
     ) -> Result<TraitImplRef, Error> {
-        self.translate_item(span, item, TransItemSourceKind::TraitImpl(kind))
+        self.translate_item(span, item, TransItemSourceKind::TraitImpl)
     }
 }
 

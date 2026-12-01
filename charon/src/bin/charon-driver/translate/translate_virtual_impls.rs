@@ -100,13 +100,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             _ => unreachable!(),
         };
         let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
-        let mut timpl = self.translate_virtual_trait_impl(
-            impl_id,
-            item_meta,
-            def.this(),
-            TransImplSource::Normal,
-            vimpl,
-        )?;
+        let mut timpl = self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), vimpl)?;
 
         // In mono mode trait decls have no methods except `Desctruct::drop_glue`
         if self.monomorphize() && kind != VirtualImplKind::Destruct {
@@ -187,11 +181,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .this()
                 .derived_base(self.hax_state())
                 .make_derived(self.hax_state(), impl_kind);
-            let impl_id = self.register_item(
-                span,
-                &impl_item,
-                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
-            );
+            let impl_id = self.register_item(span, &impl_item, TransItemSourceKind::TraitImpl);
             FunSource::TraitImpl {
                 impl_ref: TraitImplRef {
                     id: impl_id,

@@ -169,22 +169,20 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let trait_decl = bt_ctx.translate_trait_decl(id, item_meta, &def)?;
                 self.translated.trait_decls.set_slot(id, trait_decl);
             }
-            TransItemSourceKind::TraitImpl(kind) => {
+            TransItemSourceKind::TraitImpl => {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
-                let trait_impl = match kind {
-                    TransImplSource::Normal => match def.def_id().as_derived() {
-                        Some(
-                            hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(_),
-                        ) => bt_ctx.translate_virtual_impl(id, item_meta, &def)?,
-                        Some(hax::DerivedItemKind::TraitAliasImpl) => {
-                            bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
-                        }
-                        Some(hax::DerivedItemKind::MarkerImpl) => {
-                            unreachable!("marker impls are only used as vtable item sources")
-                        }
-                        _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
-                    },
+                let trait_impl = match def.def_id().as_derived() {
+                    Some(hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(_)) => {
+                        bt_ctx.translate_virtual_impl(id, item_meta, &def)?
+                    }
+                    Some(hax::DerivedItemKind::TraitAliasImpl) => {
+                        bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
+                    }
+                    Some(hax::DerivedItemKind::MarkerImpl) => {
+                        unreachable!("marker impls are only used as vtable item sources")
+                    }
+                    _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
             }
@@ -198,20 +196,19 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let ty_decl = bt_ctx.translate_vtable_struct(id, item_meta, &def)?;
                 self.translated.type_decls.set_slot(id, ty_decl);
             }
-            &TransItemSourceKind::VTableInstance(impl_kind) => {
+            TransItemSourceKind::VTableInstance => {
                 let id = trans_id.expect_item();
-                let global_decl =
-                    bt_ctx.translate_vtable_instance(id, item_meta, &def, impl_kind)?;
+                let global_decl = bt_ctx.translate_vtable_instance(id, item_meta, &def)?;
                 self.translated.global_decls.set_slot(id, global_decl);
             }
-            TransItemSourceKind::VTableMethod(_) => {
+            TransItemSourceKind::VTableMethod => {
                 let id = trans_id.expect_item();
                 let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
-            &TransItemSourceKind::VTableDropShim(impl_kind) => {
+            TransItemSourceKind::VTableDropShim => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_drop_shim(id, item_meta, &def, impl_kind)?;
+                let fun_decl = bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
         }
@@ -368,8 +365,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 implemented_trait_ref,
                 ..
             } => {
-                let impl_ref =
-                    self.translate_trait_impl_ref(span, impl_, TransImplSource::Normal)?;
+                let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
                 if matches!(def.kind(), hax::FullDefKind::AssocFn(_)) {
@@ -1265,12 +1261,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             implemented_trait.clone(),
         );
 
-        let vtable = self.translate_trait_impl_vtable(
-            span,
-            &trait_pred.trait_ref,
-            def.this(),
-            TransImplSource::Normal,
-        )?;
+        let vtable = self.translate_trait_impl_vtable(span, &trait_pred.trait_ref, def.this())?;
 
         // The trait refs which implement the parent clauses of the implemented trait decl.
         let implied_trait_refs = self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
@@ -1580,18 +1571,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def_id: TraitImplId,
         item_meta: ItemMeta,
         vtable_item: &hax::ItemRef<'tcx>,
-        impl_kind: TransImplSource,
         vimpl: &hax::VirtualTraitImpl<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
         let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
         let implied_trait_refs = self.translate_trait_proofs(span, &vimpl.implied_trait_proofs)?;
-        let vtable = self.translate_trait_impl_vtable(
-            span,
-            &vimpl.trait_pred.trait_ref,
-            vtable_item,
-            impl_kind,
-        )?;
+        let vtable =
+            self.translate_trait_impl_vtable(span, &vimpl.trait_pred.trait_ref, vtable_item)?;
 
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         // Monomorphic traits have no associated types.
