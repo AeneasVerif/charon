@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 use rustc_data_structures::intern::Interned;
 use rustc_middle::ty;
@@ -106,8 +106,8 @@ impl<'tcx> ItemRef<'tcx> {
         def_id: RDefId,
         generics: ty::GenericArgs<'tcx>,
     ) -> ItemRef<'tcx> {
-        let hax_def_id = def_id.sinto(s);
-        Self::translate_from_hax_def_id(s, hax_def_id, generics)
+        let frontend_def_id = def_id.sinto(s);
+        Self::translate_from_frontend_def_id(s, frontend_def_id, generics)
     }
 
     /// Makes a `ItemRef` from a `def_id` and generics.
@@ -119,14 +119,14 @@ impl<'tcx> ItemRef<'tcx> {
     /// For instance, `<u32 as From<u8>>::from` produces a [`ItemRef`] with a [`DefId`] looking
     /// like `core::convert::num::Impl#42::from` when `resolve_impl` is `true`,
     /// `core::convert::From::from` otherwise.
-    pub fn translate_from_hax_def_id<S: UnderOwnerState<'tcx>>(
+    pub fn translate_from_frontend_def_id<S: UnderOwnerState<'tcx>>(
         s: &S,
-        hax_def_id: DefId,
+        frontend_def_id: DefId,
         generics: ty::GenericArgs<'tcx>,
     ) -> ItemRef<'tcx> {
-        Self::translate_from_hax_def_id_maybe_resolve(
+        Self::translate_from_frontend_def_id_maybe_resolve(
             s,
-            hax_def_id,
+            frontend_def_id,
             generics,
             AssocItemResolution::ImplItem,
         )
@@ -137,28 +137,28 @@ impl<'tcx> ItemRef<'tcx> {
         def_id: RDefId,
         generics: ty::GenericArgs<'tcx>,
     ) -> ItemRef<'tcx> {
-        let hax_def_id = def_id.sinto(s);
-        Self::translate_from_hax_def_id_maybe_resolve(
+        let frontend_def_id = def_id.sinto(s);
+        Self::translate_from_frontend_def_id_maybe_resolve(
             s,
-            hax_def_id,
+            frontend_def_id,
             generics,
             AssocItemResolution::TraitProof,
         )
     }
 
-    pub fn translate_from_hax_def_id_maybe_resolve<S: UnderOwnerState<'tcx>>(
+    pub fn translate_from_frontend_def_id_maybe_resolve<S: UnderOwnerState<'tcx>>(
         s: &S,
-        hax_def_id: DefId,
+        frontend_def_id: DefId,
         generics: ty::GenericArgs<'tcx>,
         assoc_item_resolution: AssocItemResolution,
     ) -> ItemRef<'tcx> {
-        let key = (hax_def_id.clone(), generics, assoc_item_resolution);
+        let key = (frontend_def_id.clone(), generics, assoc_item_resolution);
         if let Some(item) = s.with_cache(|cache| cache.item_refs.get(&key).cloned()) {
             return item;
         }
 
         // Don't resolve if the DefId isn't real.
-        let is_real_def_id = hax_def_id.as_real_def_id().is_some();
+        let is_real_def_id = frontend_def_id.as_real_def_id().is_some();
         let assoc_item_resolution = if is_real_def_id {
             assoc_item_resolution
         } else {
@@ -167,7 +167,7 @@ impl<'tcx> ItemRef<'tcx> {
         let item_ref = s.with_predicate_searcher(|pred_searcher, state| {
             pred_searcher.resolve_item_reference(
                 state,
-                hax_def_id.clone(),
+                frontend_def_id.clone(),
                 generics,
                 assoc_item_resolution,
             )
@@ -185,7 +185,7 @@ impl<'tcx> ItemRef<'tcx> {
     pub fn identity<S: UnderOwnerState<'tcx>>(s: &S, def_id: DefId) -> ItemRef<'tcx> {
         if def_id.can_have_generics(s) {
             let args = def_id.identity_args(s);
-            Self::translate_from_hax_def_id(s, def_id, args)
+            Self::translate_from_frontend_def_id(s, def_id, args)
         } else {
             Self::dummy_without_generics(s, def_id)
         }
@@ -233,7 +233,7 @@ impl<'tcx> ItemRef<'tcx> {
             s.typing_env(),
             ty::Unnormalized::new_wip(args),
         );
-        Self::translate_from_hax_def_id(s, self.def_id.clone(), args)
+        Self::translate_from_frontend_def_id(s, self.def_id.clone(), args)
     }
 
     /// Reconstruct this item reference with the requested associated item resolution.
@@ -242,7 +242,7 @@ impl<'tcx> ItemRef<'tcx> {
         s: &S,
         assoc_item_resolution: AssocItemResolution,
     ) -> Self {
-        Self::translate_from_hax_def_id_maybe_resolve(
+        Self::translate_from_frontend_def_id_maybe_resolve(
             s,
             self.def_id.clone(),
             self.rustc_args(s),
@@ -310,7 +310,11 @@ impl<'tcx> ItemRef<'tcx> {
                 let tcx = s.base().tcx;
                 let parent = self.def_id.generics_of(s).parent?.sinto(s);
                 let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
-                Some(ItemRef::translate_from_hax_def_id(s, parent, parent_args))
+                Some(ItemRef::translate_from_frontend_def_id(
+                    s,
+                    parent,
+                    parent_args,
+                ))
             }
             DefKind::Ctor(..) | DefKind::Variant => {
                 let parent = self.def_id.parent(s).unwrap();
@@ -372,7 +376,7 @@ impl<'tcx> ItemRef<'tcx> {
                 Some(typing_parent.rustc_args(s)),
                 nesting_parent.identity_args(s),
             );
-            Some(ItemRef::translate_from_hax_def_id(
+            Some(ItemRef::translate_from_frontend_def_id(
                 s,
                 nesting_parent,
                 parent_args,

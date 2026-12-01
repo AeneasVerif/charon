@@ -24,7 +24,7 @@ Guidance for AI agents working on Charon.
 
 - Charon is written with the following values in mind: correctness, robustness, maintainability, and
   solving people's problems (also, finding joy in clean code and abstractions).
-- The codebase is built around carefully-crafted invariants, e.g. how we go from rustc to hax to
+- The codebase is built around carefully-crafted invariants, e.g. how we go from rustc to the frontend to
   charon for `GenericArgs`, or how mono mode is transparent most of the time.
 - Read the surrounding code before editing. Most problems in this repository already have a nearby
   pattern in another translation pass, AST utility, or normalization pass.
@@ -58,15 +58,15 @@ Guidance for AI agents working on Charon.
 ## Implementing Translation and Transformations
 
 - Avoid constructing generic arguments manually to avoid getting trait references wrong. Prefer
-  obtaining generics from an existing call, type, translated item, or Hax/rustc API.
+  obtaining generics from an existing call, type, translated item, or frontend/rustc API.
 - Binder handling must be explicit and correct. When visiting under binders, you can use
   visitor wrappers (`VisitWithBinderDepth` and `VisitWithBinderStack`) to help.
 - Be careful about monomorphized mode: it can break some assumptions such as the fact that a given
   item exists only once. If an approach relies on polymorphic item paths, function names, or
   non-monomorphized generic structure, either make it work in mono deliberately or gate the pass off
   in mono mode.
-- Prefer rustc and Hax APIs for item discovery and method resolution. Use `def_path_def_ids`/path
-  resolution for named standard items, and Hax `ItemRef`s when the result should flow through normal
+- Prefer rustc and frontend APIs for item discovery and method resolution. Use `def_path_def_ids`/path
+  resolution for named standard items, and frontend `ItemRef`s when the result should flow through normal
   Charon translation.
 - Be careful with `ctx.translated`: some bodies stored there may not have gone through later body
   cleanup passes yet. If a pass reads from translated bodies while transformations are fused,

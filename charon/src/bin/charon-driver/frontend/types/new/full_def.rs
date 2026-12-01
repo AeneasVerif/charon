@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 use rustc_attr_ir::LangItem;
 use rustc_hir as hir;
@@ -83,7 +83,7 @@ where
         let (identity_args, regions) = def_id.identity_args_with_extra_regions(s);
         extra_early_regions = regions;
         let args_or_default = substitute(tcx, s.typing_env(), args, identity_args);
-        ItemRef::translate_from_hax_def_id(s, def_id.clone(), args_or_default)
+        ItemRef::translate_from_frontend_def_id(s, def_id.clone(), args_or_default)
     } else {
         ItemRef::dummy_without_generics(s, def_id.clone())
     };
@@ -128,17 +128,17 @@ where
                     };
                     let sig = sig_tys.with(*header);
                     let late_bound_scope = item.late_bound_scope(s);
-                    let hax_sig: PolyFnSig<'tcx> = sig.sinto(s);
+                    let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
                     kind = FullDefKind::FnPtr(FnPointer {
                         rustc_sig: sig,
                         param_env: ParamEnv {
                             late_bound: Some(LateBinder {
-                                binder: hax_sig.rebind(()),
+                                binder: frontend_sig.rebind(()),
                                 def_id: late_bound_scope.sinto(s),
                             }),
                             ..param_env
                         },
-                        sig: hax_sig,
+                        sig: frontend_sig,
                     });
                 }
             }
@@ -261,7 +261,7 @@ impl DefId {
         if let Some(def) = s.with_item_cache(self, |cache| cache.full_defs.get(&args).cloned()) {
             return def;
         }
-        let s = &s.with_hax_owner(self);
+        let s = &s.with_frontend_owner(self);
         let def = Arc::new(translate_full_def(s, self, args));
         s.with_cache(|cache| {
             cache.full_defs.insert(args, def.clone());
@@ -285,9 +285,9 @@ impl<'tcx> ItemRef<'tcx> {
     where
         S: BaseState<'tcx>,
     {
-        let s = &s.with_hax_owner(&self.def_id);
+        let s = &s.with_frontend_owner(&self.def_id);
         let args = self.rustc_args(s);
-        crate::hax::drop_glue_shim(s, &self.def_id, Some(args))
+        crate::frontend::drop_glue_shim(s, &self.def_id, Some(args))
     }
 }
 
@@ -301,7 +301,7 @@ impl<'tcx> FullDef<'tcx> {
     ) -> &VirtualTraitImpl<'tcx> {
         self.virtual_impls[vtrait as usize].get_or_init(|| {
             let base_ref = self.this().derived_base(s);
-            let s = &s.with_hax_owner(&base_ref.def_id);
+            let s = &s.with_frontend_owner(&base_ref.def_id);
             let tcx = s.base().tcx;
             let trait_def_id = tcx.require_lang_item(vtrait.lang_item(), rustc_span::DUMMY_SP);
             let self_ty = match self.kind() {
@@ -348,7 +348,7 @@ impl<'tcx> FullDef<'tcx> {
 
 /// The combination of type generics and related predicates.
 ///
-/// Hax serves as a bridge between rustc's handling of generics and a more consistent scheme.
+/// The frontend serves as a bridge between rustc's handling of generics and a more consistent scheme.
 /// `ParamEnv` lists all the kinds of variables that may be mentioned in this item's scope: its
 /// normal generics, its late bound lifetimes if any, and extra lifetimes that come from the fact
 /// that we partially instantiate some definitions to hide type parameters that rustc only uses for
@@ -588,7 +588,7 @@ impl<'tcx> AssocTy<'tcx> {
     /// we're in a trait decl, this has a value iff the type has a default; if we're in a trait
     /// impl, this has a value iff the impl provides its own value for it.
     pub fn value(&self, s: &impl BaseState<'tcx>) -> Option<(Ty<'tcx>, Vec<TraitProof<'tcx>>)> {
-        let s = &s.with_hax_owner(&self.def_id);
+        let s = &s.with_frontend_owner(&self.def_id);
         let tcx = s.base().tcx;
         let def_id = self.def_id.real_rust_def_id();
         if tcx.defaultness(def_id).has_value() {
@@ -634,7 +634,7 @@ impl<'tcx> Trait<'tcx> {
     /// traits like `Sized`.
     pub fn implied_trait_proofs(&self, s: &impl BaseState<'tcx>) -> &[TraitProof<'tcx>] {
         self.implied_trait_proofs.get_or_init(|| {
-            let s = &s.with_hax_owner(&self.def_id);
+            let s = &s.with_frontend_owner(&self.def_id);
             let args = self.args.unwrap_or_else(|| self.def_id.identity_args(s));
             solve_item_implied_traits(s, self.def_id.real_rust_def_id(), args)
         })
@@ -646,7 +646,7 @@ impl<'tcx> Trait<'tcx> {
     /// Associated items, in definition order.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_hax_owner(&self.def_id), self.args))
+            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id), self.args))
     }
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
     /// trait is dyn-compatible.
@@ -732,7 +732,7 @@ impl<'tcx> TraitImpl<'tcx> {
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for the implemented trait. This is
     /// `Some` iff the trait is dyn-compatible.
     pub fn dyn_self(&self, s: &impl BaseState<'tcx>) -> Option<Ty<'tcx>> {
-        let s = &s.with_hax_owner(&self.this.def_id);
+        let s = &s.with_frontend_owner(&self.this.def_id);
         dyn_self_ty(s.base().tcx, s.typing_env(), self.trait_ref).sinto(s)
     }
     /// The trait proofs required to satisfy the predicates on the trait declaration. E.g.:
@@ -751,7 +751,7 @@ impl<'tcx> TraitImpl<'tcx> {
     fn compute_items(&self, s: &impl BaseState<'tcx>) -> Vec<ImplAssocItem<'tcx>> {
         use rustc_trait_elaboration::ItemId;
         let this = &self.this;
-        let s = &s.with_hax_owner(&this.def_id);
+        let s = &s.with_frontend_owner(&this.def_id);
         let tcx = s.base().tcx;
         let def_id = this.def_id.real_rust_def_id();
         let trait_ref = self.trait_ref;
@@ -768,7 +768,7 @@ impl<'tcx> TraitImpl<'tcx> {
                     let virtual_item =
                         VirtualImplAssocItem::new(trait_impl_id, decl_def_id, impl_assoc_rdef_id);
                     let virtual_item_def_id = DefId::make_assoc_item_impl(s, virtual_item);
-                    let s = &s.with_hax_owner(&virtual_item_def_id);
+                    let s = &s.with_frontend_owner(&virtual_item_def_id);
                     let item_decl_args = virtual_item.args_for_item_decl(s, trait_ref.args);
                     let item_impl_args = virtual_item.args_for_item_impl(s, impl_args);
                     let assoc_ty_value = matches!(decl_assoc.kind, ty::AssocKind::Type { .. })
@@ -837,7 +837,7 @@ impl<'tcx> InherentImpl<'tcx> {
     /// Associated items, in definition order.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_hax_owner(&self.def_id), self.args))
+            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id), self.args))
     }
 }
 
@@ -910,13 +910,13 @@ impl<'tcx> AssocFn<'tcx> {
     /// vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait method declaration's
     /// signature with `Self` replaced by `dyn Trait` and associated types normalized.
     pub fn vtable_sig(&self, s: &impl BaseState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let (s, sig) = gen_vtable_sig(&s.with_hax_owner(&self.def_id), self.args)?;
+        let (s, sig) = gen_vtable_sig(&s.with_frontend_owner(&self.def_id), self.args)?;
         Some(sig.sinto(&s))
     }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl BaseState<'tcx>) -> Vec<FieldIdx> {
-        let Some((s, vtable_sig)) = gen_vtable_sig(&s.with_hax_owner(&self.def_id), self.args)
+        let Some((s, vtable_sig)) = gen_vtable_sig(&s.with_frontend_owner(&self.def_id), self.args)
         else {
             return vec![];
         };
@@ -1255,15 +1255,15 @@ fn translate_full_def_kind<'tcx, S>(
 where
     S: BaseState<'tcx>,
 {
-    let hax_def_id = &this.def_id;
-    let s = &s.with_hax_owner(hax_def_id);
-    let def_id = hax_def_id.real_rust_def_id();
+    let frontend_def_id = &this.def_id;
+    let s = &s.with_frontend_owner(frontend_def_id);
+    let def_id = frontend_def_id.real_rust_def_id();
     let tcx = s.base().tcx;
 
     let args_or_default = this.rustc_args(s);
     let type_of_self = || {
         let args = args_or_default;
-        inst_binder(tcx, s.typing_env(), Some(args), hax_def_id.type_of(s))
+        inst_binder(tcx, s.typing_env(), Some(args), frontend_def_id.type_of(s))
     };
     match get_def_kind(tcx, def_id) {
         RDefKind::Struct { .. } | RDefKind::Union { .. } | RDefKind::Enum { .. } => {
@@ -1300,7 +1300,7 @@ where
         }),
         RDefKind::ForeignTy => FullDefKind::ForeignTy,
         RDefKind::AssocTy { .. } => FullDefKind::AssocTy(AssocTy {
-            def_id: hax_def_id.clone(),
+            def_id: frontend_def_id.clone(),
             args,
             param_env,
             implied_predicates: get_implied_predicates(s, args),
@@ -1308,7 +1308,7 @@ where
         }),
         RDefKind::OpaqueTy => FullDefKind::OpaqueTy,
         RDefKind::Trait { .. } => FullDefKind::Trait(Trait {
-            def_id: hax_def_id.clone(),
+            def_id: frontend_def_id.clone(),
             args,
             is_unsafe: tcx.trait_is_unsafe(def_id),
             is_auto: tcx.trait_is_auto(def_id),
@@ -1332,7 +1332,7 @@ where
         RDefKind::Impl { of_trait, .. } => {
             if !of_trait {
                 FullDefKind::InherentImpl(InherentImpl {
-                    def_id: hax_def_id.clone(),
+                    def_id: frontend_def_id.clone(),
                     args,
                     param_env,
                     ty: type_of_self().sinto(s),
@@ -1364,38 +1364,38 @@ where
         RDefKind::Fn { .. } => {
             let sig = tcx.fn_sig(def_id);
             let sig = inst_binder(tcx, s.typing_env(), args, sig);
-            let hax_sig: PolyFnSig<'tcx> = sig.sinto(s);
+            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::Fn(Fn {
                 rustc_sig: sig,
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
-                        binder: hax_sig.rebind(()),
-                        def_id: hax_def_id.clone(),
+                        binder: frontend_sig.rebind(()),
+                        def_id: frontend_def_id.clone(),
                     }),
                     ..param_env
                 },
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                sig: hax_sig,
+                sig: frontend_sig,
             })
         }
         RDefKind::AssocFn { .. } => {
             let item = tcx.associated_item(def_id);
             let sig = get_method_sig(tcx, s.typing_env(), def_id, args);
-            let hax_sig: PolyFnSig<'tcx> = sig.sinto(s);
+            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::AssocFn(AssocFn {
-                def_id: hax_def_id.clone(),
+                def_id: frontend_def_id.clone(),
                 args,
                 rustc_sig: sig,
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
-                        binder: hax_sig.rebind(()),
-                        def_id: hax_def_id.clone(),
+                        binder: frontend_sig.rebind(()),
+                        def_id: frontend_def_id.clone(),
                     }),
                     ..param_env
                 },
                 associated_item: AssocItem::sfrom_instantiated(s, &item, args),
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                sig: hax_sig,
+                sig: frontend_sig,
             })
         }
         RDefKind::Closure { .. } => {
@@ -1405,18 +1405,18 @@ where
             let raw_sig = closure.sig();
             let sig = tcx.signature_unclosure(raw_sig, hir::Safety::Safe);
             let input_ty = tcx.liberate_late_bound_regions(def_id, raw_sig).inputs()[0];
-            let hax_sig: PolyFnSig<'tcx> = sig.sinto(s);
+            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::Closure(Closure {
                 kind: closure.kind().sinto(s),
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
-                        binder: hax_sig.rebind(()),
-                        def_id: hax_def_id.clone(),
+                        binder: frontend_sig.rebind(()),
+                        def_id: frontend_def_id.clone(),
                     }),
                     ..param_env
                 },
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                sig: hax_sig,
+                sig: frontend_sig,
                 tupled_inputs: ty::Ty::new_tup(tcx, sig.skip_binder().inputs()),
                 fn_trait_args: [closure_ty, input_ty],
                 upvar_tys: closure.upvar_tys().sinto(s),
@@ -1452,7 +1452,7 @@ where
         RDefKind::ExternCrate => FullDefKind::ExternCrate,
         RDefKind::Use => FullDefKind::Use,
         RDefKind::Mod { .. } => FullDefKind::Mod(Mod {
-            def_id: hax_def_id.clone(),
+            def_id: frontend_def_id.clone(),
             items: OnceCell::new(),
         }),
         RDefKind::ForeignMod { .. } => FullDefKind::ForeignMod(ForeignMod {
@@ -1481,13 +1481,13 @@ where
                 .collect();
             let output_ty = ty::Ty::new_adt(tcx, adt_def, adt_args).sinto(s);
             let sig = inst_binder(tcx, s.typing_env(), args, tcx.fn_sig(def_id));
-            let hax_sig: PolyFnSig<'tcx> = sig.sinto(s);
+            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::Ctor(Ctor {
                 rustc_sig: sig,
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
-                        binder: hax_sig.rebind(()),
-                        def_id: hax_def_id.clone(),
+                        binder: frontend_sig.rebind(()),
+                        def_id: frontend_def_id.clone(),
                     }),
                     ..param_env
                 },
@@ -1496,7 +1496,7 @@ where
                 variant_id: variant_id.sinto(s),
                 fields,
                 output_ty,
-                sig: hax_sig,
+                sig: frontend_sig,
             })
         }
         RDefKind::Field => FullDefKind::Field,
@@ -1605,7 +1605,7 @@ impl<'tcx> VirtualTraitImpl<'tcx> {
     fn dyn_data(&self, s: &impl BaseState<'tcx>) -> Option<&(Ty<'tcx>, Vec<PolyFnSig<'tcx>>)> {
         self.dyn_data
             .get_or_init(|| {
-                let s = &s.with_hax_owner(&self.owner);
+                let s = &s.with_frontend_owner(&self.owner);
                 let tcx = s.base().tcx;
                 let trait_ref = self.trait_ref;
                 // The environment may lack the predicates needed to prove the trait holds;
@@ -1629,7 +1629,7 @@ impl<'tcx> VirtualTraitImpl<'tcx> {
     /// The body that rustc generates for the given method of this impl, if that is a shim (e.g.
     /// `call_once` for a `Fn` closure). Returns `None` if the method resolves to a normal item.
     pub fn method_shim(&self, s: &impl BaseState<'tcx>, method: &DefId) -> Option<mir::Body<'tcx>> {
-        let s = &s.with_hax_owner(&self.owner);
+        let s = &s.with_frontend_owner(&self.owner);
         let tcx = s.base().tcx;
         let method = method.real_rust_def_id();
         let instance =
@@ -1702,7 +1702,7 @@ impl<'tcx> FullDef<'tcx> {
         S: BaseState<'tcx>,
     {
         let def_id = self.def_id().derived_base();
-        let s = &s.with_hax_owner(def_id);
+        let s = &s.with_frontend_owner(def_id);
         let tcx = s.base().tcx;
         let (src, span) = match (self.kind(), &def_id.base) {
             (FullDefKind::Const(_) | FullDefKind::AssocConst(_), &DefIdBase::Real(def_id)) => {

@@ -50,7 +50,7 @@ static MALLOC_CONF: &u8 = &b"narenas:1\0"[0];
 
 mod driver;
 #[macro_use]
-pub mod hax;
+pub mod frontend;
 #[allow(unused)]
 #[path = "../charon/toolchain.rs"]
 mod toolchain;

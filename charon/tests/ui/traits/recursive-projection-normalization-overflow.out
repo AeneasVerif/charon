@@ -1,6 +1,6 @@
 error[E0275]: overflow evaluating the requirement `<S as FilterDsl<P>>::Output == _`
 
-error: Hax panicked when translating `test_crate::Filter`.
+error: The frontend panicked when translating `test_crate::Filter`.
   --> tests/ui/traits/recursive-projection-normalization-overflow.rs:20:1
    |
 20 | type Filter<S, P> = <S as FilterDsl<P>>::Output;

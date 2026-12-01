@@ -1,4 +1,4 @@
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 use rustc_middle::ty;
 
@@ -42,7 +42,7 @@ impl<'tcx> AssocItem<'tcx> {
         let tcx = s.base().tcx;
         // We want to solve traits in the context of this item.
         let item_def_id = item.def_id.sinto(s);
-        let s = &s.with_hax_owner(&item_def_id);
+        let s = &s.with_frontend_owner(&item_def_id);
         let item_args = item_args.unwrap_or_else(|| item_def_id.identity_args(s));
         let container_id = item.container_id(tcx);
         let container_args = item_args.truncate_to(tcx, tcx.generics_of(container_id));
@@ -64,7 +64,7 @@ impl<'tcx> AssocItem<'tcx> {
                     let generics =
                         item_args.rebase_onto(tcx, container_id, implemented_trait_ref.args);
                     // Don't resolve, otherwise we'll always get the impl item id back.
-                    ItemRef::translate_from_hax_def_id_maybe_resolve(
+                    ItemRef::translate_from_frontend_def_id_maybe_resolve(
                         s,
                         implemented_item_id,
                         generics,

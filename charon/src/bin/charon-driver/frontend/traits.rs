@@ -8,7 +8,7 @@ pub use rustc_trait_elaboration::{
     self_predicate,
 };
 
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 use rustc_data_structures::intern::Interned;
 use std::ops::Deref;
 

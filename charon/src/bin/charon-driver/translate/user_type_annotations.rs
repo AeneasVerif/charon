@@ -5,7 +5,7 @@ use rustc_middle::{mir, ty};
 
 use super::translate_crate::RustcItem;
 use super::translate_ctx::*;
-use crate::hax;
+use crate::frontend as front;
 use charon_lib::ast::*;
 
 struct UserTypeAnnotation {
@@ -33,11 +33,11 @@ impl UserTypeAnnotations {
             // `CanonicalUserTypeAnnotation::user_ty` is deliberately not folded when rustc
             // instantiates a MIR body, so do the item substitution explicitly.
             let item = item.clone();
-            let args = item.rustc_args(ctx.hax_state_with_id());
+            let args = item.rustc_args(ctx.frontend_state_with_id());
             for annotation in &mut annotations {
-                annotation.user_ty.value = hax::substitute(
+                annotation.user_ty.value = front::substitute(
                     ctx.tcx,
-                    hax::UnderOwnerState::typing_env(&ctx.hax_state),
+                    front::UnderOwnerState::typing_env(&ctx.frontend_state),
                     Some(args),
                     annotation.user_ty.value,
                 );
@@ -172,14 +172,14 @@ impl UserTypeAnnotations {
 /// Translate a user annotation and the outlives obligations needed to validate it.
 fn translate_user_annotation<'tcx>(
     ctx: &mut ItemTransCtx<'tcx, '_>,
-    owner: hax::RDefId,
+    owner: front::RDefId,
     span: Span,
     annotation: &ty::CanonicalUserTypeAnnotation<'tcx>,
-    projections: &[hax::rustc::UserAnnotationProj],
+    projections: &[front::rustc::UserAnnotationProj],
 ) -> Result<(Vec<Ty>, Vec<OutlivesPred>), Error> {
-    let ty_constraints = hax::rustc::translate_user_annotation(
+    let ty_constraints = front::rustc::translate_user_annotation(
         ctx.tcx,
-        hax::UnderOwnerState::typing_env(&ctx.hax_state),
+        front::UnderOwnerState::typing_env(&ctx.frontend_state),
         owner,
         annotation,
         projections,
@@ -188,7 +188,7 @@ fn translate_user_annotation<'tcx>(
         Ok(ty_constraints) => ty_constraints,
         Err(message) => raise_error!(ctx, span, "{message}"),
     };
-    let ty_constraints: hax::Binder<(Vec<hax::Ty<'tcx>>, Vec<hax::Clause<'tcx>>)> =
+    let ty_constraints: front::Binder<(Vec<front::Ty<'tcx>>, Vec<front::Clause<'tcx>>)> =
         ctx.catch_sinto(span, &ty_constraints)?;
     let bound_constraints =
         ctx.translate_region_binder(span, &ty_constraints, |ctx, (tys, clauses)| {
@@ -200,11 +200,11 @@ fn translate_user_annotation<'tcx>(
             for clause in clauses {
                 let pred = ctx.translate_region_binder(span, &clause.kind, |ctx, kind| {
                     Ok(match kind {
-                        hax::ClauseKind::RegionOutlives(p) => OutlivesPred(
+                        front::ClauseKind::RegionOutlives(p) => OutlivesPred(
                             ctx.translate_region(span, &p.lhs)?,
                             ctx.translate_region(span, &p.rhs)?,
                         ),
-                        hax::ClauseKind::TypeOutlives(p) => OutlivesPred(
+                        front::ClauseKind::TypeOutlives(p) => OutlivesPred(
                             Region::Lub(ctx.translate_ty(span, &p.lhs)?),
                             ctx.translate_region(span, &p.rhs)?,
                         ),

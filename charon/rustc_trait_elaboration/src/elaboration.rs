@@ -574,7 +574,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                             // this must be a built-in associated type such as
                             // `DiscriminantKind::Discriminant`.
                             // We can't return the unnormalized associated type as that would
-                            // make the trait ref contain itself, which would make hax's
+                            // make the trait ref contain itself, which would make the frontend's
                             // `sinto` infrastructure loop. That's ok because we can't provide
                             // a value for this type other than the associate type alias
                             // itself.

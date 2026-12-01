@@ -1094,7 +1094,7 @@ impl UpdateItemBody<'_> {
                     return None;
                 };
                 // Paths apply to the first clause of the binder, which is the one that's being
-                // implemented. FIXME: is that true? if not, ask hax to resolve the correct clause.
+                // implemented. FIXME: is that true? if not, ask the frontend to resolve the correct clause.
                 let path = &path.on_local_clause(TraitClauseId::ZERO);
                 self.compute_constraints_for_binder(&dyn_pred.binder)
                     .find(path)?

@@ -1,18 +1,18 @@
 use rustc_middle::ty;
 
 use super::translate_ctx::*;
-use crate::hax;
+use crate::frontend as front;
 use charon_lib::ast::*;
 
 impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub fn translate_drop_glue_method_id(
         &mut self,
-        destruct_trait_def_id: &hax::DefId,
+        destruct_trait_def_id: &front::DefId,
         destruct_trait_id: TraitDeclId,
     ) -> Result<TraitMethodId, Error> {
         let method_def_id = destruct_trait_def_id
             .clone()
-            .make_derived(hax::DerivedItemKind::DropGlueMethodDef);
+            .make_derived(front::DerivedItemKind::DropGlueMethodDef);
         self.translate_trait_method_id_no_enqueue(destruct_trait_id, &method_def_id)
     }
 
@@ -22,12 +22,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         ty: ty::Ty<'tcx>,
     ) -> Result<FnPtr, Error> {
-        let trait_proof = hax::solve_destruct(self.hax_state_with_id(), ty);
+        let trait_proof = front::solve_destruct(self.frontend_state_with_id(), ty);
         let tref = self
             .translate_trait_proof(span, &trait_proof)?
             .no_bound_vars();
         let method_id = self.translate_drop_glue_method_id(
-            &trait_proof.pred.hax_skip_binder_ref().def_id,
+            &trait_proof.pred.frontend_skip_binder_ref().def_id,
             tref.trait_id(),
         )?;
         let fn_ptr = FnPtr::new(
@@ -40,16 +40,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn translate_drop_glue_method_body(
         &mut self,
         span: Span,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
-        let (hax::FullDefKind::Adt(_) | hax::FullDefKind::Closure(_)) = def.kind() else {
+        let (front::FullDefKind::Adt(_) | front::FullDefKind::Closure(_)) = def.kind() else {
             return Ok(Body::Missing);
         };
 
         let body = def
             .this()
-            .derived_base(self.hax_state())
-            .drop_glue_shim(self.hax_state());
+            .derived_base(self.frontend_state())
+            .drop_glue_shim(self.frontend_state());
         Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
     }
 

@@ -12,8 +12,8 @@ use std::{
 
 use super::translate_crate::RustcItem;
 use super::translate_ctx::*;
-use crate::hax;
-use crate::hax::{BaseState, DefPathItem, SInto};
+use crate::frontend as front;
+use crate::frontend::{BaseState, DefPathItem, SInto};
 use charon_lib::{ast::*, name_matcher::NamePattern};
 
 // Spans
@@ -230,8 +230,8 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
     }
 
-    pub(crate) fn def_span(&mut self, def_id: &hax::DefId) -> Span {
-        let span = def_id.def_span(&self.hax_state);
+    pub(crate) fn def_span(&mut self, def_id: &front::DefId) -> Span {
+        let span = def_id.def_span(&self.frontend_state);
         self.translate_span(&span)
     }
 }
@@ -244,21 +244,21 @@ impl<'tcx> TranslateCtx<'tcx> {
         item: &TransItemSource<'tcx>,
     ) -> Result<Option<PathElem>, Error> {
         let def_id = item.def_id();
-        if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.hax_state) {
+        if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.frontend_state) {
             return Ok(match synthetic {
-                hax::SyntheticItem::Tuple(n) => Some(PathElem::Builtin(
+                front::SyntheticItem::Tuple(n) => Some(PathElem::Builtin(
                     BuiltinPathElem::Tuple(n),
                     Disambiguator::ZERO,
                 )),
-                hax::SyntheticItem::Str => {
+                front::SyntheticItem::Str => {
                     Some(PathElem::Builtin(BuiltinPathElem::Str, Disambiguator::ZERO))
                 }
-                hax::SyntheticItem::Array
-                | hax::SyntheticItem::Slice
-                | hax::SyntheticItem::FnPtr(_) => None,
+                front::SyntheticItem::Array
+                | front::SyntheticItem::Slice
+                | front::SyntheticItem::FnPtr(_) => None,
             });
         }
-        let path_elem = def_id.path_item(&self.hax_state);
+        let path_elem = def_id.path_item(&self.frontend_state);
         // Disambiguator disambiguates identically-named (but distinct) identifiers. This happens
         // notably with macros and inherent impl blocks.
         let disambiguator = Disambiguator::new(path_elem.disambiguator as usize);
@@ -280,9 +280,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // implementation (`impl Bar for Foo { ... }`).
                 let impl_elem = match def_id.kind {
                     // Inherent impl ("regular" impl)
-                    hax::DefKind::Impl { of_trait: false } => {
-                        let full_def = self.hax_def_for_item(item)?;
-                        let hax::FullDefKind::InherentImpl(i) = full_def.kind() else {
+                    front::DefKind::Impl { of_trait: false } => {
+                        let full_def = self.frontend_def_for_item(item)?;
+                        let front::FullDefKind::InherentImpl(i) = full_def.kind() else {
                             unreachable!()
                         };
                         // We need to convert the type, which may contain quantified
@@ -299,7 +299,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         }))
                     }
                     // Trait implementation
-                    hax::DefKind::Impl { of_trait: true } => {
+                    front::DefKind::Impl { of_trait: true } => {
                         let impl_id = self.register_and_enqueue(&None, item.clone()).expect_item();
                         ImplElem::Trait(impl_id)
                     }
@@ -341,7 +341,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         Ok(path_elem)
     }
 
-    /// Retrieve the name for this [`hax::DefId`]. Because a given `DefId` may give rise to several
+    /// Retrieve the name for this [`front::DefId`]. Because a given `DefId` may give rise to several
     /// charon items, prefer to use `translate_name` when possible.
     ///
     /// We lookup the path associated to an id, and convert it to a name.
@@ -393,23 +393,24 @@ impl<'tcx> TranslateCtx<'tcx> {
 
         let is_builtin = def_id
             .derived_base()
-            .as_synthetic(&self.hax_state)
+            .as_synthetic(&self.frontend_state)
             .is_some();
-        let parent_name = if !is_builtin && let Some(parent_id) = def_id.parent(&self.hax_state) {
-            // FIXME: We have lost the real context in which `item_ref` was defined; it may have
-            // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
-            // some impls. So it's incorrect to use `def_id` as owner here.
-            let s = &self.hax_state.with_hax_owner(def_id);
-            if let RustcItem::Mono(item_ref) = &item.item
-                && let Some(parent_item) = item_ref.typing_parent(s)
-            {
-                self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))?
+        let parent_name =
+            if !is_builtin && let Some(parent_id) = def_id.parent(&self.frontend_state) {
+                // FIXME: We have lost the real context in which `item_ref` was defined; it may have
+                // trait proofs that refer to it, or conversely `def_id` may have clauses that shadow
+                // some impls. So it's incorrect to use `def_id` as owner here.
+                let s = &self.frontend_state.with_frontend_owner(def_id);
+                if let RustcItem::Mono(item_ref) = &item.item
+                    && let Some(parent_item) = item_ref.typing_parent(s)
+                {
+                    self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))?
+                } else {
+                    self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))?
+                }
             } else {
-                self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))?
-            }
-        } else {
-            Name { name: Vec::new() }
-        };
+                Name { name: Vec::new() }
+            };
         let span = self.def_span(def_id);
         let mut name = parent_name;
         if let Some(path_elem) = self.path_elem_for_def(span, item)? {
@@ -424,8 +425,8 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_item(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        use hax::DerivedItemKind::*;
-        let mut name = if let Some(parent) = src.naming_parent(&self.hax_state) {
+        use front::DerivedItemKind::*;
+        let mut name = if let Some(parent) = src.naming_parent(&self.frontend_state) {
             self.name_for_item(&parent)?
         } else {
             self.name_for_base_item(src)?
@@ -502,17 +503,17 @@ enum ContractTarget {
 impl<'tcx> TranslateCtx<'tcx> {
     fn resolve_contract_target(
         &mut self,
-        def_id: &hax::DefId,
+        def_id: &front::DefId,
         target: ContractTarget,
     ) -> Result<MaybeAssocItemId, String> {
         if !matches!(
             def_id.kind,
-            hax::DefKind::Fn | hax::DefKind::AssocFn | hax::DefKind::Closure
+            front::DefKind::Fn | front::DefKind::AssocFn | front::DefKind::Closure
         ) {
             return Err("contract attributes can only be applied to functions".to_string());
         }
 
-        let parent_id = def_id.parent(&self.hax_state);
+        let parent_id = def_id.parent(&self.frontend_state);
         let target_def_id = match &target {
             ContractTarget::Parent => parent_id.ok_or_else(|| {
                 "#[charon::contract(..., parent)] is invalid at the crate root".to_string()
@@ -520,10 +521,10 @@ impl<'tcx> TranslateCtx<'tcx> {
             ContractTarget::Path(target_name) => {
                 let mut siblings = Vec::new();
                 if let Some(parent_id) = &parent_id {
-                    let parent_def = self.poly_hax_def(parent_id).map_err(|err| err.msg)?;
+                    let parent_def = self.poly_frontend_def(parent_id).map_err(|err| err.msg)?;
                     siblings.extend(
                         parent_def
-                            .nameable_children(&self.hax_state)
+                            .nameable_children(&self.frontend_state)
                             .into_iter()
                             .map(|(_, id)| id),
                     );
@@ -531,9 +532,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Free items inside a function body aren't in the `nameable_children`.
                     if matches!(
                         parent_def.kind(),
-                        hax::FullDefKind::Fn(_)
-                            | hax::FullDefKind::AssocFn(_)
-                            | hax::FullDefKind::Closure(_)
+                        front::FullDefKind::Fn(_)
+                            | front::FullDefKind::AssocFn(_)
+                            | front::FullDefKind::Closure(_)
                     ) && let Some(parent_local_id) =
                         parent_id.as_real_def_id().and_then(|id| id.as_local())
                         && let Some(body_id) =
@@ -554,19 +555,21 @@ impl<'tcx> TranslateCtx<'tcx> {
                             nested_items
                                 .0
                                 .into_iter()
-                                .map(|id| id.to_def_id().sinto(&self.hax_state)),
+                                .map(|id| id.to_def_id().sinto(&self.frontend_state)),
                         );
                     }
                 }
                 let siblings = siblings
                     .into_iter()
                     .filter(|sibling| sibling != def_id)
-                    .filter(|sibling| match sibling.path_item(&self.hax_state).data {
-                        DefPathItem::ValueNs(name)
-                        | DefPathItem::TypeNs(name)
-                        | DefPathItem::MacroNs(name) => name.as_str() == target_name.as_str(),
-                        _ => false,
-                    })
+                    .filter(
+                        |sibling| match sibling.path_item(&self.frontend_state).data {
+                            DefPathItem::ValueNs(name)
+                            | DefPathItem::TypeNs(name)
+                            | DefPathItem::MacroNs(name) => name.as_str() == target_name.as_str(),
+                            _ => false,
+                        },
+                    )
                     .collect_vec();
                 match siblings.as_slice() {
                     [sibling] => sibling.clone(),
@@ -574,18 +577,21 @@ impl<'tcx> TranslateCtx<'tcx> {
                         // Fall back to full path search.
                         let path = NamePattern::parse(target_name)
                             .map_err(|err| format!("invalid item path `{target_name}`: {err}"))?;
-                        let targets =
-                            super::resolve_path::def_path_def_ids(&self.hax_state, &path, true)
-                                .map_err(|err| {
-                                    format!("failed to resolve item path `{target_name}`: {err}")
-                                })?;
+                        let targets = super::resolve_path::def_path_def_ids(
+                            &self.frontend_state,
+                            &path,
+                            true,
+                        )
+                        .map_err(|err| {
+                            format!("failed to resolve item path `{target_name}`: {err}")
+                        })?;
                         let [target] = targets.as_slice() else {
                             return Err(format!(
                                 "item path `{target_name}` resolved to {} items; expected exactly one",
                                 targets.len()
                             ));
                         };
-                        target.sinto(&self.hax_state)
+                        target.sinto(&self.frontend_state)
                     }
                     _ => {
                         return Err(format!(
@@ -596,26 +602,28 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
         };
 
-        let target_def = self.poly_hax_def(&target_def_id).map_err(|err| err.msg)?;
-        if self.options.monomorphize_with_hax && target_def.this().has_non_lt_param {
+        let target_def = self
+            .poly_frontend_def(&target_def_id)
+            .map_err(|err| err.msg)?;
+        if self.options.monomorphize_with_frontend && target_def.this().has_non_lt_param {
             return Err("contracts on generic items are not supported \
                 with `--monomorphize`"
                 .to_string());
         }
 
         let associated_item = match target_def.kind() {
-            hax::FullDefKind::AssocFn(f) => Some(f.associated_item()),
-            hax::FullDefKind::AssocConst(c) => Some(c.associated_item()),
-            hax::FullDefKind::AssocTy(t) => Some(t.associated_item()),
+            front::FullDefKind::AssocFn(f) => Some(f.associated_item()),
+            front::FullDefKind::AssocConst(c) => Some(c.associated_item()),
+            front::FullDefKind::AssocTy(t) => Some(t.associated_item()),
             _ => None,
         };
         if let ContractTarget::Path(_) = target
             && let Some(associated_item) = associated_item
-            && let hax::AssocItemContainer::TraitContainer { trait_ref } =
+            && let front::AssocItemContainer::TraitContainer { trait_ref } =
                 &associated_item.container
         {
             let trait_src =
-                TransItemSource::from_item(trait_ref, self.options.monomorphize_with_hax);
+                TransItemSource::from_item(trait_ref, self.options.monomorphize_with_frontend);
             let trait_id = self.register_and_enqueue(&None, trait_src).expect_item();
             let item_id = self
                 .translate_assoc_item_id(trait_id, &target_def_id)
@@ -624,9 +632,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         } else {
             let target_item = match target_def.kind() {
                 // Point at the method that contains the closure code.
-                hax::FullDefKind::Closure(c) => &target_def.this().make_derived(
-                    &self.hax_state.with_hax_owner(&target_def_id),
-                    hax::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
+                front::FullDefKind::Closure(c) => &target_def.this().make_derived(
+                    &self.frontend_state.with_frontend_owner(&target_def_id),
+                    front::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
                 ),
                 _ => target_def.this(),
             };
@@ -634,7 +642,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 return Err(format!("`{target_def_id:?}` is not a translatable item"));
             }
             let target_src =
-                TransItemSource::from_item(target_item, self.options.monomorphize_with_hax);
+                TransItemSource::from_item(target_item, self.options.monomorphize_with_frontend);
             let item_id: ItemId = self.register_and_enqueue(&None, target_src).expect_item();
             Ok(MaybeAssocItemId::Free(item_id))
         }
@@ -643,7 +651,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Parse a raw attribute to recognize our special `charon::*`, `aeneas::*` and `verify::*` attributes.
     fn parse_attr_from_raw(
         &mut self,
-        def_id: &hax::DefId,
+        def_id: &front::DefId,
         raw_attr: RawAttribute,
     ) -> Result<Attribute, String> {
         // If the attribute path has two components, the first of which is `charon` or `aeneas`, we
@@ -666,7 +674,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Parse a `charon::*`, `aeneas::*` or `verify::*` attribute.
     fn parse_special_attr(
         &mut self,
-        def_id: &hax::DefId,
+        def_id: &front::DefId,
         attr_name: &str,
         raw_attr: &RawAttribute,
     ) -> Result<Option<Attribute>, String> {
@@ -809,7 +817,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             // `#[verify::start_from]`
             "start_from" => {
-                if matches!(def_id.kind, hax::DefKind::Mod) {
+                if matches!(def_id.kind, front::DefKind::Mod) {
                     return Err("`start_from` on modules has no effect".to_string());
                 }
                 Attribute::Unknown(raw_attr.clone())
@@ -825,7 +833,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// encodes them as attributes). For now we use `String`s for `Attributes`.
     pub(crate) fn translate_attribute(
         &mut self,
-        def_id: &hax::DefId,
+        def_id: &front::DefId,
         attr: &rustc_attr_ir::Attribute,
     ) -> Option<Attribute> {
         use rustc_attr_ir as hir_attrs;
@@ -856,7 +864,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 match self.parse_attr_from_raw(def_id, raw_attr) {
                     Ok(a) => Some(a),
                     Err(msg) => {
-                        let span = self.translate_span(&attr.span.sinto(&self.hax_state));
+                        let span = self.translate_span(&attr.span.sinto(&self.frontend_state));
                         register_error!(self, span, "Error parsing attribute: {msg}");
                         None
                     }
@@ -865,31 +873,31 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
     }
 
-    pub(crate) fn translate_inline(&self, def: &hax::FullDef<'tcx>) -> Option<InlineAttr> {
+    pub(crate) fn translate_inline(&self, def: &front::FullDef<'tcx>) -> Option<InlineAttr> {
         let inline = match def.kind() {
-            hax::FullDefKind::Fn(f) => f.inline(),
-            hax::FullDefKind::AssocFn(f) => f.inline(),
-            hax::FullDefKind::Closure(c) => c.inline(),
+            front::FullDefKind::Fn(f) => f.inline(),
+            front::FullDefKind::AssocFn(f) => f.inline(),
+            front::FullDefKind::Closure(c) => c.inline(),
             _ => return None,
         };
         match inline {
-            hax::InlineAttr::None => None,
-            hax::InlineAttr::Hint => Some(InlineAttr::Hint),
-            hax::InlineAttr::Never => Some(InlineAttr::Never),
-            hax::InlineAttr::Always => Some(InlineAttr::Always),
-            hax::InlineAttr::Force { .. } => Some(InlineAttr::Always),
+            front::InlineAttr::None => None,
+            front::InlineAttr::Hint => Some(InlineAttr::Hint),
+            front::InlineAttr::Never => Some(InlineAttr::Never),
+            front::InlineAttr::Always => Some(InlineAttr::Always),
+            front::InlineAttr::Force { .. } => Some(InlineAttr::Always),
         }
     }
 
     /// Whether this item can be named from outside its crate.
-    pub(crate) fn hax_def_id_is_exported(&mut self, def_id: &hax::DefId) -> bool {
+    pub(crate) fn frontend_def_id_is_exported(&mut self, def_id: &front::DefId) -> bool {
         match &def_id.base {
-            hax::DefIdBase::Real(def_id) => self.is_exported(*def_id),
-            hax::DefIdBase::DerivedItem(def_id, _) => self.hax_def_id_is_exported(def_id),
-            hax::DefIdBase::Synthetic(_) => true,
-            hax::DefIdBase::Promoted(..)
-            | hax::DefIdBase::ImplAssocItem(_)
-            | hax::DefIdBase::Alloc(_) => false,
+            front::DefIdBase::Real(def_id) => self.is_exported(*def_id),
+            front::DefIdBase::DerivedItem(def_id, _) => self.frontend_def_id_is_exported(def_id),
+            front::DefIdBase::Synthetic(_) => true,
+            front::DefIdBase::Promoted(..)
+            | front::DefIdBase::ImplAssocItem(_)
+            | front::DefIdBase::Alloc(_) => false,
         }
     }
 
@@ -983,10 +991,10 @@ impl<'tcx> TranslateCtx<'tcx> {
             .contains(&def_id)
     }
 
-    pub(crate) fn translate_attr_info(&mut self, def: &hax::FullDef<'tcx>) -> AttrInfo {
+    pub(crate) fn translate_attr_info(&mut self, def: &front::FullDef<'tcx>) -> AttrInfo {
         // Default to `false` for impl blocks and closures.
         let public = def.visibility.unwrap_or(false);
-        let exported = self.hax_def_id_is_exported(def.def_id());
+        let exported = self.frontend_def_id_is_exported(def.def_id());
         let inline = self.translate_inline(def);
         let attributes = def
             .attributes
@@ -1022,14 +1030,14 @@ impl<'tcx> TranslateCtx<'tcx> {
 // `ItemMeta`
 impl<'tcx> TranslateCtx<'tcx> {
     /// Whether this item is in an `extern { .. }` block, in which case it has no body.
-    pub(crate) fn is_extern_item(&mut self, def: &hax::FullDef<'tcx>) -> bool {
+    pub(crate) fn is_extern_item(&mut self, def: &front::FullDef<'tcx>) -> bool {
         def.def_id()
-            .parent(&self.hax_state)
-            .is_some_and(|parent| matches!(parent.kind, hax::DefKind::ForeignMod))
+            .parent(&self.frontend_state)
+            .is_some_and(|parent| matches!(parent.kind, front::DefKind::ForeignMod))
     }
 
     /// If this is an item declared in an `extern { .. }` block, return its symbol name.
-    pub(crate) fn extern_item_symbol_name(&mut self, def: &hax::FullDef<'tcx>) -> Option<String> {
+    pub(crate) fn extern_item_symbol_name(&mut self, def: &front::FullDef<'tcx>) -> Option<String> {
         if !self.is_extern_item(def) {
             return None;
         }
@@ -1041,7 +1049,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the meta information for a Rust item.
     pub(crate) fn translate_item_meta(
         &mut self,
-        def: &hax::FullDef<'tcx>,
+        def: &front::FullDef<'tcx>,
         item_src: &TransItemSource<'tcx>,
         name: Name,
         name_opacity: ItemOpacity,

@@ -1,5 +1,5 @@
-use crate::hax::prelude::*;
-use crate::hax::sinto_todo;
+use crate::frontend::prelude::*;
+use crate::frontend::sinto_todo;
 
 use rustc_middle::ty;
 
@@ -280,7 +280,10 @@ impl<'tcx> GenericPredicates<'tcx> {
     /// Iter only on trait clauses.
     pub fn iter_trait_clauses(&self) -> impl Iterator<Item = &GenericPredicate<'tcx>> {
         self.iter().filter(move |pred| {
-            matches!(pred.clause.kind.hax_skip_binder_ref(), ClauseKind::Trait(_))
+            matches!(
+                pred.clause.kind.frontend_skip_binder_ref(),
+                ClauseKind::Trait(_)
+            )
         })
     }
 }

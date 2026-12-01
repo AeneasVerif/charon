@@ -9,7 +9,7 @@ use rustc_middle::ty::relate::{
 use rustc_middle::{mir, ty};
 use rustc_span::kw;
 
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 
 /// The data of a user annotation, bound in an existentially-quantified binder.
 pub type UserAnnotation<'tcx> = ty::Binder<'tcx, UserAnnotationData<'tcx>>;

@@ -1,5 +1,5 @@
-use crate::hax::prelude::*;
-use crate::hax::sinto_as_usize;
+use crate::frontend::prelude::*;
+use crate::frontend::sinto_as_usize;
 
 use enum_as_inner::EnumAsInner;
 use rustc_middle::ty;
@@ -360,11 +360,11 @@ impl<T> Binder<T> {
         }
     }
 
-    pub fn hax_skip_binder(self) -> T {
+    pub fn frontend_skip_binder(self) -> T {
         self.value
     }
 
-    pub fn hax_skip_binder_ref(&self) -> &T {
+    pub fn frontend_skip_binder_ref(&self) -> &T {
         &self.value
     }
 

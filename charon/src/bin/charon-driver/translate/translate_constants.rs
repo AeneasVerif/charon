@@ -1,6 +1,6 @@
 //! Functions to translate constants to LLBC.
-use crate::hax;
-use crate::hax::state::UnderOwnerState;
+use crate::frontend as front;
+use crate::frontend::state::UnderOwnerState;
 use itertools::Itertools;
 use rustc_middle::ty;
 
@@ -10,39 +10,39 @@ use charon_lib::ast::*;
 impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_constant_literal_to_constant_expr_kind(
         &mut self,
-        v: &hax::ConstantLiteral,
+        v: &front::ConstantLiteral,
     ) -> Result<ConstantExprKind, Error> {
         Ok(match v {
-            hax::ConstantLiteral::ByteStr(bs) => ConstantExprKind::ByteStr(bs.clone()),
-            hax::ConstantLiteral::Str(str) => ConstantExprKind::Str(str.clone()),
-            hax::ConstantLiteral::Char(c) => ConstantExprKind::Char(*c),
-            hax::ConstantLiteral::Bool(b) => ConstantExprKind::Bool(*b),
-            hax::ConstantLiteral::Int(i) => {
-                use crate::hax::ConstantInt;
+            front::ConstantLiteral::ByteStr(bs) => ConstantExprKind::ByteStr(bs.clone()),
+            front::ConstantLiteral::Str(str) => ConstantExprKind::Str(str.clone()),
+            front::ConstantLiteral::Char(c) => ConstantExprKind::Char(*c),
+            front::ConstantLiteral::Bool(b) => ConstantExprKind::Bool(*b),
+            front::ConstantLiteral::Int(i) => {
+                use crate::frontend::ConstantInt;
                 let scalar = match i {
                     ConstantInt::Int(v, int_type) => {
-                        let ty = Self::translate_hax_int_ty(int_type);
+                        let ty = Self::translate_frontend_int_ty(int_type);
                         IntegerValue::Signed(ty, *v)
                     }
                     ConstantInt::Uint(v, uint_type) => {
-                        let ty = Self::translate_hax_uint_ty(uint_type);
+                        let ty = Self::translate_frontend_uint_ty(uint_type);
                         IntegerValue::Unsigned(ty, *v)
                     }
                 };
                 ConstantExprKind::Integer(scalar)
             }
-            hax::ConstantLiteral::Float(value, bits, float_type) => {
+            front::ConstantLiteral::Float(value, bits, float_type) => {
                 let value = value.clone();
                 let bits = *bits;
                 let ty = match float_type {
-                    hax::FloatTy::F16 => FloatTy::F16,
-                    hax::FloatTy::F32 => FloatTy::F32,
-                    hax::FloatTy::F64 => FloatTy::F64,
-                    hax::FloatTy::F128 => FloatTy::F128,
+                    front::FloatTy::F16 => FloatTy::F16,
+                    front::FloatTy::F32 => FloatTy::F32,
+                    front::FloatTy::F64 => FloatTy::F64,
+                    front::FloatTy::F128 => FloatTy::F128,
                 };
                 ConstantExprKind::Float(FloatValue { value, bits, ty })
             }
-            hax::ConstantLiteral::PtrNoProvenance(v) => {
+            front::ConstantLiteral::PtrNoProvenance(v) => {
                 return Ok(ConstantExprKind::PtrNoProvenance(*v));
             }
         })
@@ -51,12 +51,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_constant_byte(
         &mut self,
         span: Span,
-        b: &hax::ConstantByte<'tcx>,
+        b: &front::ConstantByte<'tcx>,
     ) -> Result<Byte, Error> {
         Ok(match b {
-            hax::ConstantByte::Uninit => Byte::Uninit,
-            hax::ConstantByte::Value(v) => Byte::Value(*v),
-            hax::ConstantByte::Provenance(prov, offset, i) => {
+            front::ConstantByte::Uninit => Byte::Uninit,
+            front::ConstantByte::Value(v) => Byte::Value(*v),
+            front::ConstantByte::Provenance(prov, offset, i) => {
                 Byte::Provenance(Box::new(PointerFragment {
                     provenance: self.translate_provenance(span, prov)?,
                     offset: IntegerValue::mk_usize(*offset as u128),
@@ -69,23 +69,23 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_provenance(
         &mut self,
         span: Span,
-        prov: &hax::ConstantByteProvenance<'tcx>,
+        prov: &front::ConstantByteProvenance<'tcx>,
     ) -> Result<GlobalProvenance, Error> {
         Ok(match prov {
-            hax::ConstantByteProvenance::Global(item) => {
+            front::ConstantByteProvenance::Global(item) => {
                 GlobalProvenance::Global(self.translate_global_decl_ref(span, item)?)
             }
-            hax::ConstantByteProvenance::Function(target, fn_ptr_ty) => {
+            front::ConstantByteProvenance::Function(target, fn_ptr_ty) => {
                 let fn_ptr = self.translate_bound_fn_ptr_target(span, target)?;
                 GlobalProvenance::Function(
                     self.erase_region_binder(fn_ptr),
                     self.translate_ty(span, fn_ptr_ty)?,
                 )
             }
-            hax::ConstantByteProvenance::TypeId(ty) => {
+            front::ConstantByteProvenance::TypeId(ty) => {
                 GlobalProvenance::TypeId(self.translate_ty(span, ty)?)
             }
-            hax::ConstantByteProvenance::VTable(proof) => {
+            front::ConstantByteProvenance::VTable(proof) => {
                 match self.translate_vtable_instance_const(span, proof)?.kind() {
                     ConstantExprKind::Ref(vtable, None)
                         if let GlobalPlaceKind::Global(prov) = &vtable.kind =>
@@ -102,11 +102,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     fn translate_bound_fn_ptr_target(
         &mut self,
         span: Span,
-        target: &hax::FnPtrTarget<'tcx>,
+        target: &front::FnPtrTarget<'tcx>,
     ) -> Result<RegionBinder<FnPtr>, Error> {
         Ok(match target {
-            hax::FnPtrTarget::Fn(item) => self.translate_bound_fn_ptr(span, item)?,
-            hax::FnPtrTarget::ClosureAsFn(closure) => self
+            front::FnPtrTarget::Fn(item) => self.translate_bound_fn_ptr(span, item)?,
+            front::FnPtrTarget::ClosureAsFn(closure) => self
                 .translate_stateless_closure_as_fn_ref(span, closure)?
                 .map(FnPtr::from),
         })
@@ -116,19 +116,19 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_constant_expr(
         &mut self,
         span: Span,
-        v: &hax::ConstantExpr<'tcx>,
+        v: &front::ConstantExpr<'tcx>,
     ) -> Result<ConstantExpr, Error> {
         let ty = self.translate_ty(span, &v.ty)?;
         let kind = match v.kind.as_ref() {
-            hax::ConstantExprKind::Literal(lit) => {
+            front::ConstantExprKind::Literal(lit) => {
                 self.translate_constant_literal_to_constant_expr_kind(lit)?
             }
-            hax::ConstantExprKind::Adt { kind, fields } => {
+            front::ConstantExprKind::Adt { kind, fields } => {
                 let fields: IndexVec<FieldId, ConstantExpr> = fields
                     .iter()
                     .map(|f| self.translate_constant_expr(span, &f.value))
                     .try_collect()?;
-                use crate::hax::VariantKind;
+                use crate::frontend::VariantKind;
                 let vid = if let VariantKind::Enum { index, .. } = *kind {
                     Some(self.translate_variant_id(index))
                 } else {
@@ -136,7 +136,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 ConstantExprKind::Adt(vid, fields)
             }
-            hax::ConstantExprKind::Array { fields } => {
+            front::ConstantExprKind::Array { fields } => {
                 let fields: Vec<ConstantExpr> = fields
                     .iter()
                     .map(|x| self.translate_constant_expr(span, x))
@@ -155,7 +155,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     ConstantExprKind::Array(fields)
                 }
             }
-            hax::ConstantExprKind::Repeat { value } => {
+            front::ConstantExprKind::Repeat { value } => {
                 let TyKind::Array(_, count, value_is_sized) = ty.kind() else {
                     unreachable!("Unexpected type for a repeat constant: {ty:?}")
                 };
@@ -165,14 +165,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     value_is_sized: value_is_sized.clone(),
                 }
             }
-            hax::ConstantExprKind::Tuple { fields } => {
+            front::ConstantExprKind::Tuple { fields } => {
                 let fields: IndexVec<FieldId, ConstantExpr> = fields
                     .iter()
                     .map(|f| self.translate_constant_expr(span, f))
                     .try_collect()?;
                 ConstantExprKind::Adt(None, fields)
             }
-            hax::ConstantExprKind::NamedGlobal(item) => match &item.in_trait {
+            front::ConstantExprKind::NamedGlobal(item) => match &item.in_trait {
                 Some(trait_proof) => {
                     let trait_ref = self.translate_trait_proof(span, trait_proof)?.erase();
                     // Trait consts can't have their own generics.
@@ -186,38 +186,38 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     ConstantExprKind::Global(global_ref)
                 }
             },
-            hax::ConstantExprKind::Ptr {
+            front::ConstantExprKind::Ptr {
                 base,
                 projections,
                 metadata,
             } => {
                 let mut place = match base {
-                    hax::ConstantPtrBase::Global(prov, base_ty) => GlobalPlace {
+                    front::ConstantPtrBase::Global(prov, base_ty) => GlobalPlace {
                         kind: GlobalPlaceKind::Global(self.translate_provenance(span, prov)?),
                         ty: self.translate_ty(span, base_ty)?,
                     },
-                    hax::ConstantPtrBase::Value(arg) => {
+                    front::ConstantPtrBase::Value(arg) => {
                         GlobalPlace::new_value(self.translate_constant_expr(span, arg)?)
                     }
                 };
                 for (proj, proj_ty) in projections {
                     let proj = match *proj {
-                        hax::ConstantProjectionElem::Field(variant, field) => {
+                        front::ConstantProjectionElem::Field(variant, field) => {
                             ConstProjectionElem::Field(
                                 variant.map(|v| self.translate_variant_id(v)),
                                 self.translate_field_id(field),
                             )
                         }
-                        hax::ConstantProjectionElem::Index(i) => {
+                        front::ConstantProjectionElem::Index(i) => {
                             ConstProjectionElem::Index(IntegerValue::mk_usize(i as u128))
                         }
-                        hax::ConstantProjectionElem::Subslice { from, to } => {
+                        front::ConstantProjectionElem::Subslice { from, to } => {
                             ConstProjectionElem::Subslice {
                                 from: IntegerValue::mk_usize(from as u128),
                                 to: IntegerValue::mk_usize(to as u128),
                             }
                         }
-                        hax::ConstantProjectionElem::Offset {
+                        front::ConstantProjectionElem::Offset {
                             count,
                             ref ty,
                             in_bounds,
@@ -248,7 +248,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     _ => ConstantExprKind::Ref(place, metadata),
                 }
             }
-            hax::ConstantExprKind::PtrCast(ptr, metadata) => {
+            front::ConstantExprKind::PtrCast(ptr, metadata) => {
                 let ptr = self.translate_constant_expr(span, ptr)?;
                 let kind = if let Some(metadata) = metadata {
                     let metadata = self.translate_unsizing_metadata(span, metadata)?;
@@ -258,31 +258,31 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 ConstantExprKind::Cast(ptr, kind)
             }
-            hax::ConstantExprKind::ConstRef { id } => {
+            front::ConstantExprKind::ConstRef { id } => {
                 match self.lookup_const_generic_var(span, id) {
                     Ok(var) => ConstantExprKind::Var(var),
                     Err(err) => ConstantExprKind::Opaque(err.msg),
                 }
             }
-            hax::ConstantExprKind::FnDef(item) => {
+            front::ConstantExprKind::FnDef(item) => {
                 let fn_ptr = self.translate_fn_ptr(span, item)?;
                 ConstantExprKind::FnDef(fn_ptr)
             }
-            hax::ConstantExprKind::FnPtr(target) => {
+            front::ConstantExprKind::FnPtr(target) => {
                 let rustc_sig = match target {
-                    hax::FnPtrTarget::Fn(item) => {
-                        let args = item.rustc_args(self.hax_state_with_id());
+                    front::FnPtrTarget::Fn(item) => {
+                        let args = item.rustc_args(self.frontend_state_with_id());
                         let sig = self.tcx.fn_sig(item.def_id.real_rust_def_id());
-                        hax::inst_binder(
+                        front::inst_binder(
                             self.tcx,
-                            self.hax_state_with_id().typing_env(),
+                            self.frontend_state_with_id().typing_env(),
                             Some(args),
                             sig,
                         )
                     }
-                    hax::FnPtrTarget::ClosureAsFn(closure) => {
-                        let args = closure.item.rustc_args(self.hax_state_with_id());
-                        hax::closure_sig(self.tcx, args.as_closure())
+                    front::FnPtrTarget::ClosureAsFn(closure) => {
+                        let args = closure.item.rustc_args(self.frontend_state_with_id());
+                        front::closure_sig(self.tcx, args.as_closure())
                     }
                 };
                 let rustc_fn_ptr = ty::Ty::new_fn_ptr(self.tcx, rustc_sig);
@@ -306,17 +306,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     kind
                 }
             }
-            hax::ConstantExprKind::TypeId(ty) => {
+            front::ConstantExprKind::TypeId(ty) => {
                 ConstantExprKind::TypeId(self.translate_ty(span, ty)?)
             }
-            hax::ConstantExprKind::Memory(bytes) => {
+            front::ConstantExprKind::Memory(bytes) => {
                 let bytes: Vec<Byte> = bytes
                     .iter()
                     .map(|b| self.translate_constant_byte(span, b))
                     .try_collect()?;
                 ConstantExprKind::RawMemory(bytes)
             }
-            hax::ConstantExprKind::Todo(msg) => {
+            front::ConstantExprKind::Todo(msg) => {
                 register_error!(self, span, "Unsupported constant: {:?}", msg);
                 ConstantExprKind::Opaque(msg.into())
             }

@@ -847,8 +847,8 @@ pub struct TranslateOptions {
     pub remove_unused_self_clauses: bool,
     /// Remove trait clauses attached to type declarations.
     pub remove_adt_clauses: bool,
-    /// Monomorphize code using hax's instantiation mechanism.
-    pub monomorphize_with_hax: bool,
+    /// Monomorphize code using the frontend's instantiation mechanism.
+    pub monomorphize_with_frontend: bool,
     /// Extract the unstructured LLBC (i.e., don't reconstruct the control-flow)
     pub ullbc: bool,
     /// Reconstruct the control-flow by breaking forward out of enclosing loops instead of
@@ -1058,7 +1058,7 @@ impl TranslateOptions {
             remove_unused_clauses: options.remove_unused_clauses,
             remove_unused_self_clauses: options.remove_unused_self_clauses,
             remove_adt_clauses: options.remove_adt_clauses,
-            monomorphize_with_hax: options.monomorphize,
+            monomorphize_with_frontend: options.monomorphize,
             ullbc: options.ullbc,
             no_code_duplication: options.no_code_duplication,
             ops_to_function_calls: options.ops_to_function_calls,

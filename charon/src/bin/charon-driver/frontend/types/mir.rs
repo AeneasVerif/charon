@@ -2,7 +2,7 @@
 //! semantically rich representation that contains no high-level control-flow operations like loops
 //! or patterns; instead the control flow is entirely described by gotos and switches on integer
 //! values.
-use crate::hax::prelude::*;
+use crate::frontend::prelude::*;
 use rustc_middle::{mir, ty};
 
 sinto_reexport!(rustc_abi::FieldIdx);
@@ -104,7 +104,7 @@ pub enum ConstOperandKind<'tcx> {
     /// Part of a MIR body that was promoted to be a constant. May not be evaluatable because of
     /// generics.
     /// It's a reference to the `DefId` of the constant. Note that rustc does not give a `DefId` to
-    /// promoted constants, but we do in hax.
+    /// promoted constants, but we do in the frontend.
     Promoted(ItemRef<'tcx>),
 }
 
@@ -142,7 +142,7 @@ fn translate_mir_const<'tcx, S: UnderOwnerState<'tcx>>(
             match ucv.promoted {
                 Some(promoted) => {
                     let def_id = ucv.def.sinto(s).make_promoted_child(s, promoted);
-                    let item = ItemRef::translate_from_hax_def_id(s, def_id, ucv.args);
+                    let item = ItemRef::translate_from_frontend_def_id(s, def_id, ucv.args);
                     assert!(item.in_trait.is_none());
                     Promoted(item)
                 }
