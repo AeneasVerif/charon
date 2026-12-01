@@ -6,7 +6,7 @@ use crate::hax;
 use crate::hax::{BaseState, Symbol};
 use rustc_middle::ty;
 
-use super::translate_ctx::{ItemTransCtx, TransItemSourceKind};
+use super::translate_ctx::{ItemTransCtx, TransItemSource};
 use charon_lib::ast::*;
 use charon_lib::utils::CycleDetector;
 
@@ -625,21 +625,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// `self.into_generics()` and stored in the translated item.
     ///
     /// On top of the generics introduced by `push_generics_for_def`, this adds extra parameters
-    /// required by the `TransItemSourceKind`.
+    /// required by derived items.
     pub fn translate_item_generics(
         &mut self,
         _span: Span,
         def: &hax::FullDef<'tcx>,
-        kind: &TransItemSourceKind,
     ) -> Result<(), Error> {
         assert!(self.binding_levels.is_empty());
         self.binding_levels.push(BindingLevel::new());
         // For closures, we only bind late-bound variables on the impl/methods, not the state struct.
-        let include_late_bound =
-            !matches!(def.kind(), hax::FullDefKind::Closure(_)) || kind.has_closure_late_params();
+        let include_late_bound = !matches!(def.kind(), hax::FullDefKind::Closure(_))
+            || TransItemSource::has_closure_late_params(def.def_id());
         self.push_generics_for_def(def, true, include_late_bound)?;
 
-        if kind.has_self_borrow_region() {
+        if TransItemSource::has_self_borrow_region(def.def_id()) {
             self.the_only_binder_mut().push_self_borrow_region();
         }
 
@@ -798,6 +797,10 @@ impl LifetimeMutabilityComputer {
             item.kind,
             hax::DefKind::Struct | hax::DefKind::Enum | hax::DefKind::Union | hax::DefKind::FnPtr
         ) {
+            return None;
+        }
+        // Derived items don't have a definition we can inspect.
+        if item.as_derived().is_some() {
             return None;
         }
         if self

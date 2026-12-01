@@ -1,6 +1,6 @@
 //! The translation contexts.
 use super::translate_crate::RustcItem;
-pub use super::translate_crate::{TransImplSource, TransItemSource, TransItemSourceKind};
+pub use super::translate_crate::TransItemSource;
 use super::translate_generics::{BindingLevel, LifetimeMutabilityComputer};
 use crate::hax;
 use crate::hax::SInto;
@@ -31,6 +31,40 @@ pub enum ItemOrModuleId {
     Item(ItemId),
     /// A module, foreign module, or inherent impl.
     Module(RDefId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ItemOrModuleKind {
+    Item(ItemKind),
+    /// A module, foreign module, or inherent impl.
+    Module,
+}
+
+impl ItemOrModuleKind {
+    pub fn from_def_kind(kind: &hax::DefKind) -> Option<Self> {
+        use hax::DefKind::*;
+        Some(match kind {
+            Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
+                Self::Item(ItemKind::Type)
+            }
+            Fn | AssocFn | Ctor(_, hax::CtorKind::Fn) => Self::Item(ItemKind::Fun),
+            Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
+                Self::Item(ItemKind::Global)
+            }
+            Trait | TraitAlias => Self::Item(ItemKind::TraitDecl),
+            Impl { of_trait: true } => Self::Item(ItemKind::TraitImpl),
+            Impl { of_trait: false } | Mod | ForeignMod => Self::Module,
+            _ => return None,
+        })
+    }
+
+    pub fn is_fun_decl(&self) -> bool {
+        matches!(self, Self::Item(ItemKind::Fun))
+    }
+
+    pub fn is_trait_impl(&self) -> bool {
+        matches!(self, Self::Item(ItemKind::TraitImpl))
+    }
 }
 
 // `DiGraphMap` requires ordered nodes. Rustc ids have no stable ordering across compilation
@@ -145,7 +179,7 @@ pub struct TranslateCtx<'tcx> {
     /// Cache of file ids per rustc source file, to avoid recomputing file names for every span.
     pub cached_file_ids: HashMap<rustc_span::StableSourceFileId, FileId>,
     /// Cache the names to compute them only once each.
-    pub cached_names: HashMap<RustcItem<'tcx>, Name>,
+    pub cached_names: HashMap<TransItemSource<'tcx>, Name>,
     /// The functions that extern functions can link to, by symbol.
     /// Computed lazily by `exported_fns`.
     pub exported_fns: Option<HashMap<String, ExportedFns<'tcx>>>,
@@ -292,42 +326,17 @@ impl<'tcx> TranslateCtx<'tcx> {
     ///
     /// Used for computing names, for associated items, and for various checks.
     pub fn poly_hax_def(&mut self, def_id: &hax::DefId) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        self.hax_def_for_item(&RustcItem::Poly(def_id.clone()))
-    }
-
-    /// Return the monomorphic definition for this item. Use with care, prefer `hax_def` whenever
-    /// possible.
-    ///
-    /// Used for computing monomorphic layouts in polymorphic mode.
-    pub fn mono_hax_def(
-        &mut self,
-        item: &hax::ItemRef<'tcx>,
-    ) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        self.hax_def_for_item(&RustcItem::Mono(item.clone()))
+        self.hax_def_for_item(&TransItemSource::polymorphic(def_id))
     }
 
     /// Return the definition for this item. This uses the polymorphic or monomorphic definition
     /// depending on user choice.
     pub fn hax_def_for_item(
         &mut self,
-        item: &RustcItem<'tcx>,
+        item: &TransItemSource<'tcx>,
     ) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        let def_id = item.def_id();
-        if let RustcItem::Mono(item_ref) = item
-            && item_ref.has_non_lt_param
-        {
-            let span = self.def_span(def_id);
-            raise_error!(self, span, "Item is not monomorphic: {item:?}")
-        }
-        // Hax takes care of caching the translation.
-        let _guard = charon_lib::timing::scope("hax-full-def");
-        let unwind_safe_s = std::panic::AssertUnwindSafe(&self.hax_state);
-        std::panic::catch_unwind(move || match item {
-            RustcItem::Poly(def_id) => def_id.full_def(*unwind_safe_s),
-            RustcItem::Mono(item_ref) => item_ref.instantiated_full_def(*unwind_safe_s),
-            RustcItem::MonoTrait(def_id) => def_id.full_def(*unwind_safe_s),
-        })
-        .or_else(|_| {
+        item.full_def(&self.hax_state).or_else(|_| {
+            let def_id = item.def_id();
             let span = self.def_span(def_id);
             raise_error!(self, span, "Hax panicked when translating `{def_id:?}`.")
         })
@@ -384,10 +393,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// Whether to translate this particular item monomorphically.
-    pub fn should_monomorphize_item(&self, item: &hax::ItemRef, kind: TransItemSourceKind) -> bool {
+    pub fn should_monomorphize_item(&self, item: &hax::ItemRef) -> bool {
         // Traits and vtables use `MonoTrait` in mono mode. Other items are translated
         // monomorphically when their arguments are concrete, even if the context is poly.
-        self.options.monomorphize_with_hax && (kind.is_for_trait() || !item.has_non_lt_param)
+        self.options.monomorphize_with_hax
+            && (TransItemSource::is_for_trait(&item.def_id) || !item.has_non_lt_param)
     }
 
     pub fn span_err(&self, span: Span, msg: &str, level: Level) -> Error {
@@ -410,21 +420,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// Return the definition for this item. This uses the polymorphic or monomorphic definition
-    /// depending on user choice. For `TraitDecl` or `VTable`, we always use polymorphic definitions.
+    /// depending on user choice. For traits and vtable structs, we always use polymorphic definitions.
     pub fn hax_def(&mut self, item: &hax::ItemRef<'tcx>) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        let item = if self.monomorphize() && !self.item_src.kind.is_for_trait() {
-            RustcItem::Mono(item.clone())
+        let item = if self.monomorphize() && !TransItemSource::is_for_trait(self.item_src.def_id())
+        {
+            TransItemSource::monomorphic(item)
         } else {
-            RustcItem::Poly(item.def_id.clone())
+            TransItemSource::polymorphic(&item.def_id)
         };
-        self.t_ctx.hax_def_for_item(&item)
-    }
-
-    pub(crate) fn poly_hax_def(
-        &mut self,
-        def_id: &hax::DefId,
-    ) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        self.t_ctx.poly_hax_def(def_id)
+        self.hax_def_for_item(&item)
     }
 }
 

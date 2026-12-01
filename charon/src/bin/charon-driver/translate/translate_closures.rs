@@ -45,8 +45,8 @@ use crate::hax;
 use itertools::Itertools;
 use std::mem;
 
-use super::translate_crate::{TransItemSourceKind, VirtualImplKind};
 use super::translate_ctx::*;
+use super::translate_virtual_impls::VirtualImplKind;
 use charon_lib::ullbc_ast::*;
 
 pub fn translate_closure_kind(kind: &hax::ClosureKind) -> ClosureKind {
@@ -54,6 +54,16 @@ pub fn translate_closure_kind(kind: &hax::ClosureKind) -> ClosureKind {
         hax::ClosureKind::Fn => ClosureKind::Fn,
         hax::ClosureKind::FnMut => ClosureKind::FnMut,
         hax::ClosureKind::FnOnce => ClosureKind::FnOnce,
+    }
+}
+
+impl From<ClosureKind> for hax::ClosureKind {
+    fn from(kind: ClosureKind) -> Self {
+        match kind {
+            ClosureKind::Fn => Self::Fn,
+            ClosureKind::FnMut => Self::FnMut,
+            ClosureKind::FnOnce => Self::FnOnce,
+        }
     }
 }
 
@@ -170,20 +180,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         &mut self,
         span: Span,
         callable: Callable<'tcx, '_>,
-        kind: TransItemSourceKind,
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
-            kind,
-            TransItemSourceKind::TraitImpl(..) | TransItemSourceKind::ClosureAsFnCast
+            callable.item().def_id.as_derived(),
+            Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::ClosureAsFnCast)
         ) {
             raise_error!(
                 self,
                 span,
-                "Called `translate_callable_bound_ref_with_late_bound` on a `{kind:?}`; \
-                use `translate_closure_ref_with_upvars` instead"
+                "Called `translate_callable_bound_ref_with_late_bound` on `{:?}`; \
+                use `translate_closure_ref_with_upvars` instead",
+                callable.item().def_id
             )
         }
-        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item(), kind)?;
+        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item())?;
         self.translate_region_binder(span, callable.sig(), |ctx, _| {
             let mut dref = dref.move_under_binder();
             // The regions for these item kinds have the fn late bound regions at the end.
@@ -212,10 +222,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         closure: &hax::ClosureTy<'tcx>,
     ) -> Result<RegionBinder<FunDeclRef>, Error> {
-        let kind = TransItemSourceKind::ClosureAsFnCast;
+        let item = closure.item.make_derived(
+            self.hax_state_with_id(),
+            hax::DerivedItemKind::ClosureAsFnCast,
+        );
         let sig = closure.fn_sig(self.hax_state());
-        let callable = Callable::for_closure(self.hax_state(), closure, &sig);
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable, kind)?;
+        let callable = Callable {
+            item: &item,
+            ..Callable::for_closure(self.hax_state(), closure, &sig)
+        };
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -228,14 +244,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &hax::FullDef<'tcx>,
         target_kind: ClosureKind,
     ) -> Result<RegionBinder<TraitImplRef>, Error> {
-        let kind = TransItemSourceKind::TraitImpl(TransImplSource::Virtual(
-            VirtualImplKind::Callable(target_kind),
-        ));
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
-            span,
-            Callable::for_closure_def(def),
-            kind,
-        )?;
+        let impl_item = def.this().make_derived(
+            self.hax_state_with_id(),
+            hax::DerivedItemKind::FnImpl(target_kind.into()),
+        );
+        let callable = Callable {
+            item: &impl_item,
+            ..Callable::for_closure_def(def)
+        };
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -246,13 +263,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         item: &hax::ItemRef<'tcx>,
         target_kind: ClosureKind,
     ) -> Result<TraitImplRef, Error> {
-        self.translate_item(
-            span,
-            item,
-            TransItemSourceKind::TraitImpl(TransImplSource::Virtual(VirtualImplKind::Callable(
-                target_kind,
-            ))),
-        )
+        let item = item.make_derived(
+            self.hax_state_with_id(),
+            hax::DerivedItemKind::FnImpl(target_kind.into()),
+        );
+        self.translate_item(span, &item)
     }
 
     pub fn translate_closure_info(
@@ -266,11 +281,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let kind = translate_closure_kind(closure.kind());
 
-        let closure_body = self.translate_item(
-            span,
-            def.this(),
-            TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(kind)),
-        )?;
+        let method_item = def.this().make_derived(
+            self.hax_state_with_id(),
+            hax::DerivedItemKind::FnCallMethodImpl(kind.into()),
+        );
+        let closure_body = self.translate_item(span, &method_item)?;
 
         let fn_once_impl = self.translate_closure_bound_impl_ref(span, def, FnOnce)?;
         let fn_mut_impl = if matches!(kind, FnMut | Fn) {
@@ -305,8 +320,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TyKind::Adt(tref).into_ty()
             }
             CallableKind::FnDef => {
-                let fn_ref =
-                    self.translate_bound_fn_ptr(span, callable.item(), TransItemSourceKind::Fun)?;
+                let fn_ref = self.translate_bound_fn_ptr(span, callable.item())?;
                 TyKind::FnDef(fn_ref).into_ty()
             }
             CallableKind::FnPtr => {
@@ -351,7 +365,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 def,
                 source_kind,
                 target_kind,
-                callable.item(),
+                &callable.item().derived_base(self.hax_state()),
                 signature,
             ),
             CallableKind::FnDef | CallableKind::FnPtr => {
@@ -469,11 +483,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   self.call(reborrow, args)
             // }
             (FnMut, Fn) => {
-                let fun_id: FunDeclId = self.register_item(
-                    span,
-                    def.this(),
-                    TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(source_kind)),
+                let method_item = closure.make_derived(
+                    self.hax_state_with_id(),
+                    hax::DerivedItemKind::FnCallMethodImpl(source_kind.into()),
                 );
+                let fun_id: FunDeclId = self.register_item(span, &method_item);
                 let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
                 // TODO: make a trait call to avoid needing to concatenate things ourselves.
                 // TODO: can we ask hax for the trait ref?
@@ -551,7 +565,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
         // Translate the function signature
         let signature = self.translate_fun_sig(span, closure.sig().hax_skip_binder_ref())?;
-        let state_ty = self.get_callable_state_ty(span, Callable::for_closure_def(def))?;
+        let closure_item = def.this().peel_derived(self.hax_state());
+        let callable = Callable {
+            item: &closure_item,
+            ..Callable::for_closure_def(def)
+        };
+        let state_ty = self.get_callable_state_ty(span, callable)?;
 
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
@@ -563,13 +582,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   let args = (arg0, ..., argN);
             //   closure.call(args)
             // }
-            let fun_id: FunDeclId = self.register_item(
-                span,
-                def.this(),
-                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(ClosureKind::FnOnce)),
+            let method_item = closure_item.make_derived(
+                self.hax_state_with_id(),
+                hax::DerivedItemKind::FnCallMethodImpl(hax::ClosureKind::FnOnce),
             );
+            let fun_id: FunDeclId = self.register_item(span, &method_item);
             let impl_ref =
-                self.translate_callable_impl_ref(span, def.this(), ClosureKind::FnOnce)?;
+                self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;
             let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));
 
             let mut builder = BodyBuilder::new(span, signature.inputs.len());

@@ -1,4 +1,3 @@
-use super::translate_crate::VirtualImplKind;
 use super::translate_ctx::*;
 use crate::hax;
 use charon_lib::{ast::*, ids::IndexVec};
@@ -70,11 +69,12 @@ impl<'tcx> TranslateCtx<'tcx> {
 
 impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// If this trait proof is a built-in impl for which we generate a trait impl, return
-    /// the item the impl is attached to and the impl's kind.
+    /// resolved references to the impl and method.
     pub fn recognize_generated_impl_proof(
         &self,
         trait_proof: &hax::TraitProof<'tcx>,
-    ) -> Option<(hax::ItemRef<'tcx>, VirtualImplKind)> {
+    ) -> Option<(hax::ItemRef<'tcx>, hax::ItemRef<'tcx>)> {
+        let s = self.hax_state_with_id();
         let hax::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
             return None;
         };
@@ -88,7 +88,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     hax::TyKind::Tuple(tuple) => &tuple.item,
                     _ => return None,
                 };
-                Some((item.clone(), VirtualImplKind::Destruct))
+                Some((
+                    item.make_derived(s, hax::DerivedItemKind::DestructImpl),
+                    item.make_derived(s, hax::DerivedItemKind::DropGlueMethodImpl),
+                ))
             }
             hax::BuiltinTraitData::Other(lang_item) => {
                 let kind = match lang_item {
@@ -105,8 +108,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     .first()?
                     .as_type()?;
                 let item = callable_ty.callable_item()?;
-                let item = item.erase(self.hax_state_with_id());
-                Some((item, VirtualImplKind::Callable(kind)))
+                let item = item.erase(s);
+                Some((
+                    item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.into())),
+                    item.make_derived(s, hax::DerivedItemKind::FnCallMethodImpl(kind.into())),
+                ))
             }
             _ => None,
         }
@@ -334,8 +340,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
         let kind = match &impl_source.kind {
             TraitProofKind::Concrete(item) => {
-                let impl_ref =
-                    self.translate_trait_impl_ref(span, item, TransImplSource::Normal)?;
+                let impl_ref = self.translate_trait_impl_ref(span, item)?;
                 TraitRefKind::TraitImpl(impl_ref)
             }
             TraitProofKind::SelfProof => TraitRefKind::SelfId,
@@ -412,12 +417,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let trait_def = self.poly_hax_def(&tref.hax_skip_binder_ref().def_id)?;
                 match trait_data {
                     hax::BuiltinTraitData::Alias => {
-                        // We reuse the same `def_id` to generate a blanket impl for the trait.
-                        let mut impl_ref: TraitImplRef = self.translate_item(
-                            span,
-                            &tref.hax_skip_binder_ref().erase(self.hax_state_with_id()),
-                            TransItemSourceKind::TraitImpl(TransImplSource::TraitAlias),
-                        )?;
+                        let s = self.hax_state_with_id();
+                        let alias_impl = tref
+                            .hax_skip_binder_ref()
+                            .erase(s)
+                            .make_derived(s, hax::DerivedItemKind::TraitAliasImpl);
+                        let mut impl_ref: TraitImplRef = self.translate_item(span, &alias_impl)?;
                         assert!(
                             impl_ref.generics.trait_refs.is_empty(),
                             "found trait alias with non-empty required predicates"
@@ -426,14 +431,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             self.translate_trait_proofs(span, trait_proofs)?;
                         TraitRefKind::TraitImpl(impl_ref)
                     }
-                    _ if let Some((item, kind)) =
-                        self.recognize_generated_impl_proof(impl_source) =>
-                    {
-                        TraitRefKind::TraitImpl(self.translate_trait_impl_ref(
-                            span,
-                            &item,
-                            TransImplSource::Virtual(kind),
-                        )?)
+                    _ if let Some((item, _)) = self.recognize_generated_impl_proof(impl_source) => {
+                        TraitRefKind::TraitImpl(self.translate_trait_impl_ref(span, &item)?)
                     }
                     _ if let Some(builtin_data) = self.recognize_builtin_impl(trait_data) => {
                         let parent_trait_refs = self.translate_trait_proofs(span, trait_proofs)?;
@@ -458,8 +457,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             ctx.translate_vtable_instance_ref_no_enqueue(
                                 span,
                                 tref,
-                                tref,
-                                TransImplSource::Marker,
+                                &tref.make_derived(
+                                    ctx.hax_state_with_id(),
+                                    hax::DerivedItemKind::MarkerImpl,
+                                ),
                             )
                         })?;
                         let vtable = self.erase_region_binder(vtable);

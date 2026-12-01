@@ -105,9 +105,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         target: &hax::FnPtrTarget<'tcx>,
     ) -> Result<RegionBinder<FnPtr>, Error> {
         Ok(match target {
-            hax::FnPtrTarget::Fn(item) => {
-                self.translate_bound_fn_ptr(span, item, TransItemSourceKind::Fun)?
-            }
+            hax::FnPtrTarget::Fn(item) => self.translate_bound_fn_ptr(span, item)?,
             hax::FnPtrTarget::ClosureAsFn(closure) => self
                 .translate_stateless_closure_as_fn_ref(span, closure)?
                 .map(FnPtr::from),
@@ -267,7 +265,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             }
             hax::ConstantExprKind::FnDef(item) => {
-                let fn_ptr = self.translate_fn_ptr(span, item, TransItemSourceKind::Fun)?;
+                let fn_ptr = self.translate_fn_ptr(span, item)?;
                 ConstantExprKind::FnDef(fn_ptr)
             }
             hax::ConstantExprKind::FnPtr(target) => {

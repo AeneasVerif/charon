@@ -69,8 +69,9 @@ pub enum ItemPredicateId<Id = DefId> {
     TraitSelf,
 }
 
-impl<Id> ItemPredicateId<Id> {
+impl<Id: ItemId> ItemPredicateId<Id> {
     fn new(def_id: Id, direction: PredicateDirection, next_id: &mut usize) -> Self {
+        let def_id = def_id.predicate_owner();
         let i = *next_id as u32;
         *next_id += 1;
         match direction {

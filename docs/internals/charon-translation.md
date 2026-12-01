@@ -19,8 +19,8 @@ That's for two reasons:
    impl and method that carry the drop glue for the type.
 
 `TransItemSource` identifies a unique Charon item. The `RustcItem` part distinguishes poly from mono
-items, and the `TransItemSourceKind` part distinguishes which Charon item we're generating from
-a same hax item.
+items, including derived items with their own hax ids. The distinction is moot now and should be
+collapsed.
 
 Beyond that, most of the translation logic is straightforward. The remaining complexity is in the
 handling of [generics](./translating-generics.md).

@@ -26,6 +26,7 @@ impl UserTypeAnnotations {
         body: &mir::Body<'tcx>,
     ) -> Result<Self, Error> {
         use mir::visit::Visitor as _;
+        let body_owner = body.source.def_id();
 
         let mut annotations = body.user_type_annotations.clone();
         if let RustcItem::Mono(item) = &ctx.item_src.item {
@@ -91,7 +92,8 @@ impl UserTypeAnnotations {
             let annotation = &annotations[base];
             let span = ctx.translate_span(&annotation.span);
             let projections = projections.into_iter().collect_vec();
-            let (tys, outlives) = translate_user_annotation(ctx, span, annotation, &projections)?;
+            let (tys, outlives) =
+                translate_user_annotation(ctx, body_owner, span, annotation, &projections)?;
             let annotation = UserTypeAnnotation {
                 projections: projections.into_iter().zip_eq(tys).collect(),
             };
@@ -170,13 +172,11 @@ impl UserTypeAnnotations {
 /// Translate a user annotation and the outlives obligations needed to validate it.
 fn translate_user_annotation<'tcx>(
     ctx: &mut ItemTransCtx<'tcx, '_>,
+    owner: hax::RDefId,
     span: Span,
     annotation: &ty::CanonicalUserTypeAnnotation<'tcx>,
     projections: &[hax::rustc::UserAnnotationProj],
 ) -> Result<(Vec<Ty>, Vec<OutlivesPred>), Error> {
-    let Some(owner) = ctx.item_src.def_id().as_real_or_promoted() else {
-        raise_error!(ctx, span, "user type annotation without a rustc owner");
-    };
     let ty_constraints = hax::rustc::translate_user_annotation(
         ctx.tcx,
         hax::UnderOwnerState::typing_env(&ctx.hax_state),

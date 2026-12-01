@@ -16,7 +16,7 @@ use std::ops::ControlFlow;
 impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_item(&mut self, item_src: &TransItemSource<'tcx>) {
         let _guard = charon_lib::timing::scope_lazy("translate-item", || {
-            let kind = format!("{:?}", item_src.kind);
+            let kind = format!("{:?}", item_src.kind());
             kind.split('(').next().unwrap().to_owned()
         });
         let trans_id = self.register_no_enqueue(&None, item_src);
@@ -68,6 +68,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: &TransItemSource<'tcx>,
         trans_id: ItemOrModuleId,
     ) -> Result<(), Error> {
+        use hax::DerivedItemKind;
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
@@ -84,20 +85,20 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
-        if opacity.is_invisible() && !item_src.kind.is_trait_impl() {
+        if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             // Don't even start translating the item. In particular don't call `hax_def` on it.
             return Ok(());
         }
-        let def = self.hax_def_for_item(&item_src.item)?;
+        let def = self.hax_def_for_item(item_src)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
-        if item_meta.opacity.is_invisible() && !item_src.kind.is_trait_impl() {
+        if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             return Ok(());
         }
 
         // For items in the current crate that have bodies, also enqueue items defined in that
         // body.
         if !item_meta.opacity.is_opaque()
-            && let Some(def_id) = def.def_id().as_real_def_id()
+            && let Some(def_id) = def.def_id().derived_base().as_real_def_id()
             && let Some(ldid) = def_id.as_local()
             && let node = self.tcx.hir_node_by_def_id(ldid)
             && let Some(body_id) = node.body_id()
@@ -127,89 +128,84 @@ impl<'tcx> TranslateCtx<'tcx> {
         // Initialize the item translation context
         let mut bt_ctx = ItemTransCtx::new(item_src.clone(), trans_id, self);
         trace!(
-            "About to translate item `{:?}` as a {:?}; \
+            "About to translate item `{:?}`; \
             target_id={trans_id:?}, mono={}",
             def.def_id(),
-            item_src.kind,
             bt_ctx.monomorphize(),
         );
-        if !matches!(
-            &item_src.kind,
-            TransItemSourceKind::InherentImpl | TransItemSourceKind::Module,
-        ) {
-            bt_ctx.translate_item_generics(item_meta.span, &def, &item_src.kind)?;
+        let trans_kind = item_src.kind();
+        if !matches!(trans_kind, ItemOrModuleKind::Module) {
+            bt_ctx.translate_item_generics(item_meta.span, &def)?;
         }
-        match &item_src.kind {
-            TransItemSourceKind::InherentImpl | TransItemSourceKind::Module => {
-                bt_ctx.register_module(item_meta, &def);
-            }
-            TransItemSourceKind::Type => {
+        match trans_kind {
+            ItemOrModuleKind::Module => bt_ctx.register_module(item_meta, &def),
+            ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();
-                let ty = bt_ctx.translate_type_decl(id, item_meta, &def)?;
+                let ty = match def.def_id().as_derived() {
+                    Some(DerivedItemKind::VTableDef) => {
+                        bt_ctx.translate_vtable_struct(id, item_meta, &def)?
+                    }
+                    None => bt_ctx.translate_type_decl(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
+                };
                 self.translated.type_decls.set_slot(id, ty);
             }
-            TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
+            ItemOrModuleKind::Item(ItemKind::Fun) => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_fun_decl(id, item_meta, &def)?;
+                let fun_decl = match def.def_id().as_derived() {
+                    Some(
+                        DerivedItemKind::DropGlueMethodImpl | DerivedItemKind::FnCallMethodImpl(_),
+                    ) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
+                    Some(DerivedItemKind::VTableMethodShim) => {
+                        bt_ctx.translate_vtable_shim(id, item_meta, &def)?
+                    }
+                    Some(DerivedItemKind::VTableDropShim) => {
+                        bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?
+                    }
+                    Some(DerivedItemKind::ClosureAsFnCast) => {
+                        bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?
+                    }
+                    None
+                    | Some(DerivedItemKind::Initializer | DerivedItemKind::IntrinsicFallback) => {
+                        bt_ctx.translate_fun_decl(id, item_meta, &def)?
+                    }
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
+                };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
-            TransItemSourceKind::Global => {
+            ItemOrModuleKind::Item(ItemKind::Global) => {
                 let id = trans_id.expect_item();
-                let global_decl = bt_ctx.translate_global(id, item_meta, &def)?;
+                let global_decl = match def.def_id().as_derived() {
+                    Some(DerivedItemKind::VTableImpl) => {
+                        bt_ctx.translate_vtable_instance(id, item_meta, &def)?
+                    }
+                    None => bt_ctx.translate_global(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
+                };
                 self.translated.global_decls.set_slot(id, global_decl);
             }
-            TransItemSourceKind::TraitDecl => {
+            ItemOrModuleKind::Item(ItemKind::TraitDecl) => {
                 let id = trans_id.expect_item();
                 let trait_decl = bt_ctx.translate_trait_decl(id, item_meta, &def)?;
                 self.translated.trait_decls.set_slot(id, trait_decl);
             }
-            TransItemSourceKind::TraitImpl(kind) => {
+            ItemOrModuleKind::Item(ItemKind::TraitImpl) => {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
-                let trait_impl = match kind {
-                    TransImplSource::Normal => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
-                    TransImplSource::TraitAlias => {
+                let trait_impl = match def.def_id().as_derived() {
+                    Some(DerivedItemKind::DestructImpl | DerivedItemKind::FnImpl(_)) => {
+                        bt_ctx.translate_virtual_impl(id, item_meta, &def)?
+                    }
+                    Some(DerivedItemKind::TraitAliasImpl) => {
                         bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
                     }
-                    &TransImplSource::Virtual(kind) => {
-                        bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?
-                    }
-                    TransImplSource::Marker => {
+                    Some(DerivedItemKind::MarkerImpl) => {
                         unreachable!("marker impls are only used as vtable item sources")
                     }
+                    None => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
-            }
-            TransItemSourceKind::ClosureAsFnCast => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            &TransItemSourceKind::VirtualMethod(kind) => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_virtual_method(id, item_meta, &def, kind)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            TransItemSourceKind::VTable => {
-                let id = trans_id.expect_item();
-                let ty_decl = bt_ctx.translate_vtable_struct(id, item_meta, &def)?;
-                self.translated.type_decls.set_slot(id, ty_decl);
-            }
-            &TransItemSourceKind::VTableInstance(impl_kind) => {
-                let id = trans_id.expect_item();
-                let global_decl =
-                    bt_ctx.translate_vtable_instance(id, item_meta, &def, impl_kind)?;
-                self.translated.global_decls.set_slot(id, global_decl);
-            }
-            &TransItemSourceKind::VTableMethod(impl_kind) => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def, impl_kind)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            &TransItemSourceKind::VTableDropShim(impl_kind) => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_drop_shim(id, item_meta, &def, impl_kind)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
             }
         }
         Ok(())
@@ -365,8 +361,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 implemented_trait_ref,
                 ..
             } => {
-                let impl_ref =
-                    self.translate_trait_impl_ref(span, impl_, TransImplSource::Normal)?;
+                let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
                 if matches!(def.kind(), hax::FullDefKind::AssocFn(_)) {
@@ -500,7 +495,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 | hax::FullDefKind::AssocConst(_)
                 | hax::FullDefKind::Static(_)
         ) {
-            let global_id = self.register_item(span, def.this(), TransItemSourceKind::Global);
+            let global_id = self.register_item(span, &def.this().derived_base(self.hax_state()));
             FunSource::GlobalInitializer(GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
@@ -590,16 +585,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let intrinsic = def
             .def_id()
+            .derived_base()
             .as_real_def_id()
             .and_then(|id| self.tcx.intrinsic(id));
 
         let body = if let Some(intrinsic) = intrinsic
             && intrinsic.name == ty::Intrinsic::Rustc(sym::type_id)
-            && TransItemSourceKind::IntrinsicFallback == self.item_src.kind
+            && def.def_id().as_derived() == Some(&hax::DerivedItemKind::IntrinsicFallback)
         {
             self.build_type_id_body(span, &signature)?
         } else if let Some(intrinsic) = intrinsic
-            && TransItemSourceKind::IntrinsicFallback != self.item_src.kind
+            && def.def_id().as_derived() != Some(&hax::DerivedItemKind::IntrinsicFallback)
         {
             // we special-case type_id: we give it a custom fallback that is the spec
             let is_type_id = intrinsic.name == ty::Intrinsic::Rustc(sym::type_id);
@@ -607,8 +603,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let fallback = if intrinsic.must_be_overridden && !is_type_id {
                 None
             } else {
-                let kind = TransItemSourceKind::IntrinsicFallback;
-                Some(self.translate_item(span, def.this(), kind)?)
+                let fallback = def.this().make_derived(
+                    self.hax_state_with_id(),
+                    hax::DerivedItemKind::IntrinsicFallback,
+                );
+                Some(self.translate_item(span, &fallback)?)
             };
             // from nightly-2026-10-29 onwards, we can use tcx.tool_attrs for this (https://rust.tf/164900)
             let fallback_is_spec = item_meta
@@ -635,7 +634,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         instance.def_id(),
                         instance.args,
                     );
-                    self.translate_item(span, &item, TransItemSourceKind::Fun)
+                    self.translate_item(span, &item)
                 };
                 definition = match exported {
                     ExportedFns::None => LinkedExtern::Unlinked,
@@ -805,7 +804,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else {
             // Default: the value is a call to the initializer function, which uses the same
             // generic parameters as the global.
-            let initializer = self.register_item(span, def.this(), TransItemSourceKind::Fun);
+            let initializer = self.register_item(
+                span,
+                &def.this()
+                    .make_derived(self.hax_state_with_id(), hax::DerivedItemKind::Initializer),
+            );
             ConstantExpr::new(
                 ConstantExprKind::Call(
                     FnPtr::new(
@@ -855,7 +858,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let impl_restriction = if let hax::FullDefKind::Trait(tr) = def.kind()
             && let Some(mod_id) = tr.impl_restriction()
         {
-            let mod_src = TransItemSource::polymorphic(mod_id, TransItemSourceKind::Module);
+            let mod_src = TransItemSource::polymorphic(mod_id);
             ImplRestriction::Restricted(self.translate_name(&mod_src)?)
         } else {
             ImplRestriction::Unrestricted
@@ -978,14 +981,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
-            let trans_kind = match hax_item.kind {
-                hax::AssocKind::Fn { .. } => TransItemSourceKind::Fun,
-                hax::AssocKind::Const { .. } => TransItemSourceKind::Global,
-                hax::AssocKind::Type { .. } => TransItemSourceKind::Type,
-            };
-
             let item_def = self.poly_hax_def(item_def_id)?;
-            let item_src = TransItemSource::polymorphic(item_def_id, trans_kind);
+            let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 
             match item_def.kind() {
@@ -1253,12 +1250,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             implemented_trait.clone(),
         );
 
-        let vtable = self.translate_trait_impl_vtable(
-            span,
-            &trait_pred.trait_ref,
-            def.this(),
-            TransImplSource::Normal,
-        )?;
+        let vtable = self.translate_trait_impl_vtable(span, &trait_pred.trait_ref, def.this())?;
 
         // The trait refs which implement the parent clauses of the implemented trait decl.
         let implied_trait_refs = self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
@@ -1315,14 +1307,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let assoc_item_id = self.translate_assoc_item_id(trait_id, item_def_id)?;
 
             // In not-mono mode, we use the polymorphic item as usual.
-            let trans_kind = match item_def_id.kind {
-                hax::DefKind::AssocFn => TransItemSourceKind::Fun,
-                hax::DefKind::AssocConst => TransItemSourceKind::Global,
-                hax::DefKind::AssocTy => TransItemSourceKind::Type,
-                _ => unreachable!(),
-            };
-            let item_src = TransItemSource::polymorphic(item_def_id, trans_kind);
-
+            let item_src = TransItemSource::polymorphic(item_def_id);
             match item_def_id.kind {
                 hax::DefKind::AssocFn => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
@@ -1343,7 +1328,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                     let bound_fn_ptr = ctx.translate_bound_fn_ptr_no_enqueue(
                                         item_span,
                                         &value.item,
-                                        TransItemSourceKind::Fun,
                                     )?;
                                     // FIXME(#513): the regions may not match.
                                     let late_bound_regions: RegionArgs = ctx
@@ -1568,18 +1552,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def_id: TraitImplId,
         item_meta: ItemMeta,
         vtable_item: &hax::ItemRef<'tcx>,
-        impl_kind: TransImplSource,
         vimpl: &hax::VirtualTraitImpl<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
         let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
         let implied_trait_refs = self.translate_trait_proofs(span, &vimpl.implied_trait_proofs)?;
-        let vtable = self.translate_trait_impl_vtable(
-            span,
-            &vimpl.trait_pred.trait_ref,
-            vtable_item,
-            impl_kind,
-        )?;
+        let vtable =
+            self.translate_trait_impl_vtable(span, &vimpl.trait_pred.trait_ref, vtable_item)?;
 
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         // Monomorphic traits have no associated types.

@@ -170,7 +170,7 @@ extern "rust-call" fn call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_0 mut 
     return
 }
 
-// Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable_method}
+// Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::call::{vtable_method}
 extern "rust-call" fn {vtable_method}<'_0, '_1>(_1: &'_1 (dyn Fn<(&'_0 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), _2: (&'_0 mut u32,)) -> bool
 where
     Outlives0: ('_0: '_1),

@@ -288,8 +288,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 TyKind::FnPtr(sig)
             }
             hax::TyKind::FnDef(fn_def) => {
-                let fnref =
-                    self.translate_bound_fn_ptr(span, &fn_def.item, TransItemSourceKind::Fun)?;
+                let fnref = self.translate_bound_fn_ptr(span, &fn_def.item)?;
                 TyKind::FnDef(fnref)
             }
             hax::TyKind::Closure(args) => {
@@ -324,11 +323,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
                         // Ensure the vtable type is translated. The first predicate is the one that
                         // can have methods, i.e. a vtable.
-                        let _: TypeDeclId = self.register_item(
-                            span,
-                            &trait_predicate.trait_ref,
-                            TransItemSourceKind::VTable,
-                        );
+                        let s = self.hax_state_with_id();
+                        let vtable_ref = trait_predicate
+                            .trait_ref
+                            .make_derived(s, hax::DerivedItemKind::VTableDef);
+                        let _: TypeDeclId = self.register_item(span, &vtable_ref);
                     }
                 }
                 TyKind::DynTrait(DynPredicate { binder })
@@ -517,6 +516,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
+        let item = &item.derived_base(self.hax_state());
         // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
         // anon/promoted consts can have extra early regions somewhere in the soft parent chain
         if !item.def_id.is_typeck_child(self.hax_state())

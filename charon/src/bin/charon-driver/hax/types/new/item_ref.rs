@@ -254,6 +254,16 @@ impl<'tcx> ItemRef<'tcx> {
         &self.contents
     }
 
+    /// Return a reference to the underlying item, if this item is derived.
+    pub fn peel_derived<S: BaseState<'tcx>>(&self, s: &S) -> Self {
+        self.with_def_id(s, self.def_id.peel_derived())
+    }
+
+    /// Return a reference to the (recursive) base item.
+    pub fn derived_base<S: BaseState<'tcx>>(&self, s: &S) -> Self {
+        self.with_def_id(s, self.def_id.derived_base())
+    }
+
     /// Recover the original rustc args that generated this `ItemRef`.
     pub fn rustc_args<S: BaseState<'tcx>>(&self, _s: &S) -> ty::GenericArgs<'tcx> {
         self.rustc_args
@@ -271,9 +281,26 @@ impl<'tcx> ItemRef<'tcx> {
         self.mutate_def_id(s, |d| *d = def_id.clone())
     }
 
+    /// Refer to the derived item, with the same generics.
+    pub fn make_derived<S: UnderOwnerState<'tcx>>(&self, s: &S, kind: DerivedItemKind) -> Self {
+        self.make_derived_keep_resolution(s, kind)
+            .re_resolve(s, AssocItemResolution::None)
+    }
+
+    /// Refer to the derived item, with the same generics. Unlike `make_derived`, this keeps the
+    /// `in_trait` resolution if there was one which can lead to errors. Only used for computing names.
+    pub fn make_derived_keep_resolution<S: BaseState<'tcx>>(
+        &self,
+        s: &S,
+        kind: DerivedItemKind,
+    ) -> Self {
+        self.with_def_id(s, &self.def_id.clone().make_derived(kind))
+    }
+
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
-        match self.def_id.kind {
+        // Derived items inherit the generic context of their base.
+        match self.def_id.derived_base().kind {
             DefKind::AssocTy
             | DefKind::AssocFn
             | DefKind::AssocConst

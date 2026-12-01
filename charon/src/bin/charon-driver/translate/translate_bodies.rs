@@ -18,7 +18,6 @@ use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_span::{Symbol, kw, sym};
 
-use super::translate_crate::*;
 use super::translate_ctx::*;
 use super::user_type_annotations::UserTypeAnnotations;
 use charon_lib::formatter::{FmtCtx, IntoFormatter, compute_local_names};
@@ -262,7 +261,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &hax::FullDef<'tcx>,
     ) -> Result<Body, Error> {
         // Retrieve the body
-        if let Some(body) = self.get_mir(def.this(), span)? {
+        if let Some(body) = self.get_mir(&def.this().derived_base(self.hax_state()), span)? {
             Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
         } else if let Some(value) =
             def.evaluate(self.hax_state_with_id(), hax::ReadMode::Structured)
@@ -480,14 +479,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let box_new_args = tcx.mk_args(&[array_rust_ty.into()]);
             let box_new_item =
                 hax::ItemRef::translate(self.hax_state_with_id(), box_new_def_id, box_new_args);
-            let _ = self.translate_fn_ptr(span, &box_new_item, TransItemSourceKind::Fun)?;
+            let _ = self.translate_fn_ptr(span, &box_new_item)?;
 
             let path = NamePattern::parse(names::BOX_WRITE).unwrap();
             let box_write_def_id = self.resolve_single_path(span, &path)?;
             let box_write_args = tcx.mk_args(&[array_rust_ty.into(), alloc_rust_ty.into()]);
             let box_write_item =
                 hax::ItemRef::translate(self.hax_state_with_id(), box_write_def_id, box_write_args);
-            let _ = self.translate_fn_ptr(span, &box_write_item, TransItemSourceKind::Fun)?;
+            let _ = self.translate_fn_ptr(span, &box_write_item)?;
         }
 
         let body = {
@@ -519,7 +518,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         assume_init_def_id,
                         assume_init_args,
                     );
-                    self.translate_fn_ptr(span, &assume_init_item, TransItemSourceKind::Fun)?
+                    self.translate_fn_ptr(span, &assume_init_item)?
                 };
                 Call {
                     func: FnOperand::Regular(assume_init_fn),
@@ -556,7 +555,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         into_vec_def_id,
                         into_vec_args,
                     );
-                    self.translate_fn_ptr(span, &into_vec_item, TransItemSourceKind::Fun)?
+                    self.translate_fn_ptr(span, &into_vec_item)?
                 };
                 Call {
                     func: FnOperand::Regular(into_vec_fn),
@@ -1672,8 +1671,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         };
         assert!(self.tcx.is_rustc_intrinsic(def_id, name));
         let item = hax::ItemRef::translate(self.hax_state_with_id(), def_id, generic_args);
-        let func =
-            FnOperand::Regular(self.translate_fn_ptr(span, &item, TransItemSourceKind::Fun)?);
+        let func = FnOperand::Regular(self.translate_fn_ptr(span, &item)?);
         self.push_nounwind_call(
             span,
             dest,
@@ -1760,7 +1758,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     .require_lang_item(lang_item, terminator.source_info.span);
                 let item =
                     hax::translate_item_ref(&self.hax_state, def_id, ty::GenericArgs::empty());
-                let func = self.translate_fn_ptr(span, &item, TransItemSourceKind::Fun)?;
+                let func = self.translate_fn_ptr(span, &item)?;
                 let assert = Assert {
                     cond: self.translate_operand(span, cond)?,
                     expected: *expected,
@@ -2051,7 +2049,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 // We also get the inverse: `#[unsafe(force_target_feature)]` functions have a safe signature, but calling
                 // them is unsafe if the caller does not enable the feature.
                 let attrs = tcx.codegen_fn_attrs(*def_id);
-                let caller = self.item_src.def_id().as_real_or_promoted();
+                let caller = self.item_src.def_id().derived_base().as_real_or_promoted();
                 let caller_features = caller
                     .map(|caller| tcx.typeck_root_def_id(caller))
                     .filter(|caller| tcx.def_kind(*caller).has_codegen_attrs())
@@ -2225,7 +2223,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             .tcx
             .require_lang_item(reason.lang_item(), rustc_span::DUMMY_SP);
         let item = hax::translate_item_ref(&self.hax_state, def_id, ty::GenericArgs::empty());
-        let fun_ref = self.translate_item(span, &item, TransItemSourceKind::Fun)?;
+        let fun_ref = self.translate_item(span, &item)?;
         let reason = match reason {
             mir::UnwindTerminateReason::Abi => UnwindTerminateReason::Abi,
             mir::UnwindTerminateReason::InCleanup => UnwindTerminateReason::InCleanup,
