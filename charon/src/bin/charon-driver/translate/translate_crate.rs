@@ -60,8 +60,6 @@ pub enum TransItemSourceKind {
     TraitImpl,
     Fun,
     Type,
-    /// We don't translate these as proper items, but we translate them a bit in names.
-    InherentImpl,
     /// We don't translate these as proper items, but we use them to explore the crate.
     Module,
 }
@@ -232,7 +230,7 @@ impl TransItemSourceKind {
             }
             Trait | TraitAlias => TransItemSourceKind::TraitDecl,
             Impl { of_trait: true } => TransItemSourceKind::TraitImpl,
-            Impl { of_trait: false } => TransItemSourceKind::InherentImpl,
+            Impl { of_trait: false } => TransItemSourceKind::Module,
             Mod | ForeignMod => TransItemSourceKind::Module,
             _ => return None,
         })
@@ -568,9 +566,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     TraitImpl => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
                     Global => ItemId::Global(self.translated.global_decls.reserve_slot()),
                     Fun => ItemId::Fun(self.translated.fun_decls.reserve_slot()),
-                    InherentImpl | Module => {
-                        return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
-                    }
+                    Module => return ItemOrModuleId::Module(src.def_id().real_rust_def_id()),
                 };
                 // Add the id to the queue of declarations to translate
                 self.id_map.insert(src.clone(), trans_id);

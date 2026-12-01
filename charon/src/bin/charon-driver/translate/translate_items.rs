@@ -133,16 +133,11 @@ impl<'tcx> TranslateCtx<'tcx> {
             item_src.kind,
             bt_ctx.monomorphize(),
         );
-        if !matches!(
-            &item_src.kind,
-            TransItemSourceKind::InherentImpl | TransItemSourceKind::Module,
-        ) {
+        if !matches!(&item_src.kind, TransItemSourceKind::Module,) {
             bt_ctx.translate_item_generics(item_meta.span, &def)?;
         }
         match &item_src.kind {
-            TransItemSourceKind::InherentImpl | TransItemSourceKind::Module => {
-                bt_ctx.register_module(item_meta, &def);
-            }
+            TransItemSourceKind::Module => bt_ctx.register_module(item_meta, &def),
             TransItemSourceKind::Type => {
                 let id = trans_id.expect_item();
                 let ty = match def.def_id().as_derived() {
