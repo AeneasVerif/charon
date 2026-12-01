@@ -288,8 +288,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 TyKind::FnPtr(sig)
             }
             hax::TyKind::FnDef(fn_def) => {
-                let fnref =
-                    self.translate_bound_fn_ptr(span, &fn_def.item, TransItemSourceKind::Fun)?;
+                let fnref = self.translate_bound_fn_ptr(span, &fn_def.item)?;
                 TyKind::FnDef(fnref)
             }
             hax::TyKind::Closure(args) => {
@@ -328,8 +327,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         let vtable_ref = trait_predicate
                             .trait_ref
                             .make_derived(s, hax::DerivedItemKind::VTableDef);
-                        let _: TypeDeclId =
-                            self.register_item(span, &vtable_ref, TransItemSourceKind::Type);
+                        let _: TypeDeclId = self.register_item(span, &vtable_ref);
                     }
                 }
                 TyKind::DynTrait(DynPredicate { binder })

@@ -422,8 +422,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             .hax_skip_binder_ref()
                             .erase(s)
                             .make_derived(s, hax::DerivedItemKind::TraitAliasImpl);
-                        let mut impl_ref: TraitImplRef =
-                            self.translate_item(span, &alias_impl, TransItemSourceKind::TraitImpl)?;
+                        let mut impl_ref: TraitImplRef = self.translate_item(span, &alias_impl)?;
                         assert!(
                             impl_ref.generics.trait_refs.is_empty(),
                             "found trait alias with non-empty required predicates"

@@ -84,13 +84,13 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
-        if opacity.is_invisible() && !item_src.kind.is_trait_impl() {
+        if opacity.is_invisible() && !item_src.is_trait_impl() {
             // Don't even start translating the item. In particular don't call `hax_def` on it.
             return Ok(());
         }
         let def = self.hax_def_for_item(&item_src.item)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
-        if item_meta.opacity.is_invisible() && !item_src.kind.is_trait_impl() {
+        if item_meta.opacity.is_invisible() && !item_src.is_trait_impl() {
             return Ok(());
         }
 
@@ -137,7 +137,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             &item_src.kind,
             TransItemSourceKind::InherentImpl | TransItemSourceKind::Module,
         ) {
-            bt_ctx.translate_item_generics(item_meta.span, &def, &item_src.kind)?;
+            bt_ctx.translate_item_generics(item_meta.span, &def)?;
         }
         match &item_src.kind {
             TransItemSourceKind::InherentImpl | TransItemSourceKind::Module => {
@@ -493,11 +493,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 | hax::FullDefKind::AssocConst(_)
                 | hax::FullDefKind::Static(_)
         ) {
-            let global_id = self.register_item(
-                span,
-                &def.this().derived_base(self.hax_state()),
-                TransItemSourceKind::Global,
-            );
+            let global_id = self.register_item(span, &def.this().derived_base(self.hax_state()));
             FunSource::GlobalInitializer(GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
@@ -609,7 +605,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.hax_state_with_id(),
                     hax::DerivedItemKind::IntrinsicFallback,
                 );
-                Some(self.translate_item(span, &fallback, TransItemSourceKind::Fun)?)
+                Some(self.translate_item(span, &fallback)?)
             };
             // from nightly-2026-10-29 onwards, we can use tcx.tool_attrs for this (https://rust.tf/164900)
             let fallback_is_spec = item_meta
@@ -636,7 +632,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         instance.def_id(),
                         instance.args,
                     );
-                    self.translate_item(span, &item, TransItemSourceKind::Fun)
+                    self.translate_item(span, &item)
                 };
                 definition = match exported {
                     ExportedFns::None => LinkedExtern::Unlinked,
@@ -810,7 +806,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 span,
                 &def.this()
                     .make_derived(self.hax_state_with_id(), hax::DerivedItemKind::Initializer),
-                TransItemSourceKind::Fun,
             );
             ConstantExpr::new(
                 ConstantExprKind::Call(
@@ -861,7 +856,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let impl_restriction = if let hax::FullDefKind::Trait(tr) = def.kind()
             && let Some(mod_id) = tr.impl_restriction()
         {
-            let mod_src = TransItemSource::polymorphic(mod_id, TransItemSourceKind::Module);
+            let mod_src = TransItemSource::polymorphic(mod_id);
             ImplRestriction::Restricted(self.translate_name(&mod_src)?)
         } else {
             ImplRestriction::Unrestricted
@@ -984,14 +979,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
-            let trans_kind = match hax_item.kind {
-                hax::AssocKind::Fn { .. } => TransItemSourceKind::Fun,
-                hax::AssocKind::Const { .. } => TransItemSourceKind::Global,
-                hax::AssocKind::Type { .. } => TransItemSourceKind::Type,
-            };
-
             let item_def = self.poly_hax_def(item_def_id)?;
-            let item_src = TransItemSource::polymorphic(item_def_id, trans_kind);
+            let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 
             match item_def.kind() {
@@ -1316,14 +1305,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let assoc_item_id = self.translate_assoc_item_id(trait_id, item_def_id)?;
 
             // In not-mono mode, we use the polymorphic item as usual.
-            let trans_kind = match item_def_id.kind {
-                hax::DefKind::AssocFn => TransItemSourceKind::Fun,
-                hax::DefKind::AssocConst => TransItemSourceKind::Global,
-                hax::DefKind::AssocTy => TransItemSourceKind::Type,
-                _ => unreachable!(),
-            };
-            let item_src = TransItemSource::polymorphic(item_def_id, trans_kind);
-
+            let item_src = TransItemSource::polymorphic(item_def_id);
             match item_def_id.kind {
                 hax::DefKind::AssocFn => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
@@ -1344,7 +1326,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                     let bound_fn_ptr = ctx.translate_bound_fn_ptr_no_enqueue(
                                         item_span,
                                         &value.item,
-                                        TransItemSourceKind::Fun,
                                     )?;
                                     // FIXME(#513): the regions may not match.
                                     let late_bound_regions: RegionArgs = ctx

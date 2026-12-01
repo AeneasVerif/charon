@@ -288,15 +288,10 @@ impl<'tcx> TranslateCtx<'tcx> {
                         // We need to convert the type, which may contain quantified
                         // substs and bounds. In order to properly do so, we introduce
                         // a body translation context.
-                        let item_src =
-                            TransItemSource::new(item.clone(), TransItemSourceKind::InherentImpl);
+                        let item_src = TransItemSource::new(item.clone());
                         let item_id = ItemOrModuleId::Module(item_src.def_id().real_rust_def_id());
                         let mut bt_ctx = ItemTransCtx::new(item_src, item_id, self);
-                        bt_ctx.translate_item_generics(
-                            span,
-                            &full_def,
-                            &TransItemSourceKind::InherentImpl,
-                        )?;
+                        bt_ctx.translate_item_generics(span, &full_def)?;
                         let ty = bt_ctx.translate_ty(span, i.ty())?;
                         ImplElem::Ty(Box::new(Binder {
                             kind: BinderKind::InherentImplBlock,
@@ -307,8 +302,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Trait implementation
                     hax::DefKind::Impl { of_trait: true } => {
                         let impl_id = {
-                            let item_src =
-                                TransItemSource::new(item.clone(), TransItemSourceKind::TraitImpl);
+                            let item_src = TransItemSource::new(item.clone());
                             self.register_and_enqueue(&None, item_src).expect_item()
                         };
                         ImplElem::Trait(impl_id)
@@ -517,7 +511,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         // generics are already included in the `PathElem::Impl` reference.
         if let RustcItem::Mono(item_ref) = &src.item
             && !item_ref.generic_args.is_empty()
-            && !src.kind.is_trait_impl()
+            && !src.is_trait_impl()
         {
             let trans_id = self.register_no_enqueue(&None, src);
             let span = self.def_span(&item_ref.def_id);
@@ -659,32 +653,27 @@ impl<'tcx> TranslateCtx<'tcx> {
             && let hax::AssocItemContainer::TraitContainer { trait_ref } =
                 &associated_item.container
         {
-            let kind = TransItemSourceKind::TraitDecl;
             let trait_src =
-                TransItemSource::from_item(trait_ref, kind, self.options.monomorphize_with_hax);
+                TransItemSource::from_item(trait_ref, self.options.monomorphize_with_hax);
             let trait_id = self.register_and_enqueue(&None, trait_src).expect_item();
             let item_id = self
                 .translate_assoc_item_id(trait_id, &target_def_id)
                 .map_err(|err| err.msg)?;
             Ok(MaybeAssocItemId::Assoc(trait_id, item_id))
         } else {
-            let (target_item, kind) = match target_def.kind() {
+            let target_item = match target_def.kind() {
                 // Point at the method that contains the closure code.
-                hax::FullDefKind::Closure(c) => (
-                    &target_def.this().make_derived(
-                        &self.hax_state.with_hax_owner(&target_def_id),
-                        hax::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
-                    ),
-                    TransItemSourceKind::Fun,
+                hax::FullDefKind::Closure(c) => &target_def.this().make_derived(
+                    &self.hax_state.with_hax_owner(&target_def_id),
+                    hax::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
                 ),
-                _ => (
-                    target_def.this(),
-                    self.base_kind_for_item(&target_def_id)
-                        .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?,
-                ),
+                _ => target_def.this(),
             };
+            if !TransItemSource::is_translatable(&target_item.def_id) {
+                return Err(format!("`{target_def_id:?}` is not a translatable item"));
+            }
             let target_src =
-                TransItemSource::from_item(target_item, kind, self.options.monomorphize_with_hax);
+                TransItemSource::from_item(target_item, self.options.monomorphize_with_hax);
             let item_id: ItemId = self.register_and_enqueue(&None, target_src).expect_item();
             Ok(MaybeAssocItemId::Free(item_id))
         }
@@ -1126,7 +1115,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let opacity = if attr_info.attributes.iter().any(|attr| attr.is_exclude()) {
             ItemOpacity::Invisible.max(name_opacity)
         } else if self.is_poly_in_mono(item_src) {
-            if item_src.kind.is_trait_impl() {
+            if item_src.is_trait_impl() {
                 ItemOpacity::Opaque.max(name_opacity)
             } else {
                 ItemOpacity::Invisible.max(name_opacity)

@@ -31,9 +31,7 @@ use charon_lib::name_matcher::NamePattern;
 use charon_lib::options::{CliOpts, ConstHandling, StartFrom, TranslateOptions};
 use charon_lib::transform::TransformCtx;
 
-/// The id of an untranslated item. Note that a given `DefId` may show up as multiple different
-/// item sources, e.g. a constant will have both a `Global` version (for the constant itself) and a
-/// `FunDecl` one (for its initializer function).
+/// The id of an untranslated item.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TransItemSource<'tcx> {
     pub item: RustcItem<'tcx>,
@@ -80,55 +78,107 @@ pub enum VirtualImplKind {
 }
 
 impl<'tcx> TransItemSource<'tcx> {
-    pub fn new(item: RustcItem<'tcx>, kind: TransItemSourceKind) -> Self {
+    pub fn new(item: RustcItem<'tcx>) -> Self {
+        let def_kind = &item.def_id().kind;
+        let kind = TransItemSourceKind::from_def_kind(def_kind)
+            .unwrap_or_else(|| panic!("Item kind {def_kind:?} cannot be translated using Charon"));
         if let RustcItem::Mono(item) = &item {
             if item.has_non_lt_param {
                 panic!("Item is not monomorphic: {item:?}")
             }
         } else if let RustcItem::MonoTrait(_) = &item
-            && !kind.is_for_trait(item.def_id())
+            && !TransItemSource::is_for_trait(item.def_id())
         {
-            panic!("Item kind {kind:?} should not be translated as monomorphic_trait")
+            panic!("Item {item:?} should not be translated as monomorphic_trait")
         }
         Self { item, kind }
     }
 
     /// Refers to the given item. Depending on `monomorphize`, this chooses between the monomorphic
     /// and polymorphic versions of the item.
-    pub fn from_item(
-        item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
-        monomorphize: bool,
-    ) -> Self {
+    pub fn from_item(item: &hax::ItemRef<'tcx>, monomorphize: bool) -> Self {
         if monomorphize {
-            if kind.is_for_trait(&item.def_id) {
-                Self::monomorphic_trait(&item.def_id, kind)
+            if TransItemSource::is_for_trait(&item.def_id) {
+                Self::monomorphic_trait(&item.def_id)
             } else {
-                Self::monomorphic(item, kind)
+                Self::monomorphic(item)
             }
         } else {
-            Self::polymorphic(&item.def_id, kind)
+            Self::polymorphic(&item.def_id)
         }
     }
 
     /// Refers to the polymorphic version of this item.
-    pub fn polymorphic(def_id: &hax::DefId, kind: TransItemSourceKind) -> Self {
-        Self::new(RustcItem::Poly(def_id.clone()), kind)
+    pub fn polymorphic(def_id: &hax::DefId) -> Self {
+        Self::new(RustcItem::Poly(def_id.clone()))
     }
 
     /// Refers to the monomorphic version of this item.
-    pub fn monomorphic(item: &hax::ItemRef<'tcx>, kind: TransItemSourceKind) -> Self {
-        Self::new(RustcItem::Mono(item.clone()), kind)
+    pub fn monomorphic(item: &hax::ItemRef<'tcx>) -> Self {
+        Self::new(RustcItem::Mono(item.clone()))
     }
 
     /// Refers to the monomorphic trait (or vtable).
     /// See the docs of `RustcItem::MonoTrait` for details.
-    pub fn monomorphic_trait(def_id: &hax::DefId, kind: TransItemSourceKind) -> Self {
-        Self::new(RustcItem::MonoTrait(def_id.clone()), kind)
+    pub fn monomorphic_trait(def_id: &hax::DefId) -> Self {
+        Self::new(RustcItem::MonoTrait(def_id.clone()))
     }
 
     pub fn def_id(&self) -> &hax::DefId {
         self.item.def_id()
+    }
+
+    pub fn is_translatable(def_id: &hax::DefId) -> bool {
+        TransItemSourceKind::from_def_kind(&def_id.kind).is_some()
+    }
+
+    pub fn is_for_trait(def_id: &hax::DefId) -> bool {
+        matches!(def_id.kind, hax::DefKind::Trait | hax::DefKind::TraitAlias)
+            || def_id.as_derived() == Some(&hax::DerivedItemKind::VTableDef)
+    }
+
+    pub fn is_trait_impl(&self) -> bool {
+        matches!(self.kind, TransItemSourceKind::TraitImpl)
+    }
+
+    /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
+    pub fn has_self_borrow_region(def_id: &hax::DefId) -> bool {
+        match def_id.as_derived() {
+            Some(
+                hax::DerivedItemKind::DropGlueMethodImpl
+                | hax::DerivedItemKind::FnCallMethodImpl(
+                    hax::ClosureKind::Fn | hax::ClosureKind::FnMut,
+                )
+                | hax::DerivedItemKind::VTableDropShim,
+            ) => true,
+            Some(hax::DerivedItemKind::VTableMethodShim) => {
+                Self::has_self_borrow_region(def_id.peel_derived())
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
+    /// early-bound ones.
+    pub fn has_closure_late_params(def_id: &hax::DefId) -> bool {
+        if matches!(
+            def_id.as_derived(),
+            Some(
+                hax::DerivedItemKind::VTableImpl
+                    | hax::DerivedItemKind::VTableMethodShim
+                    | hax::DerivedItemKind::VTableDropShim
+            )
+        ) {
+            return Self::has_closure_late_params(def_id.peel_derived());
+        }
+        matches!(
+            def_id.as_derived(),
+            Some(
+                hax::DerivedItemKind::FnImpl(_)
+                    | hax::DerivedItemKind::FnCallMethodImpl(_)
+                    | hax::DerivedItemKind::ClosureAsFnCast
+            )
+        )
     }
 
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
@@ -136,28 +186,22 @@ impl<'tcx> TransItemSource<'tcx> {
     pub(crate) fn naming_parent(&self, s: &impl hax::BaseState<'tcx>) -> Option<Self> {
         let derived = self.def_id().as_derived()?;
         let mut item = self.item.peel_derived(s);
-        let parent_kind = match derived {
+        match derived {
             hax::DerivedItemKind::DropGlueMethodImpl => {
                 item = item.make_derived(s, hax::DerivedItemKind::DestructImpl);
-                TransItemSourceKind::TraitImpl
             }
             hax::DerivedItemKind::FnCallMethodImpl(kind) => {
                 item = item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.clone()));
-                TransItemSourceKind::TraitImpl
             }
-            hax::DerivedItemKind::VTableDef => TransItemSourceKind::TraitDecl,
-            hax::DerivedItemKind::VTableMethodShim => TransItemSourceKind::Fun,
+            hax::DerivedItemKind::VTableDef | hax::DerivedItemKind::VTableMethodShim => {}
             hax::DerivedItemKind::VTableImpl | hax::DerivedItemKind::VTableDropShim => {
                 if item.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) {
                     item = item.peel_derived(s);
-                    TransItemSourceKind::TraitDecl
-                } else {
-                    TransItemSourceKind::TraitImpl
                 }
             }
             _ => return None,
-        };
-        Some(Self::new(item, parent_kind))
+        }
+        Some(Self::new(item))
     }
 
     /// Whether this item keeps the attribute information of the underlying Rust DefId.
@@ -176,56 +220,22 @@ impl<'tcx> TransItemSource<'tcx> {
 }
 
 impl TransItemSourceKind {
-    pub fn is_trait_impl(&self) -> bool {
-        matches!(self, Self::TraitImpl)
-    }
-
-    pub fn is_for_trait(&self, def_id: &hax::DefId) -> bool {
-        matches!(def_id.kind, hax::DefKind::Trait | hax::DefKind::TraitAlias)
-            || def_id.as_derived() == Some(&hax::DerivedItemKind::VTableDef)
-    }
-
-    /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
-    pub fn has_self_borrow_region(&self, def_id: &hax::DefId) -> bool {
-        if !matches!(self, Self::Fun) {
-            return false;
-        }
-        match def_id.as_derived() {
-            Some(
-                hax::DerivedItemKind::DropGlueMethodImpl
-                | hax::DerivedItemKind::FnCallMethodImpl(
-                    hax::ClosureKind::Fn | hax::ClosureKind::FnMut,
-                )
-                | hax::DerivedItemKind::VTableDropShim,
-            ) => true,
-            Some(hax::DerivedItemKind::VTableMethodShim) => {
-                self.has_self_borrow_region(def_id.peel_derived())
+    pub fn from_def_kind(kind: &hax::DefKind) -> Option<Self> {
+        use hax::DefKind::*;
+        Some(match kind {
+            Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
+                TransItemSourceKind::Type
             }
-            _ => false,
-        }
-    }
-
-    /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
-    /// early-bound ones.
-    pub fn has_closure_late_params(&self, def_id: &hax::DefId) -> bool {
-        if matches!(
-            def_id.as_derived(),
-            Some(
-                hax::DerivedItemKind::VTableImpl
-                    | hax::DerivedItemKind::VTableMethodShim
-                    | hax::DerivedItemKind::VTableDropShim
-            )
-        ) {
-            return self.has_closure_late_params(def_id.peel_derived());
-        }
-        matches!(
-            def_id.as_derived(),
-            Some(
-                hax::DerivedItemKind::FnImpl(_)
-                    | hax::DerivedItemKind::FnCallMethodImpl(_)
-                    | hax::DerivedItemKind::ClosureAsFnCast
-            )
-        )
+            Fn | AssocFn | Ctor(_, hax::CtorKind::Fn) => TransItemSourceKind::Fun,
+            Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
+                TransItemSourceKind::Global
+            }
+            Trait | TraitAlias => TransItemSourceKind::TraitDecl,
+            Impl { of_trait: true } => TransItemSourceKind::TraitImpl,
+            Impl { of_trait: false } => TransItemSourceKind::InherentImpl,
+            Mod | ForeignMod => TransItemSourceKind::Module,
+            _ => return None,
+        })
     }
 }
 
@@ -308,7 +318,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     fn register_polymorphic_function(&mut self, def_id: DefId) -> FunDeclId {
         let def_id = def_id.sinto(&self.hax_state);
-        let item = TransItemSource::polymorphic(&def_id, TransItemSourceKind::Fun);
+        let item = TransItemSource::polymorphic(&def_id);
         self.register_and_enqueue(&None, item).expect_item()
     }
 
@@ -375,48 +385,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
         }
         Ok(())
-    }
-
-    /// Returns the default translation kind for the given `DefId`. Returns `None` for items that
-    /// we don't translate. Errors on unexpected items.
-    pub fn base_kind_for_item(&mut self, def_id: &hax::DefId) -> Option<TransItemSourceKind> {
-        use crate::hax::DefKind::*;
-        Some(match &def_id.kind {
-            Enum | Struct | Union | TyAlias | ForeignTy => TransItemSourceKind::Type,
-            Fn | AssocFn => TransItemSourceKind::Fun,
-            Const | Static { .. } | AssocConst => TransItemSourceKind::Global,
-            Trait | TraitAlias => TransItemSourceKind::TraitDecl,
-            Impl { of_trait: true } => TransItemSourceKind::TraitImpl,
-            Impl { of_trait: false } => TransItemSourceKind::InherentImpl,
-            Mod | ForeignMod => TransItemSourceKind::Module,
-
-            // We skip these
-            ExternCrate | FnPtr | GlobalAsm | Macro { .. } | Use => return None,
-            // These can happen when doing `--start-from` on a foreign crate. We can skip them
-            // because their parents will already have been registered.
-            Ctor { .. } | Variant => return None,
-            // We cannot encounter these since they're not top-level items.
-            AnonConst
-            | AssocTy
-            | Closure
-            | ConstParam
-            | Field
-            | PromotedConst
-            | LifetimeParam
-            | OpaqueTy
-            | SyntheticCoroutineBody
-            | TestBinderConstraints
-            | TyParam => {
-                let span = self.def_span(def_id);
-                register_error!(
-                    self,
-                    span,
-                    "Cannot register item `{def_id:?}` with kind `{:?}`",
-                    def_id.kind
-                );
-                return None;
-            }
-        })
     }
 
     /// List all the items of the crate and its dependencies. For the local crate,
@@ -516,6 +484,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         // Item that contains this one.
         parent: ContainmentNode,
     ) -> Option<ItemOrModuleId> {
+        if !TransItemSource::is_translatable(def_id) {
+            return None;
+        }
         if let Some(trait_def_id) = self.as_trait_method_decl(def_id) {
             // Selecting a method also selects its containing trait. Mark the method used so
             // its default body is enqueued even if the trait is opaque.
@@ -525,19 +496,18 @@ impl<'tcx> TranslateCtx<'tcx> {
             self.record_containment(parent, ContainmentNode::TraitMethod(trait_id, method_id));
             return Some(trait_item_id);
         }
-        let kind = self.base_kind_for_item(def_id)?;
         let item_src = if self.options.monomorphize_with_hax {
             let s = self.hax_state.with_hax_owner(def_id);
             if !def_id.has_generics(&s) {
                 // Monomorphize this item and the items it depends on.
                 let item = hax::ItemRef::identity(&s, def_id.clone());
-                TransItemSource::monomorphic(&item, kind)
+                TransItemSource::monomorphic(&item)
             } else {
                 // Skip polymorphic items.
                 return None;
             }
         } else {
-            TransItemSource::polymorphic(def_id, kind)
+            TransItemSource::polymorphic(def_id)
         };
         let id = self.register_and_enqueue(&None, item_src);
         self.record_containment(parent, id);
@@ -778,9 +748,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         let item_src = if self.options.monomorphize_with_hax
             && let Ok(def) = self.poly_hax_def(&def_id)
         {
-            TransItemSource::monomorphic(def.this(), TransItemSourceKind::Type)
+            TransItemSource::monomorphic(def.this())
         } else {
-            TransItemSource::polymorphic(&def_id, TransItemSourceKind::Type)
+            TransItemSource::polymorphic(&def_id)
         };
         let id = if self.options.no_gen_tuple_structs {
             self.register_and_enqueue(&None, item_src)
@@ -926,15 +896,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         enqueue: bool,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> T {
-        let mono = self.should_monomorphize_item(item, kind);
+        let mono = self.should_monomorphize_item(item);
         let item = if mono && item.has_param {
             item.erase(self.hax_state_with_id())
         } else {
             item.clone()
         };
-        let item_src = TransItemSource::from_item(&item, kind, mono);
+        let item_src = TransItemSource::from_item(&item, mono);
         if enqueue {
             self.register_and_enqueue(span, item_src)
         } else {
@@ -947,9 +916,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> T {
-        self.register_item_maybe_enqueue(span, true, item, kind)
+        self.register_item_maybe_enqueue(span, true, item)
     }
 
     /// Register this item without enqueueing it for translation.
@@ -958,9 +926,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> T {
-        self.register_item_maybe_enqueue(span, false, item, kind)
+        self.register_item_maybe_enqueue(span, false, item)
     }
 
     /// Register this item and maybe enqueue it for translation.
@@ -968,7 +935,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         hax_item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<T, Error> {
         if hax_item.may_be_further_specialized {
@@ -981,11 +947,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             );
         }
 
-        let id: ItemId = self.register_item_maybe_enqueue(span, enqueue, hax_item, kind);
+        let id: ItemId = self.register_item_maybe_enqueue(span, enqueue, hax_item);
         // In mono mode, we keep trait decls generic.
-        let mut generics = if self.should_monomorphize_item(hax_item, kind)
-            && !matches!(kind, TransItemSourceKind::TraitDecl)
-        {
+        let mut generics = if self.should_monomorphize_item(hax_item)
+            && !matches!(
+                hax_item.def_id.kind,
+                hax::DefKind::Trait | hax::DefKind::TraitAlias
+            ) {
             GenericArgs::empty()
         } else {
             self.translate_generic_args(span, hax_item)?
@@ -1009,7 +977,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
                 && (!matches!(def.kind(), hax::FullDefKind::Closure(_))
-                    || kind.has_closure_late_params(&hax_item.def_id))
+                    || TransItemSource::has_closure_late_params(&hax_item.def_id))
             {
                 generics.regions.extend(
                     late_bound
@@ -1019,9 +987,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         .map(|_| self.translate_erased_region()),
                 );
             }
-            // If we're in the process of translating this same item (possibly with a
-            // different `TransItemSourceKind`), we can reuse the generics they have in
-            // common.
+            // If we're in the process of translating this same base item, we can reuse the
+            // generics they have in common.
             if self.item_src.def_id().derived_base() == hax_item.def_id.derived_base() {
                 let depth = self.binding_levels.depth();
                 for (a, b) in generics.regions.iter_mut().zip(
@@ -1034,7 +1001,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             }
         }
-        if kind.has_self_borrow_region(&hax_item.def_id) {
+        if TransItemSource::has_self_borrow_region(&hax_item.def_id) {
             generics = generics.concat(&self.self_borrow_generic_args());
         }
 
@@ -1062,9 +1029,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> Result<T, Error> {
-        self.translate_item_maybe_enqueue(span, item, kind, true)
+        self.translate_item_maybe_enqueue(span, item, true)
     }
 
     /// Translate a type def id
@@ -1073,7 +1039,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<TypeDeclRef, Error> {
-        self.translate_type_decl_ref_maybe_enqueue(span, item, TransItemSourceKind::Type, true)
+        self.translate_type_decl_ref_maybe_enqueue(span, item, true)
     }
 
     /// Register a type item and maybe enqueue it for translation. Use this to
@@ -1082,13 +1048,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<TypeDeclRef, Error> {
-        let builtin = match kind {
-            TransItemSourceKind::Type => self.recognize_builtin_adt(item),
-            _ => None,
-        };
+        let builtin = self.recognize_builtin_adt(item);
         if builtin == Some(BuiltinAdt::Tuple) && self.t_ctx.options.no_gen_tuple_structs {
             // The declaration has no clauses, so we drop the `Sized` proofs of the fields.
             let generics = self.translate_generic_args_without_trait_refs(span, item)?;
@@ -1098,8 +1060,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 builtin,
             });
         }
-        let item_ref: DeclRef<ItemId> =
-            self.translate_item_maybe_enqueue(span, item, kind, enqueue)?;
+        let item_ref: DeclRef<ItemId> = self.translate_item_maybe_enqueue(span, item, enqueue)?;
         assert!(item_ref.trait_ref.is_none());
         Ok(TypeDeclRef {
             id: item_ref.id.try_into().unwrap(),
@@ -1124,8 +1085,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             && let hax::FullDefKind::AssocFn(f) = def.kind()
             && !f.associated_item().has_value
         {
-            let fn_ref: FunDeclRef =
-                self.translate_item(span, &method_item, TransItemSourceKind::Fun)?;
+            let fn_ref: FunDeclRef = self.translate_item(span, &method_item)?;
             let late_bound = f.param_env().late_bound.as_ref().unwrap();
             self.translate_region_binder(span, &late_bound.binder, |ctx, _| {
                 let mut generics = fn_ref.generics.move_under_binder();
@@ -1181,11 +1141,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<FnPtr, Error> {
-        let fun_item: DeclRef<ItemId> =
-            self.translate_item_maybe_enqueue(span, item, kind, enqueue)?;
+        let fun_item: DeclRef<ItemId> = self.translate_item_maybe_enqueue(span, item, enqueue)?;
         let fun_item: DeclRef<FunDeclId> = fun_item.try_convert_id().unwrap();
         let fun_id = match fun_item.trait_ref {
             // Direct function call
@@ -1209,7 +1167,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<RegionBinder<FnPtr>, Error> {
         if let Some(fn_ptr) = self.try_resolve_generated_method_ref(span, item)? {
@@ -1230,7 +1187,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             &hax::Binder::empty()
         };
         self.translate_region_binder(span, late_bound, |ctx, _| {
-            ctx.translate_unbound_fn_ptr_maybe_enqueue(span, item, kind, enqueue)
+            ctx.translate_unbound_fn_ptr_maybe_enqueue(span, item, enqueue)
         })
     }
 
@@ -1240,18 +1197,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> Result<RegionBinder<FnPtr>, Error> {
-        self.translate_bound_fn_ptr_maybe_enqueue(span, item, kind, true)
+        self.translate_bound_fn_ptr_maybe_enqueue(span, item, true)
     }
 
     pub(crate) fn translate_bound_fn_ptr_no_enqueue(
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> Result<RegionBinder<FnPtr>, Error> {
-        self.translate_bound_fn_ptr_maybe_enqueue(span, item, kind, false)
+        self.translate_bound_fn_ptr_maybe_enqueue(span, item, false)
     }
 
     /// Translate a reference to a function or trait method, erasing or inferring its late-bound
@@ -1260,9 +1215,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         span: Span,
         item: &hax::ItemRef<'tcx>,
-        kind: TransItemSourceKind,
     ) -> Result<FnPtr, Error> {
-        let fn_ptr = self.translate_bound_fn_ptr(span, item, kind)?;
+        let fn_ptr = self.translate_bound_fn_ptr(span, item)?;
         let fn_ptr = self.erase_region_binder(fn_ptr);
         Ok(fn_ptr)
     }
@@ -1272,7 +1226,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<GlobalDeclRef, Error> {
-        self.translate_item(span, item, TransItemSourceKind::Global)
+        self.translate_item(span, item)
     }
 
     pub(crate) fn translate_trait_decl_ref(
@@ -1280,7 +1234,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<TraitDeclRef, Error> {
-        self.translate_item(span, item, TransItemSourceKind::TraitDecl)
+        self.translate_item(span, item)
     }
 
     pub(crate) fn translate_trait_impl_ref(
@@ -1288,7 +1242,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &hax::ItemRef<'tcx>,
     ) -> Result<TraitImplRef, Error> {
-        self.translate_item(span, item, TransItemSourceKind::TraitImpl)
+        self.translate_item(span, item)
     }
 }
 
@@ -1385,6 +1339,24 @@ pub fn translate<'tcx>(
                 if let Ok(def_ids) = ctx.resolve_path(Span::dummy(), &pattern, strict) {
                     for def_id in def_ids {
                         let def_id: hax::DefId = def_id.sinto(&ctx.hax_state);
+                        use hax::DefKind::*;
+                        match def_id.kind {
+                            // These can be named but we can't translate them standalone.
+                            AssocTy | OpaqueTy | Variant => {
+                                let span = ctx.def_span(&def_id);
+                                register_error!(
+                                    ctx,
+                                    span,
+                                    "Cannot register item `{def_id:?}` with kind `{:?}`",
+                                    def_id.kind
+                                );
+                                continue;
+                            }
+                            // This has the same name as the underlying ADT, so we skip that and
+                            // translate only the ADT.
+                            Ctor(..) => continue,
+                            _ => {}
+                        }
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                     }
                 }

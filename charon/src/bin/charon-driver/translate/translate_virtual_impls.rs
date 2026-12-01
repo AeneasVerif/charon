@@ -2,7 +2,7 @@
 //! a `TraitImpl` and method ourselves, as if they had been normal source-code impls.
 use super::translate_ctx::*;
 use crate::hax;
-use crate::translate::translate_crate::{TransItemSourceKind, VirtualImplKind};
+use crate::translate::translate_crate::VirtualImplKind;
 use charon_lib::ast::*;
 
 impl VirtualImplKind {
@@ -117,7 +117,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .this()
                 .derived_base(s)
                 .make_derived(s, kind.method_derived_kind());
-            let fun_id = self.register_item(span, &method_item, TransItemSourceKind::Fun);
+            let fun_id = self.register_item(span, &method_item);
             let method_params = if kind.has_self_borrow() {
                 Self::self_borrow_params()
             } else {
@@ -182,7 +182,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .this()
                 .derived_base(self.hax_state())
                 .make_derived(self.hax_state_with_id(), impl_kind);
-            let impl_id = self.register_item(span, &impl_item, TransItemSourceKind::TraitImpl);
+            let impl_id = self.register_item(span, &impl_item);
             FunSource::TraitImpl {
                 impl_ref: TraitImplRef {
                     id: impl_id,

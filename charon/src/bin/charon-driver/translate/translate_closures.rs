@@ -45,7 +45,7 @@ use crate::hax;
 use itertools::Itertools;
 use std::mem;
 
-use super::translate_crate::{TransItemSourceKind, VirtualImplKind};
+use super::translate_crate::VirtualImplKind;
 use super::translate_ctx::*;
 use charon_lib::ullbc_ast::*;
 
@@ -180,7 +180,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         &mut self,
         span: Span,
         callable: Callable<'tcx, '_>,
-        kind: TransItemSourceKind,
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
             callable.item().def_id.as_derived(),
@@ -189,11 +188,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             raise_error!(
                 self,
                 span,
-                "Called `translate_callable_bound_ref_with_late_bound` on a `{kind:?}`; \
-                use `translate_closure_ref_with_upvars` instead"
+                "Called `translate_callable_bound_ref_with_late_bound` on `{:?}`; \
+                use `translate_closure_ref_with_upvars` instead",
+                callable.item().def_id
             )
         }
-        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item(), kind)?;
+        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item())?;
         self.translate_region_binder(span, callable.sig(), |ctx, _| {
             let mut dref = dref.move_under_binder();
             // The regions for these item kinds have the fn late bound regions at the end.
@@ -231,11 +231,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &item,
             ..Callable::for_closure(self.hax_state(), closure, &sig)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
-            span,
-            callable,
-            TransItemSourceKind::Fun,
-        )?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -256,11 +252,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &impl_item,
             ..Callable::for_closure_def(def)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
-            span,
-            callable,
-            TransItemSourceKind::TraitImpl,
-        )?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -275,7 +267,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.hax_state_with_id(),
             hax::DerivedItemKind::FnImpl(target_kind.into()),
         );
-        self.translate_item(span, &item, TransItemSourceKind::TraitImpl)
+        self.translate_item(span, &item)
     }
 
     pub fn translate_closure_info(
@@ -293,7 +285,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.hax_state_with_id(),
             hax::DerivedItemKind::FnCallMethodImpl(kind.into()),
         );
-        let closure_body = self.translate_item(span, &method_item, TransItemSourceKind::Fun)?;
+        let closure_body = self.translate_item(span, &method_item)?;
 
         let fn_once_impl = self.translate_closure_bound_impl_ref(span, def, FnOnce)?;
         let fn_mut_impl = if matches!(kind, FnMut | Fn) {
@@ -328,8 +320,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TyKind::Adt(tref).into_ty()
             }
             CallableKind::FnDef => {
-                let fn_ref =
-                    self.translate_bound_fn_ptr(span, callable.item(), TransItemSourceKind::Fun)?;
+                let fn_ref = self.translate_bound_fn_ptr(span, callable.item())?;
                 TyKind::FnDef(fn_ref).into_ty()
             }
             CallableKind::FnPtr => {
@@ -496,8 +487,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.hax_state_with_id(),
                     hax::DerivedItemKind::FnCallMethodImpl(source_kind.into()),
                 );
-                let fun_id: FunDeclId =
-                    self.register_item(span, &method_item, TransItemSourceKind::Fun);
+                let fun_id: FunDeclId = self.register_item(span, &method_item);
                 let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
                 // TODO: make a trait call to avoid needing to concatenate things ourselves.
                 // TODO: can we ask hax for the trait ref?
@@ -596,8 +586,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.hax_state_with_id(),
                 hax::DerivedItemKind::FnCallMethodImpl(hax::ClosureKind::FnOnce),
             );
-            let fun_id: FunDeclId =
-                self.register_item(span, &method_item, TransItemSourceKind::Fun);
+            let fun_id: FunDeclId = self.register_item(span, &method_item);
             let impl_ref =
                 self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;
             let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));

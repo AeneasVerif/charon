@@ -5,7 +5,6 @@ use std::mem;
 
 use super::{
     translate_closures::{callable_virtual_impl, recognize_fn_trait_impl_proof},
-    translate_crate::TransItemSourceKind,
     translate_ctx::*,
     translate_generics::BindingLevel,
 };
@@ -274,7 +273,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let mut vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
             span,
             &tref.make_derived(self.hax_state_with_id(), hax::DerivedItemKind::VTableDef),
-            TransItemSourceKind::Type,
             enqueue,
         )?;
         // Remove the `Self` type variable from the generic parameters.
@@ -741,7 +739,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let vtable_ref: GlobalDeclRef = self.translate_item_maybe_enqueue(
             span,
             &vtable_item.make_derived(self.hax_state_with_id(), hax::DerivedItemKind::VTableImpl),
-            TransItemSourceKind::Global,
             enqueue,
         )?;
         Ok(Some(vtable_ref))
@@ -764,7 +761,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         {
             None
         } else {
-            Some(self.translate_item(span, &impl_item, TransItemSourceKind::TraitImpl)?)
+            Some(self.translate_item(span, &impl_item)?)
         };
         Ok((
             GlobalSource::VTableInstance {
@@ -801,12 +798,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Update the impl, in case it's vtable was lazy.
         let impl_ref = vtable_def.this().peel_derived(self.hax_state());
         if impl_ref.def_id.as_derived() != Some(&hax::DerivedItemKind::MarkerImpl) {
-            let impl_id: TraitImplId = self.register_item_maybe_enqueue(
-                span,
-                false,
-                &impl_ref,
-                TransItemSourceKind::TraitImpl,
-            );
+            let impl_id: TraitImplId = self.register_item_maybe_enqueue(span, false, &impl_ref);
             let vtable_ref = GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
@@ -922,7 +914,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     }
                 };
                 let shim_item = item_ref.make_derived(s, hax::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_item, TransItemSourceKind::Fun)?;
+                let shim = self.translate_fn_ptr(span, &shim_item)?;
 
                 // In mono mode the vtable fields are erased pointers, so we must compute the real type of
                 // each shim to cast it from.
@@ -936,7 +928,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 assert!(self.binding_levels.len() == 1);
                 let orginal_binding = self.binding_levels.pop();
                 let assoc_fun_def = self.hax_def(&shim_item)?;
-                self.translate_item_generics(span, &assoc_fun_def, &TransItemSourceKind::Fun)?;
+                self.translate_item_generics(span, &assoc_fun_def)?;
                 let vtable_sig = match assoc_fun_def.kind() {
                     hax::FullDefKind::AssocFn(f) => f.vtable_sig(self.hax_state()),
                     _ => None,
@@ -964,7 +956,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             }
             VTableMethodSource::FnTraitShim(item_ref, vtable_sig) => {
                 let shim_ref = item_ref.make_derived(s, hax::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_ref, TransItemSourceKind::Fun)?;
+                let shim = self.translate_fn_ptr(span, &shim_ref)?;
                 if !self.monomorphize() {
                     return Ok(VtableMethodValue::Const(shim));
                 }
@@ -1045,7 +1037,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let drop_shim = self.translate_item(
                         span,
                         &impl_ref.make_derived(s, hax::DerivedItemKind::VTableDropShim),
-                        TransItemSourceKind::Fun,
                     )?;
                     if self.monomorphize() {
                         let hax::FullDefKind::Trait(trait_def) = trait_def.kind() else {
@@ -1375,7 +1366,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            let fun_id = self.register_item(span, &method_ref, TransItemSourceKind::Fun);
+            let fun_id = self.register_item(span, &method_ref);
             let target_fn = FnPtr::new(
                 FnPtrKind::Fun(fun_id),
                 self.outermost_binder().params.identity_args(),
