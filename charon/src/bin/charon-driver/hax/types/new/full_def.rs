@@ -55,7 +55,7 @@ impl VirtualTrait {
     }
 }
 
-/// Construct the `FullDefKind` for this item. If `args` is `Some`, the returned `FullDef` will be
+/// Construct the `FullDef` for this item. If `args` is `Some`, the returned `FullDef` will be
 /// instantiated with the provided generics.
 fn translate_full_def<'tcx, S>(
     s: &S,
@@ -65,6 +65,14 @@ fn translate_full_def<'tcx, S>(
 where
     S: UnderOwnerState<'tcx>,
 {
+    if let DefIdBase::DerivedItem(base, _) = &def_id.base {
+        // Derived items use the base `FullDef` for now.
+        let base_def = base.full_def_maybe_instantiated(s, args);
+        return FullDef {
+            this: base_def.this().with_def_id(s, def_id),
+            ..(*base_def).clone()
+        };
+    }
     let tcx = s.base().tcx;
 
     // Store extra placeholder regions we use if erased lifetimes are found in identity args.
@@ -250,10 +258,6 @@ impl DefId {
     where
         S: BaseState<'tcx>,
     {
-        if let DefIdBase::DerivedItem(base, _) = &self.base {
-            // Derived items use the same `FullDef` for now.
-            return base.full_def_maybe_instantiated(s, args);
-        }
         if let Some(def) = s.with_item_cache(self, |cache| cache.full_defs.get(&args).cloned()) {
             return def;
         }
@@ -296,15 +300,16 @@ impl<'tcx> FullDef<'tcx> {
         vtrait: VirtualTrait,
     ) -> &VirtualTraitImpl<'tcx> {
         self.virtual_impls[vtrait as usize].get_or_init(|| {
-            let s = &s.with_hax_owner(&self.this.def_id);
+            let base_ref = self.this().derived_base(s);
+            let s = &s.with_hax_owner(&base_ref.def_id);
             let tcx = s.base().tcx;
             let trait_def_id = tcx.require_lang_item(vtrait.lang_item(), rustc_span::DUMMY_SP);
             let self_ty = match self.kind() {
                 // using `type_of` would erase regions
                 FullDefKind::Closure(c) => c.fn_trait_args[0],
                 _ => {
-                    let args = self.this.rustc_args(s);
-                    inst_binder(tcx, s.typing_env(), Some(args), self.this.def_id.type_of(s))
+                    let args = base_ref.rustc_args(s);
+                    inst_binder(tcx, s.typing_env(), Some(args), base_ref.def_id.type_of(s))
                 }
             };
 
@@ -321,7 +326,7 @@ impl<'tcx> FullDef<'tcx> {
                     FullDefKind::Fn(Fn { rustc_sig, .. })
                     | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
                     | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
-                        tupled_inputs(*rustc_sig, self.this.def_id.real_rust_def_id())
+                        tupled_inputs(*rustc_sig, base_ref.def_id.real_rust_def_id())
                     }
                     FullDefKind::FnPtr(f) => tupled_inputs(
                         f.rustc_sig,
@@ -1678,7 +1683,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Adt(adt) => adt.self_ty,
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
             _ => {
-                let def_id = self.def_id().as_real_def_id()?;
+                let def_id = self.def_id().derived_base().as_real_def_id()?;
                 let args = self.this().rustc_args(s);
                 inst_binder(
                     s.base().tcx,
@@ -1696,9 +1701,10 @@ impl<'tcx> FullDef<'tcx> {
     where
         S: BaseState<'tcx>,
     {
-        let s = &s.with_hax_owner(self.def_id());
+        let def_id = self.def_id().derived_base();
+        let s = &s.with_hax_owner(def_id);
         let tcx = s.base().tcx;
-        let (src, span) = match (self.kind(), &self.def_id().base) {
+        let (src, span) = match (self.kind(), &def_id.base) {
             (FullDefKind::Const(_) | FullDefKind::AssocConst(_), &DefIdBase::Real(def_id)) => {
                 let args = self.this().rustc_args(s);
                 (ConstSource::Item { def_id, args }, tcx.def_span(def_id))

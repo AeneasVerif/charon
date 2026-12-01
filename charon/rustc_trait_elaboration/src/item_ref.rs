@@ -16,6 +16,12 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
     /// An identifier that refers to a real Rust item.
     fn from_rust_def_id<'tcx>(state: &Self::State<'tcx>, def_id: DefId) -> Self;
 
+    /// The item whose identity is used for predicate ids.
+    // FIXME: Remove once we've clarified the derived items situation.
+    fn predicate_owner(&self) -> Self {
+        self.clone()
+    }
+
     /// The generics of this item.
     fn generics_of<'tcx>(&self, state: &Self::State<'tcx>) -> &'tcx ty::Generics;
 

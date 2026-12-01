@@ -209,6 +209,13 @@ impl rustc_trait_elaboration::ItemId for DefId {
         def_id.sinto(s)
     }
 
+    fn predicate_owner(&self) -> Self {
+        match &self.base {
+            DefIdBase::DerivedItem(base, _) => base.predicate_owner(),
+            _ => self.clone(),
+        }
+    }
+
     fn generics_of<'tcx>(&self, s: &Self::State<'tcx>) -> &'tcx ty::Generics {
         DefId::generics_of(self, s)
     }
@@ -350,6 +357,14 @@ impl DefId {
         match self.base {
             DefIdBase::Synthetic(v) => Some(v),
             _ => None,
+        }
+    }
+
+    /// Return the (recursive) base item if this item is derived.
+    pub fn derived_base(&self) -> &Self {
+        match &self.base {
+            DefIdBase::DerivedItem(base, _) => base.derived_base(),
+            _ => self,
         }
     }
 

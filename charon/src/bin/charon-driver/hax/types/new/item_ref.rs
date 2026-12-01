@@ -254,6 +254,11 @@ impl<'tcx> ItemRef<'tcx> {
         &self.contents
     }
 
+    /// Return a reference to the (recursive) base item.
+    pub fn derived_base<S: BaseState<'tcx>>(&self, s: &S) -> Self {
+        self.with_def_id(s, self.def_id.derived_base())
+    }
+
     /// Recover the original rustc args that generated this `ItemRef`.
     pub fn rustc_args<S: BaseState<'tcx>>(&self, _s: &S) -> ty::GenericArgs<'tcx> {
         self.rustc_args

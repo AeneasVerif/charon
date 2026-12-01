@@ -1038,7 +1038,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let attributes = def
             .attributes
             .iter()
-            .filter_map(|attr| self.translate_attribute(def.def_id(), attr))
+            .filter_map(|attr| self.translate_attribute(def.def_id().derived_base(), attr))
             .collect_vec();
 
         let rename = {
@@ -1080,7 +1080,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         if !self.is_extern_item(def) {
             return None;
         }
-        let def_id = def.def_id().as_real_def_id()?;
+        let def_id = def.def_id().derived_base().as_real_def_id()?;
         let instance = rustc_middle::ty::Instance::mono(self.tcx, def_id);
         Some(self.tcx.symbol_name(instance).name.to_string())
     }
@@ -1100,6 +1100,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             let attr_info = self.translate_attr_info(def);
             let lang_item = def
                 .def_id()
+                .derived_base()
                 .as_real_def_id()
                 .and_then(|id| self.tcx.as_lang_item(id))
                 .or_else(|| {

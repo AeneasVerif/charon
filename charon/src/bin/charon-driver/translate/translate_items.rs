@@ -97,7 +97,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         // For items in the current crate that have bodies, also enqueue items defined in that
         // body.
         if !item_meta.opacity.is_opaque()
-            && let Some(def_id) = def.def_id().as_real_def_id()
+            && let Some(def_id) = def.def_id().derived_base().as_real_def_id()
             && let Some(ldid) = def_id.as_local()
             && let node = self.tcx.hir_node_by_def_id(ldid)
             && let Some(body_id) = node.body_id()
@@ -503,7 +503,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 | hax::FullDefKind::AssocConst(_)
                 | hax::FullDefKind::Static(_)
         ) {
-            let global_id = self.register_item(span, def.this(), TransItemSourceKind::Global);
+            let global_id = self.register_item(
+                span,
+                &def.this().derived_base(self.hax_state()),
+                TransItemSourceKind::Global,
+            );
             FunSource::GlobalInitializer(GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
