@@ -153,7 +153,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 };
                 self.translated.type_decls.set_slot(id, ty);
             }
-            TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
+            TransItemSourceKind::Fun => {
                 let id = trans_id.expect_item();
                 let fun_decl = match def.def_id().as_derived() {
                     Some(
@@ -165,6 +165,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     }
                     Some(hax::DerivedItemKind::VTableDropShim) => {
                         bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?
+                    }
+                    Some(hax::DerivedItemKind::ClosureAsFnCast) => {
+                        bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?
                     }
                     _ => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
                 };
@@ -201,11 +204,6 @@ impl<'tcx> TranslateCtx<'tcx> {
                     _ => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
-            }
-            TransItemSourceKind::ClosureAsFnCast => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
             }
         }
         Ok(())
@@ -589,16 +587,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let intrinsic = def
             .def_id()
+            .derived_base()
             .as_real_def_id()
             .and_then(|id| self.tcx.intrinsic(id));
 
         let body = if let Some(intrinsic) = intrinsic
             && intrinsic.name == ty::Intrinsic::Rustc(sym::type_id)
-            && TransItemSourceKind::IntrinsicFallback == self.item_src.kind
+            && def.def_id().as_derived() == Some(&hax::DerivedItemKind::IntrinsicFallback)
         {
             self.build_type_id_body(span, &signature)?
         } else if let Some(intrinsic) = intrinsic
-            && TransItemSourceKind::IntrinsicFallback != self.item_src.kind
+            && def.def_id().as_derived() != Some(&hax::DerivedItemKind::IntrinsicFallback)
         {
             // we special-case type_id: we give it a custom fallback that is the spec
             let is_type_id = intrinsic.name == ty::Intrinsic::Rustc(sym::type_id);
@@ -606,8 +605,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let fallback = if intrinsic.must_be_overridden && !is_type_id {
                 None
             } else {
-                let kind = TransItemSourceKind::IntrinsicFallback;
-                Some(self.translate_item(span, def.this(), kind)?)
+                let fallback = def
+                    .this()
+                    .make_derived(self.hax_state(), hax::DerivedItemKind::IntrinsicFallback);
+                Some(self.translate_item(span, &fallback, TransItemSourceKind::Fun)?)
             };
             // from nightly-2026-10-29 onwards, we can use tcx.tool_attrs for this (https://rust.tf/164900)
             let fallback_is_spec = item_meta

@@ -117,6 +117,12 @@ pub enum DerivedItemKind {
     /// A function with no arguments and the body of a constant/static, working as its initializer.
     /// The `DefId` is that of the constant/static.
     Initializer,
+    /// A function that holds the fallback body of an intrinsic, for intrinsics that have one. The
+    /// `DefId` is that of the intrinsic.
+    IntrinsicFallback,
+    /// A function that casts a stateless closure to a function pointer. The `DefId` is that of the
+    /// closure.
+    ClosureAsFnCast,
     /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
     TraitAliasImpl,
     /// A fictitious `impl<T: Marker> Marker for T {}` impl for marker traits like `Send`. This
@@ -159,6 +165,8 @@ impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
             DerivedItemKind::Initializer
+            | DerivedItemKind::IntrinsicFallback
+            | DerivedItemKind::ClosureAsFnCast
             | DerivedItemKind::VTableMethodShim
             | DerivedItemKind::VTableDropShim => DefKind::Fn,
             DerivedItemKind::VTableDef => DefKind::Struct,

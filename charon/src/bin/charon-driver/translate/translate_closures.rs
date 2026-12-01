@@ -183,8 +183,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         kind: TransItemSourceKind,
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
-            kind,
-            TransItemSourceKind::TraitImpl | TransItemSourceKind::ClosureAsFnCast
+            callable.item().def_id.as_derived(),
+            Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::ClosureAsFnCast)
         ) {
             raise_error!(
                 self,
@@ -222,10 +222,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         closure: &hax::ClosureTy<'tcx>,
     ) -> Result<RegionBinder<FunDeclRef>, Error> {
-        let kind = TransItemSourceKind::ClosureAsFnCast;
+        let item = closure
+            .item
+            .make_derived(self.hax_state(), hax::DerivedItemKind::ClosureAsFnCast);
         let sig = closure.fn_sig(self.hax_state());
-        let callable = Callable::for_closure(self.hax_state(), closure, &sig);
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable, kind)?;
+        let callable = Callable {
+            item: &item,
+            ..Callable::for_closure(self.hax_state(), closure, &sig)
+        };
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            callable,
+            TransItemSourceKind::Fun,
+        )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -565,7 +574,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
         // Translate the function signature
         let signature = self.translate_fun_sig(span, closure.sig().hax_skip_binder_ref())?;
-        let state_ty = self.get_callable_state_ty(span, Callable::for_closure_def(def))?;
+        let closure_item = def.this().peel_derived(self.hax_state());
+        let callable = Callable {
+            item: &closure_item,
+            ..Callable::for_closure_def(def)
+        };
+        let state_ty = self.get_callable_state_ty(span, callable)?;
 
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
@@ -577,14 +591,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   let args = (arg0, ..., argN);
             //   closure.call(args)
             // }
-            let method_item = def.this().make_derived(
+            let method_item = closure_item.make_derived(
                 self.hax_state(),
                 hax::DerivedItemKind::FnCallMethodImpl(hax::ClosureKind::FnOnce),
             );
             let fun_id: FunDeclId =
                 self.register_item(span, &method_item, TransItemSourceKind::Fun);
             let impl_ref =
-                self.translate_callable_impl_ref(span, def.this(), ClosureKind::FnOnce)?;
+                self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;
             let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));
 
             let mut builder = BodyBuilder::new(span, signature.inputs.len());

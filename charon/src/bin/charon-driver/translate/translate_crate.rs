@@ -66,10 +66,6 @@ pub enum TransItemSourceKind {
     InherentImpl,
     /// We don't translate these as proper items, but we use them to explore the crate.
     Module,
-    /// A cast of a stateless closure to a function pointer.
-    ClosureAsFnCast,
-    /// The fallback body of an intrinsic. The `DefId` is that of the intrinsic.
-    IntrinsicFallback,
 }
 
 /// The built-in impl or method to generate. These impls use a hax derived id.
@@ -164,16 +160,9 @@ impl<'tcx> TransItemSource<'tcx> {
         Some(Self::new(item, parent_kind))
     }
 
-    /// Whether this item is the "main" item for this def_id (e.g. Destruct impl/methods are not
-    /// the main item).
-    pub(crate) fn is_charon_derived_item(&self) -> bool {
-        self.kind.is_derived_item()
-    }
-
     /// Whether this item keeps the attribute information of the underlying Rust DefId.
     pub(crate) fn use_base_attr_info(&self) -> bool {
-        !(matches!(self.def_id().base, hax::DefIdBase::DerivedItem(..))
-            || self.is_charon_derived_item())
+        self.def_id().as_derived().is_none()
             || matches!(
                 self.def_id().base,
                 hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::Initializer)
@@ -187,14 +176,6 @@ impl<'tcx> TransItemSource<'tcx> {
 }
 
 impl TransItemSourceKind {
-    fn is_derived_item(self) -> bool {
-        use TransItemSourceKind::*;
-        !matches!(
-            self,
-            Global | TraitDecl | TraitImpl | InherentImpl | Module | Fun | Type
-        )
-    }
-
     pub fn is_trait_impl(&self) -> bool {
         matches!(self, Self::TraitImpl)
     }
@@ -239,8 +220,12 @@ impl TransItemSourceKind {
         }
         matches!(
             def_id.as_derived(),
-            Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::FnCallMethodImpl(_))
-        ) || matches!(self, Self::ClosureAsFnCast)
+            Some(
+                hax::DerivedItemKind::FnImpl(_)
+                    | hax::DerivedItemKind::FnCallMethodImpl(_)
+                    | hax::DerivedItemKind::ClosureAsFnCast
+            )
+        )
     }
 }
 
@@ -612,9 +597,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     TraitDecl => ItemId::TraitDecl(self.translated.trait_decls.reserve_slot()),
                     TraitImpl => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
                     Global => ItemId::Global(self.translated.global_decls.reserve_slot()),
-                    Fun | ClosureAsFnCast | IntrinsicFallback => {
-                        ItemId::Fun(self.translated.fun_decls.reserve_slot())
-                    }
+                    Fun => ItemId::Fun(self.translated.fun_decls.reserve_slot()),
                     InherentImpl | Module => {
                         return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
                     }
@@ -988,9 +971,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<T, Error> {
-        let hax_item = if kind.is_derived_item()
-            || matches!(hax_item.def_id.base, hax::DefIdBase::DerivedItem(..))
-        {
+        let hax_item = if hax_item.def_id.as_derived().is_some() {
             // If the original item is an associated item we should ignore that and refer to it
             // like a top-level item.
             &hax_item.re_resolve(self.hax_state_with_id(), hax::AssocItemResolution::None)

@@ -442,17 +442,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let derived = src.def_id().as_derived();
         match (&src.kind, &derived) {
             // These items keep the base name.
-            (
-                TransItemSourceKind::Type
-                | TransItemSourceKind::Fun
-                | TransItemSourceKind::Global
-                | TransItemSourceKind::TraitImpl
-                | TransItemSourceKind::TraitDecl
-                | TransItemSourceKind::InherentImpl
-                | TransItemSourceKind::Module,
-                None,
-            )
-            | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
+            (_, None) | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
 
             (
                 TransItemSourceKind::TraitImpl,
@@ -484,7 +474,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::ClosureAsFnCast, None) => {
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::ClosureAsFnCast)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::ClosureAsFn,
                     Disambiguator::ZERO,
@@ -509,7 +499,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::IntrinsicFallback, None) => {
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::IntrinsicFallback)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::IntrinsicFallback,
                     Disambiguator::ZERO,
