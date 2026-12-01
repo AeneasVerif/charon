@@ -24,7 +24,7 @@ impl VirtualImplKind {
     /// The derived item for the method we generate.
     pub fn method_derived_kind(self) -> hax::DerivedItemKind {
         match self {
-            VirtualImplKind::Destruct => hax::DerivedItemKind::DropGlueMethod,
+            VirtualImplKind::Destruct => hax::DerivedItemKind::DropGlueMethodImpl,
             VirtualImplKind::Callable(kind) => hax::DerivedItemKind::FnCallMethod(kind.into()),
         }
     }
@@ -151,7 +151,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
         let vimpl_kind = match def.def_id().as_derived() {
-            Some(hax::DerivedItemKind::DropGlueMethod) => VirtualImplKind::Destruct,
+            Some(hax::DerivedItemKind::DropGlueMethodImpl) => VirtualImplKind::Destruct,
             Some(hax::DerivedItemKind::FnCallMethod(kind)) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 VirtualImplKind::Callable(kind)

@@ -10,9 +10,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         destruct_trait_def_id: &hax::DefId,
         destruct_trait_id: TraitDeclId,
     ) -> Result<TraitMethodId, Error> {
-        self.register_assoc_items(destruct_trait_def_id, destruct_trait_id)?;
-        let method_id = TraitMethodId::ZERO; // It's the only method
-        Ok(method_id)
+        let method_def_id = destruct_trait_def_id
+            .clone()
+            .make_derived(hax::DerivedItemKind::DropGlueMethodDef);
+        self.translate_trait_method_id_no_enqueue(destruct_trait_id, &method_def_id)
     }
 
     /// Translate a call to `drop_glue` for that type.

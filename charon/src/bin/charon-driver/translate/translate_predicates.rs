@@ -90,7 +90,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 Some((
                     item.make_derived(s, hax::DerivedItemKind::DestructImpl),
-                    item.make_derived(s, hax::DerivedItemKind::DropGlueMethod),
+                    item.make_derived(s, hax::DerivedItemKind::DropGlueMethodImpl),
                 ))
             }
             hax::BuiltinTraitData::Other(lang_item) => {

@@ -122,20 +122,21 @@ pub enum DerivedItemKind {
     /// A fictitious `impl<T: Marker> Marker for T {}` impl for marker traits like `Send`. This
     /// is used only for vtable generation. The `DefId` is that of the trait.
     MarkerImpl,
+    /// The ficticions `drop_glue` method we add to the `Destruct` trait. The `DefId` is that of
+    /// the trait.
+    DropGlueMethodDef,
     /// A fictitious `impl Destruct for Type` whose `drop_glue` method contains the drop glue code
     /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
     /// that of the ADT or closure.
     DestructImpl,
     /// The `drop_glue` method of the fictitious `impl Destruct for Type` we generate. The `DefId`
     /// is that of the ADT or closure.
-    // FIXME: use this only for the def, and use ImplAssocItem for the impl
-    DropGlueMethod,
+    DropGlueMethodImpl,
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the ADT, closure, or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
     /// The `call_*` method of the `FnImpl` impl. The `DefId` is that of the ADT, closure, or
     /// synthetic `FnPtr` `DefId`.
-    // FIXME: use ImplAssocItem instead.
     FnCallMethod(ClosureKind),
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
@@ -166,7 +167,9 @@ impl DerivedItemKind {
                 mutability: Mutability::Not,
                 nested: false,
             },
-            DerivedItemKind::DropGlueMethod | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
+            DerivedItemKind::DropGlueMethodDef
+            | DerivedItemKind::DropGlueMethodImpl
+            | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl

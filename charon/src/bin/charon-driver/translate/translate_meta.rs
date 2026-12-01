@@ -471,7 +471,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             (TransItemSourceKind::TraitImpl, Some(hax::DerivedItemKind::MarkerImpl)) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::DropGlueMethod)) => {
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::DropGlueMethodImpl)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::DropGlue,
                     Disambiguator::ZERO,
