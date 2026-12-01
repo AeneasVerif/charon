@@ -72,9 +72,9 @@ pub enum TransItemSourceKind {
     VTable,
     /// The static vtable value for a specific impl.
     VTableInstance,
-    /// Shim function to store a method in a vtable; given a method with `self: Ptr<Self>` argument,
-    /// this takes a `Ptr<dyn Trait>` and forwards to the method. For a normal impl the `DefId`
-    /// refers to the method implementation; for a derived `FnImpl` item it refers to the impl.
+    /// Shim function to store a method in a vtable; given a method with `self: Ptr<Self>`
+    /// argument, this takes a `Ptr<dyn Trait>` and forwards to the method. The `DefId` is that of
+    /// the method implementation.
     VTableMethod,
     /// The drop shim function to be used in the vtable as a field.
     VTableDropShim,
@@ -167,7 +167,7 @@ impl<'tcx> TransItemSource<'tcx> {
                 let item = self.item.derived_base(s).make_derived(s, impl_kind);
                 return Some(Self::new(item, TransItemSourceKind::TraitImpl));
             }
-            TransItemSourceKind::VTableMethod => TransItemSourceKind::TraitImpl,
+            TransItemSourceKind::VTableMethod => TransItemSourceKind::Fun,
             TransItemSourceKind::VTableInstance | TransItemSourceKind::VTableDropShim
                 if self.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) =>
             {
@@ -229,7 +229,7 @@ impl TransItemSourceKind {
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
     pub fn has_self_borrow_region(&self, def_id: &hax::DefId) -> bool {
         match self {
-            Self::Fun => matches!(
+            Self::Fun | Self::VTableMethod => matches!(
                 def_id.as_derived(),
                 Some(
                     hax::DerivedItemKind::DropGlueMethod
@@ -238,14 +238,6 @@ impl TransItemSourceKind {
                         )
                 )
             ),
-            Self::VTableMethod => {
-                matches!(
-                    def_id.as_derived(),
-                    Some(hax::DerivedItemKind::FnImpl(
-                        hax::ClosureKind::Fn | hax::ClosureKind::FnMut
-                    ))
-                )
-            }
             Self::VTableDropShim => true,
             _ => false,
         }

@@ -200,7 +200,7 @@ struct VTableInstanceData<'tcx, 'a> {
 /// Where the shims stored in a vtable's method fields come from.
 enum VTableMethodSource<'tcx, 'a> {
     ImplMethods(IndexVec<TraitMethodId, &'a hax::ImplAssocItem<'tcx>>),
-    FnTraitShim(&'a hax::ItemRef<'tcx>, &'a hax::PolyFnSig<'tcx>),
+    FnTraitShim(hax::ItemRef<'tcx>, &'a hax::PolyFnSig<'tcx>),
 }
 
 /// Generate the vtable struct.
@@ -858,10 +858,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let vtable_sig = vimpl
                     .vtable_sig(self.hax_state(), 0)
                     .expect("a callable with a vtable must be dyn-compatible");
+                let method = impl_def.this().derived_base(self.hax_state()).make_derived(
+                    self.hax_state(),
+                    hax::DerivedItemKind::FnCallMethod(target_kind.into()),
+                );
                 VTableInstanceData {
                     implemented_trait_ref: &vimpl.trait_pred.trait_ref,
                     implied_trait_proofs: &vimpl.implied_trait_proofs,
-                    methods: VTableMethodSource::FnTraitShim(impl_def.this(), vtable_sig),
+                    methods: VTableMethodSource::FnTraitShim(method, vtable_sig),
                 }
             }
             (_, hax::FullDefKind::TraitImpl(timpl)) => {
@@ -1294,12 +1298,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let receiver_is_by_value: bool;
         // the path to the pointer carrying the vtable in the receiver.
         let receiver_path: MetadataPath;
-        // the item that implements the method.
-        let target_item: hax::ItemRef;
-
-        if let hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(target_kind)) =
-            &self.item_src.def_id().base
-        {
+        if let Some(hax::DerivedItemKind::FnCallMethod(target_kind)) = def.def_id().as_derived() {
             let target_kind = super::translate_closures::translate_closure_kind(target_kind);
             let vimpl = callable_virtual_impl(s, def, target_kind);
             let vtable_sig = vimpl
@@ -1336,13 +1335,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     }
                 }
             };
-            let s = self.hax_state();
             receiver_is_by_value = target_kind == ClosureKind::FnOnce;
             receiver_path = MetadataPath::new();
-            target_item = def
-                .this()
-                .derived_base(s)
-                .make_derived(s, hax::DerivedItemKind::FnCallMethod(target_kind.into()));
         } else {
             let hax::FullDefKind::AssocFn(f) = def.kind() else {
                 raise_error!(
@@ -1367,7 +1361,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .real_rust_def_id(),
             );
             receiver_path = self.translate_metadata_path(&f.vtable_receiver_path(self.hax_state()));
-            target_item = def.this().clone();
         };
 
         trace!(
@@ -1378,7 +1371,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            let fun_id = self.register_item(span, &target_item, TransItemSourceKind::Fun);
+            let fun_id = self.register_item(span, def.this(), TransItemSourceKind::Fun);
             let target_fn = FnPtr::new(
                 FnPtrKind::Fun(fun_id),
                 self.outermost_binder().params.identity_args(),
