@@ -476,7 +476,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         // generics are already included in the `PathElem::Impl` reference.
         if let RustcItem::Mono(item_ref) = &src.item
             && !item_ref.generic_args.is_empty()
-            && !src.is_trait_impl()
+            && !src.kind().is_trait_impl()
         {
             let trans_id = self.register_no_enqueue(&None, src);
             let span = self.def_span(&item_ref.def_id);
@@ -1080,7 +1080,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let opacity = if attr_info.attributes.iter().any(|attr| attr.is_exclude()) {
             ItemOpacity::Invisible.max(name_opacity)
         } else if self.is_poly_in_mono(item_src) {
-            if item_src.is_trait_impl() {
+            if item_src.kind().is_trait_impl() {
                 ItemOpacity::Opaque.max(name_opacity)
             } else {
                 ItemOpacity::Invisible.max(name_opacity)

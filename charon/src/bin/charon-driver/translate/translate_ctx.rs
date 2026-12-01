@@ -57,6 +57,14 @@ impl ItemOrModuleKind {
             _ => return None,
         })
     }
+
+    pub fn is_fun_decl(&self) -> bool {
+        matches!(self, Self::Item(ItemKind::Fun))
+    }
+
+    pub fn is_trait_impl(&self) -> bool {
+        matches!(self, Self::Item(ItemKind::TraitImpl))
+    }
 }
 
 // `DiGraphMap` requires ordered nodes. Rustc ids have no stable ordering across compilation

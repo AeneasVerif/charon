@@ -16,7 +16,7 @@ use std::ops::ControlFlow;
 impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_item(&mut self, item_src: &TransItemSource<'tcx>) {
         let _guard = charon_lib::timing::scope_lazy("translate-item", || {
-            let kind = format!("{:?}", item_src.kind);
+            let kind = format!("{:?}", item_src.kind());
             kind.split('(').next().unwrap().to_owned()
         });
         let trans_id = self.register_no_enqueue(&None, item_src);
@@ -85,13 +85,13 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
-        if opacity.is_invisible() && !item_src.is_trait_impl() {
+        if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             // Don't even start translating the item. In particular don't call `hax_def` on it.
             return Ok(());
         }
         let def = self.hax_def_for_item(&item_src.item)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
-        if item_meta.opacity.is_invisible() && !item_src.is_trait_impl() {
+        if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             return Ok(());
         }
 
@@ -128,16 +128,16 @@ impl<'tcx> TranslateCtx<'tcx> {
         // Initialize the item translation context
         let mut bt_ctx = ItemTransCtx::new(item_src.clone(), trans_id, self);
         trace!(
-            "About to translate item `{:?}` as a {:?}; \
+            "About to translate item `{:?}`; \
             target_id={trans_id:?}, mono={}",
             def.def_id(),
-            item_src.kind,
             bt_ctx.monomorphize(),
         );
-        if !matches!(&item_src.kind, ItemOrModuleKind::Module) {
+        let trans_kind = item_src.kind();
+        if !matches!(trans_kind, ItemOrModuleKind::Module) {
             bt_ctx.translate_item_generics(item_meta.span, &def)?;
         }
-        match &item_src.kind {
+        match trans_kind {
             ItemOrModuleKind::Module => bt_ctx.register_module(item_meta, &def),
             ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();

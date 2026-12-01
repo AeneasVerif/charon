@@ -35,7 +35,6 @@ use charon_lib::transform::TransformCtx;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TransItemSource<'tcx> {
     pub item: RustcItem<'tcx>,
-    pub kind: ItemOrModuleKind,
 }
 
 /// Refers to a rustc item. Can be either the polymorphic version (`Poly`) of the item, or a
@@ -65,9 +64,6 @@ pub enum VirtualImplKind {
 
 impl<'tcx> TransItemSource<'tcx> {
     pub fn new(item: RustcItem<'tcx>) -> Self {
-        let def_kind = &item.def_id().kind;
-        let kind = ItemOrModuleKind::from_def_kind(def_kind)
-            .unwrap_or_else(|| panic!("Item kind {def_kind:?} cannot be translated using Charon"));
         if let RustcItem::Mono(item) = &item {
             if item.has_non_lt_param {
                 panic!("Item is not monomorphic: {item:?}")
@@ -77,7 +73,7 @@ impl<'tcx> TransItemSource<'tcx> {
         {
             panic!("Item {item:?} should not be translated as monomorphic_trait")
         }
-        Self { item, kind }
+        Self { item }
     }
 
     /// Refers to the given item. Depending on `monomorphize`, this chooses between the monomorphic
@@ -114,6 +110,12 @@ impl<'tcx> TransItemSource<'tcx> {
         self.item.def_id()
     }
 
+    pub fn kind(&self) -> ItemOrModuleKind {
+        let def_kind = &self.def_id().kind;
+        ItemOrModuleKind::from_def_kind(def_kind)
+            .unwrap_or_else(|| panic!("Item kind {def_kind:?} cannot be translated using Charon"))
+    }
+
     pub fn is_translatable(def_id: &hax::DefId) -> bool {
         ItemOrModuleKind::from_def_kind(&def_id.kind).is_some()
     }
@@ -121,10 +123,6 @@ impl<'tcx> TransItemSource<'tcx> {
     pub fn is_for_trait(def_id: &hax::DefId) -> bool {
         matches!(def_id.kind, hax::DefKind::Trait | hax::DefKind::TraitAlias)
             || def_id.as_derived() == Some(&hax::DerivedItemKind::VTableDef)
-    }
-
-    pub fn is_trait_impl(&self) -> bool {
-        matches!(self.kind, ItemOrModuleKind::Item(ItemKind::TraitImpl))
     }
 
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
@@ -197,7 +195,7 @@ impl<'tcx> TransItemSource<'tcx> {
                 self.def_id().base,
                 hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::Initializer)
             )
-            || (self.kind == ItemOrModuleKind::Item(ItemKind::Fun)
+            || (self.kind().is_fun_decl()
                 && matches!(
                     self.def_id().as_derived(),
                     Some(hax::DerivedItemKind::FnCallMethodImpl(_))
@@ -529,7 +527,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             None => {
                 use ItemKind::*;
                 use ItemOrModuleKind::*;
-                let trans_id: ItemId = match src.kind {
+                let trans_id: ItemId = match src.kind() {
                     Item(Type) => self.translated.type_decls.reserve_slot().into(),
                     Item(TraitDecl) => self.translated.trait_decls.reserve_slot().into(),
                     Item(TraitImpl) => self.translated.trait_impls.reserve_slot().into(),
