@@ -68,16 +68,6 @@ pub enum TransItemSourceKind {
     Module,
     /// A cast of a stateless closure to a function pointer.
     ClosureAsFnCast,
-    /// The virtual table struct definition for a trait. The `DefId` is that of the trait.
-    VTable,
-    /// The static vtable value for a specific impl.
-    VTableInstance,
-    /// Shim function to store a method in a vtable; given a method with `self: Ptr<Self>`
-    /// argument, this takes a `Ptr<dyn Trait>` and forwards to the method. The `DefId` is that of
-    /// the method implementation.
-    VTableMethod,
-    /// The drop shim function to be used in the vtable as a field.
-    VTableDropShim,
     /// The fallback body of an intrinsic. The `DefId` is that of the intrinsic.
     IntrinsicFallback,
 }
@@ -100,7 +90,7 @@ impl<'tcx> TransItemSource<'tcx> {
                 panic!("Item is not monomorphic: {item:?}")
             }
         } else if let RustcItem::MonoTrait(_) = &item
-            && !kind.is_for_trait()
+            && !kind.is_for_trait(item.def_id())
         {
             panic!("Item kind {kind:?} should not be translated as monomorphic_trait")
         }
@@ -115,7 +105,7 @@ impl<'tcx> TransItemSource<'tcx> {
         monomorphize: bool,
     ) -> Self {
         if monomorphize {
-            if kind.is_for_trait() {
+            if kind.is_for_trait(&item.def_id) {
                 Self::monomorphic_trait(&item.def_id, kind)
             } else {
                 Self::monomorphic(item, kind)
@@ -145,43 +135,33 @@ impl<'tcx> TransItemSource<'tcx> {
         self.item.def_id()
     }
 
-    /// Keep the same def_id but change the kind.
-    pub(crate) fn with_kind(&self, kind: TransItemSourceKind) -> Self {
-        let mut ret = self.clone();
-        ret.kind = kind;
-        ret
-    }
-
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
     /// not attempt to generally compute the parent of an item. Used to compute names.
-    pub(crate) fn parent(&self, s: &impl hax::BaseState<'tcx>) -> Option<Self> {
-        let parent_kind = match self.kind {
-            TransItemSourceKind::Fun if let Some(kind) = self.def_id().as_derived() => {
-                let impl_kind = match kind {
-                    hax::DerivedItemKind::DropGlueMethod => hax::DerivedItemKind::DestructImpl,
-                    hax::DerivedItemKind::FnCallMethod(kind) => {
-                        hax::DerivedItemKind::FnImpl(kind.clone())
-                    }
-                    _ => return None,
-                };
-                let item = self.item.derived_base(s).make_derived(s, impl_kind);
-                return Some(Self::new(item, TransItemSourceKind::TraitImpl));
-            }
-            TransItemSourceKind::VTableMethod => TransItemSourceKind::Fun,
-            TransItemSourceKind::VTableInstance | TransItemSourceKind::VTableDropShim
-                if self.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) =>
-            {
-                return Some(Self::new(
-                    self.item.derived_base(s),
-                    TransItemSourceKind::TraitDecl,
-                ));
-            }
-            TransItemSourceKind::VTableInstance | TransItemSourceKind::VTableDropShim => {
+    pub(crate) fn naming_parent(&self, s: &impl hax::BaseState<'tcx>) -> Option<Self> {
+        let derived = self.def_id().as_derived()?;
+        let mut item = self.item.peel_derived(s);
+        let parent_kind = match derived {
+            hax::DerivedItemKind::DropGlueMethod => {
+                item = item.make_derived(s, hax::DerivedItemKind::DestructImpl);
                 TransItemSourceKind::TraitImpl
+            }
+            hax::DerivedItemKind::FnCallMethod(kind) => {
+                item = item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.clone()));
+                TransItemSourceKind::TraitImpl
+            }
+            hax::DerivedItemKind::VTableDef => TransItemSourceKind::TraitDecl,
+            hax::DerivedItemKind::VTableMethodShim => TransItemSourceKind::Fun,
+            hax::DerivedItemKind::VTableImpl | hax::DerivedItemKind::VTableDropShim => {
+                if item.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl) {
+                    item = item.peel_derived(s);
+                    TransItemSourceKind::TraitDecl
+                } else {
+                    TransItemSourceKind::TraitImpl
+                }
             }
             _ => return None,
         };
-        Some(self.with_kind(parent_kind))
+        Some(Self::new(item, parent_kind))
     }
 
     /// Whether this item is the "main" item for this def_id (e.g. Destruct impl/methods are not
@@ -219,26 +199,25 @@ impl TransItemSourceKind {
         matches!(self, Self::TraitImpl)
     }
 
-    pub fn is_for_trait(&self) -> bool {
-        matches!(
-            self,
-            TransItemSourceKind::TraitDecl | TransItemSourceKind::VTable
-        )
+    pub fn is_for_trait(&self, def_id: &hax::DefId) -> bool {
+        matches!(def_id.kind, hax::DefKind::Trait | hax::DefKind::TraitAlias)
+            || def_id.as_derived() == Some(&hax::DerivedItemKind::VTableDef)
     }
 
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
     pub fn has_self_borrow_region(&self, def_id: &hax::DefId) -> bool {
-        match self {
-            Self::Fun | Self::VTableMethod => matches!(
-                def_id.as_derived(),
-                Some(
-                    hax::DerivedItemKind::DropGlueMethod
-                        | hax::DerivedItemKind::FnCallMethod(
-                            hax::ClosureKind::Fn | hax::ClosureKind::FnMut
-                        )
-                )
-            ),
-            Self::VTableDropShim => true,
+        if !matches!(self, Self::Fun) {
+            return false;
+        }
+        match def_id.as_derived() {
+            Some(
+                hax::DerivedItemKind::DropGlueMethod
+                | hax::DerivedItemKind::FnCallMethod(hax::ClosureKind::Fn | hax::ClosureKind::FnMut)
+                | hax::DerivedItemKind::VTableDropShim,
+            ) => true,
+            Some(hax::DerivedItemKind::VTableMethodShim) => {
+                self.has_self_borrow_region(def_id.peel_derived())
+            }
             _ => false,
         }
     }
@@ -246,6 +225,16 @@ impl TransItemSourceKind {
     /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
     /// early-bound ones.
     pub fn has_closure_late_params(&self, def_id: &hax::DefId) -> bool {
+        if matches!(
+            def_id.as_derived(),
+            Some(
+                hax::DerivedItemKind::VTableImpl
+                    | hax::DerivedItemKind::VTableMethodShim
+                    | hax::DerivedItemKind::VTableDropShim
+            )
+        ) {
+            return self.has_closure_late_params(def_id.peel_derived());
+        }
         matches!(
             def_id.as_derived(),
             Some(hax::DerivedItemKind::FnImpl(_) | hax::DerivedItemKind::FnCallMethod(_))
@@ -259,6 +248,15 @@ impl<'tcx> RustcItem<'tcx> {
             RustcItem::Poly(def_id) => def_id,
             RustcItem::Mono(item_ref) => &item_ref.def_id,
             RustcItem::MonoTrait(def_id) => def_id,
+        }
+    }
+
+    /// Remove one derived-item layer.
+    pub fn peel_derived(&self, s: &impl hax::BaseState<'tcx>) -> Self {
+        match self {
+            Self::Poly(def_id) => Self::Poly(def_id.peel_derived().clone()),
+            Self::Mono(item) => Self::Mono(item.peel_derived(s)),
+            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.peel_derived().clone()),
         }
     }
 
@@ -608,13 +606,11 @@ impl<'tcx> TranslateCtx<'tcx> {
             None => {
                 use TransItemSourceKind::*;
                 let trans_id = match src.kind {
-                    Type | VTable => ItemId::Type(self.translated.type_decls.reserve_slot()),
+                    Type => ItemId::Type(self.translated.type_decls.reserve_slot()),
                     TraitDecl => ItemId::TraitDecl(self.translated.trait_decls.reserve_slot()),
                     TraitImpl => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
-                    Global | VTableInstance => {
-                        ItemId::Global(self.translated.global_decls.reserve_slot())
-                    }
-                    Fun | ClosureAsFnCast | VTableMethod | VTableDropShim | IntrinsicFallback => {
+                    Global => ItemId::Global(self.translated.global_decls.reserve_slot()),
+                    Fun | ClosureAsFnCast | IntrinsicFallback => {
                         ItemId::Fun(self.translated.fun_decls.reserve_slot())
                     }
                     InherentImpl | Module => {

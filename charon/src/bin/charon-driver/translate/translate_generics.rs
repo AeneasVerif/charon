@@ -800,6 +800,10 @@ impl LifetimeMutabilityComputer {
         ) {
             return None;
         }
+        // Derived items don't have a definition we can inspect.
+        if item.as_derived().is_some() {
+            return None;
+        }
         if self
             .lt_mutability
             .entry(item.clone())

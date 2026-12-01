@@ -137,12 +137,35 @@ pub enum DerivedItemKind {
     /// synthetic `FnPtr` `DefId`.
     // FIXME: use ImplAssocItem instead.
     FnCallMethod(ClosureKind),
+    /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
+    /// of the trait. The `DefId` is that of the trait.
+    VTableDef,
+    /// A `static` that contains the vtable value for a specific impl. The `DefId` is that of the
+    /// impl.
+    VTableImpl,
+    /// A standalone function used to store a method in a vtable; given a method with `self:
+    /// Ptr<Self>` argument, this takes a `Ptr<dyn Trait>` and casts it to `Ptr<Self>` before
+    /// calling the method. The `DefId` is that of the method implementation.
+    VTableMethodShim,
+    /// A standalone function that stores the drop glue for a vtable. It's a function that takes
+    /// `&mut dyn Trait` and casts it to `&mut Self` before calling the drop glue on it. The
+    /// `DefId` is that of the impl the vtable is for.
+    // FIXME: record `Destruct` as a supertrait instead.
+    VTableDropShim,
 }
 
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
-            DerivedItemKind::Initializer => DefKind::Fn,
+            DerivedItemKind::Initializer
+            | DerivedItemKind::VTableMethodShim
+            | DerivedItemKind::VTableDropShim => DefKind::Fn,
+            DerivedItemKind::VTableDef => DefKind::Struct,
+            DerivedItemKind::VTableImpl => DefKind::Static {
+                safety: Safety::Safe,
+                mutability: Mutability::Not,
+                nested: false,
+            },
             DerivedItemKind::DropGlueMethod | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
@@ -387,6 +410,14 @@ impl DefId {
         match self.base {
             DefIdBase::Synthetic(v) => Some(v),
             _ => None,
+        }
+    }
+
+    /// Remove one derived-item layer, if any.
+    pub fn peel_derived(&self) -> &Self {
+        match &self.base {
+            DefIdBase::DerivedItem(base, _) => base,
+            _ => self,
         }
     }
 

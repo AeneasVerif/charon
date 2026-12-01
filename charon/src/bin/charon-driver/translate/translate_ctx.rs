@@ -387,7 +387,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub fn should_monomorphize_item(&self, item: &hax::ItemRef, kind: TransItemSourceKind) -> bool {
         // Traits and vtables use `MonoTrait` in mono mode. Other items are translated
         // monomorphically when their arguments are concrete, even if the context is poly.
-        self.options.monomorphize_with_hax && (kind.is_for_trait() || !item.has_non_lt_param)
+        self.options.monomorphize_with_hax
+            && (kind.is_for_trait(&item.def_id) || !item.has_non_lt_param)
     }
 
     pub fn span_err(&self, span: Span, msg: &str, level: Level) -> Error {
@@ -410,13 +411,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// Return the definition for this item. This uses the polymorphic or monomorphic definition
-    /// depending on user choice. For `TraitDecl` or `VTable`, we always use polymorphic definitions.
+    /// depending on user choice. For traits and vtable structs, we always use polymorphic definitions.
     pub fn hax_def(&mut self, item: &hax::ItemRef<'tcx>) -> Result<Arc<hax::FullDef<'tcx>>, Error> {
-        let item = if self.monomorphize() && !self.item_src.kind.is_for_trait() {
-            RustcItem::Mono(item.clone())
-        } else {
-            RustcItem::Poly(item.def_id.clone())
-        };
+        let item =
+            if self.monomorphize() && !self.item_src.kind.is_for_trait(self.item_src.def_id()) {
+                RustcItem::Mono(item.clone())
+            } else {
+                RustcItem::Poly(item.def_id.clone())
+            };
         self.t_ctx.hax_def_for_item(&item)
     }
 

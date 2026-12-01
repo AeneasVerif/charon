@@ -273,8 +273,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // `dyn Trait`.
         let mut vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
             span,
-            tref,
-            TransItemSourceKind::VTable,
+            &tref.make_derived(self.hax_state(), hax::DerivedItemKind::VTableDef),
+            TransItemSourceKind::Type,
             enqueue,
         )?;
         // Remove the `Self` type variable from the generic parameters.
@@ -461,7 +461,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TypeDecl, Error> {
         let mono = self.monomorphize();
         let span = item_meta.span;
-        if !self.trait_is_dyn_compatible(trait_def.def_id()) {
+        if !self.trait_is_dyn_compatible(trait_def.def_id().peel_derived()) {
             raise_error!(
                 self,
                 span,
@@ -743,8 +743,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // ends up used in a vtable cast.
         let vtable_ref: GlobalDeclRef = self.translate_item_maybe_enqueue(
             span,
-            vtable_item,
-            TransItemSourceKind::VTableInstance,
+            &vtable_item.make_derived(self.hax_state(), hax::DerivedItemKind::VTableImpl),
+            TransItemSourceKind::Global,
             enqueue,
         )?;
         Ok(Some(vtable_ref))
@@ -754,19 +754,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn get_vtable_instance_info(
         &mut self,
         span: Span,
-        impl_def: &hax::FullDef<'tcx>,
+        vtable_def: &hax::FullDef<'tcx>,
     ) -> Result<(GlobalSource, TypeDeclRef), Error> {
-        let implemented_trait = self.vtable_instance_data(impl_def).implemented_trait_ref;
+        let implemented_trait = self.vtable_instance_data(vtable_def).implemented_trait_ref;
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
-        let impl_ref = if impl_def.def_id().as_derived() == Some(&hax::DerivedItemKind::MarkerImpl)
+        let impl_item = vtable_def.this().peel_derived(self.hax_state());
+        let impl_ref = if impl_item.def_id.as_derived() == Some(&hax::DerivedItemKind::MarkerImpl)
             || self.monomorphize()
         {
             None
         } else {
-            Some(self.translate_item(span, impl_def.this(), TransItemSourceKind::TraitImpl)?)
+            Some(self.translate_item(span, &impl_item, TransItemSourceKind::TraitImpl)?)
         };
         Ok((
             GlobalSource::VTableInstance {
@@ -796,16 +797,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         global_id: GlobalDeclId,
         item_meta: ItemMeta,
-        impl_def: &hax::FullDef<'tcx>,
+        vtable_def: &hax::FullDef<'tcx>,
     ) -> Result<GlobalDecl, Error> {
         let span = item_meta.span;
 
         // Update the impl, in case it's vtable was lazy.
-        if impl_def.def_id().as_derived() != Some(&hax::DerivedItemKind::MarkerImpl) {
+        let impl_ref = vtable_def.this().peel_derived(self.hax_state());
+        if impl_ref.def_id.as_derived() != Some(&hax::DerivedItemKind::MarkerImpl) {
             let impl_id: TraitImplId = self.register_item_maybe_enqueue(
                 span,
                 false,
-                impl_def.this(),
+                &impl_ref,
                 TransItemSourceKind::TraitImpl,
             );
             let vtable_ref = GlobalDeclRef {
@@ -819,7 +821,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             }
         }
 
-        let (src, vtable_struct_ref) = self.get_vtable_instance_info(span, impl_def)?;
+        let (src, vtable_struct_ref) = self.get_vtable_instance_info(span, vtable_def)?;
 
         let ty = Ty::new(TyKind::Adt(vtable_struct_ref.clone()));
         let size = Size::from_expr(SizeExpr::size_of(&ty));
@@ -827,7 +829,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let kind = if item_meta.opacity.with_private_contents().is_opaque() {
             ConstantExprKind::Opaque("VTable was chosen to be opaque".to_string())
         } else {
-            self.gen_vtable_value(span, impl_def, vtable_struct_ref)?
+            self.gen_vtable_value(span, vtable_def, vtable_struct_ref)?
         };
         let value = ConstantExpr::new(kind, ty.clone());
 
@@ -848,17 +850,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// Gather what we need to fill in the vtable of this impl.
     fn vtable_instance_data<'a>(
         &self,
-        impl_def: &'a hax::FullDef<'tcx>,
+        vtable_def: &'a hax::FullDef<'tcx>,
     ) -> VTableInstanceData<'tcx, 'a> {
-        match (&self.item_src.def_id().base, impl_def.kind()) {
+        let impl_ref = vtable_def.this().peel_derived(self.hax_state());
+        match (&impl_ref.def_id.base, vtable_def.kind()) {
             // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
             (hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(target_kind)), _) => {
                 let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(self.hax_state(), impl_def, target_kind);
+                let vimpl = callable_virtual_impl(self.hax_state(), vtable_def, target_kind);
                 let vtable_sig = vimpl
                     .vtable_sig(self.hax_state(), 0)
                     .expect("a callable with a vtable must be dyn-compatible");
-                let method = impl_def.this().derived_base(self.hax_state()).make_derived(
+                let method = impl_ref.peel_derived(self.hax_state()).make_derived(
                     self.hax_state(),
                     hax::DerivedItemKind::FnCallMethod(target_kind.into()),
                 );
@@ -920,8 +923,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         )
                     }
                 };
-                let shim =
-                    self.translate_fn_ptr(span, &item_ref, TransItemSourceKind::VTableMethod)?;
+                let shim_item =
+                    item_ref.make_derived(self.hax_state(), hax::DerivedItemKind::VTableMethodShim);
+                let shim = self.translate_fn_ptr(span, &shim_item, TransItemSourceKind::Fun)?;
 
                 // In mono mode the vtable fields are erased pointers, so we must compute the real type of
                 // each shim to cast it from.
@@ -934,12 +938,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // and restore the orginal one after computing `method_ty`.
                 assert!(self.binding_levels.len() == 1);
                 let orginal_binding = self.binding_levels.pop();
-                let assoc_fun_def = self.hax_def(&item_ref)?;
-                self.translate_item_generics(
-                    span,
-                    &assoc_fun_def,
-                    &TransItemSourceKind::VTableMethod,
-                )?;
+                let assoc_fun_def = self.hax_def(&shim_item)?;
+                self.translate_item_generics(span, &assoc_fun_def, &TransItemSourceKind::Fun)?;
                 let vtable_sig = match assoc_fun_def.kind() {
                     hax::FullDefKind::AssocFn(f) => f.vtable_sig(self.hax_state()),
                     _ => None,
@@ -965,8 +965,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.mark_method_as_used(trait_id, method_id);
                 Ok(VtableMethodValue::Cast(method_ty, shim))
             }
-            VTableMethodSource::FnTraitShim(item, vtable_sig) => {
-                let shim = self.translate_fn_ptr(span, item, TransItemSourceKind::VTableMethod)?;
+            VTableMethodSource::FnTraitShim(item_ref, vtable_sig) => {
+                let shim_ref =
+                    item_ref.make_derived(self.hax_state(), hax::DerivedItemKind::VTableMethodShim);
+                let shim = self.translate_fn_ptr(span, &shim_ref, TransItemSourceKind::Fun)?;
                 if !self.monomorphize() {
                     return Ok(VtableMethodValue::Const(shim));
                 }
@@ -985,16 +987,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn gen_vtable_value(
         &mut self,
         span: Span,
-        impl_def: &hax::FullDef<'tcx>,
+        vtable_def: &hax::FullDef<'tcx>,
         vtable_struct_ref: TypeDeclRef,
     ) -> Result<ConstantExprKind, Error> {
         let VTableInstanceData {
             implemented_trait_ref,
             implied_trait_proofs,
             methods,
-        } = self.vtable_instance_data(impl_def);
+        } = self.vtable_instance_data(vtable_def);
 
         let trait_def = self.hax_def(implemented_trait_ref)?;
+        let impl_ref = vtable_def.this().peel_derived(self.hax_state());
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_hax_def(&implemented_trait_ref.def_id)?;
         let hax::FullDefKind::Trait(poly_trait) = poly_trait_def.kind() else {
@@ -1044,8 +1047,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Drop => {
                     let drop_shim = self.translate_item(
                         span,
-                        impl_def.this(),
-                        TransItemSourceKind::VTableDropShim,
+                        &impl_ref
+                            .make_derived(self.hax_state(), hax::DerivedItemKind::VTableDropShim),
+                        TransItemSourceKind::Fun,
                     )?;
                     if self.monomorphize() {
                         let hax::FullDefKind::Trait(trait_def) = trait_def.kind() else {
@@ -1222,15 +1226,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         fun_id: FunDeclId,
         item_meta: ItemMeta,
-        impl_def: &hax::FullDef<'tcx>,
+        vtable_def: &hax::FullDef<'tcx>,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
 
-        let (dyn_self, trait_pred) = match (impl_def.def_id().as_derived(), impl_def.kind()) {
+        let impl_def_id = vtable_def.def_id().peel_derived();
+        let (dyn_self, trait_pred) = match (impl_def_id.as_derived(), vtable_def.kind()) {
             // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
             (Some(hax::DerivedItemKind::FnImpl(target_kind)), _) => {
                 let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(self.hax_state(), impl_def, target_kind);
+                let vimpl = callable_virtual_impl(self.hax_state(), vtable_def, target_kind);
                 (vimpl.dyn_self(self.hax_state()), &vimpl.trait_pred)
             }
             (_, hax::FullDefKind::TraitImpl(timpl)) => {
@@ -1298,7 +1303,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let receiver_is_by_value: bool;
         // the path to the pointer carrying the vtable in the receiver.
         let receiver_path: MetadataPath;
-        if let Some(hax::DerivedItemKind::FnCallMethod(target_kind)) = def.def_id().as_derived() {
+        let method_ref = def.this().peel_derived(s);
+        if let Some(hax::DerivedItemKind::FnCallMethod(target_kind)) =
+            method_ref.def_id.as_derived()
+        {
             let target_kind = super::translate_closures::translate_closure_kind(target_kind);
             let vimpl = callable_virtual_impl(s, def, target_kind);
             let vtable_sig = vimpl
@@ -1371,7 +1379,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            let fun_id = self.register_item(span, def.this(), TransItemSourceKind::Fun);
+            let fun_id = self.register_item(span, &method_ref, TransItemSourceKind::Fun);
             let target_fn = FnPtr::new(
                 FnPtrKind::Fun(fun_id),
                 self.outermost_binder().params.identity_args(),

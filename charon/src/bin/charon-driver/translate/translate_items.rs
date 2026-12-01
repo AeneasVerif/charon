@@ -145,7 +145,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             TransItemSourceKind::Type => {
                 let id = trans_id.expect_item();
-                let ty = bt_ctx.translate_type_decl(id, item_meta, &def)?;
+                let ty = match def.def_id().as_derived() {
+                    Some(hax::DerivedItemKind::VTableDef) => {
+                        bt_ctx.translate_vtable_struct(id, item_meta, &def)?
+                    }
+                    _ => bt_ctx.translate_type_decl(id, item_meta, &def)?,
+                };
                 self.translated.type_decls.set_slot(id, ty);
             }
             TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
@@ -155,13 +160,24 @@ impl<'tcx> TranslateCtx<'tcx> {
                         hax::DerivedItemKind::DropGlueMethod
                         | hax::DerivedItemKind::FnCallMethod(_),
                     ) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
+                    Some(hax::DerivedItemKind::VTableMethodShim) => {
+                        bt_ctx.translate_vtable_shim(id, item_meta, &def)?
+                    }
+                    Some(hax::DerivedItemKind::VTableDropShim) => {
+                        bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?
+                    }
                     _ => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
                 };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             TransItemSourceKind::Global => {
                 let id = trans_id.expect_item();
-                let global_decl = bt_ctx.translate_global(id, item_meta, &def)?;
+                let global_decl = match def.def_id().as_derived() {
+                    Some(hax::DerivedItemKind::VTableImpl) => {
+                        bt_ctx.translate_vtable_instance(id, item_meta, &def)?
+                    }
+                    _ => bt_ctx.translate_global(id, item_meta, &def)?,
+                };
                 self.translated.global_decls.set_slot(id, global_decl);
             }
             TransItemSourceKind::TraitDecl => {
@@ -189,26 +205,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             TransItemSourceKind::ClosureAsFnCast => {
                 let id = trans_id.expect_item();
                 let fun_decl = bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            TransItemSourceKind::VTable => {
-                let id = trans_id.expect_item();
-                let ty_decl = bt_ctx.translate_vtable_struct(id, item_meta, &def)?;
-                self.translated.type_decls.set_slot(id, ty_decl);
-            }
-            TransItemSourceKind::VTableInstance => {
-                let id = trans_id.expect_item();
-                let global_decl = bt_ctx.translate_vtable_instance(id, item_meta, &def)?;
-                self.translated.global_decls.set_slot(id, global_decl);
-            }
-            TransItemSourceKind::VTableMethod => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_shim(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            TransItemSourceKind::VTableDropShim => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
         }

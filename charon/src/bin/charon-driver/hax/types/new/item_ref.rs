@@ -254,6 +254,11 @@ impl<'tcx> ItemRef<'tcx> {
         &self.contents
     }
 
+    /// Return a reference to the underlying item, if this item is derived.
+    pub fn peel_derived<S: BaseState<'tcx>>(&self, s: &S) -> Self {
+        self.with_def_id(s, self.def_id.peel_derived())
+    }
+
     /// Return a reference to the (recursive) base item.
     pub fn derived_base<S: BaseState<'tcx>>(&self, s: &S) -> Self {
         self.with_def_id(s, self.def_id.derived_base())
