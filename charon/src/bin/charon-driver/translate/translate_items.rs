@@ -150,7 +150,13 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
                 let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_fun_decl(id, item_meta, &def)?;
+                let fun_decl = match def.def_id().as_derived() {
+                    Some(
+                        hax::DerivedItemKind::DropGlueMethod
+                        | hax::DerivedItemKind::FnCallMethod(_),
+                    ) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
+                    _ => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
+                };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             TransItemSourceKind::Global => {
@@ -168,23 +174,10 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
                     TransImplSource::Normal => match &item_src.def_id().base {
-                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::DestructImpl) => {
-                            bt_ctx.translate_virtual_impl(
-                                id,
-                                item_meta,
-                                &def,
-                                VirtualImplKind::Destruct,
-                            )?
-                        }
-                        hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(kind)) => {
-                            let kind = super::translate_closures::translate_closure_kind(kind);
-                            bt_ctx.translate_virtual_impl(
-                                id,
-                                item_meta,
-                                &def,
-                                VirtualImplKind::Callable(kind),
-                            )?
-                        }
+                        hax::DefIdBase::DerivedItem(
+                            _,
+                            hax::DerivedItemKind::DestructImpl | hax::DerivedItemKind::FnImpl(..),
+                        ) => bt_ctx.translate_virtual_impl(id, item_meta, &def)?,
                         hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::TraitAliasImpl) => {
                             bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
                         }
@@ -199,11 +192,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             TransItemSourceKind::ClosureAsFnCast => {
                 let id = trans_id.expect_item();
                 let fun_decl = bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            &TransItemSourceKind::VirtualMethod(kind) => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_virtual_method(id, item_meta, &def, kind)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             TransItemSourceKind::VTable => {

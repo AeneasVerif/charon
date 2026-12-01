@@ -1,4 +1,3 @@
-use super::translate_crate::VirtualImplKind;
 use super::translate_ctx::*;
 use crate::hax;
 use charon_lib::{ast::*, ids::IndexVec};
@@ -70,11 +69,12 @@ impl<'tcx> TranslateCtx<'tcx> {
 
 impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// If this trait proof is a built-in impl for which we generate a trait impl, return
-    /// the item the impl is attached to and the impl's kind.
+    /// resolved references to the impl and method.
     pub fn recognize_generated_impl_proof(
         &self,
         trait_proof: &hax::TraitProof<'tcx>,
-    ) -> Option<(hax::ItemRef<'tcx>, VirtualImplKind)> {
+    ) -> Option<(hax::ItemRef<'tcx>, hax::ItemRef<'tcx>)> {
+        let s = self.hax_state_with_id();
         let hax::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
             return None;
         };
@@ -89,8 +89,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     _ => return None,
                 };
                 Some((
-                    item.make_derived(self.hax_state_with_id(), hax::DerivedItemKind::DestructImpl),
-                    VirtualImplKind::Destruct,
+                    item.make_derived(s, hax::DerivedItemKind::DestructImpl),
+                    item.make_derived(s, hax::DerivedItemKind::DropGlueMethod),
                 ))
             }
             hax::BuiltinTraitData::Other(lang_item) => {
@@ -108,13 +108,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     .first()?
                     .as_type()?;
                 let item = callable_ty.callable_item()?;
-                let item = item.erase(self.hax_state_with_id());
+                let item = item.erase(s);
                 Some((
-                    item.make_derived(
-                        self.hax_state_with_id(),
-                        hax::DerivedItemKind::FnImpl(kind.into()),
-                    ),
-                    VirtualImplKind::Callable(kind),
+                    item.make_derived(s, hax::DerivedItemKind::FnImpl(kind.into())),
+                    item.make_derived(s, hax::DerivedItemKind::FnCallMethod(kind.into())),
                 ))
             }
             _ => None,

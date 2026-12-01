@@ -123,15 +123,24 @@ pub enum DerivedItemKind {
     /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
     /// that of the ADT or closure.
     DestructImpl,
+    /// The `drop_glue` method of the fictitious `impl Destruct for Type` we generate. The `DefId`
+    /// is that of the ADT or closure.
+    // FIXME: use this only for the def, and use ImplAssocItem for the impl
+    DropGlueMethod,
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the ADT, closure, or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
+    /// The `call_*` method of the `FnImpl` impl. The `DefId` is that of the ADT, closure, or
+    /// synthetic `FnPtr` `DefId`.
+    // FIXME: use ImplAssocItem instead.
+    FnCallMethod(ClosureKind),
 }
 
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
             DerivedItemKind::Initializer => DefKind::Fn,
+            DerivedItemKind::DropGlueMethod | DerivedItemKind::FnCallMethod(_) => DefKind::AssocFn,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_) => DefKind::Impl { of_trait: true },
@@ -358,6 +367,13 @@ impl DefId {
     pub fn promoted_id(&self) -> Option<PromotedId> {
         match self.base {
             DefIdBase::Promoted(_, promoted) => Some(promoted),
+            _ => None,
+        }
+    }
+    /// Returns the [`DerivedItemKind`] of this item, if it is derived.
+    pub fn as_derived(&self) -> Option<&DerivedItemKind> {
+        match &self.base {
+            DefIdBase::DerivedItem(_, kind) => Some(kind),
             _ => None,
         }
     }

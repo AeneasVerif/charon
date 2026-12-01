@@ -283,14 +283,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let kind = translate_closure_kind(closure.kind());
 
-        let impl_item = def
-            .this()
-            .make_derived(self.hax_state(), hax::DerivedItemKind::FnImpl(kind.into()));
-        let closure_body = self.translate_item(
-            span,
-            &impl_item,
-            TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(kind)),
-        )?;
+        let method_item = def.this().make_derived(
+            self.hax_state(),
+            hax::DerivedItemKind::FnCallMethod(kind.into()),
+        );
+        let closure_body = self.translate_item(span, &method_item, TransItemSourceKind::Fun)?;
 
         let fn_once_impl = self.translate_closure_bound_impl_ref(span, def, FnOnce)?;
         let fn_mut_impl = if matches!(kind, FnMut | Fn) {
@@ -489,15 +486,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   self.call(reborrow, args)
             // }
             (FnMut, Fn) => {
-                let impl_item = closure.make_derived(
+                let method_item = closure.make_derived(
                     self.hax_state(),
-                    hax::DerivedItemKind::FnImpl(source_kind.into()),
+                    hax::DerivedItemKind::FnCallMethod(source_kind.into()),
                 );
-                let fun_id: FunDeclId = self.register_item(
-                    span,
-                    &impl_item,
-                    TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(source_kind)),
-                );
+                let fun_id: FunDeclId =
+                    self.register_item(span, &method_item, TransItemSourceKind::Fun);
                 let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
                 // TODO: make a trait call to avoid needing to concatenate things ourselves.
                 // TODO: can we ask hax for the trait ref?
@@ -587,15 +581,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   let args = (arg0, ..., argN);
             //   closure.call(args)
             // }
-            let impl_item = def.this().make_derived(
+            let method_item = def.this().make_derived(
                 self.hax_state(),
-                hax::DerivedItemKind::FnImpl(hax::ClosureKind::FnOnce),
+                hax::DerivedItemKind::FnCallMethod(hax::ClosureKind::FnOnce),
             );
-            let fun_id: FunDeclId = self.register_item(
-                span,
-                &impl_item,
-                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(ClosureKind::FnOnce)),
-            );
+            let fun_id: FunDeclId =
+                self.register_item(span, &method_item, TransItemSourceKind::Fun);
             let impl_ref =
                 self.translate_callable_impl_ref(span, def.this(), ClosureKind::FnOnce)?;
             let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));

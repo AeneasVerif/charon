@@ -10,7 +10,7 @@ use std::{
     sync::LazyLock,
 };
 
-use super::translate_crate::{RustcItem, VirtualImplKind};
+use super::translate_crate::RustcItem;
 use super::translate_ctx::*;
 use crate::hax;
 use crate::hax::{BaseState, DefPathItem, SInto};
@@ -436,16 +436,13 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        let mut name = if let Some(parent) = src.parent() {
+        let mut name = if let Some(parent) = src.parent(&self.hax_state) {
             self.name_for_src(&parent)?
         } else {
             self.name_for_item(&src.item)?
         };
-        let derived = match &src.def_id().base {
-            hax::DefIdBase::DerivedItem(_, kind) => Some(kind),
-            _ => None,
-        };
-        match (&src.kind, derived) {
+        let derived = src.def_id().as_derived();
+        match (&src.kind, &derived) {
             // These items keep the base name.
             (
                 TransItemSourceKind::Type
@@ -476,15 +473,18 @@ impl<'tcx> TranslateCtx<'tcx> {
             (TransItemSourceKind::TraitImpl(TransImplSource::Marker), None) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            (
-                TransItemSourceKind::VirtualMethod(kind @ VirtualImplKind::Destruct),
-                Some(hax::DerivedItemKind::DestructImpl),
-            )
-            | (
-                TransItemSourceKind::VirtualMethod(kind @ VirtualImplKind::Callable(_)),
-                Some(hax::DerivedItemKind::FnImpl(_)),
-            ) => {
-                name.name.push(kind.method_path_elem());
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::DropGlueMethod)) => {
+                name.name.push(PathElem::Builtin(
+                    BuiltinPathElem::DropGlue,
+                    Disambiguator::ZERO,
+                ));
+            }
+            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::FnCallMethod(kind))) => {
+                let kind = super::translate_closures::translate_closure_kind(kind);
+                name.name.push(PathElem::Ident(
+                    kind.method_name().into(),
+                    Disambiguator::ZERO,
+                ));
             }
             (TransItemSourceKind::ClosureAsFnCast, None) => {
                 name.name.push(PathElem::Builtin(
@@ -679,28 +679,20 @@ impl<'tcx> TranslateCtx<'tcx> {
                 .map_err(|err| err.msg)?;
             Ok(MaybeAssocItemId::Assoc(trait_id, item_id))
         } else {
-            let kind = match target_def.kind() {
+            let (target_item, kind) = match target_def.kind() {
                 // Point at the method that contains the closure code.
-                hax::FullDefKind::Closure(c) => {
-                    TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(
-                        super::translate_closures::translate_closure_kind(c.kind()),
-                    ))
-                }
-                _ => self
-                    .base_kind_for_item(&target_def_id)
-                    .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?,
-            };
-            let target_item = match kind {
-                TransItemSourceKind::VirtualMethod(kind) => {
-                    let kind = match kind {
-                        VirtualImplKind::Destruct => hax::DerivedItemKind::DestructImpl,
-                        VirtualImplKind::Callable(kind) => {
-                            hax::DerivedItemKind::FnImpl(kind.into())
-                        }
-                    };
-                    &target_def.this().make_derived(&self.hax_state, kind)
-                }
-                _ => target_def.this(),
+                hax::FullDefKind::Closure(c) => (
+                    &target_def.this().make_derived(
+                        &self.hax_state,
+                        hax::DerivedItemKind::FnCallMethod(c.kind().clone()),
+                    ),
+                    TransItemSourceKind::Fun,
+                ),
+                _ => (
+                    target_def.this(),
+                    self.base_kind_for_item(&target_def_id)
+                        .ok_or_else(|| format!("`{target_def_id:?}` is not a translatable item"))?,
+                ),
             };
             let target_src =
                 TransItemSource::from_item(target_item, kind, self.options.monomorphize_with_hax);

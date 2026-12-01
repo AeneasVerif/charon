@@ -21,15 +21,11 @@ impl VirtualImplKind {
         !matches!(self, VirtualImplKind::Callable(ClosureKind::FnOnce))
     }
 
-    /// The name of the method we generate.
-    pub fn method_path_elem(self) -> PathElem {
+    /// The derived item for the method we generate.
+    pub fn method_derived_kind(self) -> hax::DerivedItemKind {
         match self {
-            VirtualImplKind::Destruct => {
-                PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
-            }
-            VirtualImplKind::Callable(kind) => {
-                PathElem::Ident(kind.method_name().into(), Disambiguator::ZERO)
-            }
+            VirtualImplKind::Destruct => hax::DerivedItemKind::DropGlueMethod,
+            VirtualImplKind::Callable(kind) => hax::DerivedItemKind::FnCallMethod(kind.into()),
         }
     }
 }
@@ -93,9 +89,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         impl_id: TraitImplId,
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
-        kind: VirtualImplKind,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
+        let kind = match def.def_id().as_derived() {
+            Some(hax::DerivedItemKind::DestructImpl) => VirtualImplKind::Destruct,
+            Some(hax::DerivedItemKind::FnImpl(kind)) => {
+                let kind = super::translate_closures::translate_closure_kind(kind);
+                VirtualImplKind::Callable(kind)
+            }
+            _ => unreachable!(),
+        };
         let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
         let mut timpl = self.translate_virtual_trait_impl(
             impl_id,
@@ -115,8 +118,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_id = timpl.impl_trait.id;
         let method_id = self.virtual_method_id(kind, vimpl, trait_id)?;
         let method_binder = {
-            let fun_id =
-                self.register_item(span, def.this(), TransItemSourceKind::VirtualMethod(kind));
+            let method_item = def
+                .this()
+                .derived_base(self.hax_state())
+                .make_derived(self.hax_state(), kind.method_derived_kind());
+            let fun_id = self.register_item(span, &method_item, TransItemSourceKind::Fun);
             let method_params = if kind.has_self_borrow() {
                 Self::self_borrow_params()
             } else {
@@ -148,27 +154,42 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def_id: FunDeclId,
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
-        kind: VirtualImplKind,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
-        let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
+        let vimpl_kind = match def.def_id().as_derived() {
+            Some(hax::DerivedItemKind::DropGlueMethod) => VirtualImplKind::Destruct,
+            Some(hax::DerivedItemKind::FnCallMethod(kind)) => {
+                let kind = super::translate_closures::translate_closure_kind(kind);
+                VirtualImplKind::Callable(kind)
+            }
+            _ => unreachable!(),
+        };
+        let vimpl = def.virtual_impl(self.hax_state(), vimpl_kind.virtual_trait());
         let trait_pred = &vimpl.trait_pred;
         let implemented_trait = self.translate_trait_predicate(span, trait_pred)?;
-        let item_id = self.virtual_method_id(kind, vimpl, implemented_trait.id)?;
+        let item_id = self.virtual_method_id(vimpl_kind, vimpl, implemented_trait.id)?;
         let self_ty = implemented_trait
             .self_ty(&self.t_ctx.translated)
             .unwrap()
             .clone();
-        let signature = self.virtual_method_sig(kind, span, vimpl, self_ty)?;
+        let signature = self.virtual_method_sig(vimpl_kind, span, vimpl, self_ty)?;
 
         let src = {
             let mut impl_generics = self.the_only_binder().params.identity_args();
-            if kind.has_self_borrow() {
+            if vimpl_kind.has_self_borrow() {
                 impl_generics.regions.pop();
             }
+            let impl_kind = match vimpl_kind {
+                VirtualImplKind::Destruct => hax::DerivedItemKind::DestructImpl,
+                VirtualImplKind::Callable(kind) => hax::DerivedItemKind::FnImpl(kind.into()),
+            };
+            let impl_item = def
+                .this()
+                .derived_base(self.hax_state())
+                .make_derived(self.hax_state(), impl_kind);
             let impl_id = self.register_item(
                 span,
-                def.this(),
+                &impl_item,
                 TransItemSourceKind::TraitImpl(TransImplSource::Normal),
             );
             FunSource::TraitImpl {
@@ -185,7 +206,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            self.virtual_method_body(kind, span, def, &signature)?
+            self.virtual_method_body(vimpl_kind, span, def, &signature)?
         };
 
         Ok(FunDecl {

@@ -5,7 +5,7 @@ use std::mem;
 
 use super::{
     translate_closures::{callable_virtual_impl, recognize_fn_trait_impl_proof},
-    translate_crate::{TransItemSourceKind, VirtualImplKind},
+    translate_crate::TransItemSourceKind,
     translate_ctx::*,
     translate_generics::BindingLevel,
 };
@@ -1328,6 +1328,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
     ) -> Result<FunDecl, Error> {
+        let s = self.hax_state();
         let span = item_meta.span;
 
         let signature: FunSig;
@@ -1337,15 +1338,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // the path to the pointer carrying the vtable in the receiver.
         let receiver_path: MetadataPath;
         // the item that implements the method.
-        let target_item: TransItemSourceKind;
+        let target_item: hax::ItemRef;
 
         if let hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::FnImpl(target_kind)) =
             &self.item_src.def_id().base
         {
             let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-            let vimpl = callable_virtual_impl(self.hax_state(), def, target_kind);
+            let vimpl = callable_virtual_impl(s, def, target_kind);
             let vtable_sig = vimpl
-                .vtable_sig(self.hax_state(), 0)
+                .vtable_sig(s, 0)
                 .expect("a callable with a vtable must be dyn-compatible");
             // Its only late-bound region is the one of the `call`/`call_mut` method, for which
             // we have a dedicated parameter.
@@ -1378,10 +1379,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     }
                 }
             };
+            let s = self.hax_state();
             receiver_is_by_value = target_kind == ClosureKind::FnOnce;
             receiver_path = MetadataPath::new();
-            target_item =
-                TransItemSourceKind::VirtualMethod(VirtualImplKind::Callable(target_kind));
+            target_item = def
+                .this()
+                .derived_base(s)
+                .make_derived(s, hax::DerivedItemKind::FnCallMethod(target_kind.into()));
         } else {
             let hax::FullDefKind::AssocFn(f) = def.kind() else {
                 raise_error!(
@@ -1390,7 +1394,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     "Trying to generate a vtable shim for a non-vtable-safe method"
                 );
             };
-            let Some(vtable_sig) = f.vtable_sig(self.hax_state()) else {
+            let Some(vtable_sig) = f.vtable_sig(s) else {
                 raise_error!(
                     self,
                     span,
@@ -1406,7 +1410,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .real_rust_def_id(),
             );
             receiver_path = self.translate_metadata_path(&f.vtable_receiver_path(self.hax_state()));
-            target_item = TransItemSourceKind::Fun;
+            target_item = def.this().clone();
         };
 
         trace!(
@@ -1417,7 +1421,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            let fun_id = self.register_item(span, def.this(), target_item);
+            let fun_id = self.register_item(span, &target_item, TransItemSourceKind::Fun);
             let target_fn = FnPtr::new(
                 FnPtrKind::Fun(fun_id),
                 self.outermost_binder().params.identity_args(),
