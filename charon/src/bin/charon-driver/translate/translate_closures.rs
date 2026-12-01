@@ -45,8 +45,8 @@ use crate::hax;
 use itertools::Itertools;
 use std::mem;
 
-use super::translate_crate::VirtualImplKind;
 use super::translate_ctx::*;
+use super::translate_virtual_impls::VirtualImplKind;
 use charon_lib::ullbc_ast::*;
 
 pub fn translate_closure_kind(kind: &hax::ClosureKind) -> ClosureKind {

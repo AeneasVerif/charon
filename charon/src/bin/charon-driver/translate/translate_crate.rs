@@ -51,17 +51,6 @@ pub enum RustcItem<'tcx> {
     MonoTrait(hax::DefId),
 }
 
-/// The built-in impl or method to generate. These impls use a hax derived id.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum VirtualImplKind {
-    /// A fictitious `impl Destruct for T` whose `drop_glue` method contains the drop glue code for
-    /// `T`: it calls `Drop::drop` for the type and then drops its fields.
-    Destruct,
-    /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
-    /// Its method is `call_once`, `call_mut` or `call`.
-    Callable(ClosureKind),
-}
-
 impl<'tcx> TransItemSource<'tcx> {
     pub fn new(item: RustcItem<'tcx>) -> Self {
         if let RustcItem::Mono(item) = &item {
