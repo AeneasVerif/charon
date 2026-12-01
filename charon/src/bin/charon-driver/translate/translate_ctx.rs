@@ -1,6 +1,6 @@
 //! The translation contexts.
 use super::translate_crate::RustcItem;
-pub use super::translate_crate::{TransItemSource, TransItemSourceKind};
+pub use super::translate_crate::TransItemSource;
 use super::translate_generics::{BindingLevel, LifetimeMutabilityComputer};
 use crate::hax;
 use crate::hax::SInto;
@@ -31,6 +31,32 @@ pub enum ItemOrModuleId {
     Item(ItemId),
     /// A module, foreign module, or inherent impl.
     Module(RDefId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ItemOrModuleKind {
+    Item(ItemKind),
+    /// A module, foreign module, or inherent impl.
+    Module,
+}
+
+impl ItemOrModuleKind {
+    pub fn from_def_kind(kind: &hax::DefKind) -> Option<Self> {
+        use hax::DefKind::*;
+        Some(match kind {
+            Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
+                Self::Item(ItemKind::Type)
+            }
+            Fn | AssocFn | Ctor(_, hax::CtorKind::Fn) => Self::Item(ItemKind::Fun),
+            Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
+                Self::Item(ItemKind::Global)
+            }
+            Trait | TraitAlias => Self::Item(ItemKind::TraitDecl),
+            Impl { of_trait: true } => Self::Item(ItemKind::TraitImpl),
+            Impl { of_trait: false } | Mod | ForeignMod => Self::Module,
+            _ => return None,
+        })
+    }
 }
 
 // `DiGraphMap` requires ordered nodes. Rustc ids have no stable ordering across compilation

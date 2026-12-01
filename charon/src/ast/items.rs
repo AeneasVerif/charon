@@ -20,6 +20,17 @@ pub use trait_decl::*;
 pub use trait_impl::*;
 pub use type_decl::*;
 
+/// The kind of a translated item.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(EnumAsInner)]
+pub enum ItemKind {
+    Global,
+    TraitDecl,
+    TraitImpl,
+    Fun,
+    Type,
+}
+
 /// A translated item.
 #[derive(Debug)]
 #[derive(EnumAsInner)]

@@ -133,12 +133,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             item_src.kind,
             bt_ctx.monomorphize(),
         );
-        if !matches!(&item_src.kind, TransItemSourceKind::Module,) {
+        if !matches!(&item_src.kind, ItemOrModuleKind::Module) {
             bt_ctx.translate_item_generics(item_meta.span, &def)?;
         }
         match &item_src.kind {
-            TransItemSourceKind::Module => bt_ctx.register_module(item_meta, &def),
-            TransItemSourceKind::Type => {
+            ItemOrModuleKind::Module => bt_ctx.register_module(item_meta, &def),
+            ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();
                 let ty = match def.def_id().as_derived() {
                     Some(hax::DerivedItemKind::VTableDef) => {
@@ -148,7 +148,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 };
                 self.translated.type_decls.set_slot(id, ty);
             }
-            TransItemSourceKind::Fun => {
+            ItemOrModuleKind::Item(ItemKind::Fun) => {
                 let id = trans_id.expect_item();
                 let fun_decl = match def.def_id().as_derived() {
                     Some(
@@ -168,7 +168,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 };
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
-            TransItemSourceKind::Global => {
+            ItemOrModuleKind::Item(ItemKind::Global) => {
                 let id = trans_id.expect_item();
                 let global_decl = match def.def_id().as_derived() {
                     Some(hax::DerivedItemKind::VTableImpl) => {
@@ -178,12 +178,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                 };
                 self.translated.global_decls.set_slot(id, global_decl);
             }
-            TransItemSourceKind::TraitDecl => {
+            ItemOrModuleKind::Item(ItemKind::TraitDecl) => {
                 let id = trans_id.expect_item();
                 let trait_decl = bt_ctx.translate_trait_decl(id, item_meta, &def)?;
                 self.translated.trait_decls.set_slot(id, trait_decl);
             }
-            TransItemSourceKind::TraitImpl => {
+            ItemOrModuleKind::Item(ItemKind::TraitImpl) => {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match def.def_id().as_derived() {

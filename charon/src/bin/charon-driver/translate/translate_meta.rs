@@ -428,6 +428,8 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
     pub fn name_for_src(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
+        use ItemOrModuleKind::Item;
+
         let mut name = if let Some(parent) = src.naming_parent(&self.hax_state) {
             self.name_for_src(&parent)?
         } else {
@@ -436,10 +438,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         let derived = src.def_id().as_derived();
         match (&src.kind, &derived) {
             // These items keep the base name.
-            (_, None) | (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::Initializer)) => {}
+            (_, None) | (Item(ItemKind::Fun), Some(hax::DerivedItemKind::Initializer)) => {}
 
             (
-                TransItemSourceKind::TraitImpl,
+                Item(ItemKind::TraitImpl),
                 Some(
                     hax::DerivedItemKind::TraitAliasImpl
                     | hax::DerivedItemKind::DestructImpl
@@ -452,48 +454,48 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            (TransItemSourceKind::TraitImpl, Some(hax::DerivedItemKind::MarkerImpl)) => {
+            (Item(ItemKind::TraitImpl), Some(hax::DerivedItemKind::MarkerImpl)) => {
                 unreachable!("marker impls are only used as vtable item sources")
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::DropGlueMethodImpl)) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::DropGlueMethodImpl)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::DropGlue,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::FnCallMethodImpl(kind))) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::FnCallMethodImpl(kind))) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(
                     kind.method_name().into(),
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::ClosureAsFnCast)) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::ClosureAsFnCast)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::ClosureAsFn,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Type, Some(hax::DerivedItemKind::VTableDef))
-            | (TransItemSourceKind::Global, Some(hax::DerivedItemKind::VTableImpl)) => {
+            (Item(ItemKind::Type), Some(hax::DerivedItemKind::VTableDef))
+            | (Item(ItemKind::Global), Some(hax::DerivedItemKind::VTableImpl)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTable,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::VTableMethodShim)) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::VTableMethodShim)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableMethod,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::VTableDropShim)) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::VTableDropShim)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::VTableDropShim,
                     Disambiguator::ZERO,
                 ));
             }
-            (TransItemSourceKind::Fun, Some(hax::DerivedItemKind::IntrinsicFallback)) => {
+            (Item(ItemKind::Fun), Some(hax::DerivedItemKind::IntrinsicFallback)) => {
                 name.name.push(PathElem::Builtin(
                     BuiltinPathElem::IntrinsicFallback,
                     Disambiguator::ZERO,

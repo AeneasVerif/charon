@@ -35,7 +35,7 @@ use charon_lib::transform::TransformCtx;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TransItemSource<'tcx> {
     pub item: RustcItem<'tcx>,
-    pub kind: TransItemSourceKind,
+    pub kind: ItemOrModuleKind,
 }
 
 /// Refers to a rustc item. Can be either the polymorphic version (`Poly`) of the item, or a
@@ -52,18 +52,6 @@ pub enum RustcItem<'tcx> {
     MonoTrait(hax::DefId),
 }
 
-/// The kind of a [`TransItemSource`].
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum TransItemSourceKind {
-    Global,
-    TraitDecl,
-    TraitImpl,
-    Fun,
-    Type,
-    /// We don't translate these as proper items, but we use them to explore the crate.
-    Module,
-}
-
 /// The built-in impl or method to generate. These impls use a hax derived id.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VirtualImplKind {
@@ -78,7 +66,7 @@ pub enum VirtualImplKind {
 impl<'tcx> TransItemSource<'tcx> {
     pub fn new(item: RustcItem<'tcx>) -> Self {
         let def_kind = &item.def_id().kind;
-        let kind = TransItemSourceKind::from_def_kind(def_kind)
+        let kind = ItemOrModuleKind::from_def_kind(def_kind)
             .unwrap_or_else(|| panic!("Item kind {def_kind:?} cannot be translated using Charon"));
         if let RustcItem::Mono(item) = &item {
             if item.has_non_lt_param {
@@ -127,7 +115,7 @@ impl<'tcx> TransItemSource<'tcx> {
     }
 
     pub fn is_translatable(def_id: &hax::DefId) -> bool {
-        TransItemSourceKind::from_def_kind(&def_id.kind).is_some()
+        ItemOrModuleKind::from_def_kind(&def_id.kind).is_some()
     }
 
     pub fn is_for_trait(def_id: &hax::DefId) -> bool {
@@ -136,7 +124,7 @@ impl<'tcx> TransItemSource<'tcx> {
     }
 
     pub fn is_trait_impl(&self) -> bool {
-        matches!(self.kind, TransItemSourceKind::TraitImpl)
+        matches!(self.kind, ItemOrModuleKind::Item(ItemKind::TraitImpl))
     }
 
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
@@ -209,31 +197,11 @@ impl<'tcx> TransItemSource<'tcx> {
                 self.def_id().base,
                 hax::DefIdBase::DerivedItem(_, hax::DerivedItemKind::Initializer)
             )
-            || (self.kind == TransItemSourceKind::Fun
+            || (self.kind == ItemOrModuleKind::Item(ItemKind::Fun)
                 && matches!(
                     self.def_id().as_derived(),
                     Some(hax::DerivedItemKind::FnCallMethodImpl(_))
                 ))
-    }
-}
-
-impl TransItemSourceKind {
-    pub fn from_def_kind(kind: &hax::DefKind) -> Option<Self> {
-        use hax::DefKind::*;
-        Some(match kind {
-            Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
-                TransItemSourceKind::Type
-            }
-            Fn | AssocFn | Ctor(_, hax::CtorKind::Fn) => TransItemSourceKind::Fun,
-            Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
-                TransItemSourceKind::Global
-            }
-            Trait | TraitAlias => TransItemSourceKind::TraitDecl,
-            Impl { of_trait: true } => TransItemSourceKind::TraitImpl,
-            Impl { of_trait: false } => TransItemSourceKind::Module,
-            Mod | ForeignMod => TransItemSourceKind::Module,
-            _ => return None,
-        })
     }
 }
 
@@ -559,13 +527,14 @@ impl<'tcx> TranslateCtx<'tcx> {
         let item_id = match self.id_map.get(src) {
             Some(tid) => *tid,
             None => {
-                use TransItemSourceKind::*;
-                let trans_id = match src.kind {
-                    Type => ItemId::Type(self.translated.type_decls.reserve_slot()),
-                    TraitDecl => ItemId::TraitDecl(self.translated.trait_decls.reserve_slot()),
-                    TraitImpl => ItemId::TraitImpl(self.translated.trait_impls.reserve_slot()),
-                    Global => ItemId::Global(self.translated.global_decls.reserve_slot()),
-                    Fun => ItemId::Fun(self.translated.fun_decls.reserve_slot()),
+                use ItemKind::*;
+                use ItemOrModuleKind::*;
+                let trans_id: ItemId = match src.kind {
+                    Item(Type) => self.translated.type_decls.reserve_slot().into(),
+                    Item(TraitDecl) => self.translated.trait_decls.reserve_slot().into(),
+                    Item(TraitImpl) => self.translated.trait_impls.reserve_slot().into(),
+                    Item(Global) => self.translated.global_decls.reserve_slot().into(),
+                    Item(Fun) => self.translated.fun_decls.reserve_slot().into(),
                     Module => return ItemOrModuleId::Module(src.def_id().real_rust_def_id()),
                 };
                 // Add the id to the queue of declarations to translate
