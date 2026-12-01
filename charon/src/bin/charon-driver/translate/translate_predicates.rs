@@ -459,7 +459,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                                 span,
                                 tref,
                                 &tref.make_derived(
-                                    ctx.hax_state(),
+                                    ctx.hax_state_with_id(),
                                     hax::DerivedItemKind::MarkerImpl,
                                 ),
                             )

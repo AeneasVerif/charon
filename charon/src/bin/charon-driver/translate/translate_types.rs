@@ -324,9 +324,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
                         // Ensure the vtable type is translated. The first predicate is the one that
                         // can have methods, i.e. a vtable.
+                        let s = self.hax_state_with_id();
                         let vtable_ref = trait_predicate
                             .trait_ref
-                            .make_derived(self.hax_state(), hax::DerivedItemKind::VTableDef);
+                            .make_derived(s, hax::DerivedItemKind::VTableDef);
                         let _: TypeDeclId =
                             self.register_item(span, &vtable_ref, TransItemSourceKind::Type);
                     }

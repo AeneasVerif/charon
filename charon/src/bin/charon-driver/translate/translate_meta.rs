@@ -672,7 +672,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // Point at the method that contains the closure code.
                 hax::FullDefKind::Closure(c) => (
                     &target_def.this().make_derived(
-                        &self.hax_state,
+                        &self.hax_state.with_hax_owner(&target_def_id),
                         hax::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
                     ),
                     TransItemSourceKind::Fun,

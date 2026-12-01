@@ -65,11 +65,11 @@ fn translate_full_def<'tcx, S>(
 where
     S: UnderOwnerState<'tcx>,
 {
-    if let DefIdBase::DerivedItem(base, _) = &def_id.base {
+    if let DefIdBase::DerivedItem(base, kind) = &def_id.base {
         // Derived items use the base `FullDef` for now.
         let base_def = base.full_def_maybe_instantiated(s, args);
         return FullDef {
-            this: base_def.this().with_def_id(s, def_id),
+            this: base_def.this().make_derived(s, kind.clone()),
             ..(*base_def).clone()
         };
     }

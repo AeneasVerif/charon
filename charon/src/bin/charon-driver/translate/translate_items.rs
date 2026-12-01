@@ -605,9 +605,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let fallback = if intrinsic.must_be_overridden && !is_type_id {
                 None
             } else {
-                let fallback = def
-                    .this()
-                    .make_derived(self.hax_state(), hax::DerivedItemKind::IntrinsicFallback);
+                let fallback = def.this().make_derived(
+                    self.hax_state_with_id(),
+                    hax::DerivedItemKind::IntrinsicFallback,
+                );
                 Some(self.translate_item(span, &fallback, TransItemSourceKind::Fun)?)
             };
             // from nightly-2026-10-29 onwards, we can use tcx.tool_attrs for this (https://rust.tf/164900)

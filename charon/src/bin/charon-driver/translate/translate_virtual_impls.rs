@@ -112,10 +112,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_id = timpl.impl_trait.id;
         let method_id = self.virtual_method_id(kind, vimpl, trait_id)?;
         let method_binder = {
+            let s = self.hax_state_with_id();
             let method_item = def
                 .this()
-                .derived_base(self.hax_state())
-                .make_derived(self.hax_state(), kind.method_derived_kind());
+                .derived_base(s)
+                .make_derived(s, kind.method_derived_kind());
             let fun_id = self.register_item(span, &method_item, TransItemSourceKind::Fun);
             let method_params = if kind.has_self_borrow() {
                 Self::self_borrow_params()
@@ -180,7 +181,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let impl_item = def
                 .this()
                 .derived_base(self.hax_state())
-                .make_derived(self.hax_state(), impl_kind);
+                .make_derived(self.hax_state_with_id(), impl_kind);
             let impl_id = self.register_item(span, &impl_item, TransItemSourceKind::TraitImpl);
             FunSource::TraitImpl {
                 impl_ref: TraitImplRef {

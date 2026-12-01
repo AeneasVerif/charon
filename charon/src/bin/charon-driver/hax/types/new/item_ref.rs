@@ -282,7 +282,18 @@ impl<'tcx> ItemRef<'tcx> {
     }
 
     /// Refer to the derived item, with the same generics.
-    pub fn make_derived<S: BaseState<'tcx>>(&self, s: &S, kind: DerivedItemKind) -> Self {
+    pub fn make_derived<S: UnderOwnerState<'tcx>>(&self, s: &S, kind: DerivedItemKind) -> Self {
+        self.make_derived_keep_resolution(s, kind)
+            .re_resolve(s, AssocItemResolution::None)
+    }
+
+    /// Refer to the derived item, with the same generics. Unlike `make_derived`, this keeps the
+    /// `in_trait` resolution if there was one which can lead to errors. Only used for computing names.
+    pub fn make_derived_keep_resolution<S: BaseState<'tcx>>(
+        &self,
+        s: &S,
+        kind: DerivedItemKind,
+    ) -> Self {
         self.with_def_id(s, &self.def_id.clone().make_derived(kind))
     }
 

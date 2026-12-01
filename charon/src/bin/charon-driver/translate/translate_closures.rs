@@ -222,9 +222,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         closure: &hax::ClosureTy<'tcx>,
     ) -> Result<RegionBinder<FunDeclRef>, Error> {
-        let item = closure
-            .item
-            .make_derived(self.hax_state(), hax::DerivedItemKind::ClosureAsFnCast);
+        let item = closure.item.make_derived(
+            self.hax_state_with_id(),
+            hax::DerivedItemKind::ClosureAsFnCast,
+        );
         let sig = closure.fn_sig(self.hax_state());
         let callable = Callable {
             item: &item,
@@ -248,7 +249,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
     ) -> Result<RegionBinder<TraitImplRef>, Error> {
         let impl_item = def.this().make_derived(
-            self.hax_state(),
+            self.hax_state_with_id(),
             hax::DerivedItemKind::FnImpl(target_kind.into()),
         );
         let callable = Callable {
@@ -271,7 +272,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
     ) -> Result<TraitImplRef, Error> {
         let item = item.make_derived(
-            self.hax_state(),
+            self.hax_state_with_id(),
             hax::DerivedItemKind::FnImpl(target_kind.into()),
         );
         self.translate_item(span, &item, TransItemSourceKind::TraitImpl)
@@ -289,7 +290,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let kind = translate_closure_kind(closure.kind());
 
         let method_item = def.this().make_derived(
-            self.hax_state(),
+            self.hax_state_with_id(),
             hax::DerivedItemKind::FnCallMethodImpl(kind.into()),
         );
         let closure_body = self.translate_item(span, &method_item, TransItemSourceKind::Fun)?;
@@ -492,7 +493,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // }
             (FnMut, Fn) => {
                 let method_item = closure.make_derived(
-                    self.hax_state(),
+                    self.hax_state_with_id(),
                     hax::DerivedItemKind::FnCallMethodImpl(source_kind.into()),
                 );
                 let fun_id: FunDeclId =
@@ -592,7 +593,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   closure.call(args)
             // }
             let method_item = closure_item.make_derived(
-                self.hax_state(),
+                self.hax_state_with_id(),
                 hax::DerivedItemKind::FnCallMethodImpl(hax::ClosureKind::FnOnce),
             );
             let fun_id: FunDeclId =

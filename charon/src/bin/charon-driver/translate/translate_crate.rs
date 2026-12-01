@@ -260,7 +260,7 @@ impl<'tcx> RustcItem<'tcx> {
     pub fn make_derived(&self, s: &impl hax::BaseState<'tcx>, kind: hax::DerivedItemKind) -> Self {
         match self {
             Self::Poly(def_id) => Self::Poly(def_id.clone().make_derived(kind)),
-            Self::Mono(item) => Self::Mono(item.make_derived(s, kind)),
+            Self::Mono(item) => Self::Mono(item.make_derived_keep_resolution(s, kind)),
             Self::MonoTrait(def_id) => Self::MonoTrait(def_id.clone().make_derived(kind)),
         }
     }
@@ -971,14 +971,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<T, Error> {
-        let hax_item = if hax_item.def_id.as_derived().is_some() {
-            // If the original item is an associated item we should ignore that and refer to it
-            // like a top-level item.
-            &hax_item.re_resolve(self.hax_state_with_id(), hax::AssocItemResolution::None)
-        } else {
-            hax_item
-        };
-
         if hax_item.may_be_further_specialized {
             register_error!(
                 self,
