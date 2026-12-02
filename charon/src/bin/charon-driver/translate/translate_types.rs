@@ -372,7 +372,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             | front::TyKind::Tuple(front::TupleTy { item })
             | front::TyKind::Closure(front::ClosureTy { item }) = frontend_ty.kind()
             // ...instantiated with monomorphic arguments
-            && !item.has_non_lt_param
+            && !item.mentions_non_lt_param
             && let tref = tref.clone().replace_regions(|| Region::Erased)
             // ...where the type doesn't mention any in-scope clauses
             && tref.type_info().is_closed()

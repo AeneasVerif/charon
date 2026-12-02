@@ -197,10 +197,8 @@ pub struct ItemRefContents<'tcx, Id: ItemId = DefId> {
     pub in_trait: Option<(TraitProof<'tcx, Id>, usize)>,
     /// Whether this item is an associated item that takes an explicit `Self: Trait` clause.
     pub needs_explicit_self_clause: bool,
-    /// Whether this contains any type/lifetime/const parameter, or any region (free or bound).
-    pub has_param_or_region: bool,
     /// Whether this contains any reference to a type/const parameter.
-    pub has_non_lt_param: bool,
+    pub mentions_non_lt_param: bool,
     /// Whether we resolved this to an impl item that a more specialized impl may override for
     /// some instantiations of the generics. In that case this reference may be wrong.
     pub may_be_further_specialized: bool,
@@ -324,11 +322,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             trait_proofs,
             in_trait: trait_info,
             needs_explicit_self_clause,
-            has_param_or_region: generics.has_param()
-                || generics.has_escaping_bound_vars()
-                || generics.has_free_regions()
-                || generics.has_type_flags(ty::TypeFlags::HAS_BINDER_VARS),
-            has_non_lt_param: generics.has_non_region_param(),
+            mentions_non_lt_param: generics.has_non_region_param(),
             may_be_further_specialized,
         };
         content.intern()
@@ -344,8 +338,7 @@ impl<'tcx, Id: ItemId> ItemRef<'tcx, Id> {
             trait_proofs: Default::default(),
             in_trait: Default::default(),
             needs_explicit_self_clause: false,
-            has_param_or_region: false,
-            has_non_lt_param: false,
+            mentions_non_lt_param: false,
             may_be_further_specialized: false,
         };
         content.intern()

@@ -1,7 +1,7 @@
 use crate::frontend::prelude::*;
 
 use rustc_data_structures::intern::Interned;
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt};
 use rustc_span::def_id::DefId as RDefId;
 
 /// Reference to an item, with generics. Basically any mention of an item (function, type, etc)
@@ -70,12 +70,9 @@ pub struct ItemRefContents<'tcx> {
     /// referring to.
     #[value(self.in_trait.as_ref().map(|(x, _)| x).sinto(s))]
     pub in_trait: Option<TraitProof<'tcx>>,
-    /// Whether this contains any type/lifetime/const parameter, or any region (free or bound).
-    #[value(self.has_param_or_region)]
-    pub has_param_or_region: bool,
     /// Whether this contains any reference to a type/const parameter.
-    #[value(self.has_non_lt_param)]
-    pub has_non_lt_param: bool,
+    #[value(self.mentions_non_lt_param)]
+    pub mentions_non_lt_param: bool,
     /// Whether we resolved this to an impl item that a more specialized impl may override for
     /// some instantiations of the generics. In that case this reference may be wrong.
     #[value(self.may_be_further_specialized)]
@@ -199,8 +196,7 @@ impl<'tcx> ItemRef<'tcx> {
             generic_args: Default::default(),
             trait_proofs: Default::default(),
             in_trait: Default::default(),
-            has_param_or_region: false,
-            has_non_lt_param: false,
+            mentions_non_lt_param: false,
             may_be_further_specialized: false,
         };
         content.intern(s)
@@ -225,9 +221,16 @@ impl<'tcx> ItemRef<'tcx> {
             .collect()
     }
 
-    /// Erase lifetimes from the generic arguments of this item.
+    /// Erase free lifetimes and anonymise bound ones from the generic arguments of this item.
     pub fn erase<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Self {
         let args = self.rustc_args(s);
+        if !(args.has_param()
+            || args.has_escaping_bound_vars()
+            || args.has_free_regions()
+            || args.has_type_flags(ty::TypeFlags::HAS_BINDER_VARS))
+        {
+            return self.clone();
+        }
         let args = erase_and_norm(
             s.base().tcx,
             s.typing_env(),

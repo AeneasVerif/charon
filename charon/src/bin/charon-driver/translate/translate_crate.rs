@@ -56,7 +56,7 @@ pub enum RustcItem<'tcx> {
 impl<'tcx> TransItemSource<'tcx> {
     pub fn new(item: RustcItem<'tcx>) -> Self {
         if let RustcItem::Mono(item) = &item {
-            if item.has_non_lt_param {
+            if item.mentions_non_lt_param {
                 panic!("Item is not monomorphic: {item:?}")
             }
         } else if let RustcItem::MonoTrait(_) = &item
@@ -876,7 +876,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         item: &front::ItemRef<'tcx>,
     ) -> T {
         let mono = self.should_monomorphize_item(item);
-        let item = if mono && item.has_param_or_region {
+        let item = if mono {
             item.erase(self.frontend_state_with_id())
         } else {
             item.clone()
