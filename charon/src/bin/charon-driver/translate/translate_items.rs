@@ -153,9 +153,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             ItemOrModuleKind::Item(ItemKind::Fun) => {
                 let id = trans_id.expect_item();
                 let fun_decl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::DropGlueMethodImpl) => {
-                        bt_ctx.translate_drop_glue_method(id, item_meta, &def)?
-                    }
                     Some(DerivedItemKind::VTableMethodShim) => {
                         bt_ctx.translate_vtable_shim(id, item_meta, &def)?
                     }
@@ -169,6 +166,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     | Some(
                         DerivedItemKind::Initializer
                         | DerivedItemKind::IntrinsicFallback
+                        | DerivedItemKind::DropGlueMethodImpl
                         | DerivedItemKind::FnCallMethodImpl(_),
                     ) => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
                     Some(kind) => unreachable!("unexpected derived {kind:?}"),
@@ -373,7 +371,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
+                // TODO: workaround to keep output the same during migration
+                if matches!(def.kind(), front::FullDefKind::AssocFn(_))
+                    && def.def_id().as_derived()
+                        != Some(&front::DerivedItemKind::DropGlueMethodImpl)
+                {
                     // If the implementation is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -687,6 +689,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else if let Some(DerivedItemKind::FnCallMethodImpl(kind)) = def.def_id().as_derived() {
             let kind = super::translate_closures::translate_closure_kind(kind);
             self.translate_callable_method_body(span, def, kind, &signature)?
+        } else if let Some(DerivedItemKind::DropGlueMethodImpl) = def.def_id().as_derived() {
+            self.translate_drop_glue_method_body(span, def)?
         } else {
             // Translate the MIR body for this definition.
             self.translate_def_body(item_meta.span, def)

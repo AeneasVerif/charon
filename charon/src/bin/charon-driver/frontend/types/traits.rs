@@ -117,14 +117,27 @@ impl<'tcx> AssocItem<'tcx> {
         }
     }
 
+    /// The `DefId` of the trait being implemented.
+    pub fn trait_def_id(&self) -> &DefId {
+        match &self.container {
+            AssocItemContainer::TraitContainer { trait_ref } => &trait_ref.def_id,
+            AssocItemContainer::TraitImplContainer {
+                implemented_trait_ref,
+                ..
+            } => &implemented_trait_ref.def_id,
+            AssocItemContainer::InherentImplContainer { .. } => panic!(),
+        }
+    }
+
     /// The `DefId` of the item being implemented.
     pub fn implemented_trait_item_id(&self) -> &DefId {
         match &self.container {
+            AssocItemContainer::TraitContainer { .. } => &self.def_id,
             AssocItemContainer::TraitImplContainer {
                 implemented_trait_item,
                 ..
             } => &implemented_trait_item.def_id,
-            _ => &self.def_id,
+            AssocItemContainer::InherentImplContainer { .. } => panic!(),
         }
     }
 }

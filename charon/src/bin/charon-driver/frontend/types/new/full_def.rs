@@ -198,32 +198,83 @@ where
         DefIdBase::DerivedItem(base, derived_kind) => {
             let base_def = base.full_def_maybe_instantiated(s, args);
             kind = match derived_kind {
-                DerivedItemKind::FnCallMethodImpl(kind) => {
-                    let vtrait = match kind {
-                        ClosureKind::FnOnce => VirtualTrait::FnOnce,
-                        ClosureKind::FnMut => VirtualTrait::FnMut,
-                        ClosureKind::Fn => VirtualTrait::Fn,
+                DerivedItemKind::FnCallMethodImpl(_) | DerivedItemKind::DropGlueMethodImpl => {
+                    let (vtrait, parent_kind) = match derived_kind {
+                        DerivedItemKind::FnCallMethodImpl(kind) => {
+                            let vtrait = match kind {
+                                ClosureKind::FnOnce => VirtualTrait::FnOnce,
+                                ClosureKind::FnMut => VirtualTrait::FnMut,
+                                ClosureKind::Fn => VirtualTrait::Fn,
+                            };
+                            (vtrait, DerivedItemKind::FnImpl(kind.clone()))
+                        }
+                        DerivedItemKind::DropGlueMethodImpl => {
+                            (VirtualTrait::Destruct, DerivedItemKind::DestructImpl)
+                        }
+                        _ => unreachable!(),
                     };
                     let vimpl = base_def.virtual_impl(s, vtrait);
-                    let parent = base_def
-                        .this()
-                        .make_derived(s, DerivedItemKind::FnImpl(kind.clone()));
-                    let method = &vimpl.methods[0];
-                    let decl = s
-                        .base()
-                        .tcx
-                        .associated_item(method.decl_def_id.real_rust_def_id());
+                    let parent = base_def.this().make_derived(s, parent_kind);
+                    let (decl_def_id, name, assoc_kind, sig) = if vtrait == VirtualTrait::Destruct {
+                        // Rustc's `Destruct` has no methods; we give it `unsafe fn drop_glue(&mut self)`.
+                        let name = Symbol::intern("drop_glue");
+                        let region_kind = ty::BoundRegionKind::Anon;
+                        let region = ty::Region::new_bound(
+                            tcx,
+                            ty::INNERMOST,
+                            ty::BoundRegion {
+                                var: ty::BoundVar::from_usize(0),
+                                kind: region_kind,
+                            },
+                        );
+                        let sig = tcx.mk_fn_sig(
+                            [ty::Ty::new_mut_ref(tcx, region, vimpl.trait_ref.self_ty())],
+                            tcx.types.unit,
+                            ty::FnSigKind::dummy().set_safety(rustc_hir::Safety::Unsafe),
+                        );
+                        let sig = ty::Binder::bind_with_vars(
+                            sig,
+                            tcx.mk_bound_variable_kinds(&[ty::BoundVariableKind::Region(
+                                region_kind,
+                            )]),
+                        );
+                        let method_def_id = vimpl
+                            .trait_pred
+                            .trait_ref
+                            .def_id
+                            .clone()
+                            .make_derived(DerivedItemKind::DropGlueMethodDef);
+                        (
+                            method_def_id,
+                            name,
+                            AssocKind::Fn {
+                                name,
+                                has_self: true,
+                            },
+                            sig.sinto(s),
+                        )
+                    } else {
+                        // TODO: compute sig from implemented trait ref+method def
+                        let method = &vimpl.methods[0];
+                        let decl_item = tcx.associated_item(method.decl_def_id.real_rust_def_id());
+                        (
+                            method.decl_def_id.clone(),
+                            decl_item.opt_name().unwrap(),
+                            decl_item.kind.sinto(s),
+                            method.sig.clone(),
+                        )
+                    };
                     let associated_item = AssocItem {
                         def_id: def_id.clone(),
-                        name: decl.opt_name(),
-                        kind: decl.kind.sinto(s),
+                        name: Some(name),
+                        kind: assoc_kind,
                         container: AssocItemContainer::TraitImplContainer {
                             impl_: parent.clone(),
                             implemented_trait_ref: vimpl.trait_pred.trait_ref.clone(),
                             implemented_trait_item:
                                 ItemRef::translate_from_frontend_def_id_maybe_resolve(
                                     s,
-                                    method.decl_def_id.clone(),
+                                    decl_def_id,
                                     vimpl.trait_ref.args,
                                     AssocItemResolution::None,
                                 ),
@@ -231,24 +282,24 @@ where
                         },
                         has_value: true,
                     };
-                    let inline = match base_def.kind() {
-                        FullDefKind::Fn(f) => f.inline().clone(),
-                        FullDefKind::AssocFn(f) => f.inline().clone(),
-                        FullDefKind::Closure(c) => c.inline().clone(),
+                    let inline = match (vtrait, base_def.kind()) {
+                        (VirtualTrait::Destruct, _) => InlineAttr::None,
+                        (_, FullDefKind::Fn(f)) => *f.inline(),
+                        (_, FullDefKind::AssocFn(f)) => *f.inline(),
+                        (_, FullDefKind::Closure(c)) => *c.inline(),
                         _ => InlineAttr::None,
                     };
                     FullDefKind::AssocFn(AssocFn {
                         def_id: def_id.clone(),
                         param_env: ParamEnv {
                             late_bound: Some(LateBinder {
-                                binder: method.sig.rebind(()),
+                                binder: sig.rebind(()),
                                 def_id: def_id.clone(),
                             }),
                             ..ParamEnv::empty(s, Some(&parent))
                         },
                         associated_item,
-                        // TODO: recompute from implemented trait ref
-                        sig: method.sig.clone(),
+                        sig,
                         inline,
                         kind: AssocFnKind::Virtual,
                     })

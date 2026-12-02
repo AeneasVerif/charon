@@ -121,9 +121,7 @@ impl<'tcx> TransItemSource<'tcx> {
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
     pub fn has_self_borrow_region(def_id: &front::DefId) -> bool {
         match def_id.as_derived() {
-            Some(
-                front::DerivedItemKind::DropGlueMethodImpl | front::DerivedItemKind::VTableDropShim,
-            ) => true,
+            Some(front::DerivedItemKind::VTableDropShim) => true,
             Some(front::DerivedItemKind::VTableMethodShim) => {
                 Self::has_self_borrow_region(def_id.peel_derived())
             }
@@ -669,8 +667,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(item_id);
         }
 
-        let trait_def_id = decl_def_id.parent(&self.frontend_state).unwrap();
-        self.register_assoc_items(&trait_def_id, trait_id)?;
+        self.register_assoc_items(assoc.trait_def_id(), trait_id)?;
         let item_id = *self.assoc_item_id_map.get(decl_def_id).unwrap();
         Ok(item_id)
     }
@@ -937,9 +934,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let regions = self.recover_extra_early_regions(span, frontend_item)?;
         generics.regions.extend(regions);
 
-        // Add regions to make sure the item args match the params we set up in
-        // `translate_item_generics`.
+        // Add late bound regions as well. Only some items can have late regions: functions
+        // natively have them, and items based on functions/closures inherit them.
+        // The item args match the item params we set up in `translate_item_generics`.
         if matches!(
+            frontend_item.def_id.kind,
+            front::DefKind::Fn | front::DefKind::AssocFn | front::DefKind::Closure
+        ) || matches!(
             frontend_item.def_id.derived_base().kind,
             front::DefKind::Fn
                 | front::DefKind::FnPtr

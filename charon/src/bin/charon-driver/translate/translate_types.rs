@@ -521,10 +521,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &front::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
-        // The derived items that aren't `FnCallMethodImpl` inherit the typing environment of the
-        // underlying item.
+        // Other derived items inherit the typing environment of the underlying item.
         if let Some(kind) = item.def_id.as_derived()
-            && !matches!(kind, front::DerivedItemKind::FnCallMethodImpl(_))
+            && !matches!(
+                kind,
+                front::DerivedItemKind::FnCallMethodImpl(_)
+                    | front::DerivedItemKind::DropGlueMethodImpl
+            )
         {
             return self
                 .recover_extra_early_regions(span, &item.peel_derived(self.frontend_state()));
@@ -539,7 +542,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             )
             && !matches!(
                 item.def_id.as_derived(),
-                Some(front::DerivedItemKind::FnCallMethodImpl(_))
+                Some(
+                    front::DerivedItemKind::FnCallMethodImpl(_)
+                        | front::DerivedItemKind::DropGlueMethodImpl
+                )
             )
         {
             return Ok(vec![]);
@@ -558,6 +564,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let parent_def = self.frontend_def(&parent)?;
             if let Some(parent_env) = parent_def.param_env()
                 && let Some(late_bound) = &parent_env.late_bound
+                // TODO: temporary workaround while DestructImpl doesn't have its own correct FullDef
+                && parent.def_id.as_derived() != Some(&front::DerivedItemKind::DestructImpl)
             {
                 // Rustc does not track the relationship between late bound lifetimes across
                 // bodies, so we fill in with erased regions to be inferred later.
