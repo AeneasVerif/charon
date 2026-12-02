@@ -132,58 +132,6 @@ where
 fn panic_in_cleanup() -> !
 = <opaque>
 
-struct (_, _)<A, B>
-where
-    TraitClause0: (A: Sized),
-{
-  _0: A,
-  _1: B,
-}
-
-// Full name: {impl Fn<(A,), B> for fn(A) -> B}::call
-extern "rust-call" fn {impl Fn<(A,), B> for fn(A) -> B}::call<'_0, A, B>(_1: &'_0 fn(A) -> B, _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let _1: &'1 fn(A) -> B; // arg #1
-    let _2: (A,); // arg #2
-
-    storage_live(_0)
-    _0 = (move (*_1))(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnMut<(A,), B> for fn(A) -> B}::call_mut
-extern "rust-call" fn {impl FnMut<(A,), B> for fn(A) -> B}::call_mut<'_0, A, B>(_1: &'_0 mut fn(A) -> B, _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let _1: &'1 mut fn(A) -> B; // arg #1
-    let _2: (A,); // arg #2
-
-    storage_live(_0)
-    _0 = (move (*_1))(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
 // Full name: {impl FnOnce<(A,), B> for fn(A) -> B}::call_once
 extern "rust-call" fn {impl FnOnce<(A,), B> for fn(A) -> B}::call_once<A, B>(_1: fn(A) -> B, _2: (A,)) -> B
 where
@@ -218,6 +166,28 @@ where
     vtable: lazy
 }
 
+// Full name: {impl FnMut<(A,), B> for fn(A) -> B}::call_mut
+extern "rust-call" fn {impl FnMut<(A,), B> for fn(A) -> B}::call_mut<'_0, A, B>(_1: &'_0 mut fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let _1: &'1 mut fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move (*_1))(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: {impl FnMut<(A,), B> for fn(A) -> B}
 impl<A, B> FnMut<(A,), B> for fn(A) -> B
 where
@@ -230,6 +200,28 @@ where
     proof ImpliedClause3: ((A,): Tuple) = {built_in impl Tuple for (A,)}
     fn call_mut<'_0_1> = {impl FnMut<(A,), B> for fn(A) -> B}::call_mut<'_0_1, A, B>[TraitClause0, TraitClause1]
     vtable: lazy
+}
+
+// Full name: {impl Fn<(A,), B> for fn(A) -> B}::call
+extern "rust-call" fn {impl Fn<(A,), B> for fn(A) -> B}::call<'_0, A, B>(_1: &'_0 fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let _1: &'1 fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move (*_1))(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: {impl Fn<(A,), B> for fn(A) -> B}
@@ -263,6 +255,14 @@ where
     return
 }
 
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
+}
+
 // Full name: test_crate::incr_u32
 pub fn incr_u32(x: u32) -> u32
 {
@@ -280,40 +280,6 @@ pub fn incr_u32(x: u32) -> u32
     storage_dead(_2)
     storage_dead(_3)
     storage_dead(x)
-    return
-}
-
-// Full name: test_crate::{impl Fn<(u32,), u32> for incr_u32}::call
-pub extern "rust-call" fn {impl Fn<(u32,), u32> for incr_u32}::call<'_0>(_1: &'_0 incr_u32, _2: (u32,)) -> u32
-{
-    let mut _0: u32; // return
-    let _1: &'1 incr_u32; // arg #1
-    let _2: (u32,); // arg #2
-
-    storage_live(_0)
-    _0 = incr_u32(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::{impl FnMut<(u32,), u32> for incr_u32}::call_mut
-pub extern "rust-call" fn {impl FnMut<(u32,), u32> for incr_u32}::call_mut<'_0>(_1: &'_0 mut incr_u32, _2: (u32,)) -> u32
-{
-    let mut _0: u32; // return
-    let _1: &'1 mut incr_u32; // arg #1
-    let _2: (u32,); // arg #2
-
-    storage_live(_0)
-    _0 = incr_u32(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
     return
 }
 
@@ -344,6 +310,23 @@ impl FnOnce<(u32,), u32> for incr_u32 {
     vtable: lazy
 }
 
+// Full name: test_crate::{impl FnMut<(u32,), u32> for incr_u32}::call_mut
+pub extern "rust-call" fn {impl FnMut<(u32,), u32> for incr_u32}::call_mut<'_0>(_1: &'_0 mut incr_u32, _2: (u32,)) -> u32
+{
+    let mut _0: u32; // return
+    let _1: &'1 mut incr_u32; // arg #1
+    let _2: (u32,); // arg #2
+
+    storage_live(_0)
+    _0 = incr_u32(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl FnMut<(u32,), u32> for incr_u32}
 impl FnMut<(u32,), u32> for incr_u32 {
     proof ImpliedClause0: (incr_u32: MetaSized) = {built_in impl MetaSized for incr_u32}
@@ -352,6 +335,23 @@ impl FnMut<(u32,), u32> for incr_u32 {
     proof ImpliedClause3: ((u32,): Tuple) = {built_in impl Tuple for (u32,)}
     fn call_mut<'_0_1> = {impl FnMut<(u32,), u32> for incr_u32}::call_mut<'_0_1>
     vtable: lazy
+}
+
+// Full name: test_crate::{impl Fn<(u32,), u32> for incr_u32}::call
+pub extern "rust-call" fn {impl Fn<(u32,), u32> for incr_u32}::call<'_0>(_1: &'_0 incr_u32, _2: (u32,)) -> u32
+{
+    let mut _0: u32; // return
+    let _1: &'1 incr_u32; // arg #1
+    let _2: (u32,); // arg #2
+
+    storage_live(_0)
+    _0 = incr_u32(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::{impl Fn<(u32,), u32> for incr_u32}
@@ -1402,46 +1402,6 @@ where
     return
 }
 
-// Full name: test_crate::{impl Fn<(T,), T> for id<T>[TraitClause0]}::call
-pub extern "rust-call" fn {impl Fn<(T,), T> for id<T>[TraitClause0]}::call<'_0, T>(_1: &'_0 id<T>[TraitClause0], _2: (T,)) -> T
-where
-    TraitClause0: (T: Sized),
-    Outlives0: (T: '_0),
-{
-    let mut _0: T; // return
-    let _1: &'1 id<T>[TraitClause0]; // arg #1
-    let _2: (T,); // arg #2
-
-    storage_live(_0)
-    _0 = id<T>[TraitClause0](move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::{impl FnMut<(T,), T> for id<T>[TraitClause0]}::call_mut
-pub extern "rust-call" fn {impl FnMut<(T,), T> for id<T>[TraitClause0]}::call_mut<'_0, T>(_1: &'_0 mut id<T>[TraitClause0], _2: (T,)) -> T
-where
-    TraitClause0: (T: Sized),
-    Outlives0: (T: '_0),
-{
-    let mut _0: T; // return
-    let _1: &'1 mut id<T>[TraitClause0]; // arg #1
-    let _2: (T,); // arg #2
-
-    storage_live(_0)
-    _0 = id<T>[TraitClause0](move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
 // Full name: test_crate::{impl FnOnce<(T,), T> for id<T>[TraitClause0]}::call_once
 pub extern "rust-call" fn {impl FnOnce<(T,), T> for id<T>[TraitClause0]}::call_once<T>(_1: id<T>[TraitClause0], _2: (T,)) -> T
 where
@@ -1474,6 +1434,26 @@ where
     vtable: lazy
 }
 
+// Full name: test_crate::{impl FnMut<(T,), T> for id<T>[TraitClause0]}::call_mut
+pub extern "rust-call" fn {impl FnMut<(T,), T> for id<T>[TraitClause0]}::call_mut<'_0, T>(_1: &'_0 mut id<T>[TraitClause0], _2: (T,)) -> T
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: T; // return
+    let _1: &'1 mut id<T>[TraitClause0]; // arg #1
+    let _2: (T,); // arg #2
+
+    storage_live(_0)
+    _0 = id<T>[TraitClause0](move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl FnMut<(T,), T> for id<T>[TraitClause0]}
 impl<T> FnMut<(T,), T> for id<T>[TraitClause0]
 where
@@ -1485,6 +1465,26 @@ where
     proof ImpliedClause3: ((T,): Tuple) = {built_in impl Tuple for (T,)}
     fn call_mut<'_0_1> = {impl FnMut<(T,), T> for id<T>[TraitClause0]}::call_mut<'_0_1, T>[TraitClause0]
     vtable: lazy
+}
+
+// Full name: test_crate::{impl Fn<(T,), T> for id<T>[TraitClause0]}::call
+pub extern "rust-call" fn {impl Fn<(T,), T> for id<T>[TraitClause0]}::call<'_0, T>(_1: &'_0 id<T>[TraitClause0], _2: (T,)) -> T
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: T; // return
+    let _1: &'1 id<T>[TraitClause0]; // arg #1
+    let _2: (T,); // arg #2
+
+    storage_live(_0)
+    _0 = id<T>[TraitClause0](move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::{impl Fn<(T,), T> for id<T>[TraitClause0]}
@@ -1572,48 +1572,6 @@ where
     return
 }
 
-// Full name: test_crate::{impl Fn<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call
-pub extern "rust-call" fn {impl Fn<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call<'_0, T>(_1: &'_0 id_clone<T>[TraitClause0, TraitClause1], _2: (T,)) -> T
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (T: Clone),
-    Outlives0: (T: '_0),
-{
-    let mut _0: T; // return
-    let _1: &'1 id_clone<T>[TraitClause0, TraitClause1]; // arg #1
-    let _2: (T,); // arg #2
-
-    storage_live(_0)
-    _0 = id_clone<T>[TraitClause0, TraitClause1](move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::{impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_mut
-pub extern "rust-call" fn {impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_mut<'_0, T>(_1: &'_0 mut id_clone<T>[TraitClause0, TraitClause1], _2: (T,)) -> T
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (T: Clone),
-    Outlives0: (T: '_0),
-{
-    let mut _0: T; // return
-    let _1: &'1 mut id_clone<T>[TraitClause0, TraitClause1]; // arg #1
-    let _2: (T,); // arg #2
-
-    storage_live(_0)
-    _0 = id_clone<T>[TraitClause0, TraitClause1](move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
 // Full name: test_crate::{impl FnOnce<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_once
 pub extern "rust-call" fn {impl FnOnce<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_once<T>(_1: id_clone<T>[TraitClause0, TraitClause1], _2: (T,)) -> T
 where
@@ -1648,6 +1606,27 @@ where
     vtable: lazy
 }
 
+// Full name: test_crate::{impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_mut
+pub extern "rust-call" fn {impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_mut<'_0, T>(_1: &'_0 mut id_clone<T>[TraitClause0, TraitClause1], _2: (T,)) -> T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+    Outlives0: (T: '_0),
+{
+    let mut _0: T; // return
+    let _1: &'1 mut id_clone<T>[TraitClause0, TraitClause1]; // arg #1
+    let _2: (T,); // arg #2
+
+    storage_live(_0)
+    _0 = id_clone<T>[TraitClause0, TraitClause1](move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}
 impl<T> FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]
 where
@@ -1660,6 +1639,27 @@ where
     proof ImpliedClause3: ((T,): Tuple) = {built_in impl Tuple for (T,)}
     fn call_mut<'_0_1> = {impl FnMut<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call_mut<'_0_1, T>[TraitClause0, TraitClause1]
     vtable: lazy
+}
+
+// Full name: test_crate::{impl Fn<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call
+pub extern "rust-call" fn {impl Fn<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}::call<'_0, T>(_1: &'_0 id_clone<T>[TraitClause0, TraitClause1], _2: (T,)) -> T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+    Outlives0: (T: '_0),
+{
+    let mut _0: T; // return
+    let _1: &'1 id_clone<T>[TraitClause0, TraitClause1]; // arg #1
+    let _2: (T,); // arg #2
+
+    storage_live(_0)
+    _0 = id_clone<T>[TraitClause0, TraitClause1](move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::{impl Fn<(T,), T> for id_clone<T>[TraitClause0, TraitClause1]}

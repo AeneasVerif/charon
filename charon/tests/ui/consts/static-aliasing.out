@@ -91,20 +91,20 @@ static ANON: &'static (u32, u32) = cast<&'_ (u32, u32)>(&raw const test_crate::{
 // Full name: test_crate::ANON_SECOND
 static ANON_SECOND: &'static u32 = &test_crate::{promoted_const}.offset!(1isize * size_of::<u32>())
 
-struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::marker::Sync::{vtable},
-}
-
 // Full name: test_crate::Trait
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: core::marker::Sync)
     vtable: test_crate::Trait::{vtable}
+}
+
+struct test_crate::Trait::{vtable} {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+  super_trait_0: &'static core::marker::MetaSized::{vtable},
+  super_trait_1: &'static core::marker::Sync::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for u8}::{vtable_drop_shim}

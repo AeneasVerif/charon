@@ -1,10 +1,13 @@
 //! User-visible names of items.
 use crate::ast::*;
+use crate::pretty::FmtWithCtx;
+use crate::pretty::formatter::IntoFormatter;
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
 use enum_as_inner::EnumAsInner;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
+use std::cmp::Ordering;
 use ustr::Ustr;
 
 generate_index_type!(Disambiguator);
@@ -23,7 +26,7 @@ pub static BOX_WRITE: &str = "alloc::boxed::Box::write";
 pub static BOX_WRITE_PATTERN: &str = "alloc::boxed::_::write"; // `_` matches an impl block
 
 /// See the comments for [Name]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(EnumAsInner)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Pe"))]
@@ -45,7 +48,7 @@ pub enum PathElem {
 }
 
 /// Used for builtin items, rather than hardcoding these as strings.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(EnumAsInner)]
 #[derive(Serialize, Deserialize)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Pe"))]
@@ -87,7 +90,7 @@ pub enum BuiltinPathElem {
 ///   impl<T> PartialEq for List<T> { ...}
 ///   ```
 /// We distinguish the two.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(EnumAsInner)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("ImplElem"))]
@@ -256,6 +259,34 @@ impl Name {
             self.name.first(),
             Some(PathElem::Builtin(..) | PathElem::Impl(_))
         )
+    }
+
+    /// Compare two names lexicographically, comparing each pairwise element.
+    /// This ordering is invariant over ID ordering.
+    pub fn cmp_stable(&self, other: &Self, krate: &TranslatedCrate) -> Ordering {
+        use PathElem::*;
+        let fmt = &krate.into_fmt();
+        let cmp_elems = |(x, y): (&PathElem, &PathElem)| match (x, y) {
+            // List here all path elements that mention IDs
+            (Impl(ImplElem::Ty(_)), Impl(ImplElem::Ty(_)))
+            | (Impl(ImplElem::Trait(_)), Impl(ImplElem::Trait(_)))
+            | (Instantiated(_), Instantiated(_))
+                if x != y =>
+            {
+                // FIXME: Could we do something nicer here? We could extend the `drive_two` macro
+                // to allow custom handling of variant mismatches (rn it just `Default`s)
+                x.with_ctx(fmt)
+                    .to_string()
+                    .cmp(&y.with_ctx(fmt).to_string())
+            }
+            _ => x.cmp(y),
+        };
+        self.name
+            .iter()
+            .zip(&other.name)
+            .map(cmp_elems)
+            .find(|ord| ord.is_ne())
+            .unwrap_or_else(|| self.name.len().cmp(&other.name.len()))
     }
 
     /// Get the last identifier of the name, if any. This is useful for error messages and such.

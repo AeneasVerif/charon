@@ -130,6 +130,13 @@ pub fn no_capture<'a>()
     return
 }
 
+struct test_crate::nested::{closure}<'a, '_1, '_2>
+where
+    Outlives0: ('_2: '_1),
+{
+  _0: &'_1 &'_2 u32,
+}
+
 struct test_crate::nested::{closure}<'a, '_1, '_2, '_3, '_4>
 where
     Outlives0: ('_4: '_3),
@@ -161,13 +168,6 @@ where
     _0 = copy (*y)
     storage_dead(y)
     return
-}
-
-struct test_crate::nested::{closure}<'a, '_1, '_2>
-where
-    Outlives0: ('_2: '_1),
-{
-  _0: &'_1 &'_2 u32,
 }
 
 // Full name: test_crate::nested::{impl Fn<()> for test_crate::nested::{closure}<'a, '_1, '_2>}::call
@@ -236,6 +236,8 @@ pub fn nested<'a>(x: &'a u32) -> u32
     return
 }
 
+struct test_crate::enclosing_closure::{closure} {}
+
 struct test_crate::enclosing_closure::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
@@ -266,8 +268,6 @@ where
     storage_dead(y)
     return
 }
-
-struct test_crate::enclosing_closure::{closure} {}
 
 // Full name: test_crate::enclosing_closure::{impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call
 extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call<'a, '_1>(_1: &'_1 test_crate::enclosing_closure::{closure}, tupled_args: (&'_ u32,)) -> u32
@@ -373,6 +373,15 @@ extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{c
     return
 }
 
+struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4>
+where
+    Outlives0: ('_2: '_1),
+    Outlives1: ('_4: '_3),
+{
+  _0: &'_1 &'_2 u32,
+  _1: &'_3 &'_4 u32,
+}
+
 struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4, 'inner, '_6, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14>
 where
     Outlives0: ('_10: '_9),
@@ -446,15 +455,6 @@ where
     storage_dead(late)
     storage_dead(early)
     return
-}
-
-struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4>
-where
-    Outlives0: ('_2: '_1),
-    Outlives1: ('_4: '_3),
-{
-  _0: &'_1 &'_2 u32,
-  _1: &'_3 &'_4 u32,
 }
 
 struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4>

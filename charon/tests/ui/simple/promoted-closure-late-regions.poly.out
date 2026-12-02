@@ -16,16 +16,16 @@ pub trait Sized<Self>
 
 struct () {}
 
+struct (_,)<A> {
+  _0: A,
+}
+
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
   _0: A,
   _1: B,
-}
-
-struct (_,)<A> {
-  _0: A,
 }
 
 // Full name: test_crate::foo::{closure}

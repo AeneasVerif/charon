@@ -1,7 +1,5 @@
 # Final LLBC before serialization:
 
-struct () {}
-
 struct (_,)::<&'_ u8> {
   _0: &'_ u8,
 }
@@ -22,6 +20,8 @@ extern "rust-call" fn call_once::<u8, u8><'_0>(_1: fn<'_0_1>(&'_0_1 u8) -> &'_0_
     storage_dead(_1)
     return
 }
+
+struct () {}
 
 // Full name: test_crate::id
 fn id<'a>(x: &'a u8) -> &'a u8

@@ -37,14 +37,6 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
-struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-}
-
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -59,13 +51,12 @@ pub trait FnOnce<Self, Args>
     vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
 }
 
-struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
+struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
   size: usize,
   align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
-  method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
+  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
   super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::ops::function::FnMut
@@ -81,13 +72,13 @@ pub trait FnMut<Self, Args>
     vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
 }
 
-struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
   size: usize,
   align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
-  method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
+  method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
   super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+  super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::ops::function::Fn
@@ -103,6 +94,15 @@ pub trait Fn<Self, Args>
     vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
 }
 
+struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
+  method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+  super_trait_0: &'static core::marker::MetaSized::{vtable},
+  super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+}
+
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
@@ -112,12 +112,365 @@ struct (_,)<A> {
   _0: A,
 }
 
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}
+unsafe fn {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn FnOnce<(A,), Output = B>))
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn FnOnce<(A,), Output = B> + '0); // arg #1
+    let mut target_self: &'_0 mut fn(A) -> B; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once
+extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>(_1: fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    let mut _0: B; // return
+    let _1: fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move _1)(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}
+extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>(_1: *mut (dyn FnOnce<(A,), Output = B>), _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    let mut _0: B; // return
+    let mut _1: *mut (dyn FnOnce<(A,), Output = B> + '0); // arg #1
+    let mut _2: (A,); // arg #2
+    let mut _3: *mut fn(A) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<*mut fn(A) -> B>(move _1)
+    _0 = {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>[TraitClause0, TraitClause1](move (*_3), move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}
+vtable {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::FnOnce::{vtable}<(A,), B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+ = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B> }
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}
+impl<A, B> FnOnce<(A,)> for fn(A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
+    proof ImpliedClause1: ((A,): Sized) = {built_in impl Sized for (A,)}
+    proof ImpliedClause2: ((A,): Tuple) = {built_in impl Tuple for (A,)}
+    proof ImpliedClause3: (B: Sized) = TraitClause1
+    type Output = B
+    fn call_once = {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>[TraitClause0, TraitClause1]
+    vtable: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
+}
+
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}
+unsafe fn {impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>))
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B> + '0); // arg #1
+    let mut target_self: &'_0 mut fn(A) -> B; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}::call_mut
+extern "rust-call" fn call_mut<'_0, A, B>(_1: &'_0 mut fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let _1: &'1 mut fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move (*_1))(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}
+extern "rust-call" fn {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_0, A, B>(_1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>), _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let mut _1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B> + '0); // arg #1
+    let mut _2: (A,); // arg #2
+    let mut _3: &'_0 mut fn(A) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'_0 mut fn(A) -> B>(move _1)
+    _0 = call_mut<'_0, A, B>[TraitClause0, TraitClause1](move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}::{vtable}
+vtable {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::FnMut::{vtable}<(A,), B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+ = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+
+// Full name: {impl FnMut<(A,)> for fn(A) -> B}
+impl<A, B> FnMut<(A,)> for fn(A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
+    proof ImpliedClause1: (fn(A) -> B: FnOnce<(A,)>) = {impl FnOnce<(A,)> for fn(A) -> B}<A, B>[TraitClause0, TraitClause1]
+    proof ImpliedClause2: ((A,): Sized) = {built_in impl Sized for (A,)}
+    proof ImpliedClause3: ((A,): Tuple) = {built_in impl Tuple for (A,)}
+    fn call_mut<'_0_1> = call_mut<'_0_1, A, B>[TraitClause0, TraitClause1]
+    vtable: {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
+}
+
+// Full name: {impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}
+unsafe fn {impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>))
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B> + '0); // arg #1
+    let mut target_self: &'_0 mut fn(A) -> B; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: {impl Fn<(A,)> for fn(A) -> B}::call
+extern "rust-call" fn call<'_0, A, B>(_1: &'_0 fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let _1: &'1 fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move (*_1))(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}
+extern "rust-call" fn {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_0, A, B>(_1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>), _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: B; // return
+    let mut _1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B> + '0); // arg #1
+    let mut _2: (A,); // arg #2
+    let mut _3: &'_0 fn(A) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'_0 fn(A) -> B>(move _1)
+    _0 = call<'_0, A, B>[TraitClause0, TraitClause1](move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Fn<(A,)> for fn(A) -> B}::{vtable}
+vtable {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::Fn::{vtable}<(A,), B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+ = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+
+// Full name: {impl Fn<(A,)> for fn(A) -> B}
+impl<A, B> Fn<(A,)> for fn(A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
+    proof ImpliedClause1: (fn(A) -> B: FnMut<(A,)>) = {impl FnMut<(A,)> for fn(A) -> B}<A, B>[TraitClause0, TraitClause1]
+    proof ImpliedClause2: ((A,): Sized) = {built_in impl Sized for (A,)}
+    proof ImpliedClause3: ((A,): Tuple) = {built_in impl Tuple for (A,)}
+    fn call<'_0_1> = call<'_0_1, A, B>[TraitClause0, TraitClause1]
+    vtable: {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
+}
+
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
   _0: A,
   _1: B,
+}
+
+// Full name: {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once
+extern "rust-call" fn {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once<'_0, '_1, A, B, C, D>(_1: fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D), _2: (&'_0 A, &'_1 B)) -> (&'_1 C, &'_0 D)
+where
+    TraitClause0: for<'_0_1, '_1_1> (&'_0_1 A: Sized),
+    TraitClause1: for<'_0_1, '_1_1> (&'_1_1 B: Sized),
+    TraitClause2: for<'_0_1, '_1_1> ((&'_1_1 C, &'_0_1 D): Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_1),
+    Outlives2: (C: '_1),
+    Outlives3: (D: '_0),
+{
+    let mut _0: (&'10 C, &'11 D); // return
+    let _1: fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D); // arg #1
+    let _2: (&'23 A, &'24 B); // arg #2
+
+    storage_live(_0)
+    _0 = (move _1)<'28, '29>(move _2._0, move _2._1)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}
+impl<'_0, '_1, A, B, C, D> FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)
+where
+    TraitClause0: for<'_0_1, '_1_1> (&'_0_1 A: Sized),
+    TraitClause1: for<'_0_1, '_1_1> (&'_1_1 B: Sized),
+    TraitClause2: for<'_0_1, '_1_1> ((&'_1_1 C, &'_0_1 D): Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: (fn<'_0_2, '_1_2>(&'_0_2 A, &'_1_2 B) -> (&'_1_2 C, &'_0_2 D): MetaSized) = {built_in impl MetaSized for fn<'_0_2, '_1_2>(&'_0_2 A, &'_1_2 B) -> (&'_1_2 C, &'_0_2 D)}
+    proof ImpliedClause1: ((&'_0 A, &'_1 B): Sized) = {built_in impl Sized for (&'_0 A, &'_1 B)}
+    proof ImpliedClause2: ((&'_0 A, &'_1 B): Tuple) = {built_in impl Tuple for (&'_0 A, &'_1 B)}
+    proof ImpliedClause3: ((&'_1 C, &'_0 D): Sized) = TraitClause2<'_0, '_1>
+    type Output = (&'_1 C, &'_0 D)
+    fn call_once = {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once<'_0, '_1, A, B, C, D>[for<'_0_2, '_1_2> TraitClause0<'_0_2, '_1_2>, for<'_0_2, '_1_2> TraitClause1<'_0_2, '_1_2>, for<'_0_2, '_1_2> TraitClause2<'_0_2, '_1_2>]
+    vtable: lazy
+}
+
+// Full name: {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once
+extern "rust-call" fn {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once<'_0, A, B, C>(_1: fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C, _2: (A, &'_0 B)) -> &'_0 C
+where
+    TraitClause0: for<'_0_1> (A: Sized),
+    TraitClause1: for<'_0_1> (&'_0_1 B: Sized),
+    TraitClause2: for<'_0_1> (&'_0_1 C: Sized),
+    Outlives0: (B: '_0),
+    Outlives1: (C: '_0),
+{
+    let mut _0: &'1 C; // return
+    let _1: fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C; // arg #1
+    let _2: (A, &'5 B); // arg #2
+
+    storage_live(_0)
+    _0 = (move _1)<'7>(move _2._0, move _2._1)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}
+impl<'_0, A, B, C> FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C
+where
+    TraitClause0: for<'_0_1> (A: Sized),
+    TraitClause1: for<'_0_1> (&'_0_1 B: Sized),
+    TraitClause2: for<'_0_1> (&'_0_1 C: Sized),
+    Outlives0: (B: '_0),
+{
+    proof ImpliedClause0: (fn<'_0_2>(A, &'_0_2 B) -> &'_0_2 C: MetaSized) = {built_in impl MetaSized for fn<'_0_2>(A, &'_0_2 B) -> &'_0_2 C}
+    proof ImpliedClause1: ((A, &'_0 B): Sized) = {built_in impl Sized for (A, &'_0 B)}
+    proof ImpliedClause2: ((A, &'_0 B): Tuple) = {built_in impl Tuple for (A, &'_0 B)}
+    proof ImpliedClause3: (&'_0 C: Sized) = TraitClause2<'_0>
+    type Output = &'_0 C
+    fn call_once = {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once<'_0, A, B, C>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>, for<'_0_2> TraitClause2<'_0_2>]
+    vtable: lazy
 }
 
 // Full name: test_crate::Trait
@@ -183,134 +536,6 @@ where
     vtable: lazy
 }
 
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once
-extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>(_1: fn(A) -> B, _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-{
-    let mut _0: B; // return
-    let _1: fn(A) -> B; // arg #1
-    let _2: (A,); // arg #2
-
-    storage_live(_0)
-    _0 = (move _1)(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}
-extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>(_1: *mut (dyn FnOnce<(A,), Output = B>), _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-{
-    let mut _0: B; // return
-    let mut _1: *mut (dyn FnOnce<(A,), Output = B> + '0); // arg #1
-    let mut _2: (A,); // arg #2
-    let mut _3: *mut fn(A) -> B; // anonymous local
-
-    storage_live(_0)
-    storage_live(_3)
-    _3 = concretize<*mut fn(A) -> B>(move _1)
-    _0 = {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>[TraitClause0, TraitClause1](move (*_3), move _2)
-    ↳⚡ storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_3)
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}
-unsafe fn {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn FnOnce<(A,), Output = B>))
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnOnce<(A,), Output = B> + '0); // arg #1
-    let mut target_self: &'_0 mut fn(A) -> B; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
-    return
-}
-
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}
-vtable {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::FnOnce::{vtable}<(A,), B>
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
- = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B> }
-
-// Full name: {impl FnOnce<(A,)> for fn(A) -> B}
-impl<A, B> FnOnce<(A,)> for fn(A) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-{
-    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
-    proof ImpliedClause1: ((A,): Sized) = {built_in impl Sized for (A,)}
-    proof ImpliedClause2: ((A,): Tuple) = {built_in impl Tuple for (A,)}
-    proof ImpliedClause3: (B: Sized) = TraitClause1
-    type Output = B
-    fn call_once = {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>[TraitClause0, TraitClause1]
-    vtable: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
-}
-
-// Full name: {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once
-extern "rust-call" fn {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once<'_0, A, B, C>(_1: fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C, _2: (A, &'_0 B)) -> &'_0 C
-where
-    TraitClause0: for<'_0_1> (A: Sized),
-    TraitClause1: for<'_0_1> (&'_0_1 B: Sized),
-    TraitClause2: for<'_0_1> (&'_0_1 C: Sized),
-    Outlives0: (B: '_0),
-    Outlives1: (C: '_0),
-{
-    let mut _0: &'1 C; // return
-    let _1: fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C; // arg #1
-    let _2: (A, &'5 B); // arg #2
-
-    storage_live(_0)
-    _0 = (move _1)<'7>(move _2._0, move _2._1)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}
-impl<'_0, A, B, C> FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C
-where
-    TraitClause0: for<'_0_1> (A: Sized),
-    TraitClause1: for<'_0_1> (&'_0_1 B: Sized),
-    TraitClause2: for<'_0_1> (&'_0_1 C: Sized),
-    Outlives0: (B: '_0),
-{
-    proof ImpliedClause0: (fn<'_0_2>(A, &'_0_2 B) -> &'_0_2 C: MetaSized) = {built_in impl MetaSized for fn<'_0_2>(A, &'_0_2 B) -> &'_0_2 C}
-    proof ImpliedClause1: ((A, &'_0 B): Sized) = {built_in impl Sized for (A, &'_0 B)}
-    proof ImpliedClause2: ((A, &'_0 B): Tuple) = {built_in impl Tuple for (A, &'_0 B)}
-    proof ImpliedClause3: (&'_0 C: Sized) = TraitClause2<'_0>
-    type Output = &'_0 C
-    fn call_once = {impl FnOnce<(A, &'_0 B)> for fn<'_0_1 where B: '_0_1, C: '_0_1>(A, &'_0_1 B) -> &'_0_1 C}::call_once<'_0, A, B, C>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>, for<'_0_2> TraitClause2<'_0_2>]
-    vtable: lazy
-}
-
 // Full name: {impl FnOnce<([&'_0 A; C2],)> for fn<'_0_1 where A: '_0_1, B: '_0_1>([&'_0_1 A; C2]) -> [&'_0_1 B; C3]}::call_once
 extern "rust-call" fn {impl FnOnce<([&'_0 A; C2],)> for fn<'_0_1 where A: '_0_1, B: '_0_1>([&'_0_1 A; C2]) -> [&'_0_1 B; C3]}::call_once<'_0, A, B, const C2 : usize, const C3 : usize>(_1: fn<'_0_1 where A: '_0_1, B: '_0_1>([&'_0_1 A; C2]) -> [&'_0_1 B; C3], _2: ([&'_0 A; C2],)) -> [&'_0 B; C3]
 where
@@ -347,231 +572,6 @@ where
     type Output = [&'_0 B; C3]
     fn call_once = {impl FnOnce<([&'_0 A; C2],)> for fn<'_0_1 where A: '_0_1, B: '_0_1>([&'_0_1 A; C2]) -> [&'_0_1 B; C3]}::call_once<'_0, A, B, C2, C3>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>]
     vtable: lazy
-}
-
-// Full name: {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once
-extern "rust-call" fn {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once<'_0, '_1, A, B, C, D>(_1: fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D), _2: (&'_0 A, &'_1 B)) -> (&'_1 C, &'_0 D)
-where
-    TraitClause0: for<'_0_1, '_1_1> (&'_0_1 A: Sized),
-    TraitClause1: for<'_0_1, '_1_1> (&'_1_1 B: Sized),
-    TraitClause2: for<'_0_1, '_1_1> ((&'_1_1 C, &'_0_1 D): Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_1),
-    Outlives2: (C: '_1),
-    Outlives3: (D: '_0),
-{
-    let mut _0: (&'10 C, &'11 D); // return
-    let _1: fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D); // arg #1
-    let _2: (&'23 A, &'24 B); // arg #2
-
-    storage_live(_0)
-    _0 = (move _1)<'28, '29>(move _2._0, move _2._1)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}
-impl<'_0, '_1, A, B, C, D> FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)
-where
-    TraitClause0: for<'_0_1, '_1_1> (&'_0_1 A: Sized),
-    TraitClause1: for<'_0_1, '_1_1> (&'_1_1 B: Sized),
-    TraitClause2: for<'_0_1, '_1_1> ((&'_1_1 C, &'_0_1 D): Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_1),
-{
-    proof ImpliedClause0: (fn<'_0_2, '_1_2>(&'_0_2 A, &'_1_2 B) -> (&'_1_2 C, &'_0_2 D): MetaSized) = {built_in impl MetaSized for fn<'_0_2, '_1_2>(&'_0_2 A, &'_1_2 B) -> (&'_1_2 C, &'_0_2 D)}
-    proof ImpliedClause1: ((&'_0 A, &'_1 B): Sized) = {built_in impl Sized for (&'_0 A, &'_1 B)}
-    proof ImpliedClause2: ((&'_0 A, &'_1 B): Tuple) = {built_in impl Tuple for (&'_0 A, &'_1 B)}
-    proof ImpliedClause3: ((&'_1 C, &'_0 D): Sized) = TraitClause2<'_0, '_1>
-    type Output = (&'_1 C, &'_0 D)
-    fn call_once = {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once<'_0, '_1, A, B, C, D>[for<'_0_2, '_1_2> TraitClause0<'_0_2, '_1_2>, for<'_0_2, '_1_2> TraitClause1<'_0_2, '_1_2>, for<'_0_2, '_1_2> TraitClause2<'_0_2, '_1_2>]
-    vtable: lazy
-}
-
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}::call_mut
-extern "rust-call" fn call_mut<'_0, A, B>(_1: &'_0 mut fn(A) -> B, _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let _1: &'1 mut fn(A) -> B; // arg #1
-    let _2: (A,); // arg #2
-
-    storage_live(_0)
-    _0 = (move (*_1))(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}
-extern "rust-call" fn {impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_0, A, B>(_1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>), _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let mut _1: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B> + '0); // arg #1
-    let mut _2: (A,); // arg #2
-    let mut _3: &'_0 mut fn(A) -> B; // anonymous local
-
-    storage_live(_0)
-    storage_live(_3)
-    _3 = concretize<&'_0 mut fn(A) -> B>(move _1)
-    _0 = call_mut<'_0, A, B>[TraitClause0, TraitClause1](move _3, move _2)
-    ↳⚡ storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_3)
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}
-unsafe fn {impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B>))
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnMut<(A,), ImpliedClause1::Output = B> + '0); // arg #1
-    let mut target_self: &'_0 mut fn(A) -> B; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
-    return
-}
-
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}::{vtable}
-vtable {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::FnMut::{vtable}<(A,), B>
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
- = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
-
-// Full name: {impl Fn<(A,)> for fn(A) -> B}::call
-extern "rust-call" fn call<'_0, A, B>(_1: &'_0 fn(A) -> B, _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let _1: &'1 fn(A) -> B; // arg #1
-    let _2: (A,); // arg #2
-
-    storage_live(_0)
-    _0 = (move (*_1))(move _2._0)
-    ↳⚡ storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}
-extern "rust-call" fn {impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_0, A, B>(_1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>), _2: (A,)) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: B; // return
-    let mut _1: &'_0 (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B> + '0); // arg #1
-    let mut _2: (A,); // arg #2
-    let mut _3: &'_0 fn(A) -> B; // anonymous local
-
-    storage_live(_0)
-    storage_live(_3)
-    _3 = concretize<&'_0 fn(A) -> B>(move _1)
-    _0 = call<'_0, A, B>[TraitClause0, TraitClause1](move _3, move _2)
-    ↳⚡ storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_3)
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: {impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}
-unsafe fn {impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_0, A, B>(dyn_self: &'_0 mut (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B>))
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn Fn<(A,), ImpliedClause1::ImpliedClause1::Output = B> + '0); // arg #1
-    let mut target_self: &'_0 mut fn(A) -> B; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut fn(A) -> B>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
-    return
-}
-
-// Full name: {impl Fn<(A,)> for fn(A) -> B}::{vtable}
-vtable {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::Fn::{vtable}<(A,), B>
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
- = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
-
-// Full name: {impl FnMut<(A,)> for fn(A) -> B}
-impl<A, B> FnMut<(A,)> for fn(A) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-{
-    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
-    proof ImpliedClause1: (fn(A) -> B: FnOnce<(A,)>) = {impl FnOnce<(A,)> for fn(A) -> B}<A, B>[TraitClause0, TraitClause1]
-    proof ImpliedClause2: ((A,): Sized) = {built_in impl Sized for (A,)}
-    proof ImpliedClause3: ((A,): Tuple) = {built_in impl Tuple for (A,)}
-    fn call_mut<'_0_1> = call_mut<'_0_1, A, B>[TraitClause0, TraitClause1]
-    vtable: {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
-}
-
-// Full name: {impl Fn<(A,)> for fn(A) -> B}
-impl<A, B> Fn<(A,)> for fn(A) -> B
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (B: Sized),
-{
-    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
-    proof ImpliedClause1: (fn(A) -> B: FnMut<(A,)>) = {impl FnMut<(A,)> for fn(A) -> B}<A, B>[TraitClause0, TraitClause1]
-    proof ImpliedClause2: ((A,): Sized) = {built_in impl Sized for (A,)}
-    proof ImpliedClause3: ((A,): Tuple) = {built_in impl Tuple for (A,)}
-    fn call<'_0_1> = call<'_0_1, A, B>[TraitClause0, TraitClause1]
-    vtable: {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1]
 }
 
 // Full name: (_,)::{impl Destruct for (A,)}::drop_glue
