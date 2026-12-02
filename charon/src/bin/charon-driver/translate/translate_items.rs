@@ -371,11 +371,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                // TODO: workaround to keep output the same during migration
-                if matches!(def.kind(), front::FullDefKind::AssocFn(_))
-                    && def.def_id().as_derived()
-                        != Some(&front::DerivedItemKind::DropGlueMethodImpl)
-                {
+                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
                     // If the implementation is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
