@@ -4,8 +4,7 @@ use rustc_span::kw;
 use std::mem;
 
 use super::{
-    translate_closures::{callable_virtual_impl, recognize_fn_trait_impl_proof},
-    translate_ctx::*,
+    translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
     translate_generics::BindingLevel,
 };
 use crate::frontend as front;
@@ -198,13 +197,7 @@ pub struct VTableData<'tcx> {
 struct VTableInstanceData<'tcx, 'a> {
     implemented_trait_ref: &'a front::TraitRef<'tcx>,
     implied_trait_proofs: &'a [front::TraitProof<'tcx>],
-    methods: VTableMethodSource<'tcx, 'a>,
-}
-
-/// Where the shims stored in a vtable's method fields come from.
-enum VTableMethodSource<'tcx, 'a> {
-    ImplMethods(IndexVec<TraitMethodId, &'a front::ImplAssocItem<'tcx>>),
-    FnTraitShim(front::ItemRef<'tcx>),
+    methods: IndexVec<TraitMethodId, &'a front::ImplAssocItem<'tcx>>,
 }
 
 /// Generate the vtable struct.
@@ -837,20 +830,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let s = self.frontend_state_with_id();
         let impl_ref = vtable_def.this().peel_derived(s);
         match (&impl_ref.def_id.base, vtable_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (front::DefIdBase::DerivedItem(_, front::DerivedItemKind::FnImpl(target_kind)), _) => {
-                let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(s, vtable_def, target_kind);
-                let method = impl_ref.peel_derived(s).make_derived(
-                    s,
-                    front::DerivedItemKind::FnCallMethodImpl(target_kind.into()),
-                );
-                VTableInstanceData {
-                    implemented_trait_ref: &vimpl.trait_pred.trait_ref,
-                    implied_trait_proofs: &vimpl.implied_trait_proofs,
-                    methods: VTableMethodSource::FnTraitShim(method),
-                }
-            }
             (_, front::FullDefKind::TraitImpl(timpl)) => {
                 // The methods are indexed in the order provided by the frontend, which is the order of the
                 // trait declaration.
@@ -862,7 +841,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 VTableInstanceData {
                     implemented_trait_ref: &timpl.trait_pred().trait_ref,
                     implied_trait_proofs: timpl.implied_trait_proofs(),
-                    methods: VTableMethodSource::ImplMethods(methods),
+                    methods,
                 }
             }
             (
@@ -871,7 +850,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             ) => VTableInstanceData {
                 implemented_trait_ref: &t.self_predicate().trait_ref,
                 implied_trait_proofs: t.implied_trait_proofs(s),
-                methods: VTableMethodSource::ImplMethods(IndexVec::new()),
+                methods: IndexVec::new(),
             },
             _ => unreachable!(),
         }
@@ -884,84 +863,63 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         trait_id: TraitDeclId,
         method_id: TraitMethodId,
         implemented_trait: &front::TraitRef<'tcx>,
-        methods: &VTableMethodSource<'tcx, '_>,
+        methods: &IndexVec<TraitMethodId, &front::ImplAssocItem<'tcx>>,
     ) -> Result<VtableMethodValue, Error> {
         let s = self.frontend_state_with_id();
-        match methods {
-            VTableMethodSource::ImplMethods(methods) => {
-                let item = methods[method_id];
-                // The method is vtable safe so it has no generics, hence we can skip the binder.
-                let item_ref = match &item.value {
-                    Some(value) => value.skip_binder.item.clone(),
-                    // The impl doesn't provide this method, so we get the trait's default.
-                    None => {
-                        let trait_args = implemented_trait.rustc_args(s);
-                        front::ItemRef::translate_from_frontend_def_id(
-                            s,
-                            item.decl_def_id.clone(),
-                            trait_args,
-                        )
-                    }
-                };
-                let shim_item = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_item)?;
-
-                // In mono mode the vtable fields are erased pointers, so we must compute the real type of
-                // each shim to cast it from.
-                if !self.monomorphize() {
-                    return Ok(VtableMethodValue::Const(shim));
-                }
-
-                // Manually translate region params for dyn trait.
-                // We create a new binding level by `translate_item_generics`
-                // and restore the orginal one after computing `method_ty`.
-                assert!(self.binding_levels.len() == 1);
-                let orginal_binding = self.binding_levels.pop();
-                let assoc_fun_def = self.frontend_def(&shim_item)?;
-                self.translate_item_generics(span, &assoc_fun_def)?;
-                let vtable_sig = match assoc_fun_def.kind() {
-                    front::FullDefKind::AssocFn(f) => f.vtable_sig(self.frontend_state()),
-                    _ => None,
-                };
-                let Some(vtable_sig) = vtable_sig else {
-                    unreachable!("MONO: only assoc fun is supported")
-                };
-
-                let signature = self.translate_fun_sig(span, &vtable_sig.value)?;
-                // Add regions. this is ad-hoc...
-                let method_ty = Ty::new(TyKind::FnPtr(RegionBinder {
-                    regions: self.outermost_generics().regions.clone(),
-                    outlives: self.outermost_generics().outlives.clone(),
-                    skip_binder: signature,
-                }));
-
-                // Restore the orignal binding_levels.
-                self.binding_levels.pop();
-                if let Some(binding_level) = orginal_binding {
-                    self.binding_levels.push(binding_level);
-                }
-
-                self.mark_method_as_used(trait_id, method_id);
-                Ok(VtableMethodValue::Cast(method_ty, shim))
+        let item = methods[method_id];
+        // The method is vtable safe so it has no generics, hence we can skip the binder.
+        let item_ref = match &item.value {
+            Some(value) => value.skip_binder.item.clone(),
+            // The impl doesn't provide this method, so we get the trait's default.
+            None => {
+                let trait_args = implemented_trait.rustc_args(s);
+                front::ItemRef::translate_from_frontend_def_id(
+                    s,
+                    item.decl_def_id.clone(),
+                    trait_args,
+                )
             }
-            VTableMethodSource::FnTraitShim(item_ref) => {
-                let shim_ref = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_ref)?;
-                if !self.monomorphize() {
-                    return Ok(VtableMethodValue::Const(shim));
-                }
-                // In mono mode the vtable field is an erased pointer, so we must compute the real
-                // type of the shim to cast from.
-                let method_def = self.frontend_def(item_ref)?;
-                let f = method_def.kind().as_assoc_fn().unwrap();
-                let vtable_sig = f
-                    .vtable_sig(self.frontend_state())
-                    .expect("a callable with a vtable must be dyn-compatible");
-                let bound_sig = self.translate_poly_fun_sig(span, &vtable_sig)?;
-                let method_ty = TyKind::FnPtr(bound_sig).into_ty();
-                Ok(VtableMethodValue::Cast(method_ty, shim))
-            }
+        };
+        let shim_item = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
+        let shim = self.translate_fn_ptr(span, &shim_item)?;
+
+        // In mono mode the vtable fields are erased pointers, so we must compute the real type of
+        // each shim to cast it from.
+        if !self.monomorphize() {
+            return Ok(VtableMethodValue::Const(shim));
         }
+
+        // Manually translate region params for dyn trait.
+        // We create a new binding level by `translate_item_generics`
+        // and restore the orginal one after computing `method_ty`.
+        assert!(self.binding_levels.len() == 1);
+        let orginal_binding = self.binding_levels.pop();
+        let assoc_fun_def = self.frontend_def(&shim_item)?;
+        self.translate_item_generics(span, &assoc_fun_def)?;
+        let vtable_sig = match assoc_fun_def.kind() {
+            front::FullDefKind::AssocFn(f) => f.vtable_sig(self.frontend_state()),
+            _ => None,
+        };
+        let Some(vtable_sig) = vtable_sig else {
+            unreachable!("MONO: only assoc fun is supported")
+        };
+
+        let signature = self.translate_fun_sig(span, &vtable_sig.value)?;
+        // Add regions. this is ad-hoc...
+        let method_ty = Ty::new(TyKind::FnPtr(RegionBinder {
+            regions: self.outermost_generics().regions.clone(),
+            outlives: self.outermost_generics().outlives.clone(),
+            skip_binder: signature,
+        }));
+
+        // Restore the orignal binding_levels.
+        self.binding_levels.pop();
+        if let Some(binding_level) = orginal_binding {
+            self.binding_levels.push(binding_level);
+        }
+
+        self.mark_method_as_used(trait_id, method_id);
+        Ok(VtableMethodValue::Cast(method_ty, shim))
     }
 
     /// Generate the vtable value.
