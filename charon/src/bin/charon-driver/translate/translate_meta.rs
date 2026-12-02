@@ -447,6 +447,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 name.name
                     .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
             }
+            Some(FnOnceOutputImpl) => name
+                .name
+                .push(PathElem::Ident("Output".into(), Disambiguator::ZERO)),
             Some(FnCallMethodImpl(kind)) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(

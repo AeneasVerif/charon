@@ -46,7 +46,6 @@ use itertools::Itertools;
 use std::mem;
 
 use super::translate_ctx::*;
-use super::translate_virtual_impls::VirtualImplKind;
 use charon_lib::ullbc_ast::*;
 
 pub fn translate_closure_kind(kind: &front::ClosureKind) -> ClosureKind {
@@ -102,7 +101,12 @@ pub fn callable_virtual_impl<'a, 'tcx>(
     def: &'a front::FullDef<'tcx>,
     target_kind: ClosureKind,
 ) -> &'a front::VirtualTraitImpl<'tcx> {
-    def.virtual_impl(s, VirtualImplKind::Callable(target_kind).virtual_trait())
+    let vtrait = match target_kind {
+        ClosureKind::FnOnce => front::VirtualTrait::FnOnce,
+        ClosureKind::FnMut => front::VirtualTrait::FnMut,
+        ClosureKind::Fn => front::VirtualTrait::Fn,
+    };
+    def.virtual_impl(s, vtrait)
 }
 
 #[derive(Copy, Clone)]

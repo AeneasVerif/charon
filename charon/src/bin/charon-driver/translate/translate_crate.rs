@@ -158,15 +158,16 @@ impl<'tcx> TransItemSource<'tcx> {
         let derived = self.def_id().as_derived()?;
         let mut item = self.item.peel_derived(s);
         match derived {
-            front::DerivedItemKind::DropGlueMethodImpl => {
-                item = item.make_derived(s, front::DerivedItemKind::DestructImpl);
+            front::DerivedItemKind::DropGlueMethodImpl
+            | front::DerivedItemKind::DropGlueMethodDef
+            | front::DerivedItemKind::FnCallMethodImpl(_)
+            | front::DerivedItemKind::FnOnceOutputImpl => {
+                let parent = self.def_id().typing_parent(s)?;
+                // These items have no early params of their own so we can keep the args and refer
+                // to their parent.
+                item = self.item.with_def_id(s, &parent);
             }
-            front::DerivedItemKind::FnCallMethodImpl(kind) => {
-                item = item.make_derived(s, front::DerivedItemKind::FnImpl(kind.clone()));
-            }
-            front::DerivedItemKind::DropGlueMethodDef
-            | front::DerivedItemKind::VTableDef
-            | front::DerivedItemKind::VTableMethodShim => {}
+            front::DerivedItemKind::VTableDef | front::DerivedItemKind::VTableMethodShim => {}
             front::DerivedItemKind::VTableImpl | front::DerivedItemKind::VTableDropShim => {
                 if item.def_id().as_derived() == Some(&front::DerivedItemKind::MarkerImpl) {
                     item = item.peel_derived(s);
@@ -216,22 +217,23 @@ impl<'tcx> RustcItem<'tcx> {
         }
     }
 
+    /// Set the `DefId`, keeping the same generic arguments and resolutions.
+    pub fn with_def_id(&self, s: &impl front::BaseState<'tcx>, def_id: &front::DefId) -> Self {
+        match self {
+            Self::Poly(_) => Self::Poly(def_id.clone()),
+            Self::Mono(item) => Self::Mono(item.with_def_id(s, def_id)),
+            Self::MonoTrait(_) => Self::MonoTrait(def_id.clone()),
+        }
+    }
+
     /// Remove one derived-item layer.
     pub fn peel_derived(&self, s: &impl front::BaseState<'tcx>) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.peel_derived().clone()),
-            Self::Mono(item) => Self::Mono(item.peel_derived(s)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.peel_derived().clone()),
-        }
+        self.with_def_id(s, self.def_id().peel_derived())
     }
 
     /// Refer to the (recursive) base item.
     pub fn derived_base(&self, s: &impl front::BaseState<'tcx>) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.derived_base().clone()),
-            Self::Mono(item) => Self::Mono(item.derived_base(s)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.derived_base().clone()),
-        }
+        self.with_def_id(s, self.def_id().derived_base())
     }
 
     /// Refer to the derived item.
@@ -240,11 +242,7 @@ impl<'tcx> RustcItem<'tcx> {
         s: &impl front::BaseState<'tcx>,
         kind: front::DerivedItemKind,
     ) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.clone().make_derived(kind)),
-            Self::Mono(item) => Self::Mono(item.make_derived_keep_resolution(s, kind)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.clone().make_derived(kind)),
-        }
+        self.with_def_id(s, &self.def_id().clone().make_derived(kind))
     }
 }
 

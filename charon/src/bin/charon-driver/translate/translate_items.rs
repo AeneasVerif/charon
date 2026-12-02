@@ -193,7 +193,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 let id = trans_id.expect_item();
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::DestructImpl | DerivedItemKind::FnImpl(_)) => {
+                    Some(DerivedItemKind::DestructImpl) => {
                         bt_ctx.translate_virtual_impl(id, item_meta, &def)?
                     }
                     Some(DerivedItemKind::TraitAliasImpl) => {
@@ -202,7 +202,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Some(DerivedItemKind::MarkerImpl) => {
                         unreachable!("marker impls are only used as vtable item sources")
                     }
-                    None => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
+                    None | Some(DerivedItemKind::FnImpl(_)) => {
+                        bt_ctx.translate_trait_impl(id, item_meta, &def)?
+                    }
                     Some(kind) => unreachable!("unexpected derived {kind:?}"),
                 };
                 self.translated.trait_impls.set_slot(id, trait_impl);
@@ -1190,6 +1192,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_id = implemented_trait.id;
         let is_negative = !trait_pred.is_positive;
         let is_unsafe = timpl.is_unsafe();
+        let src = if def.def_id().as_derived().is_some() {
+            TraitImplSource::Builtin
+        } else {
+            TraitImplSource::Normal
+        };
 
         // Translate the bare minimum needed for names.
         if self.is_poly_in_mono(&self.item_src) || item_meta.opacity.is_invisible() {
@@ -1203,7 +1210,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(TraitImpl {
                 def_id,
                 item_meta,
-                src: TraitImplSource::Normal,
+                src,
                 impl_trait: implemented_trait,
                 is_negative,
                 is_unsafe,
@@ -1263,7 +1270,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(TraitImpl {
                 def_id,
                 item_meta,
-                src: TraitImplSource::Normal,
+                src,
                 impl_trait: implemented_trait,
                 is_negative,
                 is_unsafe,
@@ -1402,7 +1409,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(TraitImpl {
             def_id,
             item_meta,
-            src: TraitImplSource::Normal,
+            src,
             impl_trait: implemented_trait,
             is_negative,
             is_unsafe,

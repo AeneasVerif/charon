@@ -4,60 +4,7 @@ use super::translate_ctx::*;
 use crate::frontend as front;
 use charon_lib::ast::*;
 
-/// The built-in impl or method to generate. These impls use a frontend derived id.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum VirtualImplKind {
-    /// A fictitious `impl Destruct for T` whose `drop_glue` method contains the drop glue code for
-    /// `T`: it calls `Drop::drop` for the type and then drops its fields.
-    Destruct,
-    /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
-    /// Its method is `call_once`, `call_mut` or `call`.
-    Callable(ClosureKind),
-}
-
-impl VirtualImplKind {
-    pub fn virtual_trait(self) -> front::VirtualTrait {
-        match self {
-            VirtualImplKind::Destruct => front::VirtualTrait::Destruct,
-            VirtualImplKind::Callable(ClosureKind::FnOnce) => front::VirtualTrait::FnOnce,
-            VirtualImplKind::Callable(ClosureKind::FnMut) => front::VirtualTrait::FnMut,
-            VirtualImplKind::Callable(ClosureKind::Fn) => front::VirtualTrait::Fn,
-        }
-    }
-
-    /// Whether the method we generate takes `self` by reference. If so, it takes an extra lifetime
-    /// parameter for that borrow.
-    pub fn has_self_borrow(self) -> bool {
-        !matches!(self, VirtualImplKind::Callable(ClosureKind::FnOnce))
-    }
-
-    /// The derived item for the method we generate.
-    pub fn method_derived_kind(self) -> front::DerivedItemKind {
-        match self {
-            VirtualImplKind::Destruct => front::DerivedItemKind::DropGlueMethodImpl,
-            VirtualImplKind::Callable(kind) => {
-                front::DerivedItemKind::FnCallMethodImpl(kind.into())
-            }
-        }
-    }
-}
-
 impl<'tcx> ItemTransCtx<'tcx, '_> {
-    fn virtual_method_id(
-        &mut self,
-        kind: VirtualImplKind,
-        vimpl: &front::VirtualTraitImpl<'tcx>,
-        trait_id: TraitDeclId,
-    ) -> Result<TraitMethodId, Error> {
-        match kind {
-            // Destruct doesn't have a method but we give it a fake one.
-            VirtualImplKind::Destruct => {
-                self.translate_drop_glue_method_id(&vimpl.trait_pred.trait_ref.def_id, trait_id)
-            }
-            _ => self.translate_trait_method_id(trait_id, &vimpl.methods[0].decl_def_id),
-        }
-    }
-
     #[tracing::instrument(skip(self, item_meta, def))]
     pub fn translate_virtual_impl(
         mut self,
@@ -66,38 +13,21 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
-        let kind = match def.def_id().as_derived() {
-            Some(front::DerivedItemKind::DestructImpl) => VirtualImplKind::Destruct,
-            Some(front::DerivedItemKind::FnImpl(kind)) => {
-                let kind = super::translate_closures::translate_closure_kind(kind);
-                VirtualImplKind::Callable(kind)
-            }
-            _ => unreachable!(),
-        };
-        let vimpl = def.virtual_impl(self.frontend_state(), kind.virtual_trait());
+        let vimpl = def.virtual_impl(self.frontend_state(), front::VirtualTrait::Destruct);
         let mut timpl = self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), vimpl)?;
 
-        // In mono mode trait decls have no methods except `Desctruct::drop_glue`
-        if self.monomorphize() && kind != VirtualImplKind::Destruct {
-            return Ok(timpl);
-        }
-
-        // Add the method we generate. It takes the impl generics, plus a lifetime for the borrow
-        // of `self` if it takes `self` by reference.
+        // Add the drop glue method, with a lifetime parameter for the borrow of `self`.
         let trait_id = timpl.impl_trait.id;
-        let method_id = self.virtual_method_id(kind, vimpl, trait_id)?;
+        let method_id =
+            self.translate_drop_glue_method_id(&vimpl.trait_pred.trait_ref.def_id, trait_id)?;
         let method_binder = {
             let s = self.frontend_state_with_id();
             let method_item = def
                 .this()
                 .derived_base(s)
-                .make_derived(s, kind.method_derived_kind());
+                .make_derived(s, front::DerivedItemKind::DropGlueMethodImpl);
             let fun_id = self.register_item(span, &method_item);
-            let method_params = if kind.has_self_borrow() {
-                Self::self_borrow_params()
-            } else {
-                GenericParams::empty()
-            };
+            let method_params = Self::self_borrow_params();
             let generics = self
                 .outermost_binder()
                 .params

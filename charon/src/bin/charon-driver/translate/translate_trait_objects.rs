@@ -1216,12 +1216,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let impl_def_id = vtable_def.def_id().peel_derived();
         let (dyn_self, trait_pred) = match (impl_def_id.as_derived(), vtable_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (Some(front::DerivedItemKind::FnImpl(target_kind)), _) => {
-                let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(self.frontend_state(), vtable_def, target_kind);
-                (vimpl.dyn_self(self.frontend_state()), &vimpl.trait_pred)
-            }
             (_, front::FullDefKind::TraitImpl(timpl)) => {
                 (timpl.dyn_self(self.frontend_state()), timpl.trait_pred())
             }
