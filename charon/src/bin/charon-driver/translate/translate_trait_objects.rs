@@ -204,7 +204,7 @@ struct VTableInstanceData<'tcx, 'a> {
 /// Where the shims stored in a vtable's method fields come from.
 enum VTableMethodSource<'tcx, 'a> {
     ImplMethods(IndexVec<TraitMethodId, &'a front::ImplAssocItem<'tcx>>),
-    FnTraitShim(front::ItemRef<'tcx>, &'a front::PolyFnSig<'tcx>),
+    FnTraitShim(front::ItemRef<'tcx>),
 }
 
 /// Generate the vtable struct.
@@ -841,9 +841,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             (front::DefIdBase::DerivedItem(_, front::DerivedItemKind::FnImpl(target_kind)), _) => {
                 let target_kind = super::translate_closures::translate_closure_kind(target_kind);
                 let vimpl = callable_virtual_impl(s, vtable_def, target_kind);
-                let vtable_sig = vimpl
-                    .vtable_sig(s, 0)
-                    .expect("a callable with a vtable must be dyn-compatible");
                 let method = impl_ref.peel_derived(s).make_derived(
                     s,
                     front::DerivedItemKind::FnCallMethodImpl(target_kind.into()),
@@ -851,7 +848,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 VTableInstanceData {
                     implemented_trait_ref: &vimpl.trait_pred.trait_ref,
                     implied_trait_proofs: &vimpl.implied_trait_proofs,
-                    methods: VTableMethodSource::FnTraitShim(method, vtable_sig),
+                    methods: VTableMethodSource::FnTraitShim(method),
                 }
             }
             (_, front::FullDefKind::TraitImpl(timpl)) => {
@@ -947,7 +944,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.mark_method_as_used(trait_id, method_id);
                 Ok(VtableMethodValue::Cast(method_ty, shim))
             }
-            VTableMethodSource::FnTraitShim(item_ref, vtable_sig) => {
+            VTableMethodSource::FnTraitShim(item_ref) => {
                 let shim_ref = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
                 let shim = self.translate_fn_ptr(span, &shim_ref)?;
                 if !self.monomorphize() {
@@ -955,9 +952,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 }
                 // In mono mode the vtable field is an erased pointer, so we must compute the real
                 // type of the shim to cast from.
-                let bound_sig = self.translate_region_binder(span, vtable_sig, |ctx, sig| {
-                    ctx.translate_fun_sig(span, sig)
-                })?;
+                let method_def = self.frontend_def(item_ref)?;
+                let front::FullDefKind::AssocFn(f) = method_def.kind() else {
+                    unreachable!()
+                };
+                let vtable_sig = f
+                    .vtable_sig(self.frontend_state())
+                    .expect("a callable with a vtable must be dyn-compatible");
+                let bound_sig = self.translate_poly_fun_sig(span, &vtable_sig)?;
                 let method_ty = TyKind::FnPtr(bound_sig).into_ty();
                 Ok(VtableMethodValue::Cast(method_ty, shim))
             }
@@ -1279,54 +1281,28 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let s = self.frontend_state();
         let span = item_meta.span;
 
-        let signature: FunSig;
-        // the concrete receiver we will cast to
-        let target_receiver: Ty;
-        let receiver_is_by_value: bool;
-        // the path to the pointer carrying the vtable in the receiver.
-        let receiver_path: MetadataPath;
         let method_ref = def.this().peel_derived(s);
-        if let Some(front::DerivedItemKind::FnCallMethodImpl(target_kind)) =
-            method_ref.def_id.as_derived()
-        {
-            let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-            let vimpl = callable_virtual_impl(s, def, target_kind);
-            let vtable_sig = vimpl
-                .vtable_sig(s, 0)
-                .expect("a callable with a vtable must be dyn-compatible");
-            signature = self.translate_fun_sig(span, &vtable_sig.value)?;
-            let front::FullDefKind::AssocFn(f) = def.kind() else {
-                unreachable!()
-            };
-            target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
-            receiver_is_by_value = target_kind == ClosureKind::FnOnce;
-            receiver_path = MetadataPath::new();
-        } else {
-            let front::FullDefKind::AssocFn(f) = def.kind() else {
-                raise_error!(
-                    self,
-                    span,
-                    "Trying to generate a vtable shim for a non-vtable-safe method"
-                );
-            };
-            let Some(vtable_sig) = f.vtable_sig(s) else {
-                raise_error!(
-                    self,
-                    span,
-                    "Trying to generate a vtable shim for a non-vtable-safe method"
-                );
-            };
-            signature = self.translate_fun_sig(span, &vtable_sig.value)?;
-            target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
-            receiver_is_by_value = front::vtable_receiver_is_by_value(
-                self.tcx,
-                f.associated_item()
-                    .implemented_trait_item_id()
-                    .real_rust_def_id(),
+        let front::FullDefKind::AssocFn(f) = def.kind() else {
+            raise_error!(
+                self,
+                span,
+                "Trying to generate a vtable shim for a non-vtable-safe method"
             );
-            receiver_path =
-                self.translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
         };
+        let Some(vtable_sig) = f.vtable_sig(s) else {
+            raise_error!(
+                self,
+                span,
+                "Trying to generate a vtable shim for a non-vtable-safe method"
+            );
+        };
+        let signature = self.translate_fun_sig(span, &vtable_sig.value)?;
+        // The concrete receiver we will cast to.
+        let target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
+        let receiver_is_by_value = f.vtable_receiver_is_by_value(self.frontend_state());
+        // The path to the pointer carrying the vtable in the receiver.
+        let receiver_path =
+            self.translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
 
         trace!(
             "[VtableShim] Obtained dyn signature with receiver type: {}",

@@ -6,7 +6,6 @@ use rustc_hir::def::DefKind as RDefKind;
 use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_middle::ty::Interner;
-use rustc_span::def_id::DefId as RDefId;
 use std::cell::OnceCell;
 use std::sync::Arc;
 
@@ -230,7 +229,6 @@ where
                     };
                     let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                     FullDefKind::AssocFn(AssocFn {
-                        def_id: def_id.clone(),
                         param_env: ParamEnv {
                             late_bound: Some(LateBinder {
                                 binder: sig.rebind(()),
@@ -253,7 +251,6 @@ where
                         rustc_sig,
                         sig,
                         inline: InlineAttr::None,
-                        kind: AssocFnKind::Virtual,
                     })
                 }
                 DerivedItemKind::FnCallMethodImpl(_) | DerivedItemKind::DropGlueMethodImpl => {
@@ -321,7 +318,6 @@ where
                         _ => InlineAttr::None,
                     };
                     FullDefKind::AssocFn(AssocFn {
-                        def_id: def_id.clone(),
                         param_env: ParamEnv {
                             late_bound: Some(LateBinder {
                                 binder: sig.rebind(()),
@@ -333,7 +329,6 @@ where
                         rustc_sig,
                         sig,
                         inline,
-                        kind: AssocFnKind::Virtual,
                     })
                 }
                 // Other derived items reuse the base kind.
@@ -469,11 +464,7 @@ impl<'tcx> FullDef<'tcx> {
                 trait_args.push(match def.kind() {
                     FullDefKind::Closure(c) => c.fn_trait_args[1],
                     FullDefKind::Fn(Fn { rustc_sig, .. })
-                    | FullDefKind::AssocFn(AssocFn {
-                        rustc_sig,
-                        kind: AssocFnKind::Normal { .. },
-                        ..
-                    })
+                    | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
                     | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
                         tupled_inputs(*rustc_sig, base_ref.def_id.real_rust_def_id())
                     }
@@ -1033,22 +1024,12 @@ impl<'tcx> Fn<'tcx> {
 /// {} }`
 #[derive(Debug, Clone)]
 pub struct AssocFn<'tcx> {
-    def_id: DefId,
     param_env: ParamEnv<'tcx>,
     associated_item: AssocItem<'tcx>,
     /// The signature, instantiated with the item's arguments if relevant.
     rustc_sig: ty::PolyFnSig<'tcx>,
     sig: PolyFnSig<'tcx>,
     inline: InlineAttr,
-    kind: AssocFnKind<'tcx>,
-}
-
-#[derive(Debug, Clone)]
-pub enum AssocFnKind<'tcx> {
-    /// A method with a rustc `DefId`.
-    Normal { args: Option<ty::GenericArgs<'tcx>> },
-    /// A generated method such as `<closure as Fn>::call`.
-    Virtual,
 }
 
 impl<'tcx> AssocFn<'tcx> {
@@ -1065,20 +1046,13 @@ impl<'tcx> AssocFn<'tcx> {
     /// vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait method declaration's
     /// signature with `Self` replaced by `dyn Trait` and associated types normalized.
     pub fn vtable_sig(&self, s: &impl BaseState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let AssocFnKind::Normal { args, .. } = &self.kind else {
-            unimplemented!("vtable signature for a virtual method")
-        };
-        let (s, sig) = gen_vtable_sig(&s.with_frontend_owner(&self.def_id), *args)?;
+        let (s, sig) = gen_vtable_sig(s, &self.associated_item)?;
         Some(sig.sinto(&s))
     }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl BaseState<'tcx>) -> Vec<FieldIdx> {
-        let AssocFnKind::Normal { args, .. } = &self.kind else {
-            unimplemented!("vtable receiver path for a virtual method")
-        };
-        let Some((s, vtable_sig)) = gen_vtable_sig(&s.with_frontend_owner(&self.def_id), *args)
-        else {
+        let Some((s, vtable_sig)) = gen_vtable_sig(s, &self.associated_item) else {
             return vec![];
         };
         let tcx = s.base().tcx;
@@ -1088,6 +1062,21 @@ impl<'tcx> AssocFn<'tcx> {
         // The path doesn't depend on the source type, so we can use the trivial `dyn T -> dyn T`,
         // which doesn't panic if `Source: ?Sized`.
         compute_unsizing_metadata(&s, receiver, receiver).0
+    }
+    /// Whether the trait method declaration takes `self: Self` by value.
+    pub fn vtable_receiver_is_by_value(&self, s: &impl BaseState<'tcx>) -> bool {
+        let decl_id = match &self.associated_item.container {
+            AssocItemContainer::InherentImplContainer { .. } => return false,
+            _ => self.associated_item.implemented_trait_item_id(),
+        };
+        let decl = decl_id.full_def(s);
+        let FullDefKind::AssocFn(decl) = decl.kind() else {
+            unreachable!()
+        };
+        matches!(
+            decl.associated_item.kind,
+            AssocKind::Fn { has_self: true, .. }
+        ) && decl.rustc_sig.input(0).skip_binder().is_param(0)
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
@@ -1291,91 +1280,41 @@ impl<'tcx> Ctor<'tcx> {
     }
 }
 
-/// Whether the trait method declared by `method_decl_id` takes `self: Self` by value.
-pub fn vtable_receiver_is_by_value<'tcx>(tcx: ty::TyCtxt<'tcx>, method_decl_id: RDefId) -> bool {
-    let decl_sig = tcx
-        .fn_sig(method_decl_id)
-        .instantiate_identity()
-        .skip_norm_wip();
-    !decl_sig.inputs().skip_binder().is_empty()
-        && decl_sig.input(0).skip_binder().is_param(0)
-        && tcx.generics_of(method_decl_id).has_self
-}
-
-/// If the method takes `self: Self` by value, make the vtable signature take the receiver via
-/// `*mut Self` instead, like rustc's vtable shims do.
-fn adjust_by_value_vtable_receiver<'tcx>(
-    tcx: ty::TyCtxt<'tcx>,
-    method_decl_id: RDefId,
-    sig: ty::PolyFnSig<'tcx>,
-) -> ty::PolyFnSig<'tcx> {
-    if !vtable_receiver_is_by_value(tcx, method_decl_id) {
-        return sig;
-    }
-    sig.map_bound(|mut sig| {
-        let mut inputs_and_output = sig.inputs_and_output.to_vec();
-        inputs_and_output[0] = ty::Ty::new_mut_ptr(tcx, inputs_and_output[0]);
-        sig.inputs_and_output = tcx.mk_type_list(&inputs_and_output);
-        sig
-    })
-}
-
-/// The vtable signature of the method, along with the state of the method's container in which it
-/// lives.
+/// The vtable signature of the method, along with the state of its container.
 fn gen_vtable_sig<'tcx>(
-    // The state that owns the method DefId
-    s: &impl UnderOwnerState<'tcx>,
-    args: Option<ty::GenericArgs<'tcx>>,
+    s: &impl BaseState<'tcx>,
+    assoc: &AssocItem<'tcx>,
 ) -> Option<(StateWithOwner<'tcx>, ty::PolyFnSig<'tcx>)> {
-    let method_def_id = s.owner().as_real_def_id().unwrap();
     let tcx = s.base().tcx;
-    let assoc_item = tcx.associated_item(method_def_id);
-    let container_id = assoc_item.container_id(tcx);
+    let trait_ref = assoc.trait_ref()?;
+    let trait_id = trait_ref.def_id.real_rust_def_id();
+    if !tcx.is_dyn_compatible(trait_id) {
+        return None;
+    }
 
-    // Get the original trait method id.
-    let method_decl_id = match assoc_item.container {
-        ty::AssocContainer::TraitImpl(Ok(id)) => id,
-        ty::AssocContainer::Trait => method_def_id,
-        _ => return None,
-    };
-    let trait_id = tcx.trait_of_assoc(method_decl_id)?;
-
-    let decl_assoc_item = tcx.associated_item(method_decl_id);
+    let method_decl_id = assoc.implemented_trait_item_id();
+    let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
     if !rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item) {
         return None;
     }
 
     // Move into the context of the container (trait decl or impl) instead of the method.
-    let s = &s.with_rustc_owner(container_id);
-    let args = {
-        let container_generics = s.owner().generics_of(s);
-        args.map(|args| container_generics.truncate(tcx, args))
+    let s = s.with_frontend_owner(assoc.container_id());
+    let trait_ref = ty::TraitRef::new_from_args(tcx, trait_id, trait_ref.rustc_args(&s));
+    let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)?;
+    let method_decl = method_decl_id.full_def(&s);
+    let FullDefKind::AssocFn(method_decl) = method_decl.kind() else {
+        unreachable!()
     };
-
-    let dyn_self = match assoc_item.container {
-        ty::AssocContainer::Trait => get_trait_decl_dyn_self_ty(s, args),
-        ty::AssocContainer::TraitImpl(..) => {
-            // For impl methods, compute concrete dyn_self from the impl's trait reference
-            let impl_def_id = assoc_item.container_id(tcx);
-            let impl_trait_ref = tcx.impl_trait_ref(impl_def_id);
-            // Get the concrete trait reference by rebasing the impl's trait ref args onto `container_args`
-            let concrete_trait_ref = inst_binder(tcx, s.typing_env(), args, impl_trait_ref);
-            dyn_self_ty(tcx, s.typing_env(), concrete_trait_ref)
-        }
-        ty::AssocContainer::InherentImpl => {
-            unreachable!()
-        }
-    }?;
-
-    let sig = vtable_sig_with_dyn_self(s, method_decl_id, dyn_self);
-    Some((s.clone(), sig))
+    let sig = vtable_sig_with_dyn_self(&s, method_decl, dyn_self);
+    Some((s, sig))
 }
 
-/// The signature of `method_decl_id` as stored in a vtable, i.e. with its `Self` type replaced by
+/// The signature of `method_decl` as stored in a vtable, i.e. with its `Self` type replaced by
 /// the given `dyn Trait<..>` type.
 fn vtable_sig_with_dyn_self<'tcx>(
     s: &impl UnderOwnerState<'tcx>,
-    method_decl_id: RDefId,
+    method_decl: &AssocFn<'tcx>,
     dyn_self: ty::Ty<'tcx>,
 ) -> ty::PolyFnSig<'tcx> {
     let tcx = s.base().tcx;
@@ -1396,9 +1335,18 @@ fn vtable_sig_with_dyn_self<'tcx>(
     let trait_args = tcx.mk_args(&full_args);
 
     // Instantiate and normalize the signature.
-    let method_decl_sig = tcx.fn_sig(method_decl_id).instantiate(tcx, trait_args);
-    let normalized_sig = normalize(tcx, s.typing_env(), method_decl_sig);
-    adjust_by_value_vtable_receiver(tcx, method_decl_id, normalized_sig)
+    let sig = substitute(tcx, s.typing_env(), Some(trait_args), method_decl.rustc_sig);
+    // By-value receivers use `*mut Self` in the vtable, like rustc's vtable shims.
+    if method_decl.vtable_receiver_is_by_value(s) {
+        sig.map_bound(|mut sig| {
+            let mut inputs_and_output = sig.inputs_and_output.to_vec();
+            inputs_and_output[0] = ty::Ty::new_mut_ptr(tcx, inputs_and_output[0]);
+            sig.inputs_and_output = tcx.mk_type_list(&inputs_and_output);
+            sig
+        })
+    } else {
+        sig
+    }
 }
 
 /// Construct the `FullDefKind` for this item.
@@ -1544,7 +1492,6 @@ where
             let rustc_sig = get_method_sig(tcx, s.typing_env(), def_id, args);
             let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
             FullDefKind::AssocFn(AssocFn {
-                def_id: frontend_def_id.clone(),
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
                         binder: sig.rebind(()),
@@ -1556,7 +1503,6 @@ where
                 rustc_sig,
                 sig,
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                kind: AssocFnKind::Normal { args },
             })
         }
         RDefKind::Closure { .. } => {
@@ -1746,10 +1692,10 @@ pub struct VirtualTraitImpl<'tcx> {
     pub methods: Vec<VirtualTraitMethod>,
     /// The item under which this impl was built.
     owner: DefId,
-    /// The trait ref of the implemented trait, for `dyn_data`.
+    /// The trait ref of the implemented trait.
     trait_ref: ty::TraitRef<'tcx>,
     /// Computed on demand, see [`VirtualTraitImpl::dyn_self`].
-    dyn_data: OnceCell<Option<(Ty<'tcx>, Vec<PolyFnSig<'tcx>>)>>,
+    dyn_self: OnceCell<Option<Ty<'tcx>>>,
 }
 
 /// A method of a virtual trait impl.
@@ -1759,33 +1705,6 @@ pub struct VirtualTraitMethod {
 }
 
 impl<'tcx> VirtualTraitImpl<'tcx> {
-    /// The `dyn Trait<..>` type for the implemented trait ref and the vtable signatures of the
-    /// methods (in definition order), if the trait is dyn-compatible. This is only needed for
-    /// vtables so we compute it on demand.
-    fn dyn_data(&self, s: &impl BaseState<'tcx>) -> Option<&(Ty<'tcx>, Vec<PolyFnSig<'tcx>>)> {
-        self.dyn_data
-            .get_or_init(|| {
-                let s = &s.with_frontend_owner(&self.owner);
-                let tcx = s.base().tcx;
-                let trait_ref = self.trait_ref;
-                // The environment may lack the predicates needed to prove the trait holds;
-                // translating the `dyn Trait` type would then report errors, so we check first.
-                let dyn_self = (tcx.is_dyn_compatible(trait_ref.def_id)
-                    && !solve_trait(s, ty::Binder::dummy(trait_ref)).kind.is_error())
-                .then(|| dyn_self_ty(tcx, s.typing_env(), trait_ref))
-                .flatten()?;
-                let vtable_sigs = self
-                    .methods
-                    .iter()
-                    .map(|method| {
-                        vtable_sig_with_dyn_self(s, method.decl_def_id.real_rust_def_id(), dyn_self)
-                            .sinto(s)
-                    })
-                    .collect();
-                Some((dyn_self.sinto(s), vtable_sigs))
-            })
-            .as_ref()
-    }
     /// The body that rustc generates for the given method of this impl, if that is a shim (e.g.
     /// `call_once` for a `Fn` closure). Returns `None` if the method resolves to a normal item.
     pub fn method_shim(&self, s: &impl BaseState<'tcx>, method: &DefId) -> Option<mir::Body<'tcx>> {
@@ -1808,11 +1727,21 @@ impl<'tcx> VirtualTraitImpl<'tcx> {
     }
     /// The `dyn Trait<..>` type for the implemented trait ref, if dyn-compatible.
     pub fn dyn_self(&self, s: &impl BaseState<'tcx>) -> Option<Ty<'tcx>> {
-        self.dyn_data(s).map(|(dyn_self, _)| dyn_self.clone())
-    }
-    /// The vtable signature of the `i`th method, if the trait is dyn-compatible.
-    pub fn vtable_sig(&self, s: &impl BaseState<'tcx>, i: usize) -> Option<&PolyFnSig<'tcx>> {
-        self.dyn_data(s).map(|(_, sigs)| &sigs[i])
+        self.dyn_self
+            .get_or_init(|| {
+                let s = &s.with_frontend_owner(&self.owner);
+                let tcx = s.base().tcx;
+                let trait_ref = self.trait_ref;
+                // The environment may lack the predicates needed to prove the trait holds;
+                // translating the `dyn Trait` type would then report errors, so we check first.
+                if !tcx.is_dyn_compatible(trait_ref.def_id)
+                    || solve_trait(s, ty::Binder::dummy(trait_ref)).kind.is_error()
+                {
+                    return None;
+                }
+                Some(dyn_self_ty(tcx, s.typing_env(), trait_ref)?.sinto(s))
+            })
+            .clone()
     }
 }
 
@@ -2096,7 +2025,7 @@ where
         methods,
         owner: s.owner(),
         trait_ref,
-        dyn_data: Default::default(),
+        dyn_self: Default::default(),
     })
 }
 

@@ -4,8 +4,8 @@ use rustc_hir::{def::DefKind, def_id::DefId};
 use rustc_middle::ty::{self, GenericArg, GenericArgs, TypeVisitableExt};
 
 use crate::{
-    GenericParams, ItemPredicates, PredicateDirection, PredicateSearcher, TraitProof, TraitProofKind,
-    inherits_parent_clauses, normalize, self_predicate,
+    GenericParams, ItemPredicates, PredicateDirection, PredicateSearcher, TraitProof,
+    TraitProofKind, inherits_parent_clauses, normalize, self_predicate,
 };
 
 /// The identifier of an item; generalizes over rustc's `DefId` to allow for virtual items.
