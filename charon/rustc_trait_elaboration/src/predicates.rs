@@ -167,8 +167,7 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
     {
         let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
         let extra_bounds = def_id
-            .generics_of(state)
-            .own_params
+            .own_generic_params(state)
             .iter()
             .filter(|param| matches!(param.kind, GenericParamDefKind::Type { .. }))
             .map(|param| tcx.mk_param_from_def(param))

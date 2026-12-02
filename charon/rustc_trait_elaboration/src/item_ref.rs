@@ -25,6 +25,12 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
     /// The generics of this item.
     fn generics_of<'tcx>(&self, state: &Self::State<'tcx>) -> &'tcx ty::Generics;
 
+    /// The output of self.generics_of().own_params, for items that can't generate a ty::Generics.
+    // TODO: temporary workaround
+    fn own_generic_params<'tcx>(&self, state: &Self::State<'tcx>) -> &'tcx [ty::GenericParamDef] {
+        &self.generics_of(state).own_params
+    }
+
     /// The clauses that can be assumed when inside this item.
     fn param_env<'tcx>(&self, state: &Self::State<'tcx>) -> ty::ParamEnv<'tcx>;
 

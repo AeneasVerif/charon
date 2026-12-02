@@ -474,7 +474,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // we don't translate directly. Instead, use `translate_closure_region_args` to extract the
         // arguments we do translate.
         // FIXME: iterate through parents and find some uniform scheme
-        let substs = if let Some(parent) = item.def_id.typeck_parent(self.frontend_state()) {
+        let substs = if let Some(parent) = item
+            .def_id
+            // TODO: `derived_base` is to compensate for wonky generics.
+            .derived_base()
+            .typeck_parent(self.frontend_state())
+        {
             &item.generic_args[..parent.generics_of(self.frontend_state()).count()]
         } else {
             &item.generic_args

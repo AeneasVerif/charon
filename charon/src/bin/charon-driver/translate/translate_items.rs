@@ -933,71 +933,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         let mut methods: IndexMap<TraitMethodId, _> = IndexMap::new();
 
-        if def.lang_item == Some(sym::destruct) {
-            // Add a `drop_in_place(*mut self)` method that contains the drop glue for this type.
-            let destruct_trait_def_id = def.def_id();
-            let method_id =
-                self.translate_drop_glue_method_id(destruct_trait_def_id, trait_decl_id)?;
-            self.mark_method_as_used(trait_decl_id, method_id);
-            let method = {
-                let method_name = self.translated.assoc_item_name(trait_decl_id, method_id);
-                let mut method_item_meta = ItemMeta::dummy_public(
-                    span,
-                    item_meta.name.clone(),
-                    item_meta.is_local,
-                    item_meta.opacity,
-                );
-                method_item_meta
-                    .name
-                    .name
-                    .push(PathElem::Ident(method_name.0, Disambiguator::ZERO));
-                let self_ty = if self.monomorphize() {
-                    // FIXME: put something real here
-                    Ty::mk_unit()
-                } else {
-                    TyKind::TypeVar(DeBruijnVar::bound(DeBruijnId::one(), TypeVarId::ZERO))
-                        .into_ty()
-                };
-                let signature = self.drop_glue_method_sig(
-                    self_ty,
-                    Region::Var(DeBruijnVar::new_at_zero(RegionId::ZERO)),
-                );
-                let method_params = Self::self_borrow_params();
-                Binder::new(
-                    BinderKind::TraitMethod(trait_decl_id, method_id),
-                    method_params,
-                    TraitMethod {
-                        name: method_name,
-                        default: None,
-                        item_meta: method_item_meta,
-                        signature,
-                    },
-                )
-            };
-            methods.set_slot_extend(method_id, method);
-        }
-
-        // skip all associated items of trait decl in mono mode
-        // question: what if the associated methods (or consts) has default implmentation?
-        // TODO: support default methods and default consts
-        if self.monomorphize() {
-            return Ok(TraitDecl {
-                def_id: trait_decl_id,
-                item_meta,
-                src,
-                is_unsafe,
-                is_auto,
-                impl_restriction: impl_restriction.clone(),
-                implied_clauses,
-                generics: self.into_generics(),
-                consts,
-                types,
-                methods,
-                vtable,
-            });
-        }
-
         for frontend_item in t.items(self.frontend_state()) {
+            // TODO: support methods and consts in mono mode. For now we only keep the synthetic
+            // `drop_glue` method.
+            if self.monomorphize()
+                && frontend_item.def_id.as_derived()
+                    != Some(&front::DerivedItemKind::DropGlueMethodDef)
+            {
+                continue;
+            }
             let item_def_id = &frontend_item.def_id;
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_decl_id, item_def_id)?;
@@ -1065,8 +1009,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             });
                             // `skip_binder` is allowed because `translate_binder_for_def` puts the
                             // late bound params in scope.
-                            let signature = bt_ctx
-                                .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?;
+                            let signature = if bt_ctx.monomorphize() {
+                                // Can only reach here for the drop glue method.
+                                // FIXME: put something real here
+                                bt_ctx.drop_glue_method_sig(
+                                    Ty::mk_unit(),
+                                    Region::Var(DeBruijnVar::new_at_zero(RegionId::ZERO)),
+                                )
+                            } else {
+                                bt_ctx
+                                    .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?
+                            };
                             Ok(TraitMethod {
                                 name: item_name,
                                 item_meta: method_item_meta,

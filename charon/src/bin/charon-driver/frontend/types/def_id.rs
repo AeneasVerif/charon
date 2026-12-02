@@ -264,6 +264,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn predicate_owner(&self) -> Self {
         match &self.base {
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => self.clone(),
             DefIdBase::DerivedItem(base, _) => base.predicate_owner(),
             _ => self.clone(),
         }
@@ -271,6 +272,13 @@ impl rustc_trait_elaboration::ItemId for DefId {
 
     fn generics_of<'tcx>(&self, s: &Self::State<'tcx>) -> &'tcx ty::Generics {
         DefId::generics_of(self, s)
+    }
+
+    fn own_generic_params<'tcx>(&self, s: &Self::State<'tcx>) -> &'tcx [ty::GenericParamDef] {
+        match &self.base {
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => &[],
+            _ => &self.generics_of(s).own_params,
+        }
     }
 
     fn param_env<'tcx>(&self, s: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
@@ -285,6 +293,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => {
+                ItemPredicates::new(self.clone(), direction, [])
+            }
             DefIdBase::DerivedItem(def_id, _) => def_id.predicates_defined_on(s, direction),
             DefIdBase::ImplAssocItem(id) => {
                 let item_args = id.identity_args_for_item_decl(s);
@@ -304,6 +315,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => def_id.self_pred(&tcx),
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => None,
             DefIdBase::DerivedItem(def_id, _) => def_id.self_pred(s),
             _ => None,
         }
@@ -321,6 +333,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => def_id.typeck_parent(&tcx).map(|def_id| def_id.sinto(s)),
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => None,
             DefIdBase::DerivedItem(def_id, _) => def_id.typeck_parent(s),
             DefIdBase::Promoted(def_id, ..) => Some(tcx.typeck_root_def_id(*def_id).sinto(s)),
             DefIdBase::ImplAssocItem(..) | DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => None,
@@ -331,6 +344,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => def_id.parent_of_assoc(&tcx).map(|def_id| def_id.sinto(s)),
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => {
+                self.typing_parent(s)
+            }
             DefIdBase::DerivedItem(def_id, _) => def_id.parent_of_assoc(s),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
             _ => None,
@@ -343,6 +359,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::Real(def_id) => def_id
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => {
+                self.typing_parent(s)
+            }
             DefIdBase::DerivedItem(def_id, _) => def_id.parent_for_clauses(s),
             DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.sinto(s)),
             DefIdBase::Promoted(def_id, _) => Some(def_id.sinto(s)),
@@ -356,6 +375,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
                 def_id.takes_explicit_self_clause(&tcx)
             }
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => true,
             DefIdBase::DerivedItem(def_id, _) => def_id.takes_explicit_self_clause(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.takes_explicit_self_clause(&tcx),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => false,
@@ -646,6 +666,7 @@ impl DefId {
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match self.as_derived() {
+            Some(DerivedItemKind::DropGlueMethodDef) => return Some(self.peel_derived().clone()),
             Some(DerivedItemKind::FnCallMethodImpl(kind)) => {
                 return Some(
                     self.peel_derived()
@@ -697,14 +718,18 @@ impl DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => tcx.generics_of(*def_id),
-            DefIdBase::DerivedItem(def_id, _) => def_id.generics_of(s),
             DefIdBase::Synthetic(synthetic) => synthetic.generics_of(s),
-            DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => s.with_item_cache(self, |cache| {
+            DefIdBase::DerivedItem(_, DerivedItemKind::DropGlueMethodDef)
+            | DefIdBase::Promoted(..)
+            | DefIdBase::Alloc(..) => s.with_item_cache(self, |cache| {
                 if let Some(generics) = cache.virtual_generics {
                     return generics;
                 }
-                let parent = match self.base {
-                    DefIdBase::Promoted(def_id, ..) => Some(def_id),
+                let parent = match &self.base {
+                    DefIdBase::DerivedItem(base, DerivedItemKind::DropGlueMethodDef) => {
+                        Some(base.real_rust_def_id())
+                    }
+                    DefIdBase::Promoted(def_id, ..) => Some(*def_id),
                     _ => None,
                 };
                 let generics = Box::leak(Box::new(ty::Generics {
@@ -719,6 +744,7 @@ impl DefId {
                 cache.virtual_generics = Some(generics);
                 generics
             }),
+            DefIdBase::DerivedItem(def_id, _) => def_id.generics_of(s),
             DefIdBase::ImplAssocItem(id) => s.with_item_cache(self, |cache| {
                 if let Some(generics) = cache.virtual_generics {
                     return generics;

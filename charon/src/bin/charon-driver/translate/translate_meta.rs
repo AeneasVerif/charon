@@ -443,6 +443,10 @@ impl<'tcx> TranslateCtx<'tcx> {
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
             Some(MarkerImpl) => unreachable!("marker impls are only used as vtable item sources"),
+            Some(DropGlueMethodDef) => {
+                name.name
+                    .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
+            }
             Some(FnCallMethodImpl(kind)) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(

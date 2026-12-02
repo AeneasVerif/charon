@@ -198,6 +198,64 @@ where
         DefIdBase::DerivedItem(base, derived_kind) => {
             let base_def = base.full_def_maybe_instantiated(s, args);
             kind = match derived_kind {
+                DerivedItemKind::DropGlueMethodDef => {
+                    // Rustc's `Destruct` has no methods; we give it `unsafe fn drop_glue(&mut self)`.
+                    let parent = base_def.this();
+                    let name = Symbol::intern("drop_glue");
+                    let rustc_sig = {
+                        let region_kind = ty::BoundRegionKind::Anon;
+                        let region = ty::Region::new_bound(
+                            tcx,
+                            ty::INNERMOST,
+                            ty::BoundRegion {
+                                var: ty::BoundVar::from_usize(0),
+                                kind: region_kind,
+                            },
+                        );
+                        let sig = tcx.mk_fn_sig(
+                            [ty::Ty::new_mut_ref(
+                                tcx,
+                                region,
+                                parent.rustc_args(s)[0].expect_ty(),
+                            )],
+                            tcx.types.unit,
+                            ty::FnSigKind::dummy().set_safety(rustc_hir::Safety::Unsafe),
+                        );
+                        ty::Binder::bind_with_vars(
+                            sig,
+                            tcx.mk_bound_variable_kinds(&[ty::BoundVariableKind::Region(
+                                region_kind,
+                            )]),
+                        )
+                    };
+                    let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
+                    FullDefKind::AssocFn(AssocFn {
+                        def_id: def_id.clone(),
+                        param_env: ParamEnv {
+                            late_bound: Some(LateBinder {
+                                binder: sig.rebind(()),
+                                def_id: def_id.clone(),
+                            }),
+                            ..get_param_env(s, args, Some(parent.clone()))
+                        },
+                        associated_item: AssocItem {
+                            def_id: def_id.clone(),
+                            name: Some(name),
+                            kind: AssocKind::Fn {
+                                name,
+                                has_self: true,
+                            },
+                            container: AssocItemContainer::TraitContainer {
+                                trait_ref: parent.clone(),
+                            },
+                            has_value: false,
+                        },
+                        rustc_sig,
+                        sig,
+                        inline: InlineAttr::None,
+                        kind: AssocFnKind::Virtual,
+                    })
+                }
                 DerivedItemKind::FnCallMethodImpl(_) | DerivedItemKind::DropGlueMethodImpl => {
                     let (vtrait, parent_kind) = match derived_kind {
                         DerivedItemKind::FnCallMethodImpl(kind) => {
@@ -215,59 +273,32 @@ where
                     };
                     let vimpl = base_def.virtual_impl(s, vtrait);
                     let parent = base_def.this().make_derived(s, parent_kind);
-                    let (decl_def_id, name, assoc_kind, sig) = if vtrait == VirtualTrait::Destruct {
-                        // Rustc's `Destruct` has no methods; we give it `unsafe fn drop_glue(&mut self)`.
-                        let name = Symbol::intern("drop_glue");
-                        let region_kind = ty::BoundRegionKind::Anon;
-                        let region = ty::Region::new_bound(
-                            tcx,
-                            ty::INNERMOST,
-                            ty::BoundRegion {
-                                var: ty::BoundVar::from_usize(0),
-                                kind: region_kind,
-                            },
-                        );
-                        let sig = tcx.mk_fn_sig(
-                            [ty::Ty::new_mut_ref(tcx, region, vimpl.trait_ref.self_ty())],
-                            tcx.types.unit,
-                            ty::FnSigKind::dummy().set_safety(rustc_hir::Safety::Unsafe),
-                        );
-                        let sig = ty::Binder::bind_with_vars(
-                            sig,
-                            tcx.mk_bound_variable_kinds(&[ty::BoundVariableKind::Region(
-                                region_kind,
-                            )]),
-                        );
-                        let method_def_id = vimpl
+                    let decl_def_id = if vtrait == VirtualTrait::Destruct {
+                        vimpl
                             .trait_pred
                             .trait_ref
                             .def_id
                             .clone()
-                            .make_derived(DerivedItemKind::DropGlueMethodDef);
-                        (
-                            method_def_id,
-                            name,
-                            AssocKind::Fn {
-                                name,
-                                has_self: true,
-                            },
-                            sig.sinto(s),
-                        )
+                            .make_derived(DerivedItemKind::DropGlueMethodDef)
                     } else {
-                        // TODO: compute sig from implemented trait ref+method def
-                        let method = &vimpl.methods[0];
-                        let decl_item = tcx.associated_item(method.decl_def_id.real_rust_def_id());
-                        (
-                            method.decl_def_id.clone(),
-                            decl_item.opt_name().unwrap(),
-                            decl_item.kind.sinto(s),
-                            method.sig.clone(),
-                        )
+                        vimpl.methods[0].decl_def_id.clone()
                     };
+                    let method_def = decl_def_id.full_def(s);
+                    let FullDefKind::AssocFn(method_decl) = method_def.kind() else {
+                        unreachable!()
+                    };
+                    let assoc = method_decl.associated_item();
+                    let rustc_sig = substitute(
+                        tcx,
+                        s.typing_env(),
+                        Some(vimpl.trait_ref.args),
+                        method_decl.rustc_sig,
+                    );
+                    let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                     let associated_item = AssocItem {
                         def_id: def_id.clone(),
-                        name: Some(name),
-                        kind: assoc_kind,
+                        name: assoc.name,
+                        kind: assoc.kind,
                         container: AssocItemContainer::TraitImplContainer {
                             impl_: parent.clone(),
                             implemented_trait_ref: vimpl.trait_pred.trait_ref.clone(),
@@ -299,6 +330,7 @@ where
                             ..ParamEnv::empty(s, Some(&parent))
                         },
                         associated_item,
+                        rustc_sig,
                         sig,
                         inline,
                         kind: AssocFnKind::Virtual,
@@ -438,7 +470,8 @@ impl<'tcx> FullDef<'tcx> {
                     FullDefKind::Closure(c) => c.fn_trait_args[1],
                     FullDefKind::Fn(Fn { rustc_sig, .. })
                     | FullDefKind::AssocFn(AssocFn {
-                        kind: AssocFnKind::Normal { rustc_sig, .. },
+                        rustc_sig,
+                        kind: AssocFnKind::Normal { .. },
                         ..
                     })
                     | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
@@ -949,6 +982,17 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
 ) -> Vec<AssocItem<'tcx>> {
     let tcx = s.base().tcx;
     let def_id = s.owner().real_rust_def_id();
+    if tcx.lang_items().destruct_trait() == Some(def_id) {
+        // We give a fake `unsafe fn drop_glue(&mut self)` method to `Destruct`.
+        let method = s
+            .owner()
+            .make_derived(DerivedItemKind::DropGlueMethodDef)
+            .full_def_maybe_instantiated(s, args);
+        let FullDefKind::AssocFn(method) = method.kind() else {
+            unreachable!()
+        };
+        return vec![method.associated_item().clone()];
+    }
     tcx.associated_items(def_id)
         .in_definition_order()
         .map(|assoc| {
@@ -992,6 +1036,8 @@ pub struct AssocFn<'tcx> {
     def_id: DefId,
     param_env: ParamEnv<'tcx>,
     associated_item: AssocItem<'tcx>,
+    /// The signature, instantiated with the item's arguments if relevant.
+    rustc_sig: ty::PolyFnSig<'tcx>,
     sig: PolyFnSig<'tcx>,
     inline: InlineAttr,
     kind: AssocFnKind<'tcx>,
@@ -1000,11 +1046,7 @@ pub struct AssocFn<'tcx> {
 #[derive(Debug, Clone)]
 pub enum AssocFnKind<'tcx> {
     /// A method with a rustc `DefId`.
-    Normal {
-        args: Option<ty::GenericArgs<'tcx>>,
-        /// The signature, instantiated with `args` if relevant.
-        rustc_sig: ty::PolyFnSig<'tcx>,
-    },
+    Normal { args: Option<ty::GenericArgs<'tcx>> },
     /// A generated method such as `<closure as Fn>::call`.
     Virtual,
 }
@@ -1511,9 +1553,10 @@ where
                     ..param_env
                 },
                 associated_item: AssocItem::sfrom_instantiated(s, &item, args),
+                rustc_sig,
                 sig,
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                kind: AssocFnKind::Normal { args, rustc_sig },
+                kind: AssocFnKind::Normal { args },
             })
         }
         RDefKind::Closure { .. } => {
@@ -1700,7 +1743,7 @@ pub struct VirtualTraitImpl<'tcx> {
     /// The associated types and their predicates, in definition order.
     pub types: Vec<(Ty<'tcx>, Vec<TraitProof<'tcx>>)>,
     /// The methods, in definition order.
-    pub methods: Vec<VirtualTraitMethod<'tcx>>,
+    pub methods: Vec<VirtualTraitMethod>,
     /// The item under which this impl was built.
     owner: DefId,
     /// The trait ref of the implemented trait, for `dyn_data`.
@@ -1711,9 +1754,8 @@ pub struct VirtualTraitImpl<'tcx> {
 
 /// A method of a virtual trait impl.
 #[derive(Debug, Clone)]
-pub struct VirtualTraitMethod<'tcx> {
+pub struct VirtualTraitMethod {
     pub decl_def_id: DefId,
-    pub sig: PolyFnSig<'tcx>,
 }
 
 impl<'tcx> VirtualTraitImpl<'tcx> {
@@ -2043,13 +2085,8 @@ where
         .associated_items(trait_ref.def_id)
         .in_definition_order()
         .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Fn { .. }))
-        .map(|assoc| {
-            let sig = tcx.fn_sig(assoc.def_id).instantiate(tcx, trait_ref.args);
-            let sig = normalize(tcx, s.typing_env(), sig);
-            VirtualTraitMethod {
-                decl_def_id: assoc.def_id.sinto(s),
-                sig: sig.sinto(s),
-            }
+        .map(|assoc| VirtualTraitMethod {
+            decl_def_id: assoc.def_id.sinto(s),
         })
         .collect();
     Box::new(VirtualTraitImpl {

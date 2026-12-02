@@ -164,7 +164,9 @@ impl<'tcx> TransItemSource<'tcx> {
             front::DerivedItemKind::FnCallMethodImpl(kind) => {
                 item = item.make_derived(s, front::DerivedItemKind::FnImpl(kind.clone()));
             }
-            front::DerivedItemKind::VTableDef | front::DerivedItemKind::VTableMethodShim => {}
+            front::DerivedItemKind::DropGlueMethodDef
+            | front::DerivedItemKind::VTableDef
+            | front::DerivedItemKind::VTableMethodShim => {}
             front::DerivedItemKind::VTableImpl | front::DerivedItemKind::VTableDropShim => {
                 if item.def_id().as_derived() == Some(&front::DerivedItemKind::MarkerImpl) {
                     item = item.peel_derived(s);
@@ -608,16 +610,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             };
             self.assoc_item_id_map.insert(item.def_id.clone(), id);
         }
-        // Add a virtual method to the `Destruct` trait.
-        if trait_def.lang_item == Some(sym::destruct) {
-            let method_name = TraitItemName("drop_glue".into());
-            let method_id = names.methods.push(method_name);
-            let method_def_id = trait_def_id
-                .clone()
-                .make_derived(front::DerivedItemKind::DropGlueMethodDef);
-            self.assoc_item_id_map
-                .insert(method_def_id, method_id.into());
-        }
         self.method_status.get_or_insert_with(trait_id, || {
             names.methods.map_ref(|_| MethodStatus::default())
         });
@@ -638,16 +630,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             && self.method_status.get(trait_id).is_some()
         {
             return Ok(item_id);
-        }
-
-        // FIXME: give drop glue a proper AssocFn FullDef
-        if let front::DefIdBase::DerivedItem(
-            trait_def_id,
-            front::DerivedItemKind::DropGlueMethodDef,
-        ) = &item_def_id.base
-        {
-            self.register_assoc_items(trait_def_id, trait_id)?;
-            return Ok(self.assoc_item_id_map[item_def_id]);
         }
 
         let item_def = self.poly_frontend_def(item_def_id)?;
