@@ -645,7 +645,14 @@ impl DefId {
 
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
-        // Derived items inherit the generic context of their base.
+        if let Some(DerivedItemKind::FnCallMethodImpl(kind)) = self.as_derived() {
+            return Some(
+                self.peel_derived()
+                    .clone()
+                    .make_derived(DerivedItemKind::FnImpl(kind.clone())),
+            );
+        }
+        // The other derived items inherit the generic context of their base.
         let base = self.derived_base();
         match base.kind {
             DefKind::AssocTy

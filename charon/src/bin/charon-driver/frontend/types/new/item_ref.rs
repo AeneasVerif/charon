@@ -302,30 +302,14 @@ impl<'tcx> ItemRef<'tcx> {
 
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
-        // Derived items inherit the generic context of their base.
-        match self.def_id.derived_base().kind {
-            DefKind::AssocTy
-            | DefKind::AssocFn
-            | DefKind::AssocConst
-            | DefKind::Closure
-            | DefKind::AnonConst
-            | DefKind::PromotedConst => {
-                let tcx = s.base().tcx;
-                let parent = self.def_id.generics_of(s).parent?.sinto(s);
-                let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
-                Some(ItemRef::translate_from_frontend_def_id(
-                    s,
-                    parent,
-                    parent_args,
-                ))
-            }
-            DefKind::Ctor(..) | DefKind::Variant => {
-                let parent = self.def_id.parent(s).unwrap();
-                // The parent has the same generics as this item.
-                Some(self.with_def_id(s, &parent))
-            }
-            _ => None,
-        }
+        let parent = self.def_id.typing_parent(s)?;
+        let tcx = s.base().tcx;
+        let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
+        Some(ItemRef::translate_from_frontend_def_id(
+            s,
+            parent,
+            parent_args,
+        ))
     }
 
     /// Like [`Self::typing_parent`], but includes enclosing closures and inline consts that

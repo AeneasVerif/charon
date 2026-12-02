@@ -1294,37 +1294,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let vtable_sig = vimpl
                 .vtable_sig(s, 0)
                 .expect("a callable with a vtable must be dyn-compatible");
-            // Its only late-bound region is the one of the `call`/`call_mut` method, for which
-            // we have a dedicated parameter.
-            signature = {
-                let bound_sig = self.translate_region_binder(span, vtable_sig, |ctx, sig| {
-                    ctx.translate_fun_sig(span, sig)
-                })?;
-                bound_sig.apply(
-                    self.the_only_binder()
-                        .self_borrow_region
-                        .iter()
-                        .map(|r| Region::Var(DeBruijnVar::new_at_zero(*r)))
-                        .collect(),
-                )
+            signature = self.translate_fun_sig(span, &vtable_sig.value)?;
+            let front::FullDefKind::AssocFn(f) = def.kind() else {
+                unreachable!()
             };
-            // The receiver is `&closure`, `&mut closure` or `closure` depending on the trait.
-            target_receiver = {
-                let front::GenericArg::Type(self_ty) = &vimpl.trait_pred.trait_ref.generic_args[0]
-                else {
-                    unreachable!("no `Self` type arg on a `Fn*` trait ref")
-                };
-                let state_ty = self.translate_ty(span, self_ty)?;
-                match target_kind {
-                    ClosureKind::FnOnce => state_ty,
-                    ClosureKind::Fn | ClosureKind::FnMut => {
-                        let rid = self.the_only_binder().self_borrow_region.unwrap();
-                        let region = Region::Var(DeBruijnVar::new_at_zero(rid));
-                        let mutability = RefKind::mutable(target_kind == ClosureKind::FnMut);
-                        TyKind::Ref(region, state_ty, mutability).into_ty()
-                    }
-                }
-            };
+            target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
             receiver_is_by_value = target_kind == ClosureKind::FnOnce;
             receiver_path = MetadataPath::new();
         } else {

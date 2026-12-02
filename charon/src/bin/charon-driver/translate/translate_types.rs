@@ -521,13 +521,25 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &front::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
-        let item = &item.derived_base(self.frontend_state());
-        // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
-        // anon/promoted consts can have extra early regions somewhere in the soft parent chain
+        // The derived items that aren't `FnCallMethodImpl` inherit the typing environment of the
+        // underlying item.
+        if let Some(kind) = item.def_id.as_derived()
+            && !matches!(kind, front::DerivedItemKind::FnCallMethodImpl(_))
+        {
+            return self
+                .recover_extra_early_regions(span, &item.peel_derived(self.frontend_state()));
+        }
+        // Fast path: only typeck children (closures, coroutine bodies, inline consts),
+        // anon/promoted consts, and items derived from closures can have extra early regions
+        // somewhere in the soft parent chain
         if !item.def_id.is_typeck_child(self.frontend_state())
             && !matches!(
                 item.def_id.kind,
                 front::DefKind::AnonConst | front::DefKind::PromotedConst
+            )
+            && !matches!(
+                item.def_id.as_derived(),
+                Some(front::DerivedItemKind::FnCallMethodImpl(_))
             )
         {
             return Ok(vec![]);

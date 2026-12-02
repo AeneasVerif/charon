@@ -361,6 +361,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
         signature: &FunSig,
     ) -> Result<Body, Error> {
+        let base = def.this().peel_derived(self.frontend_state());
+        let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(def).unwrap();
         match callable.kind() {
             CallableKind::Closure(source_kind) => self.translate_closure_method_body(
@@ -373,7 +375,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             ),
             CallableKind::FnDef | CallableKind::FnPtr => {
                 let vimpl = callable_virtual_impl(self.frontend_state(), def, target_kind);
-                let Some(body) = vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].def_id)
+                let Some(body) =
+                    vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].decl_def_id)
                 else {
                     panic!("missing shim for function item or pointer")
                 };
@@ -468,7 +471,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             (FnOnce, Fn | FnMut) => {
                 // The frontend (via rustc) gives us the MIR to do this.
                 let vimpl = callable_virtual_impl(self.frontend_state(), def, FnOnce);
-                let Some(body) = vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].def_id)
+                let Some(body) =
+                    vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].decl_def_id)
                 else {
                     panic!("missing shim for closure")
                 };

@@ -122,11 +122,7 @@ impl<'tcx> TransItemSource<'tcx> {
     pub fn has_self_borrow_region(def_id: &front::DefId) -> bool {
         match def_id.as_derived() {
             Some(
-                front::DerivedItemKind::DropGlueMethodImpl
-                | front::DerivedItemKind::FnCallMethodImpl(
-                    front::ClosureKind::Fn | front::ClosureKind::FnMut,
-                )
-                | front::DerivedItemKind::VTableDropShim,
+                front::DerivedItemKind::DropGlueMethodImpl | front::DerivedItemKind::VTableDropShim,
             ) => true,
             Some(front::DerivedItemKind::VTableMethodShim) => {
                 Self::has_self_borrow_region(def_id.peel_derived())
