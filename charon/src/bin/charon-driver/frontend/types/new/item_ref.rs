@@ -304,7 +304,7 @@ impl<'tcx> ItemRef<'tcx> {
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
         let parent = self.def_id.typing_parent(s)?;
         let tcx = s.base().tcx;
-        let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
+        let parent_args = parent.generics_of(s).truncate(tcx, self.rustc_args(s));
         Some(ItemRef::translate_from_frontend_def_id(
             s,
             parent,

@@ -1349,7 +1349,7 @@ fn gen_vtable_sig<'tcx>(
     let s = &s.with_rustc_owner(container_id);
     let args = {
         let container_generics = s.owner().generics_of(s);
-        args.map(|args| args.truncate_to(tcx, container_generics))
+        args.map(|args| container_generics.truncate(tcx, args))
     };
 
     let dyn_self = match assoc_item.container {

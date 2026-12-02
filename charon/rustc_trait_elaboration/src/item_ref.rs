@@ -4,7 +4,7 @@ use rustc_hir::{def::DefKind, def_id::DefId};
 use rustc_middle::ty::{self, GenericArg, GenericArgs, TypeVisitableExt};
 
 use crate::{
-    ItemPredicates, PredicateDirection, PredicateSearcher, TraitProof, TraitProofKind,
+    GenericParams, ItemPredicates, PredicateDirection, PredicateSearcher, TraitProof, TraitProofKind,
     inherits_parent_clauses, normalize, self_predicate,
 };
 
@@ -23,13 +23,7 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
     }
 
     /// The generics of this item.
-    fn generics_of<'tcx>(&self, state: &Self::State<'tcx>) -> &'tcx ty::Generics;
-
-    /// The output of self.generics_of().own_params, for items that can't generate a ty::Generics.
-    // TODO: temporary workaround
-    fn own_generic_params<'tcx>(&self, state: &Self::State<'tcx>) -> &'tcx [ty::GenericParamDef] {
-        &self.generics_of(state).own_params
-    }
+    fn generics_of<'tcx>(&self, state: &Self::State<'tcx>) -> GenericParams<'tcx, Self>;
 
     /// The clauses that can be assumed when inside this item.
     fn param_env<'tcx>(&self, state: &Self::State<'tcx>) -> ty::ParamEnv<'tcx>;
@@ -80,8 +74,8 @@ impl ItemId for DefId {
         def_id
     }
 
-    fn generics_of<'tcx>(&self, tcx: &Self::State<'tcx>) -> &'tcx ty::Generics {
-        tcx.generics_of(*self)
+    fn generics_of<'tcx>(&self, tcx: &Self::State<'tcx>) -> GenericParams<'tcx, Self> {
+        GenericParams::from_rustc(tcx, tcx.generics_of(*self))
     }
 
     fn param_env<'tcx>(&self, tcx: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
@@ -285,7 +279,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             && let Some(self_pred) = tr_def_id.self_pred(state)
         {
             // Substitute to be in the context of the current item.
-            let generics = generics.truncate_to(tcx, tr_def_id.generics_of(state));
+            let generics = tr_def_id.generics_of(state).truncate(tcx, generics);
             let self_pred = ty::EarlyBinder::bind(tcx, self_pred)
                 .instantiate(tcx, generics)
                 .skip_norm_wip();

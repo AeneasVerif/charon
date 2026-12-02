@@ -188,11 +188,12 @@ pub enum GenericParamDefKind<'tcx> {
     },
 }
 
-/// Reflects [`ty::Generics`]
+/// Reflects [`rustc_trait_elaboration::GenericParams`].
 #[derive(AdtInto)]
-#[args(< S: UnderOwnerState<'tcx>>, from: ty::Generics, state: S as state)]
+#[args(< S: UnderOwnerState<'tcx>>, from: rustc_trait_elaboration::GenericParams<'tcx, DefId>, state: S as state)]
 #[derive(Debug, Clone)]
 pub struct TyGenerics<'tcx> {
+    #[value(self.parent.clone())]
     pub parent: Option<DefId>,
     pub parent_count: usize,
     #[from(own_params)]

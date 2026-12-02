@@ -10,7 +10,7 @@ pub use rustc_middle::mir::Promoted as PromotedId;
 pub use rustc_middle::mir::interpret::AllocId as RAllocId;
 use rustc_middle::ty::CallerBoundsIterator;
 use rustc_span::DUMMY_SP;
-use rustc_trait_elaboration::param_env_from_clauses;
+use rustc_trait_elaboration::{GenericParams, param_env_from_clauses};
 use {rustc_hir as hir, rustc_hir::def_id::DefId as RDefId, rustc_middle::ty};
 
 sinto_reexport!(
@@ -270,15 +270,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
         }
     }
 
-    fn generics_of<'tcx>(&self, s: &Self::State<'tcx>) -> &'tcx ty::Generics {
+    fn generics_of<'tcx>(&self, s: &Self::State<'tcx>) -> GenericParams<'tcx, Self> {
         DefId::generics_of(self, s)
-    }
-
-    fn own_generic_params<'tcx>(&self, s: &Self::State<'tcx>) -> &'tcx [ty::GenericParamDef] {
-        match &self.base {
-            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => &[],
-            _ => &self.generics_of(s).own_params,
-        }
     }
 
     fn param_env<'tcx>(&self, s: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
@@ -691,7 +684,7 @@ impl DefId {
             | DefKind::AssocConst
             | DefKind::Closure
             | DefKind::AnonConst
-            | DefKind::PromotedConst => Some(base.generics_of(s).parent?.sinto(s)),
+            | DefKind::PromotedConst => base.generics_of(s).parent,
             DefKind::Ctor(..) | DefKind::Variant => Some(self.parent(s).unwrap()),
             _ => None,
         }
@@ -714,43 +707,40 @@ impl DefId {
         self.can_have_generics(s) && self.generics_of(s).count() != 0
     }
 
-    pub fn generics_of<'tcx>(&self, s: &impl BaseState<'tcx>) -> &'tcx ty::Generics {
+    pub fn generics_of<'tcx>(&self, s: &impl BaseState<'tcx>) -> GenericParams<'tcx, Self> {
         let tcx = s.base().tcx;
         match &self.base {
-            DefIdBase::Real(def_id) => tcx.generics_of(*def_id),
-            DefIdBase::Synthetic(synthetic) => synthetic.generics_of(s),
-            DefIdBase::DerivedItem(_, DerivedItemKind::DropGlueMethodDef)
-            | DefIdBase::Promoted(..)
-            | DefIdBase::Alloc(..) => s.with_item_cache(self, |cache| {
-                if let Some(generics) = cache.virtual_generics {
-                    return generics;
+            DefIdBase::Real(def_id) => {
+                GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id))
+            }
+            DefIdBase::Synthetic(synthetic) => {
+                GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
+            }
+            DefIdBase::DerivedItem(_, kind) if kind.def_kind() == DefKind::AssocFn => {
+                let parent = self.typing_parent(s).unwrap();
+                GenericParams {
+                    parent_count: parent.generics_of(s).count(),
+                    parent: Some(parent),
+                    own_params: &[],
                 }
-                let parent = match &self.base {
-                    DefIdBase::DerivedItem(base, DerivedItemKind::DropGlueMethodDef) => {
-                        Some(base.real_rust_def_id())
-                    }
-                    DefIdBase::Promoted(def_id, ..) => Some(*def_id),
+            }
+            DefIdBase::DerivedItem(def_id, _) => def_id.generics_of(s),
+            DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => {
+                let parent: Option<DefId> = match self.base {
+                    DefIdBase::Promoted(def_id, ..) => Some(def_id.sinto(s)),
                     _ => None,
                 };
-                let generics = Box::leak(Box::new(ty::Generics {
+                GenericParams {
+                    parent_count: parent.as_ref().map_or(0, |p| p.generics_of(s).count()),
                     parent,
-                    parent_count: parent.map_or(0, |p| tcx.generics_of(p).count()),
-                    own_params: Default::default(),
-                    param_def_id_to_index: Default::default(),
-                    has_self: false,
-                    has_arg_pos_consts: false,
-                    has_late_bound_regions: None,
-                }));
-                cache.virtual_generics = Some(generics);
-                generics
-            }),
-            DefIdBase::DerivedItem(def_id, _) => def_id.generics_of(s),
+                    own_params: &[],
+                }
+            }
             DefIdBase::ImplAssocItem(id) => s.with_item_cache(self, |cache| {
-                if let Some(generics) = cache.virtual_generics {
-                    return generics;
+                if let Some(generics) = &cache.virtual_generics {
+                    return generics.clone();
                 }
                 // We build a custom environment here.
-                let impl_generics = tcx.generics_of(id.item_impl_id);
                 let decl_generics = tcx.generics_of(id.item_decl_id);
                 let parent_count = tcx.generics_of(id.trait_impl_id).count();
                 let own_params = decl_generics
@@ -763,20 +753,12 @@ impl DefId {
                         param
                     })
                     .collect_vec();
-                let param_def_id_to_index = own_params
-                    .iter()
-                    .map(|param| (param.def_id, param.index))
-                    .collect();
-                let generics = Box::leak(Box::new(ty::Generics {
-                    parent: Some(id.trait_impl_id),
+                let generics = GenericParams {
+                    parent: Some(id.trait_impl_id.sinto(s)),
                     parent_count,
-                    own_params,
-                    param_def_id_to_index,
-                    has_self: impl_generics.has_self,
-                    has_arg_pos_consts: decl_generics.has_arg_pos_consts,
-                    has_late_bound_regions: impl_generics.has_late_bound_regions,
-                }));
-                cache.virtual_generics = Some(generics);
+                    own_params: Box::leak(own_params.into_boxed_slice()),
+                };
+                cache.virtual_generics = Some(generics.clone());
                 generics
             }),
         }
