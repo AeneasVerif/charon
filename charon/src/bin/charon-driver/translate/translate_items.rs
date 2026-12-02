@@ -191,18 +191,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             ItemOrModuleKind::Item(ItemKind::TraitImpl) => {
                 let id = trans_id.expect_item();
-                // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::DestructImpl) => {
-                        bt_ctx.translate_virtual_impl(id, item_meta, &def)?
-                    }
                     Some(DerivedItemKind::TraitAliasImpl) => {
                         bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
                     }
                     Some(DerivedItemKind::MarkerImpl) => {
                         unreachable!("marker impls are only used as vtable item sources")
                     }
-                    None | Some(DerivedItemKind::FnImpl(_)) => {
+                    None | Some(DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl) => {
                         bt_ctx.translate_trait_impl(id, item_meta, &def)?
                     }
                     Some(kind) => unreachable!("unexpected derived {kind:?}"),
@@ -1185,6 +1181,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Retrieve the information about the implemented trait.
         let trait_pred = timpl.trait_pred();
         let implemented_trait = self.translate_trait_ref(span, &trait_pred.trait_ref)?;
+        // The trait refs which implement the parent clauses of the implemented trait decl.
+        let implied_trait_refs = self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
         let trait_id = implemented_trait.id;
         let is_negative = !trait_pred.is_positive;
         let is_unsafe = timpl.is_unsafe();
@@ -1196,8 +1194,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Translate the bare minimum needed for names.
         if self.is_poly_in_mono(&self.item_src) || item_meta.opacity.is_invisible() {
-            let implied_trait_refs =
-                self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
             let msg = if self.is_poly_in_mono(&self.item_src) {
                 "polymorphic impl in monomorphic mode".into()
             } else {
@@ -1230,9 +1226,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let vtable = self.translate_trait_impl_vtable(span, &trait_pred.trait_ref, def.this())?;
 
-        // The trait refs which implement the parent clauses of the implemented trait decl.
-        let implied_trait_refs = self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
-
         {
             // Debugging
             let ctx = self.into_fmt();
@@ -1248,21 +1241,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         }
 
         let implemented_trait_def = self.poly_frontend_def(&trait_pred.trait_ref.def_id)?;
-        if implemented_trait_def.lang_item == Some(sym::destruct) {
-            raise_error!(
-                self,
-                span,
-                "found an explicit impl of `core::marker::Destruct`, this should not happen"
-            );
-        }
 
-        // Explore the associated items
+        // Gather the associated items
         let mut consts: IndexMap<AssocConstId, _> = IndexMap::new();
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         let mut methods: IndexMap<TraitMethodId, _> = IndexMap::new();
 
-        // In mono mode, we do not translate any associated items in trait impl.
-        if self.monomorphize() {
+        // In mono mode, we do not translate any associated items apart from the made-up
+        // `Destruct::drop_glue` method.
+        if self.monomorphize() && implemented_trait_def.lang_item != Some(sym::destruct) {
             return Ok(TraitImpl {
                 def_id,
                 item_meta,
@@ -1520,59 +1507,5 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         Ok(timpl)
-    }
-
-    /// Make a trait impl from a frontend `VirtualTraitImpl`. Used for constructing fake trait impls for
-    /// builtin types like `FnOnce`.
-    #[tracing::instrument(skip(self, item_meta))]
-    pub fn translate_virtual_trait_impl(
-        &mut self,
-        def_id: TraitImplId,
-        item_meta: ItemMeta,
-        vtable_item: &front::ItemRef<'tcx>,
-        vimpl: &front::VirtualTraitImpl<'tcx>,
-    ) -> Result<TraitImpl, Error> {
-        let span = item_meta.span;
-        let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
-        let implied_trait_refs = self.translate_trait_proofs(span, &vimpl.implied_trait_proofs)?;
-        let vtable =
-            self.translate_trait_impl_vtable(span, &vimpl.trait_pred.trait_ref, vtable_item)?;
-
-        let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
-        // Monomorphic traits have no associated types.
-        if !self.monomorphize() {
-            let trait_def = self.poly_frontend_def(&vimpl.trait_pred.trait_ref.def_id)?;
-            let t = trait_def.kind().as_trait().unwrap();
-            let trait_items = t.items(self.frontend_state());
-            let type_items = trait_items
-                .iter()
-                .filter(|assoc| matches!(assoc.kind, front::AssocKind::Type { .. }));
-            for ((ty, trait_proofs), assoc) in vimpl.types.iter().zip(type_items) {
-                let assoc_type_id =
-                    self.translate_assoc_type_id(implemented_trait.id, &assoc.def_id)?;
-                let assoc_ty = TraitAssocTyImpl {
-                    value: self.translate_ty(span, ty)?,
-                    implied_trait_refs: self.translate_trait_proofs(span, trait_proofs)?,
-                };
-                let binder_kind = BinderKind::TraitType(implemented_trait.id, assoc_type_id);
-                types.set_slot_extend(assoc_type_id, Binder::empty(binder_kind, assoc_ty));
-            }
-        }
-
-        let generics = self.the_only_binder().params.clone();
-        Ok(TraitImpl {
-            def_id,
-            item_meta,
-            src: TraitImplSource::Builtin,
-            impl_trait: implemented_trait,
-            is_negative: false,
-            is_unsafe: false,
-            generics,
-            implied_trait_refs,
-            consts: IndexMap::new(),
-            types,
-            methods: IndexMap::new(),
-            vtable,
-        })
     }
 }

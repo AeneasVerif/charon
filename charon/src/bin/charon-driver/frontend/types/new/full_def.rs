@@ -198,17 +198,24 @@ where
         DefIdBase::DerivedItem(base, derived_kind) => {
             let base_def = base.full_def_maybe_instantiated(s, args);
             kind = match derived_kind {
-                DerivedItemKind::FnImpl(kind) => {
-                    let vtrait = match kind {
-                        ClosureKind::FnOnce => VirtualTrait::FnOnce,
-                        ClosureKind::FnMut => VirtualTrait::FnMut,
-                        ClosureKind::Fn => VirtualTrait::Fn,
+                DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
+                    let vtrait = match derived_kind {
+                        DerivedItemKind::FnImpl(ClosureKind::FnOnce) => VirtualTrait::FnOnce,
+                        DerivedItemKind::FnImpl(ClosureKind::FnMut) => VirtualTrait::FnMut,
+                        DerivedItemKind::FnImpl(ClosureKind::Fn) => VirtualTrait::Fn,
+                        DerivedItemKind::DestructImpl => VirtualTrait::Destruct,
+                        _ => unreachable!(),
                     };
                     let vimpl = base_def.virtual_impl(s, vtrait);
+                    let mut param_env = base_def.param_env().unwrap().clone();
+                    // Only Fn impls bind the base item's late-bound regions.
+                    // FIXME: remove the late bounds from the closure ADT item instead.
+                    if vtrait == VirtualTrait::Destruct {
+                        param_env.late_bound = None;
+                    }
                     FullDefKind::TraitImpl(TraitImpl {
                         this: this.clone(),
-                        // The callable's late-bound regions become parameters of the impl.
-                        param_env: base_def.param_env().unwrap().clone(),
+                        param_env,
                         trait_pred: vimpl.trait_pred.clone(),
                         rustc_trait_ref: vimpl.trait_ref,
                         is_unsafe: false,
@@ -385,7 +392,15 @@ where
                     })
                 }
                 // Other derived items reuse the base kind.
-                _ => base_def.kind().clone(),
+                DerivedItemKind::Initializer
+                | DerivedItemKind::IntrinsicFallback
+                | DerivedItemKind::ClosureAsFnCast
+                | DerivedItemKind::TraitAliasImpl
+                | DerivedItemKind::MarkerImpl
+                | DerivedItemKind::VTableDef
+                | DerivedItemKind::VTableImpl
+                | DerivedItemKind::VTableMethodShim
+                | DerivedItemKind::VTableDropShim => base_def.kind().clone(),
             };
             source_span = base_def.source_span;
             lang_item = base_def.lang_item;
@@ -804,7 +819,7 @@ impl<'tcx> AssocTy<'tcx> {
         if tcx.defaultness(def_id).has_value() {
             let ty = inst_binder(tcx, s.typing_env(), args, self.def_id.type_of(s));
             let args = args.unwrap_or_else(|| self.def_id.identity_args(s));
-            let trait_proofs = solve_item_implied_traits(s, def_id, args);
+            let trait_proofs = solve_item_implied_traits(s, def_id.sinto(s), args);
             Some((ty.sinto(s), trait_proofs))
         } else {
             None
@@ -846,7 +861,7 @@ impl<'tcx> Trait<'tcx> {
         self.implied_trait_proofs.get_or_init(|| {
             let s = &s.with_frontend_owner(&self.def_id);
             let args = self.args.unwrap_or_else(|| self.def_id.identity_args(s));
-            solve_item_implied_traits(s, self.def_id.real_rust_def_id(), args)
+            solve_item_implied_traits(s, self.def_id.clone(), args)
         })
     }
     /// The special `Self: Trait` clause.
@@ -975,10 +990,15 @@ impl<'tcx> TraitImpl<'tcx> {
         let trait_ref = self.rustc_trait_ref;
         let args = this.rustc_args(s);
 
-        tcx.associated_items(trait_ref.def_id)
-            .in_definition_order()
+        let trait_def = self.trait_pred.trait_ref.def_id.full_def(s);
+        trait_def
+            .kind()
+            .as_trait()
+            .unwrap()
+            .items(s)
+            .iter()
             .map(|decl_assoc| {
-                let decl_def_id: DefId = decl_assoc.def_id.sinto(s);
+                let decl_def_id = decl_assoc.def_id.clone();
                 let assoc_item =
                     decl_def_id.find_in_impl(&s.base_state(), s.typing_env(), &this.def_id, args);
                 let value = assoc_item.map(|(impl_assoc_def_id, impl_args, _)| {
@@ -991,8 +1011,8 @@ impl<'tcx> TraitImpl<'tcx> {
                     let s = &s.with_frontend_owner(&virtual_item_def_id);
                     let item_decl_args = virtual_item.args_for_item_decl(s, trait_ref.args);
                     let item_impl_args = virtual_item.args_for_item_impl(s, impl_args);
-                    let assoc_ty_value = matches!(decl_assoc.kind, ty::AssocKind::Type { .. })
-                        .then(|| {
+                    let assoc_ty_value =
+                        matches!(decl_assoc.kind, AssocKind::Type { .. }).then(|| {
                             inst_binder(
                                 tcx,
                                 s.typing_env(),
@@ -1002,7 +1022,7 @@ impl<'tcx> TraitImpl<'tcx> {
                             .sinto(s)
                         });
                     let required_trait_proofs =
-                        solve_item_implied_traits(s, decl_assoc.def_id, item_decl_args);
+                        solve_item_implied_traits(s, decl_def_id.clone(), item_decl_args);
                     let param_env = {
                         // Pass `None` to get the generics, but add the known parent.
                         // FIXME: maybe a custom enum instead of `Option<Args>`.
@@ -1030,7 +1050,7 @@ impl<'tcx> TraitImpl<'tcx> {
                 });
 
                 ImplAssocItem {
-                    name: decl_assoc.opt_name().sinto(s),
+                    name: decl_assoc.name,
                     value,
                     decl_def_id,
                 }
@@ -1550,7 +1570,7 @@ where
                 };
                 // Trait proofs required by the trait.
                 let required_trait_proofs =
-                    solve_item_implied_traits(s, trait_ref.def_id, trait_ref.args);
+                    solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
                 FullDefKind::TraitImpl(TraitImpl {
                     this: this.clone(),
                     param_env,
@@ -2069,7 +2089,8 @@ where
         is_positive: true,
     };
     // Trait proofs required by the trait.
-    let required_trait_proofs = solve_item_implied_traits(s, trait_ref.def_id, trait_ref.args);
+    let required_trait_proofs =
+        solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
     let types = tcx
         .associated_items(trait_ref.def_id)
         .in_definition_order()
@@ -2080,7 +2101,8 @@ where
             let ty =
                 ty::Ty::new_projection(tcx, ty::IsRigid::No, assoc.def_id, trait_ref.args).sinto(s);
             // Trait proofs required by the type.
-            let required_trait_proofs = solve_item_implied_traits(s, assoc.def_id, trait_ref.args);
+            let required_trait_proofs =
+                solve_item_implied_traits(s, assoc.def_id.sinto(s), trait_ref.args);
             (ty, required_trait_proofs)
         })
         .collect();

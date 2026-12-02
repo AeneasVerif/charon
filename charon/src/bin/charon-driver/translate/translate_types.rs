@@ -569,8 +569,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let parent_def = self.frontend_def(&parent)?;
             if let Some(parent_env) = parent_def.param_env()
                 && let Some(late_bound) = &parent_env.late_bound
-                // TODO: temporary workaround while DestructImpl doesn't have its own correct FullDef
-                && parent.def_id.as_derived() != Some(&front::DerivedItemKind::DestructImpl)
             {
                 // Rustc does not track the relationship between late bound lifetimes across
                 // bodies, so we fill in with erased regions to be inferred later.

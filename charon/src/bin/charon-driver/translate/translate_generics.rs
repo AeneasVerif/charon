@@ -554,10 +554,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             // Add generics from the parent item, recursively.
             if let Some(parent_item) = &param_env.soft_parent {
                 let parent_def = self.frontend_def(parent_item)?;
-                // TODO: temporary workaround while DestructImpl doesn't have its own correct FullDef
-                let include_parent_late_bound =
-                    parent_def.def_id().as_derived() != Some(&front::DerivedItemKind::DestructImpl);
-                self.push_generics_for_def(&parent_def, false, include_parent_late_bound)?;
+                self.push_generics_for_def(&parent_def, false, true)?;
             }
             let origin = Self::predicate_origin_for_def(def);
             self.push_param_env_without_parents(

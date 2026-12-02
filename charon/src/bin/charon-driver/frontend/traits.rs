@@ -232,10 +232,10 @@ pub fn translate_item_ref<'tcx, S: UnderOwnerState<'tcx>>(
 #[tracing::instrument(level = "trace", skip(s), ret)]
 pub fn solve_item_implied_traits<'tcx, S: UnderOwnerState<'tcx>>(
     s: &S,
-    def_id: RDefId,
+    def_id: DefId,
     generics: ty::GenericArgs<'tcx>,
 ) -> Vec<TraitProof<'tcx>> {
-    let predicates = ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), def_id.sinto(s));
+    let predicates = ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), def_id);
     solve_item_traits_inner(s, generics, predicates)
 }
 
