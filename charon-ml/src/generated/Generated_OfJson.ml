@@ -2549,6 +2549,8 @@ and rustc_attribute_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `String "RustcNonnullOptimizationGuaranteed" ->
         Ok RustcAttributeKindRustcNonnullOptimizationGuaranteed
     | `String "RustcReallocator" -> Ok RustcAttributeKindRustcReallocator
+    | `String "RustcTestEntrypointMarker" ->
+        Ok RustcAttributeKindRustcTestEntrypointMarker
     | `Assoc [ ("ShouldPanic", `Assoc [ ("reason", reason) ]) ] ->
         let* reason = option_of_json string_of_json ctx reason in
         Ok (RustcAttributeKindShouldPanic reason)

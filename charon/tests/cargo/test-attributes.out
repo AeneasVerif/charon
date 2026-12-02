@@ -369,6 +369,7 @@ pub const test_attributes::tests::test_ignore::{promoted_const}: str = "tests::t
 
 struct test_attributes::tests::test_ignore::{closure} {}
 
+#[test]
 #[ignore]
 fn test_attributes::tests::test_ignore#1()
 {
@@ -512,6 +513,7 @@ struct test_attributes::tests::test_should_panic::{closure} {}
 
 pub const test_attributes::tests::test_should_panic#1::{promoted_const}: str = "This test should panic" with_metadata(22usize)
 
+#[test]
 #[should_panic]
 fn test_attributes::tests::test_should_panic#1()
 {
@@ -662,6 +664,7 @@ pub const test_attributes::tests::test_foo::{promoted_const}: str = "tests::test
 
 struct test_attributes::tests::test_foo::{closure} {}
 
+#[test]
 fn test_attributes::tests::test_foo#1()
 {
     let mut _0: (); // return

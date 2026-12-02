@@ -50,7 +50,10 @@ pub enum Attribute {
     HasContract { kind: String, contract: FunDeclId },
     /// A doc-comment such as `/// ...`.
     DocComment(String),
-    /// A built-in attribute.
+    /// A built-in attribute, as set by rustc. We only translate a subset of all attributes.
+    ///
+    /// Note that `#[test]` gets desugared by rustc. To find functions with `#[test]`, look
+    /// instead for `RustcTestEntrypointMarker`.
     Builtin(from_rustc::AttributeKind),
     /// None of the above.
     Unknown(RawAttribute),

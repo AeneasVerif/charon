@@ -69,6 +69,10 @@ pub struct CargoArgs {
     #[command(flatten)]
     pub opts: CliOpts,
 
+    /// Compile in test mode just like `cargo test`.
+    #[arg(long)]
+    pub test: bool,
+
     /// Args that `cargo build` accepts.
     #[arg(last = true)]
     pub cargo: Vec<String>,

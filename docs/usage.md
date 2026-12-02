@@ -8,6 +8,8 @@ Charon provides various options and flags to tweak its behaviour: you can displa
 documentation with `--help`.
 In particular, you can pretty-print the translated crate with both `--print-ullbc` and `--print-llbc`, depending on the Charon intermediate representation you wish to use.
 
+`charon cargo` can select which (sub)crates to compile, just like `cargo`. `charon cargo` by default compiles the same as `cargo build`. Pass `--test` to compile the same as `cargo test`. It then supports the same selection options as `cargo`: pass `-p <package>` to compile a specific package, and `--bin <binary>`/`--lib` to select the corresponding binary/lib.
+
 Charon supports per-crate configuration via the `[package.metadata.charon]` section in `Cargo.toml`. 
 The exact list can be found by looking at `src/bin/charon/toml_config.rs`. 
 If an option is set both as a CLI flag and as a toml value and we can't merge them, the CLI flag wins.
@@ -25,7 +27,7 @@ These patterns are used most notably for the `--include`/`--exclude` cli options
 in Rust and OCaml with NameMatcher. Caveat: the Rust and OCaml name matchers differ in input syntax
 and behavior; this is tracked in https://github.com/AeneasVerif/charon/issues/319.
 
-TODO: explain syntax and behavior.
+The syntax of names is explain in [What Charon Translates](what_charon_translates.md).
 
 Note: for well-known built-in items, you can often use `ItemMeta.lang_item` instead; it contains an
 identifier meant for this purpose, documented

@@ -1397,6 +1397,7 @@ let pp_rustc_attribute_kind (fmt : Format.formatter)
   | RustcAttributeKindRustcNonnullOptimizationGuaranteed ->
       pp_string fmt "rustc_nonnull_optimization_guaranteed"
   | RustcAttributeKindRustcReallocator -> pp_string fmt "rustc_reallocator"
+  | RustcAttributeKindRustcTestEntrypointMarker -> pp_string fmt "test"
   | RustcAttributeKindShouldPanic reason ->
       pp_string fmt "should_panic";
       Option.iter

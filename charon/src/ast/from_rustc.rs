@@ -136,6 +136,8 @@ pub enum AttributeKind {
     RustcNonnullOptimizationGuaranteed,
     /// Represents `#[rustc_reallocator]`
     RustcReallocator,
+    /// Represents the trace attribute of the `test` macro.
+    RustcTestEntrypointMarker,
     /// Represents `#[should_panic]`
     ShouldPanic { reason: Option<Ustr> },
     /// Represents `#[target_feature(enable = "...")]` and

@@ -1,0 +1,104 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct str {
+  _0: [u8],
+}
+
+// Full name: core::panicking::panic
+#[track_caller]
+#[lang_item(Panic)]
+pub fn panic(_1: &'static str) -> !
+= <opaque>
+
+// Full name: core::panicking::panic_default_msg
+#[track_caller]
+pub fn panic_default_msg() -> !
+= <opaque>
+
+struct () {}
+
+// Full name: test_mode::answer
+fn answer() -> u32
+{
+    let mut _0: u32; // return
+
+    storage_live(_0)
+    _0 = const 42u32
+    return
+}
+
+pub const test_mode::tests::plain#1::{promoted_const}: str = "assertion failed: super::answer() == 42" with_metadata(39usize)
+
+// Full name: test_mode::tests::plain#1
+#[test]
+fn plain()
+{
+    let mut _0: (); // return
+    let mut _1: bool; // anonymous local
+    let mut _2: u32; // anonymous local
+    let mut _3: !; // anonymous local
+    let mut _4: &'1 str; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    _2 = answer()
+    ↳⚡ unwind_continue
+    _1 = move _2 == const 42u32
+    if move _1 {
+    } else {
+        storage_dead(_2)
+        storage_live(_3)
+        storage_live(_4)
+        _4 = &test_mode::tests::plain#1::{promoted_const} with_metadata(const 39usize)
+        _3 = panic(move _4)
+        ↳⚡ unwind_continue
+    }
+    storage_dead(_2)
+    storage_dead(_1)
+    _0 = ()
+    return
+}
+
+// Full name: test_mode::tests::panics#1
+#[test]
+#[should_panic]
+fn panics()
+{
+    let mut _0: (); // return
+    let mut _1: !; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = panic_default_msg()
+    ↳⚡ unwind_continue
+}
+
+// Full name: test_mode::tests::ignored#1
+#[test]
+#[ignore]
+fn ignored()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+
+

@@ -89,14 +89,19 @@ pub fn main() -> Result<()> {
             } else {
                 translate_with_cargo
             };
+            let subcommand = if subcmd_cargo.test {
+                CargoSubcommand::Test
+            } else {
+                CargoSubcommand::Build
+            };
             let targets = std::mem::take(&mut options.targets);
             if targets.is_empty() {
-                translate(options, subcmd_cargo.cargo)?
+                translate(options, subcommand, subcmd_cargo.cargo)?
             } else {
                 translate_multi_target(targets, options, |opts: CliOpts, target: &str| {
                     let mut cargo_args = subcmd_cargo.cargo.clone();
                     cargo_args.extend(["--target".to_owned(), target.to_owned()]);
-                    translate(opts, cargo_args)
+                    translate(opts, subcommand, cargo_args)
                 })?
             }
         }
@@ -203,6 +208,7 @@ fn translate_multi_target(
 /// Run cargo once, translating each selected crate as a local crate, then merge the results.
 fn translate_merged_crates(
     options: CliOpts,
+    subcommand: CargoSubcommand,
     cargo_args: Vec<String>,
 ) -> anyhow::Result<ExitStatus> {
     let temp_dir = tempfile::tempdir().context("failed to create temp dir")?;
@@ -210,14 +216,14 @@ fn translate_merged_crates(
     // Each crate is written to `<temp_dir>/<crate_name>.<extension>`.
     opts.dest_dir = Some(temp_dir.path().to_owned());
     opts.dest_file = None;
-    let status = translate_with_cargo(opts, cargo_args.clone())?;
+    let status = translate_with_cargo(opts, subcommand, cargo_args.clone())?;
     if !status.success() {
         return Ok(status);
     }
 
     // TODO: a lib and a bin of the same package have the same crate name and overwrite each
     // other's output.
-    let crate_names = cargo_targets(toolchain::in_toolchain("cargo")?, &cargo_args)?
+    let crate_names = cargo_targets(toolchain::in_toolchain("cargo")?, subcommand, &cargo_args)?
         .into_iter()
         .unique()
         .collect_vec();
@@ -293,8 +299,27 @@ fn output_merged_crate(options: &CliOpts, merged: CrateData) -> anyhow::Result<E
     Ok(ExitStatus::default())
 }
 
+/// The cargo command that compiles the selected crates.
+#[derive(Debug, Clone, Copy)]
+enum CargoSubcommand {
+    /// `cargo build`
+    Build,
+    /// `cargo test --no-run`
+    Test,
+}
+
+impl CargoSubcommand {
+    fn args(self) -> &'static [&'static str] {
+        match self {
+            Self::Build => &["build"],
+            Self::Test => &["test", "--no-run"],
+        }
+    }
+}
+
 fn translate_with_cargo(
     mut options: CliOpts,
+    subcommand: CargoSubcommand,
     mut cargo_args: Vec<String>,
 ) -> anyhow::Result<ExitStatus> {
     ensure_rustup();
@@ -343,11 +368,11 @@ fn translate_with_cargo(
     // `CHARON_SELECTED_CRATE_{crate_name}` changes, then cache should be invalidated and the
     // driver re-run. We then set it with a fresh value for all the crates that are targeted by the
     // current command (e.g. the workspace roots, or a crate selected with `-p`).
-    for crate_name in cargo_targets(cargo()?, &cargo_args)? {
+    for crate_name in cargo_targets(cargo()?, subcommand, &cargo_args)? {
         let nonce = fresh_nonce();
         cmd.env(selected_crate_var(&crate_name), &nonce);
     }
-    cmd.arg("build");
+    cmd.args(subcommand.args());
     cmd.args(cargo_args);
     trace!("running {cmd:?}");
     Ok(cmd
@@ -357,8 +382,12 @@ fn translate_with_cargo(
         .expect("failed to wait for cargo?"))
 }
 
-/// Returns the names of the crates that `cargo build <build_args>` selects, using `cmd` to run cargo.
-fn cargo_targets(mut cmd: Command, build_args: &[String]) -> anyhow::Result<Vec<String>> {
+/// Returns the names of the crates that `cargo <subcommand> <build_args>` selects, using `cmd` to run cargo.
+fn cargo_targets(
+    mut cmd: Command,
+    subcommand: CargoSubcommand,
+    build_args: &[String],
+) -> anyhow::Result<Vec<String>> {
     /// The parts of cargo's `--unit-graph` output we use.
     #[derive(Deserialize)]
     struct UnitGraph {
@@ -374,19 +403,21 @@ fn cargo_targets(mut cmd: Command, build_args: &[String]) -> anyhow::Result<Vec<
         name: String,
     }
 
-    cmd.args(["build", "--unit-graph", "-Z", "unstable-options"]);
+    cmd.args(subcommand.args());
+    cmd.args(["--unit-graph", "-Z", "unstable-options"]);
     cmd.args(build_args);
     trace!("running {cmd:?}");
     let output = cmd.output().context("could not run cargo")?;
     if !output.status.success() {
         anyhow::bail!(
-            "`cargo build --unit-graph` failed with {}:\n{}",
+            "`cargo {} --unit-graph` failed with {}:\n{}",
+            subcommand.args().join(" "),
             output.status,
             String::from_utf8_lossy(&output.stderr)
         );
     }
     let graph: UnitGraph = serde_json::from_slice(&output.stdout)
-        .context("could not parse the output of `cargo build --unit-graph`")?;
+        .context("could not parse the output of `cargo --unit-graph`")?;
     Ok(graph
         .roots
         .into_iter()

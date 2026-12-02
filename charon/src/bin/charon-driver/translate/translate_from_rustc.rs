@@ -169,6 +169,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 Ok(from_rustc::AttributeKind::RustcNonnullOptimizationGuaranteed)
             }
             AttributeKind::RustcReallocator => Ok(from_rustc::AttributeKind::RustcReallocator),
+            AttributeKind::RustcTestEntrypointMarker => {
+                Ok(from_rustc::AttributeKind::RustcTestEntrypointMarker)
+            }
             AttributeKind::ShouldPanic { reason } => Ok(from_rustc::AttributeKind::ShouldPanic {
                 reason: (reason)
                     .as_ref()

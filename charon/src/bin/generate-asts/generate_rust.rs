@@ -84,6 +84,7 @@ impl RustcDatatypes {
                     "RustcNoWritable",
                     "RustcNonnullOptimizationGuaranteed",
                     "RustcReallocator",
+                    "RustcTestEntrypointMarker",
                     "ShouldPanic",
                     "TargetFeature",
                     "TrackCaller",
