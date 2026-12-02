@@ -1349,12 +1349,21 @@ pub fn translate<'tcx>(
                 let items = ctx.all_items();
                 let mut add_if_attr_matches = |def_id: DefId| {
                     let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
-                    if !matches!(def_id.kind, front::DefKind::Mod)
-                        && def_id.attrs(tcx).iter().any(|a| {
+                    if matches!(def_id.kind, front::DefKind::Mod) {
+                        return;
+                    }
+                    let attrs = def_id.attrs(tcx);
+                    let matches = match attr_path.as_slice() {
+                        // The `#[test]` attribute is expanded by rustc and no longer exists at
+                        // this stage; `RustcTestEntrypointMarker` marks the test functions we want.
+                        [sym::test] => rustc_attr_ir::find_attr!(attrs, RustcTestEntrypointMarker),
+                        // Otherwise, look for a tool attribute.
+                        _ => attrs.iter().any(|a| {
                             matches!(a, rustc_attr_ir::Attribute::Tool { item, .. }
                                 if *item.path.segments == *attr_path)
-                        })
-                    {
+                        }),
+                    };
+                    if matches {
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                     }
                 };

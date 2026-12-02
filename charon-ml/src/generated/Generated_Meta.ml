@@ -127,7 +127,12 @@ and attribute =
           - [kind]
           - [contract] *)
   | AttrDocComment of string  (** A doc-comment such as [/// ...]. *)
-  | AttrBuiltin of rustc_attribute_kind  (** A built-in attribute. *)
+  | AttrBuiltin of rustc_attribute_kind
+      (** A built-in attribute, as set by rustc. We only translate a subset of
+          all attributes.
+
+          Note that [#[test]] gets desugared by rustc. To find functions with
+          [#[test]], look instead for [RustcTestEntrypointMarker]. *)
   | AttrUnknown of raw_attribute  (** None of the above. *)
 
 (** Represents parsed *built-in* inert attributes.
@@ -263,6 +268,8 @@ and rustc_attribute_kind =
   | RustcAttributeKindRustcNonnullOptimizationGuaranteed
       (** Represents [#[rustc_nonnull_optimization_guaranteed]]. *)
   | RustcAttributeKindRustcReallocator  (** Represents [#[rustc_reallocator]] *)
+  | RustcAttributeKindRustcTestEntrypointMarker
+      (** Represents the trace attribute of the [test] macro. *)
   | RustcAttributeKindShouldPanic of string option
       (** Represents [#[should_panic]]
 

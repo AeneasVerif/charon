@@ -1950,6 +1950,7 @@ impl Display for from_rustc::AttributeKind {
                 write!(f, "rustc_nonnull_optimization_guaranteed")
             }
             AttributeKind::RustcReallocator => write!(f, "rustc_reallocator"),
+            AttributeKind::RustcTestEntrypointMarker => write!(f, "test"),
             AttributeKind::ShouldPanic { reason } => {
                 write!(f, "should_panic")?;
                 if let Some(reason) = reason {

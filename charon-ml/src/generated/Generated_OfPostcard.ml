@@ -2116,10 +2116,11 @@ and rustc_attribute_kind_of_postcard (ctx : of_postcard_ctx)
      | 21 -> Ok RustcAttributeKindRustcNoWritable
      | 22 -> Ok RustcAttributeKindRustcNonnullOptimizationGuaranteed
      | 23 -> Ok RustcAttributeKindRustcReallocator
-     | 24 ->
+     | 24 -> Ok RustcAttributeKindRustcTestEntrypointMarker
+     | 25 ->
          let* reason = option_of_postcard string_of_postcard ctx st in
          Ok (RustcAttributeKindShouldPanic reason)
-     | 25 ->
+     | 26 ->
          let* features =
            list_of_postcard
              (pair_of_postcard string_of_postcard span_of_postcard)
@@ -2128,7 +2129,7 @@ and rustc_attribute_kind_of_postcard (ctx : of_postcard_ctx)
          let* attr_span = span_of_postcard ctx st in
          let* was_forced = bool_of_postcard ctx st in
          Ok (RustcAttributeKindTargetFeature (features, attr_span, was_forced))
-     | 26 ->
+     | 27 ->
          let* _0 = span_of_postcard ctx st in
          Ok (RustcAttributeKindTrackCaller _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
