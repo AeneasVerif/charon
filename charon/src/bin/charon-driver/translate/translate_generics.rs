@@ -299,15 +299,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             .binding_levels
             .iter_enumerated()
             .filter(|(_, l)| l.counts_for_de_bruijn)
-            .nth(frontend_dbid)
-            && let Some(rid) = level.bound_region_vars.get(var)
+            .nth(frontend_dbid.as_usize())
+            && let Some(rid) = level.bound_region_vars.get(var.as_usize())
         {
             Ok(DeBruijnVar::bound(charon_dbid, *rid))
         } else {
             raise_error!(
                 self,
                 span,
-                "Unexpected error: could not find region '{frontend_dbid}_{var}"
+                "Unexpected error: could not find region '{}_{}",
+                frontend_dbid.as_usize(),
+                var.as_usize()
             )
         }
     }

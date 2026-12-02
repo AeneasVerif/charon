@@ -2,6 +2,8 @@ use crate::frontend::prelude::*;
 
 use rustc_middle::ty;
 
+sinto_reexport!(rustc_abi::Align);
+
 /// Reflects [`ty::VariantDiscr`]
 #[derive(Debug, Clone, AdtInto)]
 #[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::VariantDiscr, state: S as gstate)]
@@ -169,23 +171,4 @@ pub struct ReprFlags {
     pub is_c: bool,
     pub is_transparent: bool,
     pub is_simd: bool,
-}
-
-/// Reflects [`rustc_abi::Align`]. We store the exponent of the alignment.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: rustc_abi::Align, state: S as _s)]
-pub struct Align {
-    /// The real alignment is `1 << (pow2_plus_one - 1)`. We store `pow2 + 1` to have a niche.
-    #[value({
-           std::num::NonZeroU8::new(self.bytes().trailing_zeros() as u8 + 1).unwrap()
-        })]
-    pow2_plus_one: std::num::NonZeroU8,
-}
-
-impl Align {
-    /// The alignment in bytes.
-    pub fn bytes(self) -> u64 {
-        1 << (self.pow2_plus_one.get() - 1)
-    }
 }

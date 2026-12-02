@@ -429,21 +429,6 @@ pub enum ConstKind {
     PromotedConst,
 }
 
-/// Reflects [`rustc_attr_ir::InlineAttr`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: rustc_attr_ir::InlineAttr, state: S as _s)]
-pub enum InlineAttr {
-    None,
-    Hint,
-    Always,
-    Never,
-    Force {
-        attr_span: Span,
-        reason: Option<Symbol>,
-    },
-}
-
 /// Imbues [`rustc_hir::def::DefKind`] with a lot of extra information.
 #[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
@@ -860,6 +845,8 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
         })
         .collect()
 }
+
+sinto_reexport!(rustc_attr_ir::InlineAttr);
 
 #[derive(Debug, Clone)]
 pub struct Fn<'tcx> {

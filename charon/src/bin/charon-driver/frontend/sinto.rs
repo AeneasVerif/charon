@@ -33,18 +33,9 @@ macro_rules! sinto_reexport {
             }
         }
     };
-}
-
-#[macro_export]
-macro_rules! sinto_as_usize {
-    ($($mod:ident)::+, $type:ident$(<$($lts:lifetime),*$(,)?>)?) => {
-        pub type $type = usize;
-        impl<$($($lts,)*)? S> SInto<S, $type> for $($mod)::+::$type$(<$($lts,)*>)? {
-            fn sinto(&self, _: &S) -> $type {
-                self.as_usize()
-            }
-        }
-    }
+    ($($path:path),* $(,)?) => {
+        $($crate::sinto_reexport!($path);)*
+    };
 }
 
 impl<S, LL, RR, L: SInto<S, LL>, R: SInto<S, RR>> SInto<S, (LL, RR)> for (L, R) {

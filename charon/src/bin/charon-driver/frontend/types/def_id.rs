@@ -13,13 +13,15 @@ use rustc_span::DUMMY_SP;
 use rustc_trait_elaboration::param_env_from_clauses;
 use {rustc_hir as hir, rustc_hir::def_id::DefId as RDefId, rustc_middle::ty};
 
-sinto_reexport!(hir::Safety);
-sinto_reexport!(hir::Mutability);
-sinto_reexport!(hir::def::CtorKind);
-sinto_reexport!(hir::def::MacroKinds);
-sinto_reexport!(hir::def::CtorOf);
-sinto_reexport!(rustc_span::symbol::Symbol);
-sinto_reexport!(rustc_span::symbol::ByteSymbol);
+sinto_reexport!(
+    hir::Safety,
+    hir::Mutability,
+    hir::def::CtorKind,
+    hir::def::MacroKinds,
+    hir::def::CtorOf,
+    rustc_span::symbol::Symbol,
+    rustc_span::symbol::ByteSymbol
+);
 
 /// Reflects [`rustc_hir::def::DefKind`]
 #[derive(AdtInto)]
