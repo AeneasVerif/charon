@@ -25,6 +25,14 @@ macro_rules! sinto_todo {
 
 #[macro_export]
 macro_rules! sinto_reexport {
+    ($($p:ident)::+ <$lt:lifetime>) => {
+        pub use $($p)::+;
+        impl<$lt, S> SInto<S, $($p)::+<$lt>> for $($p)::+<$lt> {
+            fn sinto(&self, _s: &S) -> $($p)::+<$lt> {
+                self.clone()
+            }
+        }
+    };
     ($path:path) => {
         pub use $path;
         impl<S> SInto<S, $path> for $path {
@@ -33,8 +41,9 @@ macro_rules! sinto_reexport {
             }
         }
     };
-    ($($path:path),* $(,)?) => {
-        $($crate::sinto_reexport!($path);)*
+    // Paths are matched as idents so the recursive call can still see the `<'tcx>`.
+    ($($($p:ident)::+ $(<$lt:lifetime>)?),* $(,)?) => {
+        $($crate::sinto_reexport!($($p)::+ $(<$lt>)?);)*
     };
 }
 

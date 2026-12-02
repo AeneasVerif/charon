@@ -304,7 +304,7 @@ pub struct RawPtrTy<'tcx> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RefTy<'tcx> {
-    pub region: Region,
+    pub region: Region<'tcx>,
     pub ty: Ty<'tcx>,
     pub mutbl: Mutability,
 }
@@ -312,7 +312,7 @@ pub struct RefTy<'tcx> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DynTraitTy<'tcx> {
     pub binder: DynBinder<'tcx, ()>,
-    pub region: Region,
+    pub region: Region<'tcx>,
 }
 
 impl<'tcx> DynTraitTy<'tcx> {

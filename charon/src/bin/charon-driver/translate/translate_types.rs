@@ -1,5 +1,4 @@
 use itertools::Itertools;
-use rustc_hash::FxHashMap as HashMap;
 use rustc_middle::ty;
 use rustc_trait_elaboration::ItemId;
 
@@ -49,38 +48,39 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn translate_region(
         &mut self,
         span: Span,
-        region: &front::Region,
+        region: &ty::Region<'tcx>,
     ) -> Result<Region, Error> {
-        use crate::frontend::RegionKind::*;
-        match &region.kind {
-            ReErased => Ok(self.translate_erased_region()),
-            ReStatic => Ok(Region::Static),
-            ReBound(front::BoundVarIndexKind::Bound(id), br) => {
-                Ok(match self.lookup_bound_region(span, *id, br.var) {
+        match region.kind() {
+            ty::ReErased => Ok(self.translate_erased_region()),
+            ty::ReStatic => Ok(Region::Static),
+            ty::ReBound(ty::BoundVarIndexKind::Bound(id), br) => {
+                Ok(match self.lookup_bound_region(span, id, br.var) {
                     Ok(var) => Region::Var(var),
                     Err(_) => Region::Erased,
                 })
             }
-            ReEarlyParam(region) => Ok(match self.lookup_early_region(span, region) {
+            ty::ReEarlyParam(region) => Ok(match self.lookup_early_region(span, &region) {
                 Ok(var) => Region::Var(var),
                 Err(_) => Region::Erased,
             }),
-            ReLateParam(region) => Ok(Region::Var(self.lookup_late_param_region(span, region)?)),
-            RePlaceholder(placeholder) => {
+            ty::ReLateParam(region) => {
+                Ok(Region::Var(self.lookup_late_param_region(span, &region)?))
+            }
+            ty::RePlaceholder(placeholder) => {
                 // We use placeholders to track some closure regions that rustc erases.
                 for (dbid, level) in self.binding_levels.iter_enumerated() {
-                    if let Some(&rid) = level.extra_early_region_vars.get(placeholder) {
+                    if let Some(&rid) = level.extra_early_region_vars.get(&placeholder) {
                         return Ok(Region::Var(DeBruijnVar::bound(dbid, rid)));
                     }
                 }
-                if let front::BoundRegionKind::NamedForPrinting(name) = placeholder.bound.kind
+                if let ty::BoundRegionKind::NamedForPrinting(name) = placeholder.bound.kind
                     && name.to_string().starts_with("__charon_closure_region_")
                 {
                     return Ok(self.translate_erased_region());
                 }
                 raise_error!(self, span, "Unexpected placeholder region: {region:?}")
             }
-            ReVar(..) => {
+            ty::ReVar(..) => {
                 // Shouldn't exist outside of type inference.
                 raise_error!(
                     self,
@@ -88,7 +88,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     "Should not exist outside of type inference: {region:?}"
                 )
             }
-            ReBound(..) | ReError(..) => {
+            ty::ReBound(..) | ty::ReError(..) => {
                 raise_error!(self, span, "Unexpected region kind: {region:?}")
             }
         }
@@ -577,17 +577,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 "Inferred arguments don't match their definition: {template:?} vs {actual:?}: {err:?}"
             ),
         };
-        let mapping: HashMap<front::PlaceholderRegion, ty::Region<'tcx>> = mapping
-            .into_iter()
-            .map(|(placeholder, region)| Ok((self.catch_sinto(span, &placeholder)?, region)))
-            .collect::<Result<_, Error>>()?;
         for placeholder in &param_env.extra_early_regions {
             // Normalization may discard a parameter, for example through an associated type.
             let region = mapping
                 .get(placeholder)
                 .copied()
                 .unwrap_or(self.tcx.lifetimes.re_erased);
-            let region = self.catch_sinto(span, &region)?;
             regions.push(self.translate_region(span, &region)?);
         }
         Ok(regions)

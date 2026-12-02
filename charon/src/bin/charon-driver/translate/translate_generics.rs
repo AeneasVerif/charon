@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use std::mem;
 
 use crate::frontend as front;
-use crate::frontend::{BaseState, Symbol};
+use crate::frontend::{BaseState, SInto, Symbol};
 use rustc_middle::ty;
 
 use super::translate_ctx::{ItemTransCtx, TransItemSource};
@@ -39,7 +39,7 @@ pub(crate) struct BindingLevel<'tcx> {
     /// Extra early regions recovered by unerasing some regions that rustc keeps erased in args.
     /// Relevant for closures and inline consts. The frontend represents these regions with placeholder
     /// regions.
-    pub extra_early_region_vars: HashMap<front::PlaceholderRegion, RegionId>,
+    pub extra_early_region_vars: HashMap<front::PlaceholderRegion<'tcx>, RegionId>,
     /// The map of named `ReLateParam` regions bound at this binder.
     pub late_named_region_vars: HashMap<front::DefId, RegionId>,
     /// The map of anon `ReLateParam` regions bound at this binder, indexed by the scope `DefId`
@@ -164,7 +164,7 @@ impl<'tcx> BindingLevel<'tcx> {
 
     /// Extra lifetimes unerased from the closure arguments. The frontend represents them with placeholder
     /// regions; they are parameters of the closure struct.
-    pub fn push_unerased_region(&mut self, region: front::PlaceholderRegion) {
+    pub fn push_unerased_region(&mut self, region: front::PlaceholderRegion<'tcx>) {
         let region_id = self
             .params
             .regions
@@ -349,16 +349,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     pub(crate) fn lookup_late_param_region(
         &mut self,
         span: Span,
-        region: &front::LateParamRegion,
+        region: &ty::LateParamRegion<'tcx>,
     ) -> Result<RegionDbVar, Error> {
-        use front::LateParamRegionKind::*;
+        use ty::LateParamRegionKind::*;
         match &region.kind {
             Anon(index) | NamedAnon(index, _) => {
+                let scope: front::DefId = region.scope.sinto(&self.frontend_state);
                 let Some((dbid, regions)) =
                     self.binding_levels
                         .iter_enumerated()
                         .find_map(|(dbid, binder)| {
-                            Some((dbid, binder.late_anon_region_vars.get(&region.scope)?))
+                            Some((dbid, binder.late_anon_region_vars.get(&scope)?))
                         })
                 else {
                     raise_error!(
@@ -376,16 +377,19 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
                 Ok(DeBruijnVar::bound(dbid, region_id))
             }
-            Named(def_id, _) => self.lookup_param(
-                span,
-                |bl| {
-                    bl.late_named_region_vars
-                        .get(def_id)
-                        .copied()
-                        .map(DeBruijnVar::new_at_zero)
-                },
-                || format!("the late-bound region variable {region:?}"),
-            ),
+            Named(def_id) => {
+                let def_id: front::DefId = def_id.sinto(&self.frontend_state);
+                self.lookup_param(
+                    span,
+                    |bl| {
+                        bl.late_named_region_vars
+                            .get(&def_id)
+                            .copied()
+                            .map(DeBruijnVar::new_at_zero)
+                    },
+                    || format!("the late-bound region variable {region:?}"),
+                )
+            }
             ClosureEnv => {
                 raise_error!(self, span, "Unexpected late-bound region: {region:?}")
             }
@@ -597,8 +601,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     ) -> Result<(), Error> {
         self.push_generic_params(&param_env.generics)?;
         for region in &param_env.extra_early_regions {
-            self.innermost_binder_mut()
-                .push_unerased_region(region.clone());
+            self.innermost_binder_mut().push_unerased_region(*region);
         }
         self.register_predicates(&param_env.predicates, origin)?;
         if include_late_bound && let Some(late_bound) = &param_env.late_bound {

@@ -17,7 +17,6 @@ pub use ty::*;
 pub use vars::*;
 
 use crate::frontend::prelude::*;
-use crate::frontend::sinto_todo;
 
 sinto_reexport!(rustc_span::Span);
 
@@ -30,8 +29,6 @@ impl<'s, S: UnderOwnerState<'s>, T: SInto<S, U>, U> SInto<S, Spanned<U>> for Spa
         }
     }
 }
-
-sinto_todo!(rustc_span, ErrorGuaranteed);
 
 /// Reflects [`rustc_span::symbol::Ident`]
 pub type Ident = (Symbol, Span);

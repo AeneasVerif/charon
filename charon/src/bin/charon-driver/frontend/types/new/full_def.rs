@@ -374,7 +374,7 @@ pub struct ParamEnv<'tcx> {
     pub late_bound: Option<LateBinder<()>>,
     /// Extra early regions that we add to replace regions that rustc normally erases. We represent
     /// them with placeholders so the types that mention them can still flow through rustc APIs.
-    pub extra_early_regions: Vec<PlaceholderRegion>,
+    pub extra_early_regions: Vec<PlaceholderRegion<'tcx>>,
     /// Required predicates for the item (see `traits::utils::required_predicates`).
     pub predicates: GenericPredicates<'tcx>,
     /// A reference to the parent of this item, with appropriate args.

@@ -10,9 +10,10 @@ sinto_reexport!(
     ty::EarlyParamRegion,
     ty::BoundVarIndexKind,
     ty::DebruijnIndex,
-    ty::RegionVid,
     ty::InferTy,
-    ty::Variance
+    ty::Variance,
+    ty::Region<'tcx>,
+    ty::PlaceholderRegion<'tcx>,
 );
 
 /// Reflects [`ty::BoundTyKind`]
@@ -52,17 +53,6 @@ pub enum BoundRegionKind {
     ClosureEnv,
 }
 
-/// Reflects [`ty::BoundRegion`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::BoundRegion<'tcx>, state: S as s)]
-pub struct BoundRegion {
-    pub var: BoundVar,
-    pub kind: BoundRegionKind,
-}
-
-/// Reflects [`ty::PlaceholderRegion`]
-pub type PlaceholderRegion = Placeholder<BoundRegion>;
 /// Reflects [`ty::PlaceholderConst`]
 pub type PlaceholderConst = Placeholder<BoundVar>;
 /// Reflects [`ty::PlaceholderType`]
@@ -102,58 +92,13 @@ impl<'tcx, S: UnderOwnerState<'tcx>, T: SInto<S, U>, U> SInto<S, Canonical<U>>
     }
 }
 
-/// Reflects [`ty::LateParamRegion`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::LateParamRegion<'tcx>, state: S as s)]
-pub struct LateParamRegion {
-    pub scope: DefId,
-    pub kind: LateParamRegionKind,
-}
-
-/// Reflects [`ty::LateParamRegionKind`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::LateParamRegionKind, state: S as s)]
-pub enum LateParamRegionKind {
-    Anon(u32),
-    NamedAnon(u32, Symbol),
-    #[custom_arm(&FROM_TYPE::Named(def_id) => TO_TYPE::Named(def_id.sinto(s), s.base().tcx.item_name(def_id).sinto(s)),)]
-    Named(DefId, Symbol),
-    ClosureEnv,
-}
-
-/// Reflects [`ty::RegionKind`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::RegionKind<'tcx>, state: S as gstate)]
-pub enum RegionKind {
-    ReEarlyParam(EarlyParamRegion),
-    ReBound(BoundVarIndexKind, BoundRegion),
-    ReLateParam(LateParamRegion),
-    ReStatic,
-    ReVar(RegionVid),
-    RePlaceholder(PlaceholderRegion),
-    ReErased,
-    ReError(ErrorGuaranteed),
-}
-
-/// Reflects [`ty::Region`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::Region<'tcx>, state: S as s)]
-pub struct Region {
-    #[value(self.kind().sinto(s))]
-    pub kind: RegionKind,
-}
-
 /// Reflects both [`ty::GenericArg`] and [`ty::GenericArgKind`]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[derive(EnumAsInner)]
 #[derive(AdtInto)]
 #[args(< S: UnderOwnerState<'tcx>>, from: ty::GenericArgKind<'tcx>, state: S as s)]
 pub enum GenericArg<'tcx> {
-    Lifetime(Region),
+    Lifetime(Region<'tcx>),
     Type(Ty<'tcx>),
     Const(ConstantExpr<'tcx>),
 }
