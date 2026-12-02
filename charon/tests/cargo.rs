@@ -381,6 +381,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             &["--tests".to_owned()],
             Success,
         ),
+        mktest(
+            "test-mode",
+            root.join("test-mode"),
+            &["--start-from-attribute=test".to_owned()],
+            &["--tests".to_owned()],
+            Success,
+        ),
     ];
 
     let args = libtest_mimic::Arguments::from_args();
