@@ -587,9 +587,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(());
         }
         let trait_def = self.poly_frontend_def(trait_def_id)?;
-        let front::FullDefKind::Trait(t) = trait_def.kind() else {
-            unreachable!()
-        };
+        let t = trait_def.kind().as_trait().unwrap();
         let names = self
             .translated
             .assoc_item_names

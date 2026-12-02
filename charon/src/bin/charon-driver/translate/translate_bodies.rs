@@ -383,9 +383,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
-        let front::FullDefKind::Ctor(ctor) = def.kind() else {
-            unreachable!()
-        };
+        let ctor = def.kind().as_ctor().unwrap();
         let tref = self.translate_type_decl_ref(
             span,
             &def.this()
@@ -430,9 +428,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         //     core::slice::into_vec(y)
         // }
         let tcx = self.tcx;
-        let front::FullDefKind::Fn(f) = def.kind() else {
-            unreachable!()
-        };
+        let f = def.kind().as_fn().unwrap();
         let frontend_sig = f.sig().frontend_skip_binder_ref();
         let sig = self.translate_fun_sig(span, frontend_sig)?;
 
@@ -610,9 +606,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        let front::FullDefKind::Fn(_) = def.kind() else {
-            unreachable!()
-        };
+        assert!(def.kind().is_fn());
         let def_id = def.def_id().as_real_def_id().unwrap();
         let rustc_args = def.this().rustc_args(self.frontend_state_with_id());
         let rustc_sig = self.tcx.fn_sig(def_id).instantiate(self.tcx, rustc_args);

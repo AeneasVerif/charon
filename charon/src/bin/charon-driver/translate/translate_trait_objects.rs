@@ -953,9 +953,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // In mono mode the vtable field is an erased pointer, so we must compute the real
                 // type of the shim to cast from.
                 let method_def = self.frontend_def(item_ref)?;
-                let front::FullDefKind::AssocFn(f) = method_def.kind() else {
-                    unreachable!()
-                };
+                let f = method_def.kind().as_assoc_fn().unwrap();
                 let vtable_sig = f
                     .vtable_sig(self.frontend_state())
                     .expect("a callable with a vtable must be dyn-compatible");
@@ -983,9 +981,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let impl_ref = vtable_def.this().peel_derived(self.frontend_state());
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
-        let front::FullDefKind::Trait(poly_trait) = poly_trait_def.kind() else {
-            unreachable!()
-        };
+        let poly_trait = poly_trait_def.kind().as_trait().unwrap();
 
         let implemented_trait = self.translate_trait_decl_ref(span, implemented_trait_ref)?;
         let trait_id = implemented_trait.id;
@@ -1034,9 +1030,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &impl_ref.make_derived(s, front::DerivedItemKind::VTableDropShim),
                     )?;
                     if self.monomorphize() {
-                        let front::FullDefKind::Trait(trait_def) = trait_def.kind() else {
-                            unreachable!()
-                        };
+                        let trait_def = trait_def.kind().as_trait().unwrap();
                         let dyn_self = trait_def
                             .dyn_self()
                             .expect("vtable trait must be dyn-compatible");

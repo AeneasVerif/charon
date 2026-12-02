@@ -137,9 +137,7 @@ impl<'tcx, 'a> Callable<'tcx, 'a> {
     }
 
     fn for_closure_def(def: &'a front::FullDef<'tcx>) -> Self {
-        let front::FullDefKind::Closure(closure) = def.kind() else {
-            unreachable!()
-        };
+        let closure = def.kind().as_closure().unwrap();
         Self {
             item: def.this(),
             kind: CallableKind::Closure(translate_closure_kind(closure.kind())),
@@ -283,9 +281,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
     ) -> Result<ClosureInfo, Error> {
         use ClosureKind::*;
-        let front::FullDefKind::Closure(closure) = def.kind() else {
-            unreachable!()
-        };
+        let closure = def.kind().as_closure().unwrap();
         let kind = translate_closure_kind(closure.kind());
 
         let method_item = def.this().make_derived(
@@ -564,9 +560,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
-        let front::FullDefKind::Closure(closure) = &def.kind else {
-            unreachable!()
-        };
+        let closure = def.kind().as_closure().unwrap();
 
         trace!("About to translate closure as fn:\n{:?}", def.def_id());
 

@@ -917,9 +917,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        let front::FullDefKind::Trait(t) = &def.kind else {
-            unreachable!()
-        };
+        let t = def.kind().as_trait().unwrap();
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
             self.translate_trait_predicate(span, t.self_predicate())?,
@@ -1182,9 +1180,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
 
-        let front::FullDefKind::TraitImpl(timpl) = &def.kind else {
-            unreachable!()
-        };
+        let timpl = def.kind().as_trait_impl().unwrap();
 
         // Retrieve the information about the implemented trait.
         let trait_pred = timpl.trait_pred();
@@ -1546,9 +1542,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Monomorphic traits have no associated types.
         if !self.monomorphize() {
             let trait_def = self.poly_frontend_def(&vimpl.trait_pred.trait_ref.def_id)?;
-            let front::FullDefKind::Trait(t) = trait_def.kind() else {
-                panic!()
-            };
+            let t = trait_def.kind().as_trait().unwrap();
             let trait_items = t.items(self.frontend_state());
             let type_items = trait_items
                 .iter()

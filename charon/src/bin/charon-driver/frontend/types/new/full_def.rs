@@ -1,5 +1,6 @@
 use crate::frontend::prelude::*;
 
+use enum_as_inner::EnumAsInner;
 use rustc_attr_ir::LangItem;
 use rustc_hir as hir;
 use rustc_hir::def::DefKind as RDefKind;
@@ -335,9 +336,7 @@ where
                         vimpl.methods[0].decl_def_id.clone()
                     };
                     let method_def = decl_def_id.full_def(s);
-                    let FullDefKind::AssocFn(method_decl) = method_def.kind() else {
-                        unreachable!()
-                    };
+                    let method_decl = method_def.kind().as_assoc_fn().unwrap();
                     let assoc = method_decl.associated_item();
                     let rustc_sig = substitute(
                         tcx,
@@ -438,9 +437,7 @@ impl DefId {
             s.base().tcx.impl_trait_ref(def_id)
         } else {
             let def = self.full_def(s);
-            let FullDefKind::TraitImpl(impl_) = def.kind() else {
-                panic!("expected a trait impl: {self:?}")
-            };
+            let impl_ = def.kind().as_trait_impl().expect("expected a trait impl");
             ty::EarlyBinder::bind(s.base().tcx, impl_.rustc_trait_ref)
         }
     }
@@ -640,7 +637,7 @@ pub enum ConstKind {
 }
 
 /// Imbues [`rustc_hir::def::DefKind`] with a lot of extra information.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, EnumAsInner)]
 #[allow(clippy::large_enum_variant)]
 pub enum FullDefKind<'tcx> {
     // Types
@@ -1081,9 +1078,7 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
             .owner()
             .make_derived(DerivedItemKind::DropGlueMethodDef)
             .full_def_maybe_instantiated(s, args);
-        let FullDefKind::AssocFn(method) = method.kind() else {
-            unreachable!()
-        };
+        let method = method.kind().as_assoc_fn().unwrap();
         return vec![method.associated_item().clone()];
     }
     tcx.associated_items(def_id)
@@ -1172,9 +1167,7 @@ impl<'tcx> AssocFn<'tcx> {
             _ => self.associated_item.implemented_trait_item_id(),
         };
         let decl = decl_id.full_def(s);
-        let FullDefKind::AssocFn(decl) = decl.kind() else {
-            unreachable!()
-        };
+        let decl = decl.kind().as_assoc_fn().unwrap();
         matches!(
             decl.associated_item.kind,
             AssocKind::Fn { has_self: true, .. }
@@ -1405,9 +1398,7 @@ fn gen_vtable_sig<'tcx>(
     let trait_ref = ty::TraitRef::new_from_args(tcx, trait_id, trait_ref.rustc_args(&s));
     let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)?;
     let method_decl = method_decl_id.full_def(&s);
-    let FullDefKind::AssocFn(method_decl) = method_decl.kind() else {
-        unreachable!()
-    };
+    let method_decl = method_decl.kind().as_assoc_fn().unwrap();
     let sig = vtable_sig_with_dyn_self(&s, method_decl, dyn_self);
     Some((s, sig))
 }
@@ -1726,9 +1717,7 @@ fn late_bound_for_def<'tcx, S: UnderOwnerState<'tcx>>(
             get_method_sig(tcx, s.typing_env(), rust_def_id, args)
         } else {
             let def = def_id.full_def(s);
-            let FullDefKind::AssocFn(method) = def.kind() else {
-                unreachable!()
-            };
+            let method = def.kind().as_assoc_fn().unwrap();
             substitute(tcx, s.typing_env(), args, method.rustc_sig)
         };
         Some(LateBinder {

@@ -282,9 +282,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Inherent impl ("regular" impl)
                     front::DefKind::Impl { of_trait: false } => {
                         let full_def = self.frontend_def_for_item(item)?;
-                        let front::FullDefKind::InherentImpl(i) = full_def.kind() else {
-                            unreachable!()
-                        };
+                        let i = full_def.kind().as_inherent_impl().unwrap();
                         // We need to convert the type, which may contain quantified
                         // substs and bounds. In order to properly do so, we introduce
                         // a body translation context.

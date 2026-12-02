@@ -1184,9 +1184,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         def: &front::FullDef<'tcx>,
     ) -> Result<TypeDeclKind, Error> {
         use crate::frontend::AdtKind;
-        let front::FullDefKind::Adt(adt) = def.kind() else {
-            unreachable!()
-        };
+        let adt = def.kind().as_adt().unwrap();
 
         if item_meta.opacity.is_opaque() {
             return Ok(TypeDeclKind::Opaque);
