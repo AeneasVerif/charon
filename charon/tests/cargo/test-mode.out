@@ -102,24 +102,3 @@ fn ignored()
 
 
 
-# Final LLBC before serialization:
-
-
-
-# Final LLBC before serialization:
-
-struct () {}
-
-// Full name: integration::integration#1
-#[test]
-fn integration()
-{
-    let mut _0: (); // return
-
-    storage_live(_0)
-    _0 = ()
-    return
-}
-
-
-

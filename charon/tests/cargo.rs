@@ -384,8 +384,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         mktest(
             "test-mode",
             root.join("test-mode"),
-            &["--start-from-attribute=test".to_owned()],
-            &["--tests".to_owned()],
+            &[
+                "--test".to_owned(),
+                "--start-from-attribute=test".to_owned(),
+            ],
+            &["--lib".to_owned()],
             Success,
         ),
     ];
