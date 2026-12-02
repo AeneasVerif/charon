@@ -26,28 +26,31 @@ pub trait Lang<Self, Self_B>
 
 // Full name: test_crate::Values
 pub trait Values<Self>
+where
+    TypeConstraint0: Self::ImpliedClause2::V = Self,
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Lang<Self::Self_Clause1_B>)
-    proof ImpliedClause2: (Self::Self_Clause1_B: Typed<Self>)
+    proof ImpliedClause2: (Self::Self_Clause1_B: Typed)
     type Self_Clause1_B
     vtable: test_crate::Values::{vtable}<Self::Self_Clause1_B>
 }
 
 // Full name: test_crate::Typed
-pub trait Typed<Self, Self_V>
+pub trait Typed<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: (Self_V: Sized)
-    proof ImpliedClause2: (Self_V: Values)
-    vtable: test_crate::Typed::{vtable}<Self_V>
+    proof ImpliedClause1: (Self::V: Sized)
+    proof ImpliedClause2: (Self::V: Values)
+    type V
+    vtable: test_crate::Typed::{vtable}<Self::V>
 }
 
 // Full name: test_crate::f
-pub fn f<'_0, T, Clause1_V>(_1: &'_0 TraitClause1::ImpliedClause2::Self_Clause1_B)
+pub fn f<'_0, T>(_1: &'_0 TraitClause1::ImpliedClause2::Self_Clause1_B)
 where
     TraitClause0: (T: Sized),
-    TraitClause1: (T: Typed<Clause1_V>),
+    TraitClause1: (T: Typed),
     Outlives0: (TraitClause1::ImpliedClause2::Self_Clause1_B: '_0),
 {
     let mut _0: (); // return

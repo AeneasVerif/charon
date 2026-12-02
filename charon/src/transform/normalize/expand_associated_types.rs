@@ -71,6 +71,8 @@
 //!   with an existing trait impl. See the `dictionary_passing_style_woes.rs` test file.
 use derive_generic_visitor::*;
 use itertools::Itertools;
+use petgraph::algo::tarjan_scc;
+use petgraph::prelude::DiGraphMap;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
@@ -707,6 +709,9 @@ struct ComputeItemModifications<'a> {
     ctx: &'a TransformCtx,
     /// Records the modifications for each trait.
     trait_modifications: IndexMap<TraitDeclId, CycleDetector<ItemModifications>>,
+    /// The traits that are part of a cycle of trait clauses or implied clauses. They keep their
+    /// associated types.
+    self_referential_traits: HashSet<TraitDeclId>,
     /// Records the set of known associated types for this trait impl, including parent impls and
     /// associated type constraints.
     impl_assoc_tys: IndexMap<TraitImplId, CycleDetector<TypeConstraintSet>>,
@@ -714,12 +719,30 @@ struct ComputeItemModifications<'a> {
 
 impl<'a> ComputeItemModifications<'a> {
     fn new(ctx: &'a TransformCtx) -> Self {
+        let mut graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher> =
+            DiGraphMap::default();
+        for tdecl in ctx.translated.trait_decls.iter() {
+            for clause in tdecl
+                .generics
+                .trait_clauses
+                .iter()
+                .chain(&tdecl.implied_clauses)
+            {
+                graph.add_edge(tdecl.def_id, clause.trait_.skip_binder.id, ());
+            }
+        }
+        let self_referential_traits = tarjan_scc(&graph)
+            .into_iter()
+            .filter(|scc| scc.len() > 1 || graph.contains_edge(scc[0], scc[0]))
+            .flatten()
+            .collect();
         ComputeItemModifications {
             ctx,
             trait_modifications: ctx
                 .translated
                 .trait_decls
                 .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
+            self_referential_traits,
             impl_assoc_tys: ctx
                 .translated
                 .trait_impls
@@ -821,11 +844,7 @@ impl<'a> ComputeItemModifications<'a> {
                 }
             }
 
-            let is_self_referential = match &self.trait_modifications[id] {
-                CycleDetector::Unprocessed | CycleDetector::Processed(_) => unreachable!(),
-                CycleDetector::Processing => false,
-                CycleDetector::Cyclic => true,
-            };
+            let is_self_referential = self.self_referential_traits.contains(&id);
             // These traits carry a built-in associated type that we can't replace with
             // anything else than itself, so we keep it as an associated type.
             let has_builtin_assoc_ty = matches!(
