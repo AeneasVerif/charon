@@ -65,75 +65,6 @@ fn translate_full_def<'tcx, S>(
 where
     S: UnderOwnerState<'tcx>,
 {
-    // TODO: move into the match below
-    if let DefIdBase::DerivedItem(base, kind) = &def_id.base {
-        let base_def = base.full_def_maybe_instantiated(s, args);
-        let this = base_def.this().make_derived(s, kind.clone());
-        let kind = match kind {
-            DerivedItemKind::FnCallMethodImpl(kind) => {
-                let vtrait = match kind {
-                    ClosureKind::FnOnce => VirtualTrait::FnOnce,
-                    ClosureKind::FnMut => VirtualTrait::FnMut,
-                    ClosureKind::Fn => VirtualTrait::Fn,
-                };
-                let vimpl = base_def.virtual_impl(s, vtrait);
-                let parent = base_def
-                    .this()
-                    .make_derived(s, DerivedItemKind::FnImpl(kind.clone()));
-                let method = &vimpl.methods[0];
-                let decl = s
-                    .base()
-                    .tcx
-                    .associated_item(method.decl_def_id.real_rust_def_id());
-                let associated_item = AssocItem {
-                    def_id: def_id.clone(),
-                    name: decl.opt_name(),
-                    kind: decl.kind.sinto(s),
-                    container: AssocItemContainer::TraitImplContainer {
-                        impl_: parent.clone(),
-                        implemented_trait_ref: vimpl.trait_pred.trait_ref.clone(),
-                        implemented_trait_item:
-                            ItemRef::translate_from_frontend_def_id_maybe_resolve(
-                                s,
-                                method.decl_def_id.clone(),
-                                vimpl.trait_ref.args,
-                                AssocItemResolution::None,
-                            ),
-                        overrides_default: false,
-                    },
-                    has_value: true,
-                };
-                let inline = match base_def.kind() {
-                    FullDefKind::Fn(f) => f.inline().clone(),
-                    FullDefKind::AssocFn(f) => f.inline().clone(),
-                    FullDefKind::Closure(c) => c.inline().clone(),
-                    _ => InlineAttr::None,
-                };
-                FullDefKind::AssocFn(AssocFn {
-                    def_id: def_id.clone(),
-                    param_env: ParamEnv {
-                        late_bound: Some(LateBinder {
-                            binder: method.sig.rebind(()),
-                            def_id: def_id.clone(),
-                        }),
-                        ..ParamEnv::empty(s, Some(&parent))
-                    },
-                    associated_item,
-                    // TODO: recompute from implemented trait ref
-                    sig: method.sig.clone(),
-                    inline,
-                    kind: AssocFnKind::Virtual,
-                })
-            }
-            // Other derived items reuse the base kind.
-            _ => base_def.kind().clone(),
-        };
-        return FullDef {
-            this,
-            kind,
-            ..(*base_def).clone()
-        };
-    }
     let tcx = s.base().tcx;
 
     // Store extra placeholder regions we use if erased lifetimes are found in identity args.
@@ -153,8 +84,8 @@ where
     let lang_item;
     let diagnostic_item;
     let kind;
-    match def_id.base {
-        DefIdBase::Synthetic(item) => {
+    match &def_id.base {
+        &DefIdBase::Synthetic(item) => {
             let param_env = get_param_env(s, args, this.typing_parent(s));
             match item {
                 SyntheticItem::Array
@@ -208,7 +139,7 @@ where
             lang_item = Default::default();
             diagnostic_item = Default::default();
         }
-        DefIdBase::Promoted(rust_def_id, promoted_id) => {
+        &DefIdBase::Promoted(rust_def_id, promoted_id) => {
             let param_env = ParamEnv::empty(s, this.typing_parent(s).as_ref());
             let (span, ty) =
                 rustc_const_uneval::promoted_body(tcx, rust_def_id, promoted_id, |body| {
@@ -228,7 +159,7 @@ where
             lang_item = Default::default();
             diagnostic_item = Default::default();
         }
-        DefIdBase::Real(rust_def_id) => {
+        &DefIdBase::Real(rust_def_id) => {
             let mut param_env = if def_id.can_have_generics(s) {
                 get_param_env(s, args, this.typing_parent(s))
             } else {
@@ -264,8 +195,72 @@ where
                 .sinto(s);
             diagnostic_item = tcx.get_diagnostic_name(rust_def_id).sinto(s);
         }
-        DefIdBase::DerivedItem(..) => unreachable!(),
-        DefIdBase::Alloc(alloc_id) => {
+        DefIdBase::DerivedItem(base, derived_kind) => {
+            let base_def = base.full_def_maybe_instantiated(s, args);
+            kind = match derived_kind {
+                DerivedItemKind::FnCallMethodImpl(kind) => {
+                    let vtrait = match kind {
+                        ClosureKind::FnOnce => VirtualTrait::FnOnce,
+                        ClosureKind::FnMut => VirtualTrait::FnMut,
+                        ClosureKind::Fn => VirtualTrait::Fn,
+                    };
+                    let vimpl = base_def.virtual_impl(s, vtrait);
+                    let parent = base_def
+                        .this()
+                        .make_derived(s, DerivedItemKind::FnImpl(kind.clone()));
+                    let method = &vimpl.methods[0];
+                    let decl = s
+                        .base()
+                        .tcx
+                        .associated_item(method.decl_def_id.real_rust_def_id());
+                    let associated_item = AssocItem {
+                        def_id: def_id.clone(),
+                        name: decl.opt_name(),
+                        kind: decl.kind.sinto(s),
+                        container: AssocItemContainer::TraitImplContainer {
+                            impl_: parent.clone(),
+                            implemented_trait_ref: vimpl.trait_pred.trait_ref.clone(),
+                            implemented_trait_item:
+                                ItemRef::translate_from_frontend_def_id_maybe_resolve(
+                                    s,
+                                    method.decl_def_id.clone(),
+                                    vimpl.trait_ref.args,
+                                    AssocItemResolution::None,
+                                ),
+                            overrides_default: false,
+                        },
+                        has_value: true,
+                    };
+                    let inline = match base_def.kind() {
+                        FullDefKind::Fn(f) => f.inline().clone(),
+                        FullDefKind::AssocFn(f) => f.inline().clone(),
+                        FullDefKind::Closure(c) => c.inline().clone(),
+                        _ => InlineAttr::None,
+                    };
+                    FullDefKind::AssocFn(AssocFn {
+                        def_id: def_id.clone(),
+                        param_env: ParamEnv {
+                            late_bound: Some(LateBinder {
+                                binder: method.sig.rebind(()),
+                                def_id: def_id.clone(),
+                            }),
+                            ..ParamEnv::empty(s, Some(&parent))
+                        },
+                        associated_item,
+                        // TODO: recompute from implemented trait ref
+                        sig: method.sig.clone(),
+                        inline,
+                        kind: AssocFnKind::Virtual,
+                    })
+                }
+                // Other derived items reuse the base kind.
+                _ => base_def.kind().clone(),
+            };
+            source_span = base_def.source_span;
+            lang_item = base_def.lang_item;
+            diagnostic_item = base_def.diagnostic_item;
+        }
+        &DefIdBase::Alloc(alloc_id) => {
             kind = FullDefKind::Static(Static {
                 param_env: ParamEnv::empty(s, None),
                 safety: Safety::Safe,

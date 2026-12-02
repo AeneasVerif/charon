@@ -769,12 +769,13 @@ impl DefId {
     /// The identity arguments, with any erased lifetimes replaced with placeholders regions.
     pub fn identity_args_with_extra_regions<'tcx>(
         &self,
-        s: &impl UnderOwnerState<'tcx>,
+        s: &impl BaseState<'tcx>,
     ) -> (ty::GenericArgs<'tcx>, Vec<ty::PlaceholderRegion<'tcx>>) {
-        let args = self.identity_args(s);
+        let this = self.derived_base();
+        let args = this.identity_args(s);
         // Only typeck children have erased regions in their identity args.
-        if self.is_typeck_child(s) {
-            let name = rustc_span::Symbol::intern(&format!("__unerased_region_{self:?}"));
+        if this.is_typeck_child(s) {
+            let name = rustc_span::Symbol::intern(&format!("__unerased_region_{this:?}"));
             unerase_lifetimes(s, args, name)
         } else {
             (args, Vec::new())
@@ -841,7 +842,8 @@ impl DefId {
     /// meaningful visibility.
     pub fn visibility<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> Option<bool> {
         use DefKind::*;
-        match self.kind {
+        let base = self.derived_base();
+        match base.kind {
             AssocConst { .. }
             | AssocFn
             | Const { .. }
@@ -859,7 +861,7 @@ impl DefId {
             | Union
             | Use
             | Variant => {
-                let def_id = self.as_real_def_id()?;
+                let def_id = base.as_real_def_id()?;
                 Some(tcx.visibility(def_id).is_public())
             }
             // These kinds don't have visibility modifiers (which would cause `visibility` to panic).
@@ -885,13 +887,14 @@ impl DefId {
     /// Gets the attributes of the definition.
     pub fn attrs<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
         use DefKind::*;
-        let Some(def_id) = self.as_real_def_id() else {
+        let base = self.derived_base();
+        let Some(def_id) = base.as_real_def_id() else {
             return &[];
         };
         if let Some(ldid) = def_id.as_local() {
             tcx.hir_attrs(tcx.local_def_id_to_hir_id(ldid))
         } else if matches!(
-            self.kind,
+            base.kind,
             TyParam
                 | LifetimeParam
                 | ForeignMod
@@ -909,7 +912,7 @@ impl DefId {
             let attrs = tcx.attrs_for_def(def_id);
 
             // Restore the attributes that aren't encoded in crate metadata.
-            let restored = if matches!(self.kind, Fn | AssocFn | Static { .. }) {
+            let restored = if matches!(base.kind, Fn | AssocFn | Static { .. }) {
                 use rustc_attr_ir::AttributeKind::*;
                 let codegen_attrs = tcx.codegen_fn_attrs(def_id);
                 let span = tcx.def_span(def_id);
