@@ -270,7 +270,7 @@ where
 }
 
 // Full name: test_crate::enclosing_closure::{impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call
-extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call<'a, '_1>(_1: &'_1 test_crate::enclosing_closure::{closure}, tupled_args: (&'_ u32,)) -> u32
+extern "rust-call" fn impl_Fn_for_closure::call<'a, '_1>(_1: &'_1 test_crate::enclosing_closure::{closure}, tupled_args: (&'_ u32,)) -> u32
 {
     let mut _0: u32; // return
     let mut _1: &'1 test_crate::enclosing_closure::{closure}; // arg #1
@@ -328,7 +328,7 @@ pub fn enclosing_closure() -> u32
     _5 = &_6
     _4 = &(*_5)
     _3 = (move _4,)
-    _0 = {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call<'7, '11>(move _2, move _3)
+    _0 = impl_Fn_for_closure::call<'7, '11>(move _2, move _3)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
@@ -336,40 +336,6 @@ pub fn enclosing_closure() -> u32
     storage_dead(f)
     storage_dead(_6)
     storage_dead(_5)
-    return
-}
-
-// Full name: test_crate::enclosing_closure::{impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call
-extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::enclosing_closure::{closure}}::call<'a, '_1>(_1: &'_1 test_crate::enclosing_closure::{closure}, tupled_args: (&'_ u32,)) -> u32
-{
-    let mut _0: u32; // return
-    let mut _1: &'1 test_crate::enclosing_closure::{closure}; // arg #1
-    let mut tupled_args: (&'_ u32,); // arg #2
-    let x: &'3 u32; // local
-    let g: test_crate::enclosing_closure::{closure}<'7, '8, '9>; // local
-    let mut _5: &'12 &'13 u32; // anonymous local
-    let mut _6: &'18 test_crate::enclosing_closure::{closure}<'19, '20, '21>; // anonymous local
-    let mut _7: (); // anonymous local
-
-    storage_live(_0)
-    storage_live(x)
-    x = noretag move tupled_args._0
-    storage_live(g)
-    fake_read(x)
-    storage_live(_5)
-    _5 = &x
-    g = test_crate::enclosing_closure::{closure} { _0: move _5 }
-    storage_dead(_5)
-    fake_read(g)
-    storage_live(_6)
-    _6 = &g
-    storage_live(_7)
-    _7 = ()
-    _0 = {impl Fn<()> for test_crate::enclosing_closure::{closure}<'a, '_1, '_2>}::call<'29, '30, '31, '37>(move _6, move _7)
-    ↳⚡ unwind_continue
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(g)
     return
 }
 
@@ -455,15 +421,6 @@ where
     storage_dead(late)
     storage_dead(early)
     return
-}
-
-struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4>
-where
-    Outlives0: ('_2: '_1),
-    Outlives1: ('_4: '_3),
-{
-  _0: &'_1 &'_2 u32,
-  _1: &'_3 &'_4 u32,
 }
 
 // Full name: test_crate::mixed_regions::{impl Fn<(&'_ u32,)> for test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4>}::call::<'_, u32>

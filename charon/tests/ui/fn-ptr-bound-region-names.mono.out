@@ -68,39 +68,6 @@ fn call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'_0>(f: fn<'_0_1>(&'_0_1 u8) -> &'_
     return
 }
 
-// Full name: test_crate::call::<fn<'a>(&'a u8) -> &'a u8>
-fn call::<fn<'a>(&'a u8) -> &'a u8><'_0>(f: fn<'a>(&'a u8) -> &'a u8, x: &'_0 u8) -> &'_0 u8
-{
-    let mut _0: &'1 u8; // return
-    let f: fn<'a>(&'a u8) -> &'a u8; // arg #1
-    let x: &'2 u8; // arg #2
-    let _3: &'3 u8; // anonymous local
-    let mut _4: fn<'a>(&'a u8) -> &'a u8; // anonymous local
-    let mut _5: (&'_ u8,); // anonymous local
-    let mut _6: &'4 u8; // anonymous local
-
-    storage_live(_0)
-    storage_live(_3)
-    storage_live(_4)
-    _4 = move f
-    storage_live(_5)
-    storage_live(_6)
-    _6 = &(*x)
-    _5 = (move _6,)
-    _3 = call_once::<u8, u8><'6>(move _4, move _5)
-    ↳⚡ storage_dead(x)
-        storage_dead(f)
-        unwind_continue
-    _0 = &(*_3)
-    storage_dead(_6)
-    storage_dead(_5)
-    storage_dead(_4)
-    storage_dead(_3)
-    storage_dead(x)
-    storage_dead(f)
-    return
-}
-
 // Full name: test_crate::main
 fn main()
 {
@@ -148,7 +115,7 @@ fn main()
     _12 = move _13
     _5 = &(*_12)
     _4 = &(*_5)
-    _2 = call::<fn<'a>(&'a u8) -> &'a u8><'16>(move _3, move _4)
+    _2 = call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'16>(move _3, move _4)
     ↳⚡ storage_dead(_12)
         storage_dead(_11)
         storage_dead(_18)

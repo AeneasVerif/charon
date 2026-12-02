@@ -266,10 +266,6 @@ struct test_crate::captured_fn_ptr_with_free_region::{closure}<'a, '_1, '_2> {
   _0: fn<'b>(&'b u8) -> &'_2 u8,
 }
 
-struct test_crate::captured_fn_ptr_with_free_region::{closure}<'a, '_1, '_2> {
-  _0: fn<'b>(&'b u8) -> &'_2 u8,
-}
-
 // Full name: test_crate::captured_fn_ptr_with_free_region
 pub fn captured_fn_ptr_with_free_region<'a>(f: fn<'b>(&'b u8) -> &'a u8) -> test_crate::captured_fn_ptr_with_free_region::{closure}<'_, 'a, 'a>
 {

@@ -42,11 +42,8 @@ struct (_,)::<&'_ u8> {
 // Full name: test_crate::main::{closure}
 struct {closure} {}
 
-// Full name: test_crate::main::{closure}
-struct {closure} {}
-
 // Full name: test_crate::main::{impl Fn<(&'_ u8,)> for {closure}}::call
-extern "rust-call" fn {impl Fn<(&'_ u8,)> for {closure}}::call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_ u8,))
+extern "rust-call" fn call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_ u8,))
 {
     let mut _0: (); // return
     let mut _1: &'1 {closure}; // arg #1
@@ -105,7 +102,7 @@ fn main()
     _7 = &(*_10)
     _6 = &(*_7)
     _5 = (move _6,)
-    _3 = {impl Fn<(&'_ u8,)> for {closure}}::call<'9, '13>(move _4, move _5)
+    _3 = call<'9, '13>(move _4, move _5)
     ↳⚡ storage_dead(_10)
         storage_dead(_13)
         storage_dead(_12)
@@ -130,24 +127,6 @@ fn main()
     storage_dead(_13)
     storage_dead(_12)
     storage_dead(_11)
-    return
-}
-
-// Full name: test_crate::main::{impl Fn<(&'_ u8,)> for {closure}}::call
-extern "rust-call" fn {impl Fn<(&'_ u8,)> for {closure}}::call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_ u8,))
-{
-    let mut _0: (); // return
-    let mut _1: &'1 {closure}; // arg #1
-    let mut tupled_args: (&'_ u8,); // arg #2
-    let _x: &'3 u8; // local
-
-    storage_live(_0)
-    storage_live(_x)
-    _x = noretag move tupled_args._0
-    _0 = ()
-    storage_dead(_x)
-    storage_dead(tupled_args)
-    storage_dead(_1)
     return
 }
 

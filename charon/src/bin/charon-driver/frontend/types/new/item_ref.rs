@@ -70,9 +70,9 @@ pub struct ItemRefContents<'tcx> {
     /// referring to.
     #[value(self.in_trait.as_ref().map(|(x, _)| x).sinto(s))]
     pub in_trait: Option<TraitProof<'tcx>>,
-    /// Whether this contains any reference to a type/lifetime/const parameter.
-    #[value(self.has_param)]
-    pub has_param: bool,
+    /// Whether this contains any type/lifetime/const parameter, or any region (free or bound).
+    #[value(self.has_param_or_region)]
+    pub has_param_or_region: bool,
     /// Whether this contains any reference to a type/const parameter.
     #[value(self.has_non_lt_param)]
     pub has_non_lt_param: bool,
@@ -199,7 +199,7 @@ impl<'tcx> ItemRef<'tcx> {
             generic_args: Default::default(),
             trait_proofs: Default::default(),
             in_trait: Default::default(),
-            has_param: false,
+            has_param_or_region: false,
             has_non_lt_param: false,
             may_be_further_specialized: false,
         };

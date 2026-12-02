@@ -876,7 +876,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         item: &front::ItemRef<'tcx>,
     ) -> T {
         let mono = self.should_monomorphize_item(item);
-        let item = if mono && item.has_param {
+        let item = if mono && item.has_param_or_region {
             item.erase(self.frontend_state_with_id())
         } else {
             item.clone()
