@@ -857,7 +857,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let record_field_layouts = |this: &mut Self, variant: ty::layout::TyAndLayout<'tcx>| {
             if this.recording_mono_layouts {
                 for i in 0..variant.fields.count() {
-                    let field_ty = variant.field(&layout_cx, i).ty;
+                    let mut field_ty = variant.field(&layout_cx, i).ty;
+                    while let ty::Array(elem, _) | ty::Slice(elem) = field_ty.kind() {
+                        field_ty = *elem;
+                    }
                     if let Ok(frontend_ty) = this.catch_sinto(span, &field_ty)
                         && let Ok(ty) = this.translate_ty(span, &frontend_ty)
                     {
