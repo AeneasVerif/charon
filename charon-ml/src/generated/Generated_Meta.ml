@@ -384,7 +384,9 @@ and rustc_linkage =
 
 and loc = {
   line : int;  (** The (1-based) line number. *)
-  col : int;  (** The (0-based) column offset. *)
+  col : int;
+      (** The (0-based) column offset, in chars (not bytes nor display width).
+      *)
 }
 
 (** The id of a translated item or associated item definition. *)
