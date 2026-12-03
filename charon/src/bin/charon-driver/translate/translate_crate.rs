@@ -1501,7 +1501,8 @@ pub fn translate<'tcx>(
 
     // Remove methods not marked as "used". They are never called and we made sure not to translate
     // them. This removes them from the traits and impls.
-    ctx.remove_unused_methods();
+    // This also marks as lazy the vtables of impls that weren't translated.
+    ctx.cleanup_impls();
     ctx.compute_started_from();
 
     // Return the context, dropping the frontend state and rustc `tcx`.
