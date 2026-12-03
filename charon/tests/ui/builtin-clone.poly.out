@@ -87,6 +87,38 @@ impl "impl_Clone_for_u8" Clone for u8 {
 fn panic_in_cleanup() -> !
 = <opaque>
 
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
+}
+
+// Full name: core::clone::{impl Clone for (A, B)}::clone
+fn impl_Clone_for_tuple::clone<'_0, A, B>(_1: &'_0 (A, B)) -> (A, B)
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Clone),
+    TraitClause2: (B: Clone),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+= <opaque>
+
+// Full name: core::clone::{impl Clone for (A, B)}::clone_from
+#[lang_item(CloneFromFn)]
+pub fn impl_Clone_for_tuple::clone_from<'_0, '_1, A, B>(_1: &'_0 mut (A, B), _2: &'_1 (A, B))
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Clone),
+    TraitClause2: (B: Clone),
+    TraitClause3: ((A, B): Destruct),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+    Outlives2: (A: '_1),
+    Outlives3: (B: '_1),
+= <opaque>
+
 // Full name: {impl Clone for fn(A) -> B}::clone
 fn {impl Clone for fn(A) -> B}::clone<'_0, A, B>(_1: &'_0 fn(A) -> B) -> fn(A) -> B
 where
@@ -103,68 +135,6 @@ where
     storage_dead(_1)
     return
 }
-
-struct (_, _)<A, B>
-where
-    TraitClause0: (A: Sized),
-{
-  _0: A,
-  _1: B,
-}
-
-// Full name: (_, _)::{impl Clone for (A, B)}::clone
-fn impl_Clone_for_tuple::clone<'_0, A, B>(_1: &'_0 (A, B)) -> (A, B)
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (A: Clone),
-    TraitClause2: (B: Clone),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-{
-    let mut _0: (A, B); // return
-    let _1: &'1 (A, B); // arg #1
-    let _2: &'3 A; // anonymous local
-    let _3: &'5 B; // anonymous local
-
-    storage_live(_0)
-    storage_live(_2)
-    storage_live(_3)
-    _2 = &(*_1)._0
-    _0._0 = TraitClause1::clone<'7>(move _2)
-    ↳⚡ storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    _3 = &(*_1)._1 with_metadata(read _1.metadata)
-    _0._1 = TraitClause2::clone<'9>(move _3)
-    ↳⚡ drop[{built_in impl Destruct for A}::drop_glue<'10>] _0._0
-        ↳⚡ storage_dead(_3)
-            storage_dead(_2)
-            storage_dead(_1)
-            unwind_terminate(in_cleanup)
-        storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_3)
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: (_, _)::{impl Clone for (A, B)}::clone_from
-#[lang_item(CloneFromFn)]
-pub fn impl_Clone_for_tuple::clone_from<'_0, '_1, A, B>(_1: &'_0 mut (A, B), _2: &'_1 (A, B))
-where
-    TraitClause0: (A: Sized),
-    TraitClause1: (A: Clone),
-    TraitClause2: (B: Clone),
-    TraitClause3: ((A, B): Destruct),
-    Outlives0: (A: '_0),
-    Outlives1: (B: '_0),
-    Outlives2: (A: '_1),
-    Outlives3: (B: '_1),
-= <opaque>
 
 struct test_crate::closure::{closure} {
   _0: u32,
