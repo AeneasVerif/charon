@@ -1,13 +1,25 @@
 error: Coroutine types are not supported yet
- --> tests/ui/regressions/unicode-span-columns.rs:4:37
+ --> tests/ui/regressions/unicode-span-columns.rs:5:37
   |
-4 | fn foo() { let _ = "ééééé"; let _ = async {}; }
+5 | fn foo() { let _ = "ééééé"; let _ = async {}; }
   |                                     ^^^^^^^^
 
 error: Coroutines are not supported
- --> tests/ui/regressions/unicode-span-columns.rs:4:37
+ --> tests/ui/regressions/unicode-span-columns.rs:5:37
   |
-4 | fn foo() { let _ = "ééééé"; let _ = async {}; }
+5 | fn foo() { let _ = "ééééé"; let _ = async {}; }
   |                                     ^^^^^^^^
 
-ERROR Charon failed to translate this code (2 errors)
+error: Coroutine types are not supported yet
+ --> tests/ui/regressions/unicode-span-columns.rs:6:36
+  |
+6 | fn bar() {    let _ = "🦀🦀🦀🦀"; let _ = async {}; }
+  |                                           ^^^^^^^^
+
+error: Coroutines are not supported
+ --> tests/ui/regressions/unicode-span-columns.rs:6:36
+  |
+6 | fn bar() {    let _ = "🦀🦀🦀🦀"; let _ = async {}; }
+  |                                           ^^^^^^^^
+
+ERROR Charon failed to translate this code (4 errors)

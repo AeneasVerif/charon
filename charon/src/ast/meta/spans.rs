@@ -62,7 +62,7 @@ impl File {
 pub struct Loc {
     /// The (1-based) line number.
     pub line: u32,
-    /// The (0-based) column offset.
+    /// The (0-based) column offset, in chars (not bytes nor display width).
     pub col: u32,
 }
 
@@ -423,9 +423,7 @@ impl SpanData {
     }
 
     pub fn to_byte_range(self, source: &str) -> Range<usize> {
-        let beg = self.beg.to_byte(source);
-        let end = self.end.to_byte(source);
-        beg..end.max(beg)
+        self.beg.to_byte(source)..self.end.to_byte(source)
     }
 }
 
