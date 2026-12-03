@@ -1240,20 +1240,23 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // transparent (i.e., extract its body). If it is an enumeration, then yes
         // (because the variants of public enumerations are public, together with their
         // fields). If it is a structure, we check if all the fields are public.
+        // If the `--extract-foreign-types` option is set, we can skip this check,
+        // since it makes all type contents public.
         let variants = adt.variants();
-        let contents_are_public = match adt_kind {
-            AdtKind::Enum => true,
-            AdtKind::Struct | AdtKind::Union => {
-                // Check the unique variant
-                error_assert!(self, def_span, variants.len() == 1);
-                variants[front::VariantIdx::from(0usize)]
-                    .fields
-                    .iter()
-                    .all(|f| matches!(f.vis, Visibility::Public))
-            }
-            // The rest are fake adt kinds that won't reach here.
-            _ => unreachable!(),
-        };
+        let contents_are_public = self.t_ctx.options.extract_foreign_types
+            || match adt_kind {
+                AdtKind::Enum => true,
+                AdtKind::Struct | AdtKind::Union => {
+                    // Check the unique variant
+                    error_assert!(self, def_span, variants.len() == 1);
+                    variants[front::VariantIdx::from(0usize)]
+                        .fields
+                        .iter()
+                        .all(|f| matches!(f.vis, Visibility::Public))
+                }
+                // The rest are fake adt kinds that won't reach here.
+                _ => unreachable!(),
+            };
 
         if item_meta
             .opacity
