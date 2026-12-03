@@ -459,7 +459,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .collect(),
         );
         let ptr_metadata = self.translate_ptr_metadata(span, def.this())?;
-        let marker_traits = self.outermost_generics().is_empty().then(|| {
+        // Marker traits don't depend on lifetimes, so we only require that there be no type or const
+        // generics. We also need `ty` to have no inference variables or escaping bound vars, but
+        // this is already ensured upstream: `def.this()` has identity args in polymorphic mode and
+        // erased regions in mono mode.
+        let marker_traits = (!def.this().mentions_non_lt_param).then(|| {
             let ty = def.type_of(&self.frontend_state).unwrap();
             let tcx = self.frontend_state.base().tcx;
             let typing_env = self.frontend_state.typing_env();

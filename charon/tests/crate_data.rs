@@ -147,6 +147,84 @@ fn marker_traits() -> anyhow::Result<()> {
 }
 
 #[test]
+fn marker_traits_with_lifetimes() -> anyhow::Result<()> {
+    let crate_data = translate(
+        r#"
+        use std::cell::Cell;
+        use std::marker::PhantomPinned;
+
+        struct WithLifetime<'a>(&'a u8);
+        struct WithLifetimeCellRef<'a>(&'a Cell<u8>);
+        struct WithLifetimeCell<'a>(&'a u8, Cell<u8>);
+        struct WithLifetimePtr<'a>(&'a u8, *const ());
+        struct WithLifetimePinned<'a>(&'a u8, PhantomPinned);
+        struct WithLifetimeUnsized<'a>(&'a u8, [u8]);
+        struct WithTypeParam<T>(T);
+        struct WithLifetimeAndType<'a, T>(&'a T);
+        "#,
+    )?;
+    let fmt = crate_data.into_fmt();
+    let marker_traits: HashMap<String, Option<ImplementsMarkerTraits>> =
+        user_type_decls(&crate_data)
+            .into_iter()
+            .map(|decl| {
+                let name = decl.item_meta.name.with_ctx(&fmt).to_string();
+                (name, decl.marker_traits.as_deref().copied())
+            })
+            .collect();
+
+    let all = ImplementsMarkerTraits {
+        is_sized: true,
+        is_send: true,
+        is_sync: true,
+        is_freeze: true,
+        is_unpin: true,
+    };
+    assert_eq!(marker_traits["test_crate::WithLifetime"], Some(all));
+    assert_eq!(
+        marker_traits["test_crate::WithLifetimeCellRef"],
+        Some(ImplementsMarkerTraits {
+            is_send: false,
+            is_sync: false,
+            ..all
+        })
+    );
+    assert_eq!(
+        marker_traits["test_crate::WithLifetimeCell"],
+        Some(ImplementsMarkerTraits {
+            is_sync: false,
+            is_freeze: false,
+            ..all
+        })
+    );
+    assert_eq!(
+        marker_traits["test_crate::WithLifetimePtr"],
+        Some(ImplementsMarkerTraits {
+            is_send: false,
+            is_sync: false,
+            ..all
+        })
+    );
+    assert_eq!(
+        marker_traits["test_crate::WithLifetimePinned"],
+        Some(ImplementsMarkerTraits {
+            is_unpin: false,
+            ..all
+        })
+    );
+    assert_eq!(
+        marker_traits["test_crate::WithLifetimeUnsized"],
+        Some(ImplementsMarkerTraits {
+            is_sized: false,
+            ..all
+        })
+    );
+    assert_eq!(marker_traits["test_crate::WithTypeParam"], None);
+    assert_eq!(marker_traits["test_crate::WithLifetimeAndType"], None);
+    Ok(())
+}
+
+#[test]
 fn generic_parameter_variance() -> anyhow::Result<()> {
     let crate_data = translate(
         r#"
