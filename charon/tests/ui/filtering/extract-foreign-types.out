@@ -1,0 +1,50 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: extract_foreign_types_aux::PrivateFields
+pub struct PrivateFields {
+  a: u32,
+  b: u8,
+}
+
+// Full name: extract_foreign_types_aux::ExplicitOpaque
+pub opaque type ExplicitOpaque
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
+}
+
+// Full name: extract_foreign_types_aux::make
+pub fn make() -> (PrivateFields, ExplicitOpaque)
+= <opaque>
+
+// Full name: test_crate::use_foreign
+pub fn use_foreign() -> (PrivateFields, ExplicitOpaque)
+{
+    let mut _0: (PrivateFields, ExplicitOpaque); // return
+
+    storage_live(_0)
+    _0 = make()
+    ↳⚡ unwind_continue
+    return
+}
+
+
+

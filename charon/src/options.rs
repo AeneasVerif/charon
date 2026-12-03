@@ -193,6 +193,11 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub extract_opaque_bodies: bool,
+    /// Translate the fields of foreign structs and unions even when they have private fields,
+    /// without extracting foreign function bodies.
+    #[clap(long)]
+    #[serde(default)]
+    pub extract_foreign_types: bool,
     /// Usually we skip the provided methods that aren't used. When this flag is on, we translate
     /// them all.
     #[clap(long)]
@@ -906,6 +911,8 @@ pub struct TranslateOptions {
     pub detect_drop_flags: bool,
     /// Add `Destruct` bounds to all generic params.
     pub add_destruct_bounds: bool,
+    /// Translate foreign struct/union fields even when private, without extracting foreign fn bodies.
+    pub extract_foreign_types: bool,
 }
 
 impl TranslateOptions {
@@ -1089,6 +1096,7 @@ impl TranslateOptions {
             resugar_drops: options.resugar_drops,
             detect_drop_flags: options.detect_drop_flags,
             add_destruct_bounds: options.precise_drops,
+            extract_foreign_types: options.extract_foreign_types,
         }
     }
 

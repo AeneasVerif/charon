@@ -104,6 +104,9 @@ Options:
       --extract-opaque-bodies
           Usually we skip the bodies of foreign methods and structs with private fields. When this flag is on, we don't
 
+      --extract-foreign-types
+          Translate the fields of foreign structs and unions even when they have private fields, without extracting foreign function bodies
+
       --translate-all-methods
           Usually we skip the provided methods that aren't used. When this flag is on, we translate them all
 

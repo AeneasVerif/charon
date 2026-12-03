@@ -1221,11 +1221,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             _ => unreachable!(),
         };
 
-        if item_meta
-            .opacity
-            .with_content_visibility(contents_are_public)
-            .is_opaque()
+        let effective_opacity = if self.t_ctx.options.extract_foreign_types
+            && matches!(item_meta.opacity, ItemOpacity::Foreign)
         {
+            ItemOpacity::Transparent
+        } else {
+            item_meta
+                .opacity
+                .with_content_visibility(contents_are_public)
+        };
+        if effective_opacity.is_opaque() {
             return Ok(TypeDeclKind::Opaque);
         }
 
