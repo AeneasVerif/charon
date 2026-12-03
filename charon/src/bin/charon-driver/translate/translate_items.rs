@@ -152,25 +152,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             ItemOrModuleKind::Item(ItemKind::Fun) => {
                 let id = trans_id.expect_item();
-                let fun_decl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::VTableMethodShim) => {
-                        bt_ctx.translate_vtable_shim(id, item_meta, &def)?
-                    }
-                    Some(DerivedItemKind::VTableDropShim) => {
-                        bt_ctx.translate_vtable_drop_shim(id, item_meta, &def)?
-                    }
-                    Some(DerivedItemKind::ClosureAsFnCast) => {
-                        bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?
-                    }
-                    None
-                    | Some(
-                        DerivedItemKind::Initializer
-                        | DerivedItemKind::IntrinsicFallback
-                        | DerivedItemKind::DropGlueMethodImpl
-                        | DerivedItemKind::FnCallMethodImpl(_),
-                    ) => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
-                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
-                };
+                let fun_decl = bt_ctx.translate_fun_decl(id, item_meta, &def)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             ItemOrModuleKind::Item(ItemKind::Global) => {
@@ -499,18 +481,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         use front::DerivedItemKind;
         let span = item_meta.span;
 
-        let src = if matches!(
-            def.kind(),
-            front::FullDefKind::Const(_)
-                | front::FullDefKind::AssocConst(_)
-                | front::FullDefKind::Static(_)
-        ) {
+        let src = if def.def_id().as_derived() == Some(&DerivedItemKind::Initializer) {
             let global_id =
                 self.register_item(span, &def.this().derived_base(self.frontend_state()));
             FunSource::GlobalInitializer(GlobalDeclRef {
                 id: global_id,
                 generics: Box::new(self.outermost_generics().identity_args()),
             })
+        } else if matches!(
+            def.def_id().as_derived(),
+            Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::VTableDropShim)
+        ) {
+            FunSource::VTableShim
         } else if matches!(def.kind(), front::FullDefKind::Ctor(_)) {
             FunSource::AdtConstructor
         } else if let front::FullDefKind::AssocFn(f) = def.kind()
@@ -574,29 +556,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let signature = match &def.kind {
             front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
             front::FullDefKind::AssocFn(f) => self.translate_fun_sig(span, &f.sig().value)?,
-            front::FullDefKind::Const(_)
-            | front::FullDefKind::AssocConst(_)
-            | front::FullDefKind::Static(_) => {
-                let ty = match &def.kind {
-                    front::FullDefKind::Const(c) => c.ty(),
-                    front::FullDefKind::AssocConst(c) => c.ty(),
-                    front::FullDefKind::Static(s) => s.ty(),
-                    _ => unreachable!(),
-                };
-                FunSig {
-                    inputs: vec![],
-                    output: self.translate_ty(span, ty)?,
-                    is_unsafe: false,
-                    abi: from_rustc::ExternAbi::rust(),
-                    is_variadic: false,
-                }
-            }
             _ => panic!("Unexpected definition for function: {def:?}"),
         };
 
-        let intrinsic = def
-            .def_id()
-            .derived_base()
+        let intrinsic_def_id = match def.def_id().as_derived() {
+            Some(DerivedItemKind::IntrinsicFallback) => def.def_id().peel_derived(),
+            _ => def.def_id(),
+        };
+        let intrinsic = intrinsic_def_id
             .as_real_def_id()
             .and_then(|id| self.tcx.intrinsic(id));
 
@@ -680,11 +647,21 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.build_drop_glue_body(span, def, &signature)?
         } else if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ClosureAsFnCast) {
+            self.translate_stateless_closure_as_fn_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableMethodShim) {
+            self.translate_vtable_shim_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
+            self.translate_vtable_drop_shim_body(span, def, &signature)?
         } else if let Some(DerivedItemKind::FnCallMethodImpl(kind)) = def.def_id().as_derived() {
             let kind = super::translate_closures::translate_closure_kind(kind);
             self.translate_callable_method_body(span, def, kind, &signature)?
         } else if let Some(DerivedItemKind::DropGlueMethodImpl) = def.def_id().as_derived() {
             self.translate_drop_glue_method_body(span, def)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::Initializer) {
+            let base = def.this().peel_derived(self.frontend_state());
+            let base_def = self.frontend_def(&base)?;
+            self.translate_def_body(span, &base_def)
         } else {
             // Translate the MIR body for this definition.
             self.translate_def_body(item_meta.span, def)

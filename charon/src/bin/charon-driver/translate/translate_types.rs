@@ -532,6 +532,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 kind,
                 front::DerivedItemKind::FnCallMethodImpl(_)
                     | front::DerivedItemKind::DropGlueMethodImpl
+                    | front::DerivedItemKind::VTableDropShim
             )
         {
             return self
@@ -550,6 +551,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 Some(
                     front::DerivedItemKind::FnCallMethodImpl(_)
                         | front::DerivedItemKind::DropGlueMethodImpl
+                        | front::DerivedItemKind::VTableDropShim
                 )
             )
         {

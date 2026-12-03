@@ -6,7 +6,7 @@ use crate::frontend as front;
 use crate::frontend::{BaseState, SInto, Symbol};
 use rustc_middle::ty;
 
-use super::translate_ctx::{ItemTransCtx, TransItemSource};
+use super::translate_ctx::ItemTransCtx;
 use charon_lib::ast::*;
 use charon_lib::utils::CycleDetector;
 
@@ -47,9 +47,6 @@ pub(crate) struct BindingLevel<'tcx> {
     pub late_anon_region_vars: HashMap<front::DefId, Vec<RegionId>>,
     /// The map of `ReBound` regions bound at this binder, indexed by their bound variable index.
     pub bound_region_vars: Vec<RegionId>,
-    /// Region added for the borrow of `self` accepted by a virtual impl method (e.g. `drop_glue` or
-    /// `call`), or by a vtable shim.
-    pub self_borrow_region: Option<RegionId>,
     /// RPITIT can cause region names to be reused. To avoid clashes in our output, we rename
     /// duplicate names.
     pub used_region_names: HashSet<Symbol>,
@@ -170,15 +167,6 @@ impl<'tcx> BindingLevel<'tcx> {
             .regions
             .push_with(|index| RegionParam::new(index, None, Variance::Unknown));
         self.extra_early_region_vars.insert(region, region_id);
-    }
-
-    pub fn push_self_borrow_region(&mut self) -> RegionId {
-        let region_id = self
-            .params
-            .regions
-            .push_with(|index| RegionParam::new(index, None, Variance::Covariant));
-        self.self_borrow_region = Some(region_id);
-        region_id
     }
 
     pub(crate) fn push_type_var(
@@ -453,14 +441,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         )
     }
 
-    pub(crate) fn self_borrow_region(&self) -> Region {
-        Region::Var(DeBruijnVar::new_at_zero(
-            self.the_only_binder()
-                .self_borrow_region
-                .expect("item should have a borrow lifetime"),
-        ))
-    }
-
     pub(crate) fn self_borrow_generic_args(&mut self) -> GenericArgs {
         let mut generics = GenericArgs::empty();
         generics.regions.push(self.translate_erased_region());
@@ -639,13 +619,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         assert!(self.binding_levels.is_empty());
         self.binding_levels.push(BindingLevel::new());
         // For closures, we only bind late-bound variables on the impl/methods, not the state struct.
-        let include_late_bound = !matches!(def.kind(), front::FullDefKind::Closure(_))
-            || TransItemSource::has_closure_late_params(def.def_id());
+        let include_late_bound = !matches!(def.kind(), front::FullDefKind::Closure(_));
         self.push_generics_for_def(def, true, include_late_bound)?;
-
-        if TransItemSource::has_self_borrow_region(def.def_id()) {
-            self.the_only_binder_mut().push_self_borrow_region();
-        }
 
         self.innermost_binder_mut().params.check_consistency();
         Ok(())

@@ -552,15 +552,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
     /// Given an item that is a non-capturing closure, generate the equivalent function,
     /// by removing the state from the parameters and untupling the arguments.
-    #[tracing::instrument(skip(self, item_meta))]
-    pub fn translate_stateless_closure_as_fn(
-        mut self,
-        def_id: FunDeclId,
-        item_meta: ItemMeta,
+    #[tracing::instrument(skip(self, def, signature))]
+    pub(crate) fn translate_stateless_closure_as_fn_body(
+        &mut self,
+        span: Span,
         def: &front::FullDef<'tcx>,
-    ) -> Result<FunDecl, Error> {
-        let span = item_meta.span;
-        let closure = def.kind().as_closure().unwrap();
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        let closure_item = def.this().peel_derived(self.frontend_state());
+        let base_def = self.frontend_def(&closure_item)?;
+        let closure = base_def.kind().as_closure().unwrap();
 
         trace!("About to translate closure as fn:\n{:?}", def.def_id());
 
@@ -568,81 +569,65 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             closure.upvar_tys().is_empty(),
             "Only stateless closures can be translated as functions"
         );
-        // Translate the function signature
-        let signature = self.translate_fun_sig(span, closure.sig().frontend_skip_binder_ref())?;
-        let closure_item = def.this().peel_derived(self.frontend_state());
         let callable = Callable {
             item: &closure_item,
-            ..Callable::for_closure_def(def)
+            ..Callable::for_closure_def(&base_def)
         };
         let state_ty = self.get_callable_state_ty(span, callable)?;
 
-        let body = if item_meta.opacity.with_private_contents().is_opaque() {
-            Body::Opaque
-        } else {
-            // Target translation:
-            //
-            // fn call_fn(arg0: Args[0], ..., argN: Args[N]) -> Output {
-            //   let closure: Closure = {};
-            //   let args = (arg0, ..., argN);
-            //   closure.call(args)
-            // }
-            let method_item = closure_item.make_derived(
-                self.frontend_state_with_id(),
-                front::DerivedItemKind::FnCallMethodImpl(front::ClosureKind::FnOnce),
-            );
-            let fun_id: FunDeclId = self.register_item(span, &method_item);
-            let impl_ref =
-                self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;
-            let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));
+        // Target translation:
+        //
+        // fn call_fn(arg0: Args[0], ..., argN: Args[N]) -> Output {
+        //   let closure: Closure = {};
+        //   let args = (arg0, ..., argN);
+        //   closure.call(args)
+        // }
+        let method_item = closure_item.make_derived(
+            self.frontend_state_with_id(),
+            front::DerivedItemKind::FnCallMethodImpl(front::ClosureKind::FnOnce),
+        );
+        let fun_id: FunDeclId = self.register_item(span, &method_item);
+        let impl_ref =
+            self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;
+        let fn_op = FnOperand::Regular(FnPtr::new(fun_id.into(), impl_ref.generics.clone()));
 
-            let mut builder = BodyBuilder::new(span, signature.inputs.len());
+        let mut builder = BodyBuilder::new(span, signature.inputs.len());
 
-            let output = builder.new_var(None, signature.output.clone());
-            let args: Vec<Place> = signature
-                .inputs
-                .iter()
-                .enumerate()
-                .map(|(i, ty)| builder.new_var(Some(format!("arg{}", i + 1)), ty.clone()))
-                .collect();
-            let args_tupled_ty =
-                self.translate_ty(span, &closure.tupled_inputs(&self.frontend_state))?;
-            let args_tupled = builder.new_var(Some("args".to_string()), args_tupled_ty.clone());
-            let state = builder.new_var(Some("state".to_string()), state_ty.clone());
+        let output = builder.new_var(None, signature.output.clone());
+        let args: Vec<Place> = signature
+            .inputs
+            .iter()
+            .enumerate()
+            .map(|(i, ty)| builder.new_var(Some(format!("arg{}", i + 1)), ty.clone()))
+            .collect();
+        let args_tupled_ty =
+            self.translate_ty(span, &closure.tupled_inputs(&self.frontend_state))?;
+        let args_tupled = builder.new_var(Some("args".to_string()), args_tupled_ty.clone());
+        let state = builder.new_var(Some("state".to_string()), state_ty.clone());
 
-            builder.push_statement(StatementKind::Assign(
-                args_tupled.clone(),
-                Rvalue::Aggregate(
-                    AggregateKind::Adt(args_tupled_ty.as_adt().unwrap().clone(), None, None),
-                    args.into_iter().map(Operand::Move).collect(),
-                ),
-            ));
+        builder.push_statement(StatementKind::Assign(
+            args_tupled.clone(),
+            Rvalue::Aggregate(
+                AggregateKind::Adt(args_tupled_ty.as_adt().unwrap().clone(), None, None),
+                args.into_iter().map(Operand::Move).collect(),
+            ),
+        ));
 
-            let state_ty_adt = state_ty.as_adt().unwrap();
-            builder.push_statement(StatementKind::Assign(
-                state.clone(),
-                Rvalue::Aggregate(AggregateKind::Adt(state_ty_adt.clone(), None, None), vec![]),
-            ));
+        let state_ty_adt = state_ty.as_adt().unwrap();
+        builder.push_statement(StatementKind::Assign(
+            state.clone(),
+            Rvalue::Aggregate(AggregateKind::Adt(state_ty_adt.clone(), None, None), vec![]),
+        ));
 
-            builder.call(
-                output,
-                Call {
-                    func: fn_op,
-                    args: vec![Operand::Move(state), Operand::Move(args_tupled)],
-                    safety: CallSafety::Inherit,
-                },
-            );
+        builder.call(
+            output,
+            Call {
+                func: fn_op,
+                args: vec![Operand::Move(state), Operand::Move(args_tupled)],
+                safety: CallSafety::Inherit,
+            },
+        );
 
-            Body::Unstructured(builder.build())
-        };
-
-        Ok(FunDecl {
-            def_id,
-            item_meta,
-            generics: self.into_generics(),
-            signature: Box::new(signature),
-            src: FunSource::Normal,
-            body,
-        })
+        Ok(Body::Unstructured(builder.build()))
     }
 }

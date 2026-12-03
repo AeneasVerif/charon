@@ -198,6 +198,87 @@ where
         DefIdBase::DerivedItem(base, derived_kind) => {
             let base_def = base.full_def_maybe_instantiated(s, args);
             kind = match derived_kind {
+                DerivedItemKind::Initializer => {
+                    let output = inst_binder(
+                        tcx,
+                        s.typing_env(),
+                        Some(base_def.this().rustc_args(s)),
+                        base.type_of(s),
+                    );
+                    let rustc_sig =
+                        ty::Binder::dummy(tcx.mk_fn_sig([], output, ty::FnSigKind::dummy()));
+                    FullDefKind::Fn(Fn {
+                        rustc_sig,
+                        sig: rustc_sig.sinto(s),
+                        param_env: base_def.param_env().unwrap().clone(),
+                        inline: InlineAttr::None,
+                    })
+                }
+                DerivedItemKind::IntrinsicFallback => base_def.kind().clone(),
+                DerivedItemKind::ClosureAsFnCast => {
+                    let closure = base_def.kind().as_closure().unwrap();
+                    let rustc_sig = tcx.signature_unclosure(
+                        base_def.this().rustc_args(s).as_closure().sig(),
+                        hir::Safety::Safe,
+                    );
+                    FullDefKind::Fn(Fn {
+                        rustc_sig,
+                        sig: closure.sig.clone(),
+                        param_env: closure.param_env.clone(),
+                        inline: closure.inline.clone(),
+                    })
+                }
+                DerivedItemKind::VTableMethodShim => {
+                    let method = base_def.kind().as_assoc_fn().unwrap();
+                    let (sig_state, rustc_sig) = gen_vtable_sig(s, &method.associated_item)
+                        .expect("a vtable shim requires a vtable-safe method");
+                    FullDefKind::Fn(Fn {
+                        rustc_sig,
+                        sig: rustc_sig.sinto(&sig_state),
+                        param_env: method.param_env.clone(),
+                        inline: InlineAttr::None,
+                    })
+                }
+                DerivedItemKind::VTableDropShim => {
+                    let trait_ref = match base_def.kind() {
+                        FullDefKind::TraitImpl(timpl) => timpl.rustc_trait_ref,
+                        FullDefKind::Trait(t) => {
+                            let trait_ref = &t.self_predicate.trait_ref;
+                            ty::TraitRef::new_from_args(
+                                tcx,
+                                trait_ref.def_id.real_rust_def_id(),
+                                trait_ref.rustc_args(s),
+                            )
+                        }
+                        _ => unreachable!(),
+                    };
+                    let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)
+                        .expect("a vtable drop shim requires a dyn-compatible trait");
+                    let drop_method = tcx
+                        .require_lang_item(LangItem::Destruct, rustc_span::DUMMY_SP)
+                        .sinto(s)
+                        .make_derived(DerivedItemKind::DropGlueMethodDef)
+                        .full_def(s);
+                    let rustc_sig = substitute(
+                        tcx,
+                        s.typing_env(),
+                        Some(tcx.mk_args(&[dyn_self.into()])),
+                        drop_method.kind().as_assoc_fn().unwrap().rustc_sig,
+                    );
+                    let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
+                    FullDefKind::Fn(Fn {
+                        rustc_sig,
+                        param_env: ParamEnv {
+                            late_bound: Some(LateBinder {
+                                binder: sig.rebind(()),
+                                def_id: def_id.clone(),
+                            }),
+                            ..ParamEnv::empty(s, Some(base_def.this()))
+                        },
+                        sig,
+                        inline: InlineAttr::None,
+                    })
+                }
                 DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
                     let vtrait = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => VirtualTrait::FnOnce,
@@ -392,15 +473,10 @@ where
                     })
                 }
                 // Other derived items reuse the base kind.
-                DerivedItemKind::Initializer
-                | DerivedItemKind::IntrinsicFallback
-                | DerivedItemKind::ClosureAsFnCast
-                | DerivedItemKind::TraitAliasImpl
+                DerivedItemKind::TraitAliasImpl
                 | DerivedItemKind::MarkerImpl
                 | DerivedItemKind::VTableDef
-                | DerivedItemKind::VTableImpl
-                | DerivedItemKind::VTableMethodShim
-                | DerivedItemKind::VTableDropShim => base_def.kind().clone(),
+                | DerivedItemKind::VTableImpl => base_def.kind().clone(),
             };
             source_span = base_def.source_span;
             lang_item = base_def.lang_item;
@@ -1737,8 +1813,12 @@ fn late_bound_for_def<'tcx, S: UnderOwnerState<'tcx>>(
             get_method_sig(tcx, s.typing_env(), rust_def_id, args)
         } else {
             let def = def_id.full_def(s);
-            let method = def.kind().as_assoc_fn().unwrap();
-            substitute(tcx, s.typing_env(), args, method.rustc_sig)
+            let rustc_sig = match def.kind() {
+                FullDefKind::Fn(f) => f.rustc_sig,
+                FullDefKind::AssocFn(f) => f.rustc_sig,
+                _ => unreachable!(),
+            };
+            substitute(tcx, s.typing_env(), args, rustc_sig)
         };
         Some(LateBinder {
             binder: sig.sinto(s).map(|_| ()),

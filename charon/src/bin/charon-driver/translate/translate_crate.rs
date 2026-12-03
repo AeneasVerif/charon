@@ -118,40 +118,6 @@ impl<'tcx> TransItemSource<'tcx> {
         ) || def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef)
     }
 
-    /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
-    pub fn has_self_borrow_region(def_id: &front::DefId) -> bool {
-        match def_id.as_derived() {
-            Some(front::DerivedItemKind::VTableDropShim) => true,
-            Some(front::DerivedItemKind::VTableMethodShim) => {
-                Self::has_self_borrow_region(def_id.peel_derived())
-            }
-            _ => false,
-        }
-    }
-
-    /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
-    /// early-bound ones.
-    pub fn has_closure_late_params(def_id: &front::DefId) -> bool {
-        if matches!(
-            def_id.as_derived(),
-            Some(
-                front::DerivedItemKind::VTableImpl
-                    | front::DerivedItemKind::VTableMethodShim
-                    | front::DerivedItemKind::VTableDropShim
-            )
-        ) {
-            return Self::has_closure_late_params(def_id.peel_derived());
-        }
-        matches!(
-            def_id.as_derived(),
-            Some(
-                front::DerivedItemKind::FnImpl(_)
-                    | front::DerivedItemKind::FnCallMethodImpl(_)
-                    | front::DerivedItemKind::ClosureAsFnCast
-            )
-        )
-    }
-
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
     /// not attempt to generally compute the parent of an item. Used to compute names.
     pub(crate) fn naming_parent(&self, s: &impl front::BaseState<'tcx>) -> Option<Self> {
@@ -929,8 +895,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
-                && (!matches!(def.kind(), front::FullDefKind::Closure(_))
-                    || TransItemSource::has_closure_late_params(&frontend_item.def_id))
+                && !matches!(def.kind(), front::FullDefKind::Closure(_))
             {
                 generics.regions.extend(
                     late_bound
@@ -953,9 +918,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     *a = b;
                 }
             }
-        }
-        if TransItemSource::has_self_borrow_region(&frontend_item.def_id) {
-            generics = generics.concat(&self.self_borrow_generic_args());
         }
 
         let trait_ref = frontend_item

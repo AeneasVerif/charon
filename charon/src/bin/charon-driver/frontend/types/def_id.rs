@@ -269,7 +269,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
     fn predicate_owner(&self) -> Self {
         match &self.base {
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::VTableDropShim =>
             {
                 self.clone()
             }
@@ -295,7 +296,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::VTableDropShim =>
             {
                 ItemPredicates::new(self.clone(), direction, [])
             }
@@ -342,7 +344,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => def_id.typeck_parent(&tcx).map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::VTableDropShim =>
             {
                 None
             }
@@ -374,7 +377,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::VTableDropShim =>
             {
                 self.typing_parent(s)
             }
@@ -694,7 +698,10 @@ impl DefId {
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match self.as_derived() {
-            Some(DerivedItemKind::DropGlueMethodDef) => return Some(self.peel_derived().clone()),
+            Some(DerivedItemKind::DropGlueMethodDef | DerivedItemKind::VTableDropShim) => {
+                return Some(self.peel_derived().clone());
+            }
+            Some(DerivedItemKind::VTableMethodShim) => return self.peel_derived().typing_parent(s),
             Some(DerivedItemKind::FnOnceOutputImpl) => {
                 return Some(
                     self.peel_derived()
@@ -759,7 +766,8 @@ impl DefId {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
             }
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::VTableDropShim =>
             {
                 let parent = self.typing_parent(s).unwrap();
                 GenericParams {
@@ -892,7 +900,13 @@ impl DefId {
     pub fn type_of<'tcx, S: BaseState<'tcx>>(&self, s: &S) -> ty::EarlyBinder<'tcx, ty::Ty<'tcx>> {
         let tcx: ty::TyCtxt<'tcx> = s.base().tcx;
         match &self.base {
-            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => tcx.type_of(*def_id),
+            DefIdBase::Real(def_id) => tcx.type_of(*def_id),
+            DefIdBase::Promoted(def_id, promoted) => {
+                let ty = rustc_const_uneval::promoted_body(tcx, *def_id, *promoted, |body| {
+                    body.local_decls[rustc_middle::mir::RETURN_PLACE].ty
+                });
+                ty::EarlyBinder::bind(tcx, ty)
+            }
             DefIdBase::DerivedItem(_, DerivedItemKind::FnOnceOutputImpl) => {
                 let parent = self.typing_parent(s).unwrap();
                 let trait_ref = parent
