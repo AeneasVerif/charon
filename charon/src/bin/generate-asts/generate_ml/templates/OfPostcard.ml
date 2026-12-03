@@ -64,6 +64,20 @@ let opt_indexed_map_of_postcard :
 
 (* __REPLACE0__ *)
 
+(* We replace the `FileId` with the corresponding file. *)
+and file_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (file_id, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* file_id = FileId.id_of_postcard ctx st in
+     try Ok (FileTbl.find ctx.id_to_file_map file_id)
+     with Not_found ->
+       let valid_keys =
+         FileTbl.fold (fun key _ acc -> FileId.to_string key :: acc) ctx.id_to_file_map []
+       in
+       Error
+         ("unknown file id: " ^ FileId.to_string file_id ^ ". valid ids are: "
+        ^ String.concat ", " valid_keys))
+
 module Ullbc = struct
   open UllbcAst
 
@@ -77,3 +91,15 @@ module Llbc = struct
 end
 
 (* __REPLACE3__ *)
+
+(* We record the file in the table of files. *)
+and file_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (file, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* id = FileId.id_of_postcard ctx st in
+     let* name = file_name_of_postcard ctx st in
+     let* crate_name = string_of_postcard ctx st in
+     let* contents = option_of_postcard string_of_postcard ctx st in
+     let file : file = { name; crate_name; contents } in
+     FileTbl.add ctx.id_to_file_map id file;
+     Ok file)

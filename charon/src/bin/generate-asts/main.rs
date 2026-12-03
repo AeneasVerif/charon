@@ -8,6 +8,7 @@ use std::process::Command;
 
 mod generate_ml;
 mod generate_rust;
+mod ir;
 
 fn run_charon(charon_llbc: &Path, rustc_datatypes: &generate_rust::RustcDatatypes) -> Result<()> {
     let mut cmd = Command::cargo_bin("charon")?;

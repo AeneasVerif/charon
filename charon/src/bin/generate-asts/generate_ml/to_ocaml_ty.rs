@@ -1,4 +1,5 @@
 use super::GenerateCtx;
+use crate::ir;
 use charon_lib::ast::*;
 use itertools::Itertools;
 use std::collections::HashMap;
@@ -8,12 +9,6 @@ use std::fmt::Write;
 const MANUAL_IMPLS: &[(&str, &str)] = &[
     // Hand-written because we replace the `FileId` with the corresponding file.
     ("FileId", "file"),
-    // Keep the public OCaml representation independent from Rust's hash-consing wrapper.
-    ("ConstantExpr", "{ kind : constant_expr_kind; ty : ty }"),
-    (
-        "HashConsed",
-        "'a0 (* Not actually hash-consed on the OCaml side *)",
-    ),
 ];
 
 #[derive(Copy, Clone)]
@@ -158,80 +153,64 @@ impl<'a> GenerateCtx<'a> {
         &self,
         opaque_for_visitor: &HashSet<TypeDeclId>,
         manual_impls: &HashMap<TypeDeclId, String>,
-        decl: &TypeDecl,
+        decl: &ir::Decl,
         co_rec: bool,
     ) -> String {
-        let opaque = if opaque_for_visitor.contains(&decl.def_id) {
+        let opaque = if opaque_for_visitor.contains(&decl.tdecl.def_id) {
             "[@visitors.opaque]"
         } else {
             ""
         };
         let body = match &decl.kind {
-            _ if let Some(def) = manual_impls.get(&decl.def_id) => def.clone(),
-            TypeDeclKind::Alias(ty) => {
+            _ if let Some(def) = manual_impls.get(&decl.tdecl.def_id) => def.clone(),
+            ir::DeclKind::Id => {
+                // These are the special strongly-typed integers.
+                let short_name = decl.tdecl.item_meta.name.short_str().unwrap();
+                format!("{short_name}.id [@visitors.opaque]")
+            }
+            ir::DeclKind::Alias(ty) => {
                 let ty = self.type_to_ocaml_name(ty);
                 format!("{ty} {opaque}")
             }
-            TypeDeclKind::Struct(fields) if fields.is_empty() => "unit".to_string(),
-            TypeDeclKind::Struct(fields) if fields.len() == 1 && fields[0].name == "_raw" => {
-                // These are the special strongly-typed integers.
-                let short_name = decl.item_meta.name.short_str().unwrap();
-                format!("{short_name}.id [@visitors.opaque]")
-            }
-            TypeDeclKind::Struct(fields)
-                if fields.len() == 1
-                    && (fields[0].is_positional
-                        || decl
-                            .item_meta
-                            .attr_info
-                            .attributes
-                            .iter()
-                            .any(|a| a.is_transparent())) =>
-            {
-                let ty = self.type_to_ocaml_name(&fields[0].ty);
-                format!("{ty} {opaque}")
-            }
-            TypeDeclKind::Struct(fields) if fields.iter().all(|field| field.is_positional) => {
-                fields
-                    .iter()
-                    .filter(|f| !f.is_opaque())
-                    .map(|f| {
-                        let ty = self.type_to_ocaml_name(&f.ty);
-                        format!("{ty} {opaque}")
-                    })
-                    .join("*")
-            }
-            TypeDeclKind::Struct(fields) => {
+            ir::DeclKind::Struct(fields) if fields.is_empty() => "unit".to_string(),
+            ir::DeclKind::Struct(fields) if fields.iter().all(|f| f.rename.is_none()) => fields
+                .iter()
+                .filter(|f| !f.is_opaque())
+                .map(|f| {
+                    let ty = self.type_to_ocaml_name(&f.ty);
+                    format!("{ty} {opaque}")
+                })
+                .join("*"),
+            ir::DeclKind::Struct(fields) => {
                 let fields = fields
                     .iter()
                     .filter(|f| !f.is_opaque())
                     .map(|f| {
-                        let name = f.renamed_name();
+                        let name = f.rename.as_ref().unwrap();
                         let ty = self.type_to_ocaml_name(&f.ty);
-                        let comment = self.extract_doc_comments(&f.attr_info);
+                        let comment = self.extract_doc_comments(f.attr_info);
                         let comment = self.build_doc_comment(comment, 2);
                         format!("{name} : {ty} {opaque} {comment}")
                     })
                     .join(";");
                 format!("{{ {fields} }}")
             }
-            TypeDeclKind::Enum(variants) => {
+            ir::DeclKind::Enum(variants) => {
                 variants
                     .iter()
-                    .filter(|v| !v.is_opaque())
-                    .map(|variant| {
+                    .filter(|v| !v.variant.is_opaque())
+                    .map(|ir::Variant { variant, fields }| {
                         let mut attr_info = variant.attr_info.clone();
                         let rename = variant.renamed_name();
-                        let ty = if variant.fields.is_empty() {
+                        let ty = if fields.is_empty() {
                             // Unit variant
                             String::new()
                         } else {
-                            if variant.fields.iter().all(|field| !field.is_positional) {
-                                let fields = variant
-                                    .fields
+                            if fields.iter().all(|field| !field.is_positional) {
+                                let fields = fields
                                     .iter()
                                     .map(|f| {
-                                        let comment = self.extract_doc_comments(&f.attr_info);
+                                        let comment = self.extract_doc_comments(f.attr_info);
                                         let description = if comment.is_empty() {
                                             comment
                                         } else {
@@ -246,8 +225,7 @@ impl<'a> GenerateCtx<'a> {
                                     .attributes
                                     .push(Attribute::DocComment(field_descriptions));
                             }
-                            let fields = variant
-                                .fields
+                            let fields = fields
                                 .iter()
                                 .map(|f| {
                                     let ty = self.type_to_ocaml_name(&f.ty);
@@ -262,11 +240,8 @@ impl<'a> GenerateCtx<'a> {
                     })
                     .join("")
             }
-            TypeDeclKind::Union(..) => todo!(),
-            TypeDeclKind::Opaque => todo!(),
-            TypeDeclKind::Error(_) => todo!(),
         };
-        self.build_type(decl, co_rec, &body)
+        self.build_type(decl.tdecl, co_rec, &body)
     }
 
     fn generate_visitor_bases(
@@ -443,7 +418,13 @@ impl<'a> GenerateCtx<'a> {
             .enumerate()
             .map(|(i, ty)| {
                 let co_recursive = i != 0;
-                self.type_decl_to_ocaml_decl(&opaque_for_visitors, &manual_impls, ty, co_recursive)
+                let decl = &self.ir.decls[&ty.def_id];
+                self.type_decl_to_ocaml_decl(
+                    &opaque_for_visitors,
+                    &manual_impls,
+                    decl,
+                    co_recursive,
+                )
             })
             .join("\n");
         match visitors {

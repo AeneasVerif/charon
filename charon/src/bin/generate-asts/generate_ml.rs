@@ -15,14 +15,15 @@ use std::fs;
 use std::path::PathBuf;
 
 use self::to_ocaml_ty::DeriveVisitors;
+use crate::ir;
 
-mod of_json;
-mod of_postcard;
+mod decoders;
 mod to_ocaml_ty;
 mod util;
 
 struct GenerateCtx<'a> {
     crate_data: &'a TranslatedCrate,
+    ir: ir::Decls<'a>,
     name_to_type: HashMap<String, &'a TypeDecl>,
     /// For each type, list the types it contains.
     type_tree: HashMap<TypeDeclId, HashSet<TypeDeclId>>,
@@ -57,6 +58,7 @@ impl<'a> GenerateCtx<'a> {
 
         let mut ctx = GenerateCtx {
             crate_data,
+            ir: ir::Decls::new(crate_data),
             name_to_type,
             type_tree,
             ambiguous_types: Default::default(),
@@ -111,8 +113,8 @@ impl GenerateCodeFor {
                 .collect::<Vec<_>>();
             ctx.current_ids = names.iter().copied().collect();
             let generated = match kind {
-                GenerationKind::OfJson => ctx.type_decls_to_json(tys),
-                GenerationKind::OfPostcard => ctx.type_decls_to_postcard(tys),
+                GenerationKind::OfJson => ctx.type_decls_to_decoders::<decoders::Json>(tys),
+                GenerationKind::OfPostcard => ctx.type_decls_to_decoders::<decoders::Postcard>(tys),
                 GenerationKind::TypeDecl(visitors) => ctx.type_decls_to_ocaml(visitors, tys),
             };
             let placeholder = format!("(* __REPLACE{i}__ *)");
@@ -131,15 +133,7 @@ pub(crate) fn generate(
     output_dir: PathBuf,
 ) -> anyhow::Result<()> {
     // Types for which we don't want to generate a type at all.
-    let dont_generate_ty = &[
-        "TraitTypeConstraintId",
-        "charon_lib::ids::index_vec::IndexVec",
-        "charon_lib::ids::index_map::IndexMap",
-        "InternalBitFlags",
-        "charon_lib::ast::type_level::type_info::TypeFlags",
-        "charon_lib::ast::type_level::type_info::TypeInfo",
-        "charon_lib::ast::type_level::type_info::WithCachedTypeInfo",
-    ];
+    let dont_generate_ty = &["TraitTypeConstraintId"];
 
     #[rustfmt::skip]
     let ambiguous_types = &[
@@ -161,16 +155,7 @@ pub(crate) fn generate(
     let mut ullbc_types: HashSet<TypeDeclId> = HashSet::new();
     let mut full_ast_types: HashSet<TypeDeclId> = HashSet::new();
     {
-        let mut all_types: HashSet<_> = ctx.children_of("TranslatedCrate");
-        all_types.insert(ctx.id_from_name("indexmap::map::IndexMap")); // Add this one foreign type
-        all_types.remove(&ctx.id_from_name("charon_lib::ids::index_map::IndexMap"));
-        // Hide these from OCaml.
-        all_types.remove(&ctx.id_from_name("InternalBitFlags"));
-        all_types.remove(&ctx.id_from_name("charon_lib::ast::type_level::type_info::TypeFlags"));
-        all_types.remove(&ctx.id_from_name("charon_lib::ast::type_level::type_info::TypeInfo"));
-        all_types.remove(
-            &ctx.id_from_name("charon_lib::ast::type_level::type_info::WithCachedTypeInfo"),
-        );
+        let all_types: HashSet<_> = ctx.children_of("TranslatedCrate");
         let all_llbc_types: HashSet<_> =
             ctx.children_of_many(&["charon_lib::ast::bodies::structured::Block"]);
         let all_ullbc_types: HashSet<_> = ctx.children_of_many(&[

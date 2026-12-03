@@ -72,6 +72,13 @@ let opt_indexed_map_of_json :
 
 (* __REPLACE0__ *)
 
+(* We replace the `FileId` with the corresponding file. *)
+and file_id_of_json (ctx : of_json_ctx) (js : json) : (file_id, string) result =
+  combine_error_msgs js __FUNCTION__
+    (let* file_id = FileId.id_of_json ctx js in
+     let file = FileTbl.find ctx.id_to_file_map file_id in
+     Ok file)
+
 module Ullbc = struct
   open UllbcAst
 
@@ -85,3 +92,19 @@ module Llbc = struct
 end
 
 (* __REPLACE3__ *)
+
+(* We record the file in the table of files. *)
+and file_of_json (ctx : of_json_ctx) (js : json) : (file, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc
+        [ ("id", id); ("name", name); ("crate_name", crate_name); ("contents", contents) ]
+      ->
+        let* id = FileId.id_of_json ctx id in
+        let* name = file_name_of_json ctx name in
+        let* crate_name = string_of_json ctx crate_name in
+        let* contents = option_of_json string_of_json ctx contents in
+        let file : file = { name; crate_name; contents } in
+        FileTbl.add ctx.id_to_file_map id file;
+        Ok file
+    | _ -> Error "")
