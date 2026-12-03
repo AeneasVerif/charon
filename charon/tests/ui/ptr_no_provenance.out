@@ -214,7 +214,7 @@ where
     TypeConstraint0: TraitClause0::Metadata = (),
 {
     proof ImpliedClause0: (Self: Pointee) = TraitClause0
-    vtable: unknown // vtables of trait alias impls are not supported
+    non-dyn-compatible
 }
 
 // Full name: core::ptr::metadata::from_raw_parts

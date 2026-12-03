@@ -270,7 +270,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::VTableDropShim =>
+                    || matches!(
+                        kind,
+                        DerivedItemKind::VTableDropShim | DerivedItemKind::TraitAliasImpl
+                    ) =>
             {
                 self.clone()
             }
@@ -295,6 +298,19 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
+            DefIdBase::DerivedItem(base, DerivedItemKind::TraitAliasImpl) => {
+                // The blanket impl requires exactly the predicates the alias promises.
+                let predicates = if direction == PredicateDirection::Required {
+                    base.predicates_defined_on(s, PredicateDirection::Implied)
+                } else {
+                    ItemPredicates::default()
+                };
+                ItemPredicates::new(
+                    self.clone(),
+                    direction,
+                    predicates.iter().map(|pred| (pred.clause, pred.span)),
+                )
+            }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
                     || *kind == DerivedItemKind::VTableDropShim =>
@@ -322,7 +338,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => def_id.self_pred(&tcx),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
+                    || *kind == DerivedItemKind::TraitAliasImpl =>
             {
                 None
             }
@@ -861,6 +878,11 @@ impl DefId {
                 } else {
                     ty::ParamEnv::empty()
                 }
+            }
+            DefIdBase::DerivedItem(_, DerivedItemKind::TraitAliasImpl) => {
+                let predicates =
+                    self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
             }
             DefIdBase::DerivedItem(def_id, _) => def_id.param_env(s),
             DefIdBase::ImplAssocItem(id) => {

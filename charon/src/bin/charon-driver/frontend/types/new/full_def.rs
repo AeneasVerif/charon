@@ -279,6 +279,29 @@ where
                         inline: InlineAttr::None,
                     })
                 }
+                DerivedItemKind::TraitAliasImpl => {
+                    let rustc_trait_ref = ty::TraitRef::new_from_args(
+                        tcx,
+                        base.real_rust_def_id(),
+                        this.rustc_args(s),
+                    );
+                    FullDefKind::TraitImpl(TraitImpl {
+                        this: this.clone(),
+                        param_env: get_param_env(s, args, this.typing_parent(s)),
+                        trait_pred: TraitPredicate {
+                            trait_ref: rustc_trait_ref.sinto(s),
+                            is_positive: true,
+                        },
+                        rustc_trait_ref,
+                        is_unsafe: false,
+                        implied_trait_proofs: solve_item_implied_traits(
+                            s,
+                            base.clone(),
+                            rustc_trait_ref.args,
+                        ),
+                        items: OnceCell::new(),
+                    })
+                }
                 DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
                     let vtrait = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => VirtualTrait::FnOnce,
@@ -473,8 +496,7 @@ where
                     })
                 }
                 // Other derived items reuse the base kind.
-                DerivedItemKind::TraitAliasImpl
-                | DerivedItemKind::MarkerImpl
+                DerivedItemKind::MarkerImpl
                 | DerivedItemKind::VTableDef
                 | DerivedItemKind::VTableImpl => base_def.kind().clone(),
             };
@@ -1067,11 +1089,12 @@ impl<'tcx> TraitImpl<'tcx> {
         let args = this.rustc_args(s);
 
         let trait_def = self.trait_pred.trait_ref.def_id.full_def(s);
-        trait_def
-            .kind()
-            .as_trait()
-            .unwrap()
-            .items(s)
+        let items = match trait_def.kind() {
+            FullDefKind::Trait(t) => t.items(s),
+            FullDefKind::TraitAlias(_) => &[],
+            _ => unreachable!(),
+        };
+        items
             .iter()
             .map(|decl_assoc| {
                 let decl_def_id = decl_assoc.def_id.clone();

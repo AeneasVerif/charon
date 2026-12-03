@@ -115,7 +115,7 @@ where
     proof ImpliedClause1: (Self: Trait<Option<U>[TraitClause3], u32>) = TraitClause1
     proof ImpliedClause2: (Self: Clone) = TraitClause2
     proof ImpliedClause3: (U: Sized) = TraitClause3
-    vtable: unknown // vtables of trait alias impls are not supported
+    non-dyn-compatible
 }
 
 // Full name: test_crate::Borrowed
@@ -147,7 +147,7 @@ where
 {
     proof ImpliedClause0: (Self: MetaSized) = TraitClause0
     for<'a> proof ImpliedClause1: (Self: Borrowed<'a>) = TraitClause1<'a>
-    vtable: unknown // vtables of trait alias impls are not supported
+    vtable: lazy
 }
 
 // Full name: test_crate::takes_hrtb_alias

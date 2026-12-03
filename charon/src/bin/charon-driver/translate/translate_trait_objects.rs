@@ -931,7 +931,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let impl_ref = vtable_def.this().peel_derived(self.frontend_state());
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
-        let poly_trait = poly_trait_def.kind().as_trait().unwrap();
+        let implied_predicates = match poly_trait_def.kind() {
+            front::FullDefKind::Trait(t) => t.implied_predicates(),
+            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
+            _ => unreachable!(),
+        };
 
         let implemented_trait = self.translate_trait_decl_ref(span, implemented_trait_ref)?;
         let trait_id = implemented_trait.id;
@@ -939,7 +943,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let self_ty = &implemented_trait.generics.types[0];
 
         let vtable_data =
-            self.prepare_vtable_fields(&poly_trait_def, trait_id, poly_trait.implied_predicates())?;
+            self.prepare_vtable_fields(&poly_trait_def, trait_id, implied_predicates)?;
         // Retrieve the expected field types from the struct definition. This avoids complicated
         // substitutions.
         let field_tys = {
@@ -980,10 +984,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &impl_ref.make_derived(s, front::DerivedItemKind::VTableDropShim),
                     )?;
                     if self.monomorphize() {
-                        let trait_def = trait_def.kind().as_trait().unwrap();
-                        let dyn_self = trait_def
-                            .dyn_self()
-                            .expect("vtable trait must be dyn-compatible");
+                        let dyn_self = match trait_def.kind() {
+                            front::FullDefKind::Trait(t) => t.dyn_self(),
+                            front::FullDefKind::TraitAlias(t) => t.dyn_self(),
+                            _ => unreachable!(),
+                        }
+                        .expect("vtable trait must be dyn-compatible");
                         let dyn_self = self.translate_ty(span, dyn_self)?;
                         let shim_ty = TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)).into_ty();
                         let shim =

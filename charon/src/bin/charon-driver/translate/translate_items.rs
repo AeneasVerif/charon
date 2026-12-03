@@ -6,12 +6,10 @@ use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::options::ConstHandling;
 use charon_lib::pretty::FmtWithCtx;
-use derive_generic_visitor::Visitor;
 use itertools::Itertools;
 use rustc_middle::ty;
 use rustc_span::sym;
 use std::mem;
-use std::ops::ControlFlow;
 
 impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_item(&mut self, item_src: &TransItemSource<'tcx>) {
@@ -173,18 +171,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             ItemOrModuleKind::Item(ItemKind::TraitImpl) => {
                 let id = trans_id.expect_item();
-                let trait_impl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::TraitAliasImpl) => {
-                        bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
-                    }
-                    Some(DerivedItemKind::MarkerImpl) => {
-                        unreachable!("marker impls are only used as vtable item sources")
-                    }
-                    None | Some(DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl) => {
-                        bt_ctx.translate_trait_impl(id, item_meta, &def)?
-                    }
-                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
-                };
+                let trait_impl = bt_ctx.translate_trait_impl(id, item_meta, &def)?;
                 self.translated.trait_impls.set_slot(id, trait_impl);
             }
         }
@@ -1163,10 +1150,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_id = implemented_trait.id;
         let is_negative = !trait_pred.is_positive;
         let is_unsafe = timpl.is_unsafe();
-        let src = if def.def_id().as_derived().is_some() {
-            TraitImplSource::Builtin
-        } else {
-            TraitImplSource::Normal
+        let src = match def.def_id().as_derived() {
+            Some(front::DerivedItemKind::TraitAliasImpl) => TraitImplSource::TraitAlias,
+            Some(_) => TraitImplSource::Builtin,
+            None => TraitImplSource::Normal,
         };
 
         // Translate the bare minimum needed for names.
@@ -1380,109 +1367,5 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             methods,
             vtable,
         })
-    }
-
-    /// Generate a blanket impl for this trait, as in:
-    /// ```
-    ///     trait Alias<U> = Trait<Option<U>, Item = u32> + Clone;
-    /// ```
-    /// becomes:
-    /// ```
-    ///     trait Alias<U>: Trait<Option<U>, Item = u32> + Clone {}
-    ///     impl<U, Self: Trait<Option<U>, Item = u32> + Clone> Alias<U> for Self {}
-    /// ```
-    #[tracing::instrument(skip(self, item_meta, def))]
-    pub fn translate_trait_alias_blanket_impl(
-        mut self,
-        def_id: TraitImplId,
-        item_meta: ItemMeta,
-        def: &front::FullDef<'tcx>,
-    ) -> Result<TraitImpl, Error> {
-        let span = item_meta.span;
-
-        let front::FullDefKind::TraitAlias(t) = &def.kind else {
-            raise_error!(self, span, "Unexpected definition: {def:?}");
-        };
-
-        // Retrieve the information about the implemented trait.
-        let implemented_trait = self.translate_trait_ref(span, &t.self_predicate().trait_ref)?;
-
-        // Register the trait implied clauses as required clauses for the impl.
-        assert!(self.innermost_generics_mut().trait_clauses.is_empty());
-        self.register_predicates(t.implied_predicates(), PredicateOrigin::WhereClauseOnTrait)?;
-
-        let mut generics = self.the_only_binder().params.identity_args();
-        // Do the inverse operation: the trait considers the clauses as implied.
-        let implied_trait_refs = mem::take(&mut generics.trait_refs);
-
-        let mut timpl = TraitImpl {
-            def_id,
-            item_meta,
-            src: TraitImplSource::TraitAlias,
-            impl_trait: implemented_trait,
-            is_negative: false,
-            is_unsafe: false,
-            generics: self.the_only_binder().params.clone(),
-            implied_trait_refs,
-            consts: Default::default(),
-            types: Default::default(),
-            methods: Default::default(),
-            // TODO(dyn)
-            vtable: VTableDecl::Unknown("vtables of trait alias impls are not supported".into()),
-        };
-        // We got the predicates from a trait decl, so they may refer to the virtual `Self`
-        // clause, which doesn't exist for impls. We fix that up here.
-        {
-            struct FixSelfVisitor {
-                binder_depth: DeBruijnId,
-            }
-            struct UnhandledSelf;
-            impl Visitor for FixSelfVisitor {
-                type Break = UnhandledSelf;
-            }
-            impl VisitorWithBinderDepth for FixSelfVisitor {
-                fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
-                    &mut self.binder_depth
-                }
-            }
-            impl VisitAstMut for FixSelfVisitor {
-                fn visit<T: AstVisitable>(&mut self, x: &mut T) -> ControlFlow<Self::Break> {
-                    VisitWithBinderDepth::new(self).visit(x)
-                }
-                fn visit_trait_ref_kind(
-                    &mut self,
-                    kind: &mut TraitRefKind,
-                ) -> ControlFlow<Self::Break> {
-                    match kind {
-                        TraitRefKind::SelfId => return ControlFlow::Break(UnhandledSelf),
-                        TraitRefKind::ParentClause(sub, clause_id, clause_args)
-                            if matches!(sub.kind, TraitRefKind::SelfId) =>
-                        {
-                            *kind = TraitRefKind::Clause(
-                                DeBruijnVar::bound(self.binder_depth, *clause_id),
-                                clause_args.clone(),
-                            )
-                        }
-                        _ => (),
-                    }
-                    self.visit_inner(kind)
-                }
-            }
-            match timpl.drive_mut(&mut FixSelfVisitor {
-                binder_depth: DeBruijnId::zero(),
-            }) {
-                ControlFlow::Continue(()) => {}
-                ControlFlow::Break(UnhandledSelf) => {
-                    register_error!(
-                        self,
-                        span,
-                        "Found `Self` clause we can't handle \
-                         in a trait alias blanket impl."
-                    );
-                }
-            }
-        };
-
-        Ok(timpl)
     }
 }

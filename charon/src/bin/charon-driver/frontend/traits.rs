@@ -93,6 +93,7 @@ impl<'tcx> TraitProofKind<'tcx> {
 
 #[derive(AdtInto)]
 #[args(< S: UnderOwnerState<'tcx> >, from: elaboration::BuiltinTraitData<'tcx>, state: S as s)]
+#[append(FROM_TYPE::Alias => unreachable!("trait aliases use their blanket impl"),)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum BuiltinTraitData<'tcx> {
     /// A virtual `Destruct` implementation.
@@ -100,8 +101,6 @@ pub enum BuiltinTraitData<'tcx> {
     /// the information about `drop_glue` to that trait. This data tells us what kind of
     /// `drop_glue` the target type has.
     Destruct(DestructData<'tcx>),
-    /// A trait alias.
-    Alias,
     /// An auto-trait.
     Auto,
     /// Some other builtin trait.
@@ -146,8 +145,6 @@ impl<'tcx> Deref for TraitProof<'tcx> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(< S: UnderOwnerState<'tcx> >, from: elaboration::TraitProofContents<'tcx, DefId>, state: S as s)]
 pub struct TraitProofContents<'tcx> {
     /// The trait predicate this is an impl for.
     pub pred: Binder<TraitRef<'tcx>>,
@@ -159,11 +156,29 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TraitProof<'tcx>>
     for elaboration::TraitProof<'tcx, DefId>
 {
     fn sinto(&self, s: &S) -> TraitProof<'tcx> {
+        let kind = match &self.kind {
+            elaboration::TraitProofKind::Builtin {
+                trait_data: elaboration::BuiltinTraitData::Alias,
+                ..
+            } => {
+                let trait_ref = elaboration::erase_binder(s.base().tcx, self.pred);
+                let impl_id = trait_ref
+                    .def_id
+                    .sinto(s)
+                    .make_derived(DerivedItemKind::TraitAliasImpl);
+                TraitProofKind::Concrete(ItemRef::translate_from_frontend_def_id(
+                    s,
+                    impl_id,
+                    trait_ref.args,
+                ))
+            }
+            kind => kind.sinto(s),
+        };
         TraitProof {
-            contents: s
-                .base()
-                .trait_proof_interner
-                .intern(self.contents().sinto(s)),
+            contents: s.base().trait_proof_interner.intern(TraitProofContents {
+                pred: self.pred.sinto(s),
+                kind,
+            }),
         }
     }
 }

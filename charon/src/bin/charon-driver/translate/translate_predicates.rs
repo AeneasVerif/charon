@@ -17,7 +17,6 @@ impl<'tcx> TranslateCtx<'tcx> {
                     front::DestructData::Glue { .. } => return None,
                 }
             }
-            front::BuiltinTraitData::Alias => unreachable!(),
             front::BuiltinTraitData::Auto => BuiltinImplData::Auto,
             front::BuiltinTraitData::Other(item) => {
                 use front::SolverTraitLangItem;
@@ -416,21 +415,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let tref = &impl_source.pred;
                 let trait_def = self.poly_frontend_def(&tref.frontend_skip_binder_ref().def_id)?;
                 match trait_data {
-                    front::BuiltinTraitData::Alias => {
-                        let s = self.frontend_state_with_id();
-                        let alias_impl = tref
-                            .frontend_skip_binder_ref()
-                            .erase(s)
-                            .make_derived(s, front::DerivedItemKind::TraitAliasImpl);
-                        let mut impl_ref: TraitImplRef = self.translate_item(span, &alias_impl)?;
-                        assert!(
-                            impl_ref.generics.trait_refs.is_empty(),
-                            "found trait alias with non-empty required predicates"
-                        );
-                        impl_ref.generics.trait_refs =
-                            self.translate_trait_proofs(span, trait_proofs)?;
-                        TraitRefKind::TraitImpl(impl_ref)
-                    }
                     _ if let Some((item, _)) = self.recognize_generated_impl_proof(impl_source) => {
                         TraitRefKind::TraitImpl(self.translate_trait_impl_ref(span, &item)?)
                     }
