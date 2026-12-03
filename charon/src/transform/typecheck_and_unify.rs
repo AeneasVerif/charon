@@ -8,7 +8,7 @@ use std::{borrow::Cow, fmt::Display};
 use crate::{
     ast::*,
     errors::Level,
-    formatter::{AstFormatter, FmtCtx, IntoFormatter, Output},
+    formatter::{FmtCtx, IntoFormatter, Output},
     ids::IndexVec,
     pretty::Pretty,
     transform::utils::GenericsSource,
