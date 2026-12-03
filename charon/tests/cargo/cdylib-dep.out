@@ -1,0 +1,133 @@
+# Final LLBC before serialization:
+
+// Full name: core::alloc::layout::Layout
+#[lang_item(AllocLayout)]
+pub opaque type Layout
+
+// Full name: core::alloc::AllocError
+pub struct AllocError {}
+
+struct () {}
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::result::Result
+#[diagnostic_item("Result")]
+pub enum Result<T, E>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (E: Sized),
+{
+  Ok { _0: T },
+  Err { _0: E },
+}
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+// Full name: core::alloc::Allocator
+pub unsafe trait Allocator<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn allocate<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn deallocate<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::alloc::Allocator::{vtable}
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::alloc::{impl Allocator for Global}::deallocate
+#[track_caller]
+pub unsafe fn deallocate<'_0>(_1: &'_0 Global, _2: NonNull<u8>, _3: Layout)
+= <opaque>
+
+// Full name: alloc::alloc::{impl Allocator for Global}::allocate
+#[track_caller]
+pub fn allocate<'_0>(_1: &'_0 Global, _2: Layout) -> Result<NonNull<[u8]>, AllocError>[{built_in impl Sized for NonNull<[u8]>}, {built_in impl Sized for AllocError}]
+= <opaque>
+
+// Full name: alloc::alloc::{impl Allocator for Global}
+unsafe impl "impl_Allocator_for_Global" Allocator for Global {
+    proof ImpliedClause0: (Global: MetaSized) = {built_in impl MetaSized for Global}
+    fn allocate<'_0_1> = allocate<'_0_1>
+    fn deallocate<'_0_1> = deallocate<'_0_1>
+    vtable: lazy
+}
+
+// Full name: alloc::vec::Vec
+#[diagnostic_item("Vec")]
+pub opaque type Vec<T, A>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Allocator),
+
+// Full name: alloc::vec::Vec::{impl Destruct for Vec<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
+unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T, A>[TraitClause0, TraitClause1, TraitClause2])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Allocator),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+pub fn alloc::vec::{Vec<T, A>[TraitClause0, TraitClause1, TraitClause2]}::len<'_0, T, A>(_1: &'_0 Vec<T, A>[TraitClause0, TraitClause1, TraitClause2]) -> usize
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Allocator),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+// Full name: cdylib_dep::make_vec
+pub fn make_vec() -> Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]
+= <opaque>
+
+pub fn test_cargo_cdylib_dep::len() -> usize
+{
+    let mut _0: usize; // return
+    let mut _1: &'1 Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
+    let _2: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    _2 = make_vec()
+    ↳⚡ unwind_continue
+    _1 = &_2
+    _0 = alloc::vec::{Vec<T, A>[TraitClause0, TraitClause1, TraitClause2]}::len<'5, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global](move _1)
+    ↳⚡ conditional_drop[drop_glue<'6, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+        ↳⚡ unwind_terminate(in_cleanup)
+        unwind_continue
+    storage_dead(_1)
+    conditional_drop[drop_glue<'7, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+    ↳⚡ unwind_continue
+    storage_dead(_2)
+    return
+}
+
+
+

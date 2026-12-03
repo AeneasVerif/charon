@@ -15,6 +15,7 @@ use rustc_middle::util::Providers;
 use rustc_session::config::JobsMode;
 use rustc_session::output::{OutputType, OutputTypes};
 use rustc_span::{ErrorGuaranteed, Symbol};
+use rustc_structures::CrateType;
 use std::num::NonZero;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{env, fmt};
@@ -113,6 +114,18 @@ fn setup_compiler(
             config.opts.output_types = OutputTypes::new(&[(OutputType::Object, None)]);
         }
         set_parallel_frontend(config);
+    }
+    if is_target_crate
+        && !codegen
+        && config.opts.prints.is_empty()
+        && config.opts.crate_types.contains(&CrateType::Rlib)
+    {
+        // The Miri sysroot doesn't support linking target cdylibs/staticlibs (missing `__rdl_alloc`,
+        // see charon#1475). Skip them when building an rlib for Cargo dependencies.
+        config
+            .opts
+            .crate_types
+            .retain(|t| !matches!(t, CrateType::Cdylib | CrateType::StaticLib));
     }
     set_mir_options(config);
 }
@@ -253,7 +266,10 @@ pub fn run_rustc_driver() -> Result<Option<(TransformCtx, CliOpts)>, CharonFailu
     let output = if !is_selected_crate {
         trace!("Skipping charon; running compiler normally instead.");
         // Run the compiler normally.
-        let mut callback = RunCompilerNormallyCallbacks { is_target_crate };
+        let mut callback = RunCompilerNormallyCallbacks {
+            is_target_crate,
+            codegen,
+        };
         run_compiler_with_callbacks(compiler_args, &mut callback)?;
         None
     } else {
@@ -347,6 +363,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
 /// Dummy callbacks used to run the compiler normally when we shouldn't be analyzing the crate.
 pub struct RunCompilerNormallyCallbacks {
     is_target_crate: bool,
+    codegen: bool,
 }
 
 impl Callbacks for RunCompilerNormallyCallbacks {
@@ -357,7 +374,7 @@ impl Callbacks for RunCompilerNormallyCallbacks {
             self.is_target_crate,
             false,
             true,
-            true,
+            self.codegen,
         );
     }
 }

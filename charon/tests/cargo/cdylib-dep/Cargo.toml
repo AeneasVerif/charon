@@ -1,0 +1,9 @@
+[workspace]
+
+[package]
+name = "test-cargo-cdylib-dep"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cdylib_dep = { path = "dep" }
