@@ -169,6 +169,7 @@ class ['self] map_crate =
         global_decls;
         trait_decls;
         trait_impls;
+        entry_point;
         assoc_item_names;
         short_names;
       } =
@@ -197,6 +198,7 @@ class ['self] map_crate =
       let trait_impls =
         TraitImplId.Map.map (self#visit_trait_impl env) trait_impls
       in
+      let entry_point = Option.map (self#visit_fun_decl_ref env) entry_point in
       {
         name;
         preset;
@@ -209,6 +211,7 @@ class ['self] map_crate =
         global_decls;
         trait_decls;
         trait_impls;
+        entry_point;
         assoc_item_names;
         short_names;
       }
@@ -311,6 +314,7 @@ class ['self] iter_crate =
         global_decls;
         trait_decls;
         trait_impls;
+        entry_point;
         assoc_item_names = _;
         short_names = _;
       } =
@@ -323,7 +327,8 @@ class ['self] iter_crate =
       FunDeclId.Map.iter (fun _ -> self#visit_fun_decl env) fun_decls;
       GlobalDeclId.Map.iter (fun _ -> self#visit_global_decl env) global_decls;
       TraitDeclId.Map.iter (fun _ -> self#visit_trait_decl env) trait_decls;
-      TraitImplId.Map.iter (fun _ -> self#visit_trait_impl env) trait_impls
+      TraitImplId.Map.iter (fun _ -> self#visit_trait_impl env) trait_impls;
+      Option.iter (self#visit_fun_decl_ref env) entry_point
   end
 
 (** This visitor keeps track of the last (most precise) span it found, together

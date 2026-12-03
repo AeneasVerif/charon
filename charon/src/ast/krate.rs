@@ -88,6 +88,9 @@ pub struct TranslatedCrate {
     /// The trait implementations.
     pub trait_impls: IndexMap<TraitImplId, TraitImpl>,
 
+    /// For binary crates only, the function that runs when the program starts.
+    pub entry_point: Option<FunDeclRef>,
+
     /// This contains a list of all the reachable items in the crate in a stable, logical order
     /// based on crate and file order, then further grouped and sorted such that every item comes
     /// after the items it depends on.
@@ -305,6 +308,9 @@ impl fmt::Display for TranslatedCrate {
 
 impl<C: AstFormatter> FmtWithCtx<C> for TranslatedCrate {
     fn fmt_with_ctx(&self, fmt: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(entry_point) = &self.entry_point {
+            writeln!(f, "// Entry point: {}\n", entry_point.with_ctx(fmt))?
+        }
         match &self.ordered_decls {
             None => {
                 // We do simple: types, globals, traits, functions

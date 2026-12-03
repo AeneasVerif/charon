@@ -1,5 +1,7 @@
 # Final LLBC before serialization:
 
+// Entry point: main
+
 // Full name: core::intrinsics::abort_immediate
 #[rustc_intrinsic]
 pub fn abort_immediate() -> !

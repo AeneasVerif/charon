@@ -5,6 +5,7 @@ use std::fmt::Debug;
 use std::hash::Hash;
 use std::mem;
 
+use itertools::Itertools;
 use petgraph::prelude::DiGraphMap;
 use petgraph::visit::{Dfs, Walker};
 
@@ -83,7 +84,8 @@ pub(super) fn merge<S: MergeStrategy>(
         .map(|krate| strategy.key(&krate.translated))
         .collect();
     let name_suffixes = keys.iter().map(|key| strategy.name_suffix(key));
-    let (mut merged, item_sources) = CrateMerger::process(krates.into_iter().zip(name_suffixes));
+    let (mut merged, item_sources, mut entry_points) =
+        CrateMerger::process(krates.into_iter().zip(name_suffixes));
 
     // step 2: group items that have the same name across several crates
     // we pop the suffix here so that grouping finds anything at all
@@ -105,7 +107,12 @@ pub(super) fn merge<S: MergeStrategy>(
         merged
             .translated
             .drive_mut(&mut IdRefMapperVisitor::new(&remap));
+        entry_points.drive_mut(&mut IdRefMapperVisitor::new(&remap));
     }
+
+    // If all entry points don't match, remove it.
+    // TODO: any way to make this nicer? Only reachable on multi-target anyways
+    merged.translated.entry_point = entry_points.into_iter().all_equal_value().ok();
 
     // step 5: cleanup!
     let mut ctx = TransformCtx {
@@ -129,6 +136,8 @@ struct CrateMerger {
     file_name_to_id: HashMap<FileName, FileId>,
     /// For each item of the merged crate, the index of the input crate it comes from.
     item_sources: HashMap<ItemId, usize>,
+    /// The entry points of the input crates.
+    entry_points: Vec<FunDeclRef>,
 }
 
 impl CrateMerger {
@@ -136,7 +145,7 @@ impl CrateMerger {
     /// corresponding crate. Also returns, for each item, the index of the crate it comes from.
     fn process(
         krates: impl IntoIterator<Item = (CrateData, Option<PathElem>)>,
-    ) -> (CrateData, HashMap<ItemId, usize>) {
+    ) -> (CrateData, HashMap<ItemId, usize>, Vec<FunDeclRef>) {
         let translated = TranslatedCrate::default();
         let mut merger = CrateMerger {
             merged: CrateData {
@@ -146,12 +155,13 @@ impl CrateMerger {
             },
             file_name_to_id: HashMap::default(),
             item_sources: HashMap::default(),
+            entry_points: Vec::new(),
         };
         for (i, (krate, name_suffix)) in krates.into_iter().enumerate() {
             merger.add_one(i, krate, name_suffix);
         }
 
-        (merger.merged, merger.item_sources)
+        (merger.merged, merger.item_sources, merger.entry_points)
     }
 
     fn add_one(&mut self, index: usize, krate: CrateData, name_suffix: Option<PathElem>) {
@@ -249,6 +259,7 @@ impl CrateMerger {
             global_decls,
             trait_decls,
             trait_impls,
+            entry_point,
             ordered_decls: _, // Recomputed on the merged crate
         } = krate;
         if self.merged.translated.crate_name.is_empty() {
@@ -264,6 +275,7 @@ impl CrateMerger {
             .translated
             .target_information
             .extend(target_information);
+        self.entry_points.extend(entry_point);
         self.item_sources
             .extend(item_names.keys().map(|&id| (id, index)));
         self.merged.translated.item_names.extend(item_names);

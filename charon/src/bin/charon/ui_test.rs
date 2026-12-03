@@ -130,7 +130,7 @@ pub fn run(args: UiTestArgs) -> Result<ExitStatus> {
         cmd.args([
             "--run-with-minirust",
             "--no-serialize",
-            "--start-from=crate::main",
+            "--start-from-entry-point",
         ]);
     } else if !matches!(magic_comments.expected, ExpectedResult::Success) {
         cmd.arg("--no-serialize");
@@ -154,7 +154,11 @@ pub fn run(args: UiTestArgs) -> Result<ExitStatus> {
         .iter()
         .any(|opt| opt.starts_with("--crate-type"))
     {
-        cmd.arg("--crate-type=rlib");
+        cmd.arg(if run_with_minirust {
+            "--crate-type=bin"
+        } else {
+            "--crate-type=rlib"
+        });
     }
     cmd.arg("--allow=unused"); // Removes noise
     for (crate_name, _, rlib_path) in deps {

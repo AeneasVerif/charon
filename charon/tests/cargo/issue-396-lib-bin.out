@@ -14,6 +14,8 @@ pub fn hello() -> u32
 
 # Final LLBC before serialization:
 
+// Entry point: main
+
 // Full name: core::fmt::Error
 pub struct Error {}
 

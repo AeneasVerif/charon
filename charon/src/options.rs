@@ -153,6 +153,10 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub start_from_global_ctors: bool,
+    /// Use the entry point of the program (usually `main`) as a starting point for translation.
+    #[clap(long)]
+    #[serde(default)]
+    pub start_from_entry_point: bool,
 
     /// Whitelist of items to translate. These use the name-matcher syntax.
     #[clap(
@@ -805,6 +809,8 @@ pub enum StartFrom {
     Pub,
     /// The global constructors of the target.
     GlobalCtors,
+    /// The entry point of the program.
+    EntryPoint,
 }
 
 /// The options that control translation and transformation.
@@ -944,6 +950,9 @@ impl TranslateOptions {
         }
         if options.start_from_global_ctors {
             start_from.push(StartFrom::GlobalCtors);
+        }
+        if options.start_from_entry_point {
+            start_from.push(StartFrom::EntryPoint);
         }
         if start_from.is_empty() {
             start_from.push(StartFrom::Pattern {
