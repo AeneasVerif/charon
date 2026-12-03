@@ -139,8 +139,8 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
-    /// The `Clone` impl that rustc provides for closures, function items and function pointers.
-    /// The `DefId` is that of the closure, function, or synthetic `FnPtr` `DefId`.
+    /// The `Clone` impl that rustc provides for closures, tuples, function items and function
+    /// pointers. The `DefId` is that of the closure, function, or synthetic `Tuple`/`FnPtr` `DefId`.
     CloneImpl,
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
@@ -337,6 +337,25 @@ impl rustc_trait_elaboration::ItemId for DefId {
                     ) =>
             {
                 ItemPredicates::new(self.clone(), direction, [])
+            }
+            DefIdBase::DerivedItem(base, DerivedItemKind::CloneImpl)
+                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
+            {
+                // The built-in `Clone` impl of tuples requires the fields to be `Clone`.
+                let mut predicates = base
+                    .predicates_defined_on(s, direction)
+                    .iter()
+                    .map(|pred| (pred.clause, pred.span))
+                    .collect_vec();
+                if direction == PredicateDirection::Required {
+                    use ty::Upcast;
+                    let clone_trait = tcx.lang_items().clone_trait().unwrap();
+                    predicates.extend(base.identity_args(s).types().map(|ty| {
+                        let ty_is_clone = ty::TraitRef::new(tcx, clone_trait, [ty]);
+                        (ty_is_clone.upcast(tcx), DUMMY_SP)
+                    }));
+                }
+                ItemPredicates::new(self.clone(), direction, predicates)
             }
             DefIdBase::DerivedItem(def_id, _) => def_id.predicates_defined_on(s, direction),
             DefIdBase::ImplAssocItem(id) => {
@@ -927,6 +946,13 @@ impl DefId {
                 _,
                 DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl,
             ) => {
+                let predicates =
+                    self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
+            }
+            DefIdBase::DerivedItem(base, DerivedItemKind::CloneImpl)
+                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
+            {
                 let predicates =
                     self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))

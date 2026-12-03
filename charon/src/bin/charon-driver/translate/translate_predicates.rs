@@ -106,7 +106,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     .generic_args
                     .first()?
                     .as_type()?;
-                let item = ty.callable_item()?.erase(s);
+                let item = match ty.kind() {
+                    front::TyKind::Tuple(tuple) => tuple.item.erase(s),
+                    // This happens to be correct because the only other types to get a
+                    // builtin impl are closures, fn pointers and fn defs!
+                    // TODO(coroutines): ... well there's also coroutines but we don't
+                    // support those for now.
+                    _ => ty.callable_item()?.erase(s),
+                };
                 let impl_item = item.make_derived(s, front::DerivedItemKind::CloneImpl);
                 let method_def_id = self.tcx.lang_items().clone_fn()?.sinto(s);
                 let method_item = impl_item.make_derived(
