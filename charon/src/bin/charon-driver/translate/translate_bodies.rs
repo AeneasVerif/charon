@@ -23,7 +23,7 @@ use super::user_type_annotations::UserTypeAnnotations;
 use charon_lib::formatter::{FmtCtx, IntoFormatter, compute_local_names};
 use charon_lib::name_matcher::NamePattern;
 use charon_lib::options::TranslateOptions;
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use charon_lib::transform::ctx::BodyTransformCtx;
 use charon_lib::ullbc_ast::*;
 

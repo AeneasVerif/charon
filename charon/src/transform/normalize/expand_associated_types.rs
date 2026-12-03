@@ -79,7 +79,7 @@ use crate::{
     ast::*,
     formatter::IntoFormatter,
     ids::IndexMap,
-    pretty::FmtWithCtx,
+    pretty::Pretty,
     register_error,
     utils::{CycleDetector, StackDepthLimitExceeded, try_ensure_sufficient_stack},
 };

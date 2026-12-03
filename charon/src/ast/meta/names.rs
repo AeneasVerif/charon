@@ -1,6 +1,6 @@
 //! User-visible names of items.
 use crate::ast::*;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::pretty::formatter::IntoFormatter;
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
 use enum_as_inner::EnumAsInner;

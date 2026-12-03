@@ -2,4 +2,4 @@
 pub mod formatter;
 pub mod print;
 pub mod printers;
-pub use printers::FmtWithCtx;
+pub use print::Pretty;

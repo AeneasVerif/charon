@@ -82,7 +82,7 @@ use ctx::{LlbcPass, TransformPass, UllbcPass};
 
 use crate::formatter::IntoFormatter;
 use crate::options::CliOpts;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 
 /// Shorten a pass name for display: `charon_lib::transform::foo::bar::Transform` -> `foo::bar`.
 fn short_pass_name(name: &str) -> String {

@@ -5,7 +5,7 @@ use crate::frontend::{BaseState, SInto, UnderOwnerState};
 use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::options::ConstHandling;
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use itertools::Itertools;
 use rustc_middle::ty;
 use rustc_span::sym;
