@@ -356,8 +356,13 @@ and const_projection_elem =
           - [in_bounds]
           - [pointee_is_sized] *)
 
-(** A constant expression. *)
-and constant_expr = { kind : constant_expr_kind; ty : ty }
+(** A constant expression.
+
+    This type is hash-consed, [ConstantExprContents] contains the actual data.
+*)
+and constant_expr = constant_expr_contents
+
+and constant_expr_contents = { kind : constant_expr_kind; ty : ty }
 
 and constant_expr_kind =
   | CBool of bool  (** Boolean value. *)

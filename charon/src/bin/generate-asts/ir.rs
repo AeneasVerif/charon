@@ -34,13 +34,8 @@ pub enum Ty {
 }
 
 pub struct Field<'a> {
-    /// The Rust name; `_0`, `_1`, ... for positional fields.
-    pub name: String,
-    pub is_positional: bool,
-    /// The name in the generated code, if the field has one there.
-    pub rename: Option<String>,
+    pub field: &'a charon_lib::ast::Field,
     pub ty: Ty,
-    pub attr_info: &'a AttrInfo,
 }
 
 pub struct Variant<'a> {
@@ -62,12 +57,6 @@ pub struct Decl<'a> {
     pub kind: DeclKind<'a>,
     /// Whether this type is deduplicated in the serialized output.
     pub dedup: bool,
-}
-
-impl Field<'_> {
-    pub fn is_opaque(&self) -> bool {
-        self.attr_info.attributes.iter().any(|a| a.is_opaque())
-    }
 }
 
 /// The IR declarations of the local types of the crate, except the hidden ones.
@@ -113,26 +102,7 @@ impl<'a> Decls<'a> {
                     self.krate.item_name(tref.id).debug_repr(self.krate)
                         == "charon_lib::utils::hash_cons::HashConsed"
                 });
-                match self.ty(&field.ty) {
-                    // Hash-consed constant expressions contain a pair; we give names to its
-                    // components.
-                    Ty::Tuple(tys) if tdecl.item_meta.name.short_str() == Some("ConstantExpr") => {
-                        let fields = ["kind", "ty"]
-                            .into_iter()
-                            .zip(tys)
-                            .enumerate()
-                            .map(|(i, (name, ty))| Field {
-                                name: format!("_{i}"),
-                                is_positional: true,
-                                rename: Some(name.to_string()),
-                                ty,
-                                attr_info: &field.attr_info,
-                            })
-                            .collect();
-                        DeclKind::Struct(fields)
-                    }
-                    ty => DeclKind::Alias(ty),
-                }
+                DeclKind::Alias(self.ty(&field.ty))
             }
             TypeDeclKind::Alias(ty) => DeclKind::Alias(self.ty(ty)),
             TypeDeclKind::Struct(fields) => DeclKind::Struct(self.fields(fields)),
@@ -155,12 +125,9 @@ impl<'a> Decls<'a> {
     fn fields(&self, fields: &'a IndexVec<FieldId, charon_lib::ast::Field>) -> Vec<Field<'a>> {
         fields
             .iter()
-            .map(|f| Field {
-                name: f.name.clone(),
-                is_positional: f.is_positional,
-                rename: (!f.is_positional).then(|| f.renamed_name().to_string()),
-                ty: self.ty(&f.ty),
-                attr_info: &f.attr_info,
+            .map(|field| Field {
+                field,
+                ty: self.ty(&field.ty),
             })
             .collect()
     }

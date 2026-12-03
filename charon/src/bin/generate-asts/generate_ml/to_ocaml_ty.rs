@@ -173,9 +173,9 @@ impl<'a> GenerateCtx<'a> {
                 format!("{ty} {opaque}")
             }
             ir::DeclKind::Struct(fields) if fields.is_empty() => "unit".to_string(),
-            ir::DeclKind::Struct(fields) if fields.iter().all(|f| f.rename.is_none()) => fields
+            ir::DeclKind::Struct(fields) if fields.iter().all(|f| f.field.is_positional) => fields
                 .iter()
-                .filter(|f| !f.is_opaque())
+                .filter(|f| !f.field.is_opaque())
                 .map(|f| {
                     let ty = self.type_to_ocaml_name(&f.ty);
                     format!("{ty} {opaque}")
@@ -184,11 +184,11 @@ impl<'a> GenerateCtx<'a> {
             ir::DeclKind::Struct(fields) => {
                 let fields = fields
                     .iter()
-                    .filter(|f| !f.is_opaque())
+                    .filter(|f| !f.field.is_opaque())
                     .map(|f| {
-                        let name = f.rename.as_ref().unwrap();
+                        let name = f.field.renamed_name();
                         let ty = self.type_to_ocaml_name(&f.ty);
-                        let comment = self.extract_doc_comments(f.attr_info);
+                        let comment = self.extract_doc_comments(&f.field.attr_info);
                         let comment = self.build_doc_comment(comment, 2);
                         format!("{name} : {ty} {opaque} {comment}")
                     })
@@ -206,17 +206,17 @@ impl<'a> GenerateCtx<'a> {
                             // Unit variant
                             String::new()
                         } else {
-                            if fields.iter().all(|field| !field.is_positional) {
+                            if fields.iter().all(|field| !field.field.is_positional) {
                                 let fields = fields
                                     .iter()
                                     .map(|f| {
-                                        let comment = self.extract_doc_comments(f.attr_info);
+                                        let comment = self.extract_doc_comments(&f.field.attr_info);
                                         let description = if comment.is_empty() {
                                             comment
                                         } else {
                                             format!(": {comment}")
                                         };
-                                        format!("\n - [{}]{description}", f.name)
+                                        format!("\n - [{}]{description}", f.field.name)
                                     })
                                     .join("");
                                 let field_descriptions = format!("\n Fields:{fields}");

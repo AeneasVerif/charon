@@ -507,11 +507,14 @@ and constant_expr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (constant_expr, string) result =
   combine_error_msgs st __FUNCTION__
     (dedup_val_of_postcard ctx.constant_expr_dedup_tbl
-       (fun ctx st ->
-         let* kind = constant_expr_kind_of_postcard ctx st in
-         let* ty = ty_of_postcard ctx st in
-         Ok ({ kind; ty } : constant_expr))
-       ctx st)
+       constant_expr_contents_of_postcard ctx st)
+
+and constant_expr_contents_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (constant_expr_contents, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* kind = constant_expr_kind_of_postcard ctx st in
+     let* ty = ty_of_postcard ctx st in
+     Ok ({ kind; ty } : constant_expr_contents))
 
 and constant_expr_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (constant_expr_kind, string) result =

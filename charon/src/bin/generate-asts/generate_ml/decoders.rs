@@ -36,22 +36,25 @@ pub struct Postcard;
 /// A JSON pattern that matches the given fields and binds each of them to a variable.
 fn json_fields_pattern(fields: &[ir::Field]) -> String {
     if let [field] = fields
-        && field.is_positional
+        && field.field.is_positional
     {
-        make_ocaml_ident(&field.name)
-    } else if fields.iter().all(|f| f.is_positional) {
-        let pat = fields.iter().map(|f| make_ocaml_ident(&f.name)).join("; ");
+        make_ocaml_ident(&field.field.name)
+    } else if fields.iter().all(|f| f.field.is_positional) {
+        let pat = fields
+            .iter()
+            .map(|f| make_ocaml_ident(&f.field.name))
+            .join("; ");
         format!("`List [ {pat} ]")
     } else {
         let pat = fields
             .iter()
             .map(|f| {
-                let var = if f.is_opaque() {
+                let var = if f.field.is_opaque() {
                     "_".to_string()
                 } else {
-                    make_ocaml_ident(&f.name)
+                    make_ocaml_ident(&f.field.name)
                 };
-                format!("(\"{}\", {var});", f.name)
+                format!("(\"{}\", {var});", f.field.name)
             })
             .join(" ");
         format!("`Assoc [ {pat} ]")
@@ -76,7 +79,7 @@ impl Wire for Json {
     }
 
     fn field_input(field: &ir::Field) -> Option<String> {
-        (!field.is_opaque()).then(|| make_ocaml_ident(&field.name))
+        (!field.field.is_opaque()).then(|| make_ocaml_ident(&field.field.name))
     }
 
     fn decode_struct(fields: &[ir::Field], decode_fields: String) -> String {
@@ -214,7 +217,7 @@ impl<'a> GenerateCtx<'a> {
             .iter()
             .filter_map(|f| {
                 let input = W::field_input(f)?;
-                let var = if f.is_opaque() {
+                let var = if f.field.is_opaque() {
                     "_".to_string()
                 } else {
                     field_var(f)
@@ -242,10 +245,10 @@ impl<'a> GenerateCtx<'a> {
             }
             ir::DeclKind::Alias(ty) => format!("{} ctx {input}", self.decoder::<W>(ty)),
             ir::DeclKind::Struct(fields) => {
-                let fields_with_vars = fields.iter().filter(|f| !f.is_opaque());
+                let fields_with_vars = fields.iter().filter(|f| !f.field.is_opaque());
                 let construct = if fields.is_empty() {
                     "()".to_string()
-                } else if fields.iter().all(|f| f.rename.is_none()) {
+                } else if fields.iter().all(|f| f.field.is_positional) {
                     format!("({})", fields_with_vars.map(field_var).join(", "))
                 } else {
                     format!(
@@ -344,5 +347,5 @@ impl<'a> GenerateCtx<'a> {
 
 /// The variable that holds the decoded value of a field.
 fn field_var(field: &ir::Field) -> String {
-    make_ocaml_ident(field.rename.as_deref().unwrap_or(&field.name))
+    make_ocaml_ident(field.field.renamed_name())
 }

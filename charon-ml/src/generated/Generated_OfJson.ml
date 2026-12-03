@@ -560,14 +560,17 @@ and constant_expr_of_json (ctx : of_json_ctx) (js : json) :
     (constant_expr, string) result =
   combine_error_msgs js __FUNCTION__
     (dedup_val_of_json ctx.constant_expr_dedup_tbl
-       (fun ctx js ->
-         match js with
-         | `List [ _0; _1 ] ->
-             let* kind = constant_expr_kind_of_json ctx _0 in
-             let* ty = ty_of_json ctx _1 in
-             Ok ({ kind; ty } : constant_expr)
-         | _ -> Error "")
-       ctx js)
+       constant_expr_contents_of_json ctx js)
+
+and constant_expr_contents_of_json (ctx : of_json_ctx) (js : json) :
+    (constant_expr_contents, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("kind", kind); ("ty", ty) ] ->
+        let* kind = constant_expr_kind_of_json ctx kind in
+        let* ty = ty_of_json ctx ty in
+        Ok ({ kind; ty } : constant_expr_contents)
+    | _ -> Error "")
 
 and constant_expr_kind_of_json (ctx : of_json_ctx) (js : json) :
     (constant_expr_kind, string) result =
