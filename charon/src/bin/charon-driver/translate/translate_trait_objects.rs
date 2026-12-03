@@ -9,7 +9,7 @@ use super::{
 };
 use crate::frontend as front;
 use charon_lib::formatter::IntoFormatter;
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use charon_lib::ullbc_ast::*;
 
 /// A vtable method pointer.

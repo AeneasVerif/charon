@@ -19,7 +19,7 @@ use derive_generic_visitor::Visitor;
 use crate::ast::visitor::{VisitWithBinderDepth, VisitorWithBinderDepth};
 use crate::formatter::IntoFormatter;
 use crate::options::MonomorphizeMut;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::register_error;
 use crate::transform::ctx::TransformPass;
 use crate::{transform::TransformCtx, ullbc_ast::*};

@@ -4,7 +4,7 @@ use std::fmt;
 
 use crate::ast::*;
 use crate::ids::IndexVec;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::utils::TAB_INCR;
 
 pub trait IntoFormatter {
@@ -13,7 +13,7 @@ pub trait IntoFormatter {
 }
 
 /// An [`AstFormatter`] contains the context required to pretty-print the ast. An ast type can then
-/// be pretty-printed using the [`FmtWithCtx`] trait.
+/// be pretty-printed using the [`Pretty`] trait.
 pub trait AstFormatter: Sized {
     type Reborrow<'a>: AstFormatter + 'a
     where

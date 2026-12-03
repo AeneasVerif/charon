@@ -8,7 +8,7 @@ use std::{
 
 use crate::formatter::IntoFormatter;
 use crate::name_matcher::NamePattern;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::transform::TransformCtx;
 use crate::transform::ctx::UllbcPass;
 use crate::ullbc_ast::*;

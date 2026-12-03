@@ -20,7 +20,7 @@ use super::super::ctx::UllbcPass;
 use crate::{
     errors::Error,
     formatter::IntoFormatter,
-    pretty::FmtWithCtx,
+    pretty::Pretty,
     raise_error, register_error,
     transform::{
         TransformCtx,

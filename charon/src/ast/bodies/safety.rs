@@ -3,7 +3,7 @@ use enum_as_inner::EnumAsInner;
 
 use crate::ast::*;
 use crate::formatter::IntoFormatter;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::{llbc_ast, ullbc_ast};
 
 /// Whether an operation requires `unsafe`.

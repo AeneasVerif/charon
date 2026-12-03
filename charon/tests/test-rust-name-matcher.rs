@@ -1,5 +1,5 @@
 use charon_lib::formatter::IntoFormatter;
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use itertools::Itertools;
 
 use charon_lib::ast::*;

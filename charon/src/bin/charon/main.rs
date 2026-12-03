@@ -36,7 +36,7 @@ use charon_lib::{
     logger,
     name_matcher::NamePattern,
     options::{CHARON_ARGS, CliOpts, SerializationFormat, selected_crate_var},
-    pretty::FmtWithCtx,
+    pretty::Pretty,
     utils::{arg_value, arg_values},
 };
 use clap::Parser;
@@ -74,7 +74,8 @@ pub fn main() -> Result<()> {
             fmt.include_layouts = pretty_print.include_layouts;
             fmt.include_safety = pretty_print.include_safety;
             fmt.hide_storage_statements = pretty_print.hide_storage_statements;
-            println!("{}", krate.with_ctx(&fmt));
+            let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+            std::io::Write::write_fmt(&mut out, format_args!("{}\n", krate.with_ctx(&fmt)))?;
             ExitStatus::default()
         }
         Charon::Cargo(subcmd_cargo) => {

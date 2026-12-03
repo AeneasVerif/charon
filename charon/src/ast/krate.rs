@@ -9,7 +9,6 @@ use serde_state::{DeserializeState, SerializeState};
 use crate::ast::*;
 use crate::formatter::{FmtCtx, IntoFormatter, Output};
 use crate::ids::{IndexMap, IndexVec};
-use crate::pretty::FmtWithCtx;
 use crate::pretty::print::{Pretty, pretty};
 use crate::utils::serialize_map_to_array::SeqHashMapToArray;
 use enum_as_inner::EnumAsInner;
@@ -303,7 +302,7 @@ impl TranslatedCrate {
 impl fmt::Display for TranslatedCrate {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let fmt: &FmtCtx = &self.into_fmt();
-        self.fmt_with_ctx(fmt, f)
+        Output::write_into(f, |out| self.pretty(fmt, out))
     }
 }
 
