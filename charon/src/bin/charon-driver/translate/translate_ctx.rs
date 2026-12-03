@@ -407,7 +407,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // Traits and vtables use `MonoTrait` in mono mode. Other items are translated
         // monomorphically when their arguments are concrete, even if the context is poly.
         self.options.monomorphize_with_frontend
-            && (TransItemSource::is_for_trait(&item.def_id) || !item.has_non_lt_param)
+            && (TransItemSource::is_for_trait(&item.def_id) || !item.mentions_non_lt_param)
     }
 
     pub fn span_err(&self, span: Span, msg: &str, level: Level) -> Error {

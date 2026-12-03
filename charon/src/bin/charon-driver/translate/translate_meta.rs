@@ -605,7 +605,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let target_def = self
             .poly_frontend_def(&target_def_id)
             .map_err(|err| err.msg)?;
-        if self.options.monomorphize_with_frontend && target_def.this().has_non_lt_param {
+        if self.options.monomorphize_with_frontend && target_def.this().mentions_non_lt_param {
             return Err("contracts on generic items are not supported \
                 with `--monomorphize`"
                 .to_string());
