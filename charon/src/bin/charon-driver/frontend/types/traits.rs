@@ -2,6 +2,13 @@ use crate::frontend::prelude::*;
 
 use rustc_middle::ty;
 
+sinto_reexport!(
+    ty::AssocKind,
+    ty::AssocConstData,
+    ty::AssocTypeData,
+    ty::ImplTraitInTraitData
+);
+
 /// Reflects [`ty::TraitRef`]
 /// Contains the def_id and arguments passed to the trait. The first type argument is the `Self`
 /// type. The trait proofs are the _required_ predicate for this trait; currently they are always
@@ -122,34 +129,6 @@ impl<'tcx> AssocItem<'tcx> {
     }
 }
 
-/// Reflects [`ty::AssocKind`]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: ty::AssocKind, state: S as _tcx)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum AssocKind {
-    Const { data: AssocConstData },
-    Fn { name: Symbol, has_self: bool },
-    Type { data: AssocTypeData },
-}
-
-/// Reflects [`ty::AssocConstData`]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: ty::AssocConstData, state: S as _tcx)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum AssocConstData {
-    Named(Symbol),
-    Anonymous,
-}
-
-/// Reflects [`ty::AssocTypeData`]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: ty::AssocTypeData, state: S as _tcx)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum AssocTypeData {
-    Normal(Symbol),
-    Rpitit(ImplTraitInTraitData),
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum AssocItemContainer<'tcx> {
     TraitContainer {
@@ -170,19 +149,5 @@ pub enum AssocItemContainer<'tcx> {
         impl_id: DefId,
         /// The self type instantiated with this associated item's arguments.
         self_ty: Ty<'tcx>,
-    },
-}
-
-/// Reflects [`ty::ImplTraitInTraitData`]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: ty::ImplTraitInTraitData, state: S as _s)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ImplTraitInTraitData {
-    Trait {
-        fn_def_id: DefId,
-        opaque_def_id: DefId,
-    },
-    Impl {
-        fn_def_id: DefId,
     },
 }

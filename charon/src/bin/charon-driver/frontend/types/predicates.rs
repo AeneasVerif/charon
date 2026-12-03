@@ -106,17 +106,17 @@ pub struct TraitPredicate<'tcx> {
 /// JSONSchema types to OCaml doesn't support tuple structs, and this
 /// is the only tuple struct in the whole AST.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct OutlivesPredicate<T> {
+pub struct OutlivesPredicate<'tcx, T> {
     pub lhs: T,
-    pub rhs: Region,
+    pub rhs: Region<'tcx>,
 }
 
-impl<'tcx, S: UnderOwnerState<'tcx>, T, U> SInto<S, OutlivesPredicate<U>>
+impl<'tcx, S: UnderOwnerState<'tcx>, T, U> SInto<S, OutlivesPredicate<'tcx, U>>
     for ty::OutlivesClause<'tcx, T>
 where
     T: SInto<S, U>,
 {
-    fn sinto(&self, s: &S) -> OutlivesPredicate<U> where {
+    fn sinto(&self, s: &S) -> OutlivesPredicate<'tcx, U> where {
         OutlivesPredicate {
             lhs: self.0.sinto(s),
             rhs: self.1.sinto(s),
@@ -125,9 +125,9 @@ where
 }
 
 /// Reflects [`ty::RegionOutlivesPredicate`]
-pub type RegionOutlivesPredicate = OutlivesPredicate<Region>;
+pub type RegionOutlivesPredicate<'tcx> = OutlivesPredicate<'tcx, Region<'tcx>>;
 /// Reflects [`ty::TypeOutlivesPredicate`]
-pub type TypeOutlivesPredicate<'tcx> = OutlivesPredicate<Ty<'tcx>>;
+pub type TypeOutlivesPredicate<'tcx> = OutlivesPredicate<'tcx, Ty<'tcx>>;
 
 /// Reflects [`ty::Term`]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -191,7 +191,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<(S, UnitBinder<'tcx>), ProjectionPred
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ClauseKind<'tcx> {
     Trait(TraitPredicate<'tcx>),
-    RegionOutlives(RegionOutlivesPredicate),
+    RegionOutlives(RegionOutlivesPredicate<'tcx>),
     TypeOutlives(TypeOutlivesPredicate<'tcx>),
     Projection(ProjectionPredicate<'tcx>),
     ConstArgHasType(ConstantExpr<'tcx>, Ty<'tcx>),

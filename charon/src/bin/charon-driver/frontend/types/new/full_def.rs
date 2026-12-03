@@ -374,7 +374,7 @@ pub struct ParamEnv<'tcx> {
     pub late_bound: Option<LateBinder<()>>,
     /// Extra early regions that we add to replace regions that rustc normally erases. We represent
     /// them with placeholders so the types that mention them can still flow through rustc APIs.
-    pub extra_early_regions: Vec<PlaceholderRegion>,
+    pub extra_early_regions: Vec<PlaceholderRegion<'tcx>>,
     /// Required predicates for the item (see `traits::utils::required_predicates`).
     pub predicates: GenericPredicates<'tcx>,
     /// A reference to the parent of this item, with appropriate args.
@@ -427,21 +427,6 @@ pub enum ConstKind {
     AnonConst,
     /// A promoted constant, e.g. the `1 + 2` in `&(1 + 2)`
     PromotedConst,
-}
-
-/// Reflects [`rustc_attr_ir::InlineAttr`]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: rustc_attr_ir::InlineAttr, state: S as _s)]
-pub enum InlineAttr {
-    None,
-    Hint,
-    Always,
-    Never,
-    Force {
-        attr_span: Span,
-        reason: Option<Symbol>,
-    },
 }
 
 /// Imbues [`rustc_hir::def::DefKind`] with a lot of extra information.
@@ -860,6 +845,8 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
         })
         .collect()
 }
+
+sinto_reexport!(rustc_attr_ir::InlineAttr);
 
 #[derive(Debug, Clone)]
 pub struct Fn<'tcx> {

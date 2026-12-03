@@ -10,7 +10,7 @@ use rustc_middle::ty::inherent::IntoKind;
 use rustc_span::DUMMY_SP;
 use rustc_span::def_id::DefId as RDefId;
 
-sinto_reexport!(rustc_abi::ExternAbi);
+sinto_reexport!(rustc_abi::ExternAbi, ty::IntTy, ty::UintTy, ty::FloatTy);
 
 /// Reflects [`rustc_middle::ty::Ty`]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -304,7 +304,7 @@ pub struct RawPtrTy<'tcx> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RefTy<'tcx> {
-    pub region: Region,
+    pub region: Region<'tcx>,
     pub ty: Ty<'tcx>,
     pub mutbl: Mutability,
 }
@@ -312,7 +312,7 @@ pub struct RefTy<'tcx> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DynTraitTy<'tcx> {
     pub binder: DynBinder<'tcx, ()>,
-    pub region: Region,
+    pub region: Region<'tcx>,
 }
 
 impl<'tcx> DynTraitTy<'tcx> {
@@ -378,83 +378,6 @@ pub enum UserType {
     // TypeOf(DefId, UserArgs),
     #[todo]
     Todo(String),
-}
-
-/// Reflects [`rustc_ast::ast::LitIntType`]
-#[derive(AdtInto)]
-#[args(<'tcx, S: BaseState<'tcx>>, from: rustc_ast::ast::LitIntType, state: S as gstate)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum LitIntType {
-    Signed(IntTy),
-    Unsigned(UintTy),
-    Unsuffixed,
-}
-
-/// Reflects [`ty::IntTy`]
-#[derive(AdtInto)]
-#[args(<S>, from: ty::IntTy, state: S as _s)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-pub enum IntTy {
-    Isize,
-    I8,
-    I16,
-    I32,
-    I64,
-    I128,
-}
-
-/// Reflects [`ty::FloatTy`]
-#[derive(AdtInto)]
-#[args(<S>, from: ty::FloatTy, state: S as _s)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-pub enum FloatTy {
-    F16,
-    F32,
-    F64,
-    F128,
-}
-
-/// Reflects [`ty::UintTy`]
-#[derive(AdtInto)]
-#[args(<S>, from: ty::UintTy, state: S as _s)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-pub enum UintTy {
-    Usize,
-    U8,
-    U16,
-    U32,
-    U64,
-    U128,
-}
-
-#[allow(clippy::to_string_trait_impl)]
-impl ToString for IntTy {
-    fn to_string(&self) -> String {
-        use IntTy::*;
-        match self {
-            Isize => "isize".to_string(),
-            I8 => "i8".to_string(),
-            I16 => "i16".to_string(),
-            I32 => "i32".to_string(),
-            I64 => "i64".to_string(),
-            I128 => "i128".to_string(),
-        }
-    }
-}
-
-#[allow(clippy::to_string_trait_impl)]
-impl ToString for UintTy {
-    fn to_string(&self) -> String {
-        use UintTy::*;
-        match self {
-            Usize => "usize".to_string(),
-            U8 => "u8".to_string(),
-            U16 => "u16".to_string(),
-            U32 => "u32".to_string(),
-            U64 => "u64".to_string(),
-            U128 => "u128".to_string(),
-        }
-    }
 }
 
 /// Reflects [`ty::TypeAndMut`]
