@@ -238,6 +238,24 @@ impl<'tcx> TranslateCtx<'tcx> {
 
 // Names
 impl<'tcx> TranslateCtx<'tcx> {
+    /// The path element for a trait impl. This translates the impl generics and implemented trait.
+    fn trait_impl_elem(
+        &mut self,
+        span: Span,
+        item: &TransItemSource<'tcx>,
+    ) -> Result<ImplElem, Error> {
+        let impl_id = self.register_and_enqueue(&None, item.clone()).expect_item();
+        let full_def = self.frontend_def_for_item(item)?;
+        let item_id = ItemOrModuleId::Item(ItemId::TraitImpl(impl_id));
+        let mut bt_ctx = ItemTransCtx::new(item.clone(), item_id, self);
+        bt_ctx.translate_item_generics(span, &full_def)?;
+        let timpl = full_def.kind().as_trait_impl().unwrap();
+        let trait_ref = bt_ctx.translate_trait_ref(span, &timpl.trait_pred().trait_ref)?;
+        let params = bt_ctx.into_generics();
+        let binder = Binder::new(BinderKind::TraitImplBlock, params, trait_ref);
+        Ok(ImplElem::Trait(impl_id, Box::new(binder)))
+    }
+
     fn path_elem_for_def(
         &mut self,
         span: Span,
@@ -297,10 +315,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         }))
                     }
                     // Trait implementation
-                    front::DefKind::Impl { of_trait: true } => {
-                        let impl_id = self.register_and_enqueue(&None, item.clone()).expect_item();
-                        ImplElem::Trait(impl_id)
-                    }
+                    front::DefKind::Impl { of_trait: true } => self.trait_impl_elem(span, item)?,
                     _ => unreachable!(),
                 };
 
@@ -437,8 +452,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
-                let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
-                name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
+                let span = self.def_span(src.def_id());
+                let impl_elem = self.trait_impl_elem(span, src)?;
+                name.name.push(PathElem::Impl(impl_elem));
             }
             Some(DropGlueMethodDef) => {
                 name.name

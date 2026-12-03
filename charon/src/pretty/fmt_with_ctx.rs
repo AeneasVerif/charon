@@ -1238,7 +1238,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for ImplElem {
                 let ctx = ctx.set_generics(&bound_ty.params);
                 bound_ty.skip_binder.fmt_with_ctx(&ctx, f)?
             }
-            ImplElem::Trait(impl_id) => {
+            ImplElem::Trait(impl_id, _) => {
                 match ctx.get_crate().and_then(|tr| tr.trait_impls.get(*impl_id)) {
                     None => write!(f, "impl#{impl_id}")?,
                     Some(timpl) => {
@@ -1335,7 +1335,7 @@ impl ItemMeta {
             .name
             .iter()
             .filter_map(|ne| ne.as_impl()?.as_trait())
-            .any(|impl_id| trait_impl_short_name(ctx, *impl_id).is_some())
+            .any(|(impl_id, _)| trait_impl_short_name(ctx, *impl_id).is_some())
         {
             name_is_full = false;
         };
@@ -1603,7 +1603,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for PathElem {
                 Ok(())
             }
             PathElem::Impl(impl_elem) => {
-                if let ImplElem::Trait(impl_id) = impl_elem
+                if let ImplElem::Trait(impl_id, _) = impl_elem
                     && let Some(short_name) = trait_impl_short_name(ctx, *impl_id)
                 {
                     return write!(f, "{}", short_name.with_ctx(ctx));

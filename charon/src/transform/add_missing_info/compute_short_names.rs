@@ -78,7 +78,7 @@ impl TransformPass for Transform {
                 [.., PathElem::Builtin(builtin, _)] if !builtin.is_tuple() && !builtin.is_str() => {
                     Some(PathElem::Builtin(*builtin, Disambiguator::ZERO))
                 }
-                [PathElem::Impl(ImplElem::Trait(impl_id))]
+                [PathElem::Impl(ImplElem::Trait(impl_id, _))]
                     if let Some(trait_impl) = ctx.translated.trait_impls.get(*impl_id) =>
                 {
                     trait_impl_short_name(&ctx.translated.item_names, trait_impl)

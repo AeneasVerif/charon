@@ -96,7 +96,7 @@ pub enum BuiltinPathElem {
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("ImplElem"))]
 pub enum ImplElem {
     Ty(Box<Binder<Ty>>),
-    Trait(TraitImplId),
+    Trait(TraitImplId, Box<Binder<TraitDeclRef>>),
 }
 
 /// An item name/path
@@ -269,7 +269,7 @@ impl Name {
         let cmp_elems = |(x, y): (&PathElem, &PathElem)| match (x, y) {
             // List here all path elements that mention IDs
             (Impl(ImplElem::Ty(_)), Impl(ImplElem::Ty(_)))
-            | (Impl(ImplElem::Trait(_)), Impl(ImplElem::Trait(_)))
+            | (Impl(ImplElem::Trait(..)), Impl(ImplElem::Trait(..)))
             | (Instantiated(_), Instantiated(_))
                 if x != y =>
             {
@@ -322,7 +322,7 @@ impl Name {
             .map(|path_elem| match path_elem {
                 PathElem::Ident(i, _) => i.to_string(),
                 PathElem::Impl(elem) => match elem {
-                    ImplElem::Trait(impl_id) => match trait_name(*impl_id) {
+                    ImplElem::Trait(impl_id, _) => match trait_name(*impl_id) {
                         None => format!("<trait impl#{impl_id}>"),
                         Some(name) => format!("<impl {name} for ??>"),
                     },

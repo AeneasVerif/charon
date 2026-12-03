@@ -323,6 +323,7 @@ and binder_kind_of_json (ctx : of_json_ctx) (js : json) :
         let* _1 = trait_method_id_of_json ctx _1 in
         Ok (BKTraitMethod (_0, _1))
     | `String "InherentImplBlock" -> Ok BKInherentImplBlock
+    | `String "TraitImplBlock" -> Ok BKTraitImplBlock
     | `String "Dyn" -> Ok BKDyn
     | `String "Other" -> Ok BKOther
     | _ -> Error "")
@@ -2980,9 +2981,10 @@ and impl_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("Ty", _0) ] ->
         let* _0 = binder_of_json ty_of_json ctx _0 in
         Ok (ImplElemTy _0)
-    | `Assoc [ ("Trait", _0) ] ->
+    | `Assoc [ ("Trait", `List [ _0; _1 ]) ] ->
         let* _0 = trait_impl_id_of_json ctx _0 in
-        Ok (ImplElemTrait _0)
+        let* _1 = binder_of_json trait_decl_ref_of_json ctx _1 in
+        Ok (ImplElemTrait (_0, _1))
     | _ -> Error "")
 
 and impl_restriction_of_json (ctx : of_json_ctx) (js : json) :

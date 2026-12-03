@@ -96,6 +96,8 @@ pub enum BinderKind {
     TraitMethod(TraitDeclId, TraitMethodId),
     /// The parameters bound in a non-trait `impl` block. Used in the `Name`s of inherent methods.
     InherentImplBlock,
+    /// The parameters bound in a trait `impl` block. Used in the `Name`s of impls and impl items.
+    TraitImplBlock,
     /// Binder used for `dyn Trait` existential predicates.
     Dyn,
     /// Some other use of a binder outside the main Charon ast.

@@ -370,7 +370,7 @@ fn discover_groups<K: Clone + Eq + Hash>(
 /// Normalize a name for grouping across crates.
 fn normalize_impl_elems(mut name: Name, krate: &TranslatedCrate) -> Name {
     for elem in &mut name.name {
-        if let PathElem::Impl(ImplElem::Trait(id)) = elem {
+        if let PathElem::Impl(ImplElem::Trait(id, _)) = elem {
             // Replace impl block references with something that contains the implemented trait
             // predicate instead. That way, comparing names for equality compares trait predicates
             // instead.
@@ -593,7 +593,7 @@ impl VisitAstMut for IdRefMapperVisitor<'_> {
         }
     }
     fn enter_impl_elem(&mut self, x: &mut ImplElem) {
-        if let ImplElem::Trait(id) = x {
+        if let ImplElem::Trait(id, _) = x {
             self.map(id);
         }
     }
@@ -602,7 +602,10 @@ impl VisitAstMut for IdRefMapperVisitor<'_> {
             BinderKind::TraitType(trait_id, _) | BinderKind::TraitMethod(trait_id, _) => {
                 self.map(trait_id);
             }
-            BinderKind::InherentImplBlock | BinderKind::Dyn | BinderKind::Other => {}
+            BinderKind::InherentImplBlock
+            | BinderKind::TraitImplBlock
+            | BinderKind::Dyn
+            | BinderKind::Other => {}
         }
     }
 }
