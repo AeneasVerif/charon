@@ -29,19 +29,19 @@ trait Ring<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Sub: Sized)
-    proof ImpliedClause2: (Self::Sub: Field<Self::Self_Clause2_Packing>)
+    proof ImpliedClause2: (Self::Sub: Field)
     const ZERO : Self
     type Sub
-    type Self_Clause2_Packing
     non-dyn-compatible
 }
 
 // Full name: test_crate::Field
-trait Field<Self, Self_Packing>
+trait Field<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Ring)
-    proof ImpliedClause2: (Self_Packing: Sized)
+    proof ImpliedClause2: (Self::Packing: Sized)
+    type Packing
     non-dyn-compatible
 }
 
