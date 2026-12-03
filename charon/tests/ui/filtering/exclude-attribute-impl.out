@@ -34,7 +34,7 @@ where
 
 // Full name: test_crate::foo
 #[charon::opaque]
-pub fn foo(_1: Wrapper<u32>[{built_in impl Sized for u32}, {impl#7}], _2: Wrapper<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}, {impl#8}<u8>[{built_in impl Sized for u8}]])
+pub fn foo(_1: Wrapper<u32>[{built_in impl Sized for u32}, impl_Trait_for_u32], _2: Wrapper<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}, impl_Trait_for_array<u8>[{built_in impl Sized for u8}]])
 = <opaque>
 
 

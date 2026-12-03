@@ -250,10 +250,15 @@ impl<'tcx> TranslateCtx<'tcx> {
         let mut bt_ctx = ItemTransCtx::new(item.clone(), item_id, self);
         bt_ctx.translate_item_generics(span, &full_def)?;
         let timpl = full_def.kind().as_trait_impl().unwrap();
-        let trait_ref = bt_ctx.translate_trait_ref(span, &timpl.trait_pred().trait_ref)?;
+        let trait_pred = timpl.trait_pred();
+        let trait_ref = bt_ctx.translate_trait_ref(span, &trait_pred.trait_ref)?;
         let params = bt_ctx.into_generics();
         let binder = Binder::new(BinderKind::TraitImplBlock, params, trait_ref);
-        Ok(ImplElem::Trait(impl_id, Box::new(binder)))
+        Ok(ImplElem::Trait {
+            impl_id,
+            impl_trait: Box::new(binder),
+            is_negative: !trait_pred.is_positive,
+        })
     }
 
     fn path_elem_for_def(

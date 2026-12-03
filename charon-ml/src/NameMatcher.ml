@@ -500,7 +500,7 @@ let rec match_name_with_generics (ctx : ctx) (c : match_config)
       | ImplElemTy bound_ty ->
           match_expr_with_ty ctx c (mk_empty_maps ()) pty bound_ty.binder_value
           && g = TypesUtils.empty_generic_args
-      | ImplElemTrait (impl_id, _) ->
+      | ImplElemTrait (impl_id, _, _) ->
           match_expr_with_trait_impl_id ctx c pty impl_id
           && g = TypesUtils.empty_generic_args)
   | [ PWild ], [ _ ] -> true
@@ -529,7 +529,7 @@ let rec match_name_with_generics (ctx : ctx) (c : match_config)
       | ImplElemTy bound_ty ->
           match_expr_with_ty ctx c (mk_empty_maps ()) pty bound_ty.binder_value
           && match_name_with_generics ctx c p n g
-      | ImplElemTrait (impl_id, _) ->
+      | ImplElemTrait (impl_id, _, _) ->
           match_expr_with_trait_impl_id ctx c pty impl_id
           && match_name_with_generics ctx c p n g)
   | PWild :: p, _ :: n ->
@@ -953,7 +953,7 @@ and impl_elem_to_pattern (ctx : ctx) (c : to_pat_config) (impl : T.impl_elem) :
   match impl with
   | ImplElemTy bound_ty ->
       PImpl (ty_to_pattern ctx c bound_ty.binder_params bound_ty.binder_value)
-  | ImplElemTrait (impl_id, _) ->
+  | ImplElemTrait (impl_id, _, _) ->
       let impl = T.TraitImplId.Map.find impl_id ctx.crate.trait_impls in
       PImpl (trait_decl_ref_to_pattern ctx c impl.generics impl.impl_trait)
 

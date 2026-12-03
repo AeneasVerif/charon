@@ -15,7 +15,7 @@ where
 // Full name: alloc::string::String
 #[lang_item(String)]
 pub struct String {
-  vec: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {impl#2}],
+  vec: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global],
 }
 
 struct () {}
@@ -160,10 +160,10 @@ where
     storage_live(_3)
     _2 = &mut (*_1)
     _3 = drop<'6, T, A>[TraitClause0, TraitClause1, {built_in impl Destruct for T}, TraitClause2, {built_in impl Destruct for A}](move _2)
-    ↳⚡ drop[{impl#5}<T, A>[TraitClause0, TraitClause1, TraitClause2]::drop_glue<'7>] (*_1).buf
+    ↳⚡ drop[impl_Destruct_for_RawVec<T, A>[TraitClause0, TraitClause1, TraitClause2]::drop_glue<'7>] (*_1).buf
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
-    drop[{impl#5}<T, A>[TraitClause0, TraitClause1, TraitClause2]::drop_glue<'8>] (*_1).buf
+    drop[impl_Destruct_for_RawVec<T, A>[TraitClause0, TraitClause1, TraitClause2]::drop_glue<'8>] (*_1).buf
     ↳⚡ unwind_continue
     _0 = const ()
     return
@@ -176,23 +176,23 @@ unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
     let _1: &'1 mut String; // arg #1
 
     storage_live(_0)
-    drop[impl_Destruct_for_Vec::drop_glue<'2, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {impl#2}]] (*_1).vec
+    drop[impl_Destruct_for_Vec::drop_glue<'2, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] (*_1).vec
     ↳⚡ unwind_continue
     _0 = const ()
     return
 }
 
 #[diagnostic_item("vec_new")]
-pub fn alloc::vec::{Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]}::new<T>() -> Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]
+pub fn alloc::vec::{Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]}::new<T>() -> Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]
 where
     TraitClause0: (T: Sized),
 {
-    let mut _0: Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]; // return
-    let mut _1: RawVec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]; // anonymous local
+    let mut _0: Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // return
+    let mut _1: RawVec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
 
     storage_live(_0)
     storage_live(_1)
-    _1 = alloc::raw_vec::{RawVec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]}::new<T>[TraitClause0]()
+    _1 = alloc::raw_vec::{RawVec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]}::new<T>[TraitClause0]()
     ↳⚡ unwind_continue
     _0 = Vec { buf: move _1, len: const 0usize }
     storage_dead(_1)
@@ -203,11 +203,11 @@ where
 pub fn alloc::string::{String}::new() -> String
 {
     let mut _0: String; // return
-    let mut _1: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {impl#2}]; // anonymous local
+    let mut _1: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
 
     storage_live(_0)
     storage_live(_1)
-    _1 = alloc::vec::{Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, {impl#2}]}::new<u8>[{built_in impl Sized for u8}]()
+    _1 = alloc::vec::{Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]}::new<u8>[{built_in impl Sized for u8}]()
     ↳⚡ unwind_continue
     _0 = String { vec: move _1 }
     storage_dead(_1)

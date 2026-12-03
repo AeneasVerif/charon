@@ -96,7 +96,11 @@ pub enum BuiltinPathElem {
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("ImplElem"))]
 pub enum ImplElem {
     Ty(Box<Binder<Ty>>),
-    Trait(TraitImplId, Box<Binder<TraitDeclRef>>),
+    Trait {
+        impl_id: TraitImplId,
+        impl_trait: Box<Binder<TraitDeclRef>>,
+        is_negative: bool,
+    },
 }
 
 /// An item name/path
@@ -269,7 +273,7 @@ impl Name {
         let cmp_elems = |(x, y): (&PathElem, &PathElem)| match (x, y) {
             // List here all path elements that mention IDs
             (Impl(ImplElem::Ty(_)), Impl(ImplElem::Ty(_)))
-            | (Impl(ImplElem::Trait(..)), Impl(ImplElem::Trait(..)))
+            | (Impl(ImplElem::Trait { .. }), Impl(ImplElem::Trait { .. }))
             | (Instantiated(_), Instantiated(_))
                 if x != y =>
             {
@@ -303,18 +307,16 @@ impl Name {
     /// This must only be used for debug printing; it is not reliable or exact.
     pub fn debug_repr(&self, crate_data: &TranslatedCrate) -> String {
         // Small helper
-        let trait_name = |impl_id: TraitImplId| {
-            let timpl = crate_data.trait_impls.get(impl_id)?;
+        let trait_name = |trait_id: TraitDeclId| {
             let (name, _) = crate_data
                 .trait_decls
-                .get(timpl.impl_trait.id)?
+                .get(trait_id)?
                 .item_meta
                 .name
                 .name
                 .last()?
                 .as_ident()?;
-            let negative = if timpl.is_negative { "!" } else { "" };
-            Some(format!("{negative}{name}"))
+            Some(name.to_string())
         };
 
         self.name
@@ -322,9 +324,16 @@ impl Name {
             .map(|path_elem| match path_elem {
                 PathElem::Ident(i, _) => i.to_string(),
                 PathElem::Impl(elem) => match elem {
-                    ImplElem::Trait(impl_id, _) => match trait_name(*impl_id) {
+                    ImplElem::Trait {
+                        impl_id,
+                        impl_trait,
+                        is_negative,
+                    } => match trait_name(impl_trait.skip_binder.id) {
                         None => format!("<trait impl#{impl_id}>"),
-                        Some(name) => format!("<impl {name} for ??>"),
+                        Some(name) => {
+                            let negative = if *is_negative { "!" } else { "" };
+                            format!("<impl {negative}{name} for ??>")
+                        }
                     },
                     ImplElem::Ty(..) => "<inherent impl>".to_string(),
                 },

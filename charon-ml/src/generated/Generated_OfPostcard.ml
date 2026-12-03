@@ -2518,9 +2518,12 @@ and impl_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = binder_of_postcard ty_of_postcard ctx st in
          Ok (ImplElemTy _0)
      | 1 ->
-         let* _0 = trait_impl_id_of_postcard ctx st in
-         let* _1 = binder_of_postcard trait_decl_ref_of_postcard ctx st in
-         Ok (ImplElemTrait (_0, _1))
+         let* impl_id = trait_impl_id_of_postcard ctx st in
+         let* impl_trait =
+           binder_of_postcard trait_decl_ref_of_postcard ctx st
+         in
+         let* is_negative = bool_of_postcard ctx st in
+         Ok (ImplElemTrait (impl_id, impl_trait, is_negative))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and impl_restriction_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

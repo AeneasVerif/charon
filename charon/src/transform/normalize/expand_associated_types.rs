@@ -1405,7 +1405,12 @@ impl VisitAstMut for UpdateItemBody<'_> {
     }
 
     fn enter_impl_elem(&mut self, elem: &mut ImplElem) {
-        if let ImplElem::Trait(impl_id, impl_trait) = elem {
+        if let ImplElem::Trait {
+            impl_id,
+            impl_trait,
+            ..
+        } = elem
+        {
             let impl_ref = TraitImplRef {
                 id: *impl_id,
                 generics: Box::new(impl_trait.params.identity_args()),

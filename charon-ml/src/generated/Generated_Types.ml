@@ -1147,7 +1147,11 @@ and field_predecessor = PredecessorField of field_id | PredecessorTag
     } *)
 and impl_elem =
   | ImplElemTy of ty binder
-  | ImplElemTrait of trait_impl_id * trait_decl_ref binder
+  | ImplElemTrait of trait_impl_id * trait_decl_ref binder * bool
+      (** Fields:
+          - [impl_id]
+          - [impl_trait]
+          - [is_negative] *)
 
 (** Which marker traits this type implements. *)
 and implements_marker_traits = {

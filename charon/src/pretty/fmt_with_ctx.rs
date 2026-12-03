@@ -1238,31 +1238,30 @@ impl<C: AstFormatter> FmtWithCtx<C> for ImplElem {
                 let ctx = ctx.set_generics(&bound_ty.params);
                 bound_ty.skip_binder.fmt_with_ctx(&ctx, f)?
             }
-            ImplElem::Trait(impl_id, _) => {
-                match ctx.get_crate().and_then(|tr| tr.trait_impls.get(*impl_id)) {
-                    None => write!(f, "impl#{impl_id}")?,
-                    Some(timpl) => {
-                        // We need to put the first type parameter aside: it is the type for which
-                        // we implement the trait.
-                        let ctx = &ctx.set_generics(&timpl.generics);
-                        let negative = if timpl.is_negative { "!" } else { "" };
-                        let mut impl_trait = timpl.impl_trait.clone();
-                        match impl_trait
-                            .generics
-                            .types
-                            .remove_and_shift_ids(TypeVarId::ZERO)
-                        {
-                            Some(self_ty) => {
-                                let self_ty = self_ty.with_ctx(ctx);
-                                let impl_trait = impl_trait.with_ctx(ctx);
-                                write!(f, "impl {negative}{impl_trait} for {self_ty}")?;
-                            }
-                            // TODO(mono): A monomorphized trait doesn't take arguments.
-                            None => {
-                                let impl_trait = impl_trait.with_ctx(ctx);
-                                write!(f, "impl {negative}{impl_trait}")?;
-                            }
-                        }
+            ImplElem::Trait {
+                impl_trait,
+                is_negative,
+                ..
+            } => {
+                // We need to put the first type parameter aside: it is the type for which we
+                // implement the trait.
+                let ctx = &ctx.set_generics(&impl_trait.params);
+                let negative = if *is_negative { "!" } else { "" };
+                let mut impl_trait = impl_trait.skip_binder.clone();
+                match impl_trait
+                    .generics
+                    .types
+                    .remove_and_shift_ids(TypeVarId::ZERO)
+                {
+                    Some(self_ty) => {
+                        let self_ty = self_ty.with_ctx(ctx);
+                        let impl_trait = impl_trait.with_ctx(ctx);
+                        write!(f, "impl {negative}{impl_trait} for {self_ty}")?;
+                    }
+                    // TODO(mono): A monomorphized trait doesn't take arguments.
+                    None => {
+                        let impl_trait = impl_trait.with_ctx(ctx);
+                        write!(f, "impl {negative}{impl_trait}")?;
                     }
                 }
             }
@@ -1335,7 +1334,7 @@ impl ItemMeta {
             .name
             .iter()
             .filter_map(|ne| ne.as_impl()?.as_trait())
-            .any(|(impl_id, _)| trait_impl_short_name(ctx, *impl_id).is_some())
+            .any(|(impl_id, ..)| trait_impl_short_name(ctx, *impl_id).is_some())
         {
             name_is_full = false;
         };
@@ -1603,7 +1602,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for PathElem {
                 Ok(())
             }
             PathElem::Impl(impl_elem) => {
-                if let ImplElem::Trait(impl_id, _) = impl_elem
+                if let ImplElem::Trait { impl_id, .. } = impl_elem
                     && let Some(short_name) = trait_impl_short_name(ctx, *impl_id)
                 {
                     return write!(f, "{}", short_name.with_ctx(ctx));

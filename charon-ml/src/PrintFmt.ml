@@ -1082,17 +1082,13 @@ and pp_impl_elem (env : fmt_env) (fmt : Format.formatter) (elem : impl_elem) :
       (* Locally replace the generics and the predicates *)
       let env = fmt_env_push_generics_and_preds env bound_ty.binder_params in
       pp_ty env fmt bound_ty.binder_value
-  | ImplElemTrait (impl_id, _) -> begin
-      match TraitImplId.Map.find_opt impl_id env.crate.trait_impls with
-      | None -> Format.fprintf fmt "impl#%s" (TraitImplId.to_string impl_id)
-      | Some impl ->
-          (* Locally replace the generics and the predicates *)
-          let env = fmt_env_push_generics_and_preds env impl.generics in
-          let negative = if impl.is_negative then "!" else "" in
-          Format.fprintf fmt "impl %s%a" negative
-            (pp_trait_decl_ref_as_impl env)
-            impl.impl_trait
-    end
+  | ImplElemTrait (_, impl_trait, is_negative) ->
+      (* Locally replace the generics and the predicates *)
+      let env = fmt_env_push_generics_and_preds env impl_trait.binder_params in
+      let negative = if is_negative then "!" else "" in
+      Format.fprintf fmt "impl %s%a" negative
+        (pp_trait_decl_ref_as_impl env)
+        impl_trait.binder_value
 
 and pp_path_elem (env : fmt_env) (fmt : Format.formatter) (e : path_elem) : unit
     =
@@ -1101,7 +1097,7 @@ and pp_path_elem (env : fmt_env) (fmt : Format.formatter) (e : path_elem) : unit
       pp_string fmt s;
       if d <> Disambiguator.zero then
         Format.fprintf fmt "#%s" (Disambiguator.to_string d)
-  | PeImpl (ImplElemTrait (impl_id, _) as impl) -> begin
+  | PeImpl (ImplElemTrait (impl_id, _, _) as impl) -> begin
       match trait_impl_short_name env impl_id with
       | Some short_name -> pp_string fmt short_name
       | None -> Format.fprintf fmt "{%a}" (pp_impl_elem env) impl
@@ -1465,7 +1461,7 @@ let pp_item_intro (env : fmt_env) (indent : string) (keyword : string)
         let shortens =
           List.exists
             (function
-              | PeImpl (ImplElemTrait (impl_id, _)) ->
+              | PeImpl (ImplElemTrait (impl_id, _, _)) ->
                   Option.is_some (trait_impl_short_name env impl_id)
               | _ -> false)
             meta.name

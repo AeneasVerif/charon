@@ -270,7 +270,7 @@ impl PatElem {
                 // TODO
                 false
             }
-            (PatElem::Impl(pat), PathElem::Impl(ImplElem::Trait(_, impl_trait))) => {
+            (PatElem::Impl(pat), PathElem::Impl(ImplElem::Trait { impl_trait, .. })) => {
                 let impl_trait = &impl_trait.skip_binder;
                 let trait_name = ctx.item_name(impl_trait.id);
                 pat.matches_with_generics(ctx, trait_name, Some(&impl_trait.generics))
