@@ -18,7 +18,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}::<i32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for i32}::{vtable}::<i32>
+vtable impl_MetaSized_for_i32::{vtable}::<i32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 struct test_crate::Trait::{vtable} {
   size: usize,
@@ -84,7 +85,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait<usize, Item = bo
 }
 
 // Full name: test_crate::{impl Trait<usize> for i32}::{vtable}
-vtable impl_Trait_usize_for_i32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr({vtable_method}<'_>)), super_trait_0: &core::marker::MetaSized::{vtable}::<i32> }
+vtable impl_Trait_usize_for_i32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr({vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_i32::{vtable}::<i32> }
 
 // Full name: test_crate::{impl Trait<usize> for i32}
 impl "impl_Trait_usize_for_i32" Trait<usize> for i32 {

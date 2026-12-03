@@ -18,7 +18,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
@@ -156,7 +157,7 @@ unsafe fn impl_Consume_for_S::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Co
 }
 
 // Full name: test_crate::{impl Consume for S}::{vtable}
-vtable impl_Consume_for_S::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Consume_for_S::{vtable_drop_shim}<'_>), method_consume: fnptr(impl_Consume_for_S::consume::{vtable_method}), method_read: fnptr(impl_Consume_for_S::read::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<S> }
+vtable impl_Consume_for_S::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Consume_for_S::{vtable_drop_shim}<'_>), method_consume: fnptr(impl_Consume_for_S::consume::{vtable_method}), method_read: fnptr(impl_Consume_for_S::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S> }
 
 // Full name: test_crate::{impl Consume for S}
 impl "impl_Consume_for_S" Consume for S {
@@ -245,7 +246,7 @@ unsafe fn {impl Consume for *mut u32}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mu
 }
 
 // Full name: test_crate::{impl Consume for *mut u32}::{vtable}
-vtable {impl Consume for *mut u32}::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<*mut u32>(), align: align_of::<*mut u32>(), drop: fnptr({impl Consume for *mut u32}::{vtable_drop_shim}<'_>), method_consume: fnptr({impl Consume for *mut u32}::consume::{vtable_method}), method_read: fnptr({impl Consume for *mut u32}::read::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<*mut u32> }
+vtable {impl Consume for *mut u32}::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<*mut u32>(), align: align_of::<*mut u32>(), drop: fnptr({impl Consume for *mut u32}::{vtable_drop_shim}<'_>), method_consume: fnptr({impl Consume for *mut u32}::consume::{vtable_method}), method_read: fnptr({impl Consume for *mut u32}::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<*mut u32> }
 
 // Full name: test_crate::{impl Consume for *mut u32}
 impl Consume for *mut u32 {

@@ -422,7 +422,7 @@ pub fn identity_args_with_inferred<'tcx>(
 
 /// Replace each erased region in this value with a fresh placeholder region.
 pub fn unerase_lifetimes<'tcx, T>(
-    s: &impl UnderOwnerState<'tcx>,
+    s: &impl BaseState<'tcx>,
     val: T,
     new_region_name: Symbol,
 ) -> (T, Vec<ty::PlaceholderRegion<'tcx>>)

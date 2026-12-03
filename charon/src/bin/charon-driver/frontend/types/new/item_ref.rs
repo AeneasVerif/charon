@@ -302,30 +302,14 @@ impl<'tcx> ItemRef<'tcx> {
 
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
-        // Derived items inherit the generic context of their base.
-        match self.def_id.derived_base().kind {
-            DefKind::AssocTy
-            | DefKind::AssocFn
-            | DefKind::AssocConst
-            | DefKind::Closure
-            | DefKind::AnonConst
-            | DefKind::PromotedConst => {
-                let tcx = s.base().tcx;
-                let parent = self.def_id.generics_of(s).parent?.sinto(s);
-                let parent_args = self.rustc_args(s).truncate_to(tcx, parent.generics_of(s));
-                Some(ItemRef::translate_from_frontend_def_id(
-                    s,
-                    parent,
-                    parent_args,
-                ))
-            }
-            DefKind::Ctor(..) | DefKind::Variant => {
-                let parent = self.def_id.parent(s).unwrap();
-                // The parent has the same generics as this item.
-                Some(self.with_def_id(s, &parent))
-            }
-            _ => None,
-        }
+        let parent = self.def_id.typing_parent(s)?;
+        let tcx = s.base().tcx;
+        let parent_args = parent.generics_of(s).truncate(tcx, self.rustc_args(s));
+        Some(ItemRef::translate_from_frontend_def_id(
+            s,
+            parent,
+            parent_args,
+        ))
     }
 
     /// Like [`Self::typing_parent`], but includes enclosing closures and inline consts that
@@ -364,7 +348,7 @@ impl<'tcx> ItemRef<'tcx> {
             tcx.mk_args(&identity_args.as_slice()[typing_parent_count..]),
         );
 
-        let soft_parent = if self.def_id.is_typeck_child(s)
+        let mut soft_parent = if self.def_id.is_typeck_child(s)
             && let Some(typing_parent) = &typing_parent
             && let Some(nesting_parent) = self.def_id.parent(s)
             && nesting_parent != typing_parent.def_id
@@ -387,6 +371,15 @@ impl<'tcx> ItemRef<'tcx> {
         } else {
             typing_parent
         };
+        if let Some(parent) = &soft_parent
+            && matches!(parent.def_id.kind, DefKind::Closure)
+        {
+            // We want children of closure items to inherit their late bound lifetimes, but the
+            // closure item itself does not take these late bound vars. So instead we use the
+            // `FnOnce` impl, which does.
+            soft_parent =
+                Some(parent.make_derived(s, DerivedItemKind::FnImpl(ClosureKind::FnOnce)));
+        }
         (soft_parent, own_args, own_template)
     }
 }

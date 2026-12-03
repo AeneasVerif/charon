@@ -282,9 +282,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Inherent impl ("regular" impl)
                     front::DefKind::Impl { of_trait: false } => {
                         let full_def = self.frontend_def_for_item(item)?;
-                        let front::FullDefKind::InherentImpl(i) = full_def.kind() else {
-                            unreachable!()
-                        };
+                        let i = full_def.kind().as_inherent_impl().unwrap();
                         // We need to convert the type, which may contain quantified
                         // substs and bounds. In order to properly do so, we introduce
                         // a body translation context.
@@ -435,14 +433,20 @@ impl<'tcx> TranslateCtx<'tcx> {
             // These items keep the base name.
             None | Some(Initializer) => {}
 
-            Some(kind @ (TraitAliasImpl | DestructImpl | FnImpl(_))) => {
+            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_))) => {
                 if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            Some(MarkerImpl) => unreachable!("marker impls are only used as vtable item sources"),
+            Some(DropGlueMethodDef) => {
+                name.name
+                    .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
+            }
+            Some(FnOnceOutputImpl) => name
+                .name
+                .push(PathElem::Ident("Output".into(), Disambiguator::ZERO)),
             Some(FnCallMethodImpl(kind)) => {
                 let kind = super::translate_closures::translate_closure_kind(kind);
                 name.name.push(PathElem::Ident(

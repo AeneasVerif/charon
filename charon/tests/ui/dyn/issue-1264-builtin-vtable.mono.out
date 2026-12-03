@@ -2,8 +2,7 @@
 
 struct () {}
 
-// Full name: core::marker::Send::{vtable}
-struct {vtable} {
+struct core::marker::Send::{vtable} {
   size: usize,
   align: usize,
   drop: *const (),
@@ -14,7 +13,7 @@ struct {vtable} {
 #[diagnostic_item("Send")]
 pub unsafe auto trait Send<Self>
 
-// Full name: core::marker::Send::{vtable_drop_shim}::<i32>
+// Full name: core::marker::Send::{impl Send for i32}::{vtable_drop_shim}::<i32>
 unsafe fn {vtable_drop_shim}::<i32><'_0>(dyn_self: &'_0 mut (dyn Send))
 {
     let mut ret: (); // return
@@ -30,8 +29,8 @@ unsafe fn {vtable_drop_shim}::<i32><'_0>(dyn_self: &'_0 mut (dyn Send))
     return
 }
 
-// Full name: core::marker::Send::{vtable}::<i32>
-vtable {vtable}::<i32>: {vtable} = {vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}::<i32><'_>)) }
+// Full name: core::marker::Send::{impl Send for i32}::{vtable}::<i32>
+vtable impl_Send_for_i32::{vtable}::<i32>: core::marker::Send::{vtable} = core::marker::Send::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}::<i32><'_>)) }
 
 // Full name: test_crate::main
 fn main()
@@ -63,7 +62,7 @@ fn main()
     _4 = move _5
     _3 = &(*_4)
     _2 = &(*_3)
-    _x = unsize_cast<&'14 (dyn Send + '15), &{vtable}::<i32>>(move _2)
+    _x = unsize_cast<&'14 (dyn Send + '15), &impl_Send_for_i32::{vtable}::<i32>>(move _2)
     storage_dead(_2)
     fake_read(_x)
     storage_dead(_3)

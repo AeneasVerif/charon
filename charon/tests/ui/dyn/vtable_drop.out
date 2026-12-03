@@ -37,7 +37,11 @@ pub trait Clone<Self>
     non-dyn-compatible
 }
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}
+where
+    TraitClause0: (Self: Destruct),
+ = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::clone::impls::{impl Clone for i32}::clone
 pub fn impl_Clone_for_i32::clone<'_0>(_1: &'_0 i32) -> i32
@@ -259,7 +263,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
     TraitClause2: (T: Destruct),
- = test_crate::Modifiable::{vtable} { size: size_of::<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>(), align: align_of::<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1, TraitClause2]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1, TraitClause2]), super_trait_0: &core::marker::MetaSized::{vtable}<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]> }
+ = test_crate::Modifiable::{vtable} { size: size_of::<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>(), align: align_of::<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1, TraitClause2]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1, TraitClause2]), super_trait_0: &impl_MetaSized_for_T::{vtable}<Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>[impl_Destruct_for_Box<i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] }
 
 // Full name: test_crate::{impl Modifiable<T> for Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]}
 impl<T> "impl_Modifiable_for_Box_i32_Global" Modifiable<T> for Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]

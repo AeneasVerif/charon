@@ -46,6 +46,40 @@ pub struct BoundsOptions {
     pub remove_traits: HashSet<DefId>,
 }
 
+/// The generic parameters of an item.
+#[derive(Debug, Clone)]
+pub struct GenericParams<'tcx, Id = DefId> {
+    pub parent: Option<Id>,
+    pub parent_count: usize,
+    pub own_params: &'tcx [ty::GenericParamDef],
+}
+
+impl<'tcx, Id> GenericParams<'tcx, Id> {
+    pub fn from_rustc(state: &Id::State<'tcx>, generics: &'tcx ty::Generics) -> Self
+    where
+        Id: ItemId,
+    {
+        Self {
+            parent: generics
+                .parent
+                .map(|parent| Id::from_rust_def_id(state, parent)),
+            parent_count: generics.parent_count,
+            own_params: &generics.own_params,
+        }
+    }
+
+    /// Number of parameters, including those inherited from parents.
+    pub fn count(&self) -> usize {
+        self.parent_count + self.own_params.len()
+    }
+
+    /// Given generic arguments for a child of this item, truncates them to an argument list valid
+    /// for this item.
+    pub fn truncate(&self, tcx: ty::TyCtxt<'tcx>, args: GenericArgs<'tcx>) -> GenericArgs<'tcx> {
+        tcx.mk_args(&args.as_slice()[..self.count()])
+    }
+}
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum PredicateDirection {
     Required,

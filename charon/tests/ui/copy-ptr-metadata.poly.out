@@ -88,7 +88,8 @@ where
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::cmp::PartialOrd
 #[lang_item(PartialOrd)]
@@ -333,7 +334,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for u32}::{vtable}
-vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<u32> }
+vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u32> }
 
 // Full name: test_crate::{impl Trait for u32}
 impl "impl_Trait_for_u32" Trait for u32 {

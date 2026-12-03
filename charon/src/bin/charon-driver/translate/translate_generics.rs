@@ -6,7 +6,7 @@ use crate::frontend as front;
 use crate::frontend::{BaseState, SInto, Symbol};
 use rustc_middle::ty;
 
-use super::translate_ctx::{ItemTransCtx, TransItemSource};
+use super::translate_ctx::ItemTransCtx;
 use charon_lib::ast::*;
 use charon_lib::utils::CycleDetector;
 
@@ -47,9 +47,6 @@ pub(crate) struct BindingLevel<'tcx> {
     pub late_anon_region_vars: HashMap<front::DefId, Vec<RegionId>>,
     /// The map of `ReBound` regions bound at this binder, indexed by their bound variable index.
     pub bound_region_vars: Vec<RegionId>,
-    /// Region added for the borrow of `self` accepted by a virtual impl method (e.g. `drop_glue` or
-    /// `call`), or by a vtable shim.
-    pub self_borrow_region: Option<RegionId>,
     /// RPITIT can cause region names to be reused. To avoid clashes in our output, we rename
     /// duplicate names.
     pub used_region_names: HashSet<Symbol>,
@@ -170,15 +167,6 @@ impl<'tcx> BindingLevel<'tcx> {
             .regions
             .push_with(|index| RegionParam::new(index, None, Variance::Unknown));
         self.extra_early_region_vars.insert(region, region_id);
-    }
-
-    pub fn push_self_borrow_region(&mut self) -> RegionId {
-        let region_id = self
-            .params
-            .regions
-            .push_with(|index| RegionParam::new(index, None, Variance::Covariant));
-        self.self_borrow_region = Some(region_id);
-        region_id
     }
 
     pub(crate) fn push_type_var(
@@ -453,14 +441,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         )
     }
 
-    pub(crate) fn self_borrow_region(&self) -> Region {
-        Region::Var(DeBruijnVar::new_at_zero(
-            self.the_only_binder()
-                .self_borrow_region
-                .expect("item should have a borrow lifetime"),
-        ))
-    }
-
     pub(crate) fn self_borrow_generic_args(&mut self) -> GenericArgs {
         let mut generics = GenericArgs::empty();
         generics.regions.push(self.translate_erased_region());
@@ -548,21 +528,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         &mut self,
         def: &front::FullDef<'tcx>,
         is_current_item: bool,
-        include_late_bound: bool,
     ) -> Result<(), Error> {
         if let Some(param_env) = def.param_env() {
             // Add generics from the parent item, recursively.
             if let Some(parent_item) = &param_env.soft_parent {
                 let parent_def = self.frontend_def(parent_item)?;
-                self.push_generics_for_def(&parent_def, false, true)?;
+                self.push_generics_for_def(&parent_def, false)?;
             }
             let origin = Self::predicate_origin_for_def(def);
-            self.push_param_env_without_parents(
-                param_env,
-                origin,
-                is_current_item,
-                include_late_bound,
-            )?;
+            self.push_param_env_without_parents(param_env, origin, is_current_item)?;
         }
         Ok(())
     }
@@ -597,14 +571,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         param_env: &front::ParamEnv<'tcx>,
         origin: PredicateOrigin,
         is_current_item: bool,
-        include_late_bound: bool,
     ) -> Result<(), Error> {
         self.push_generic_params(&param_env.generics)?;
         for region in &param_env.extra_early_regions {
             self.innermost_binder_mut().push_unerased_region(*region);
         }
         self.register_predicates(&param_env.predicates, origin)?;
-        if include_late_bound && let Some(late_bound) = &param_env.late_bound {
+        if let Some(late_bound) = &param_env.late_bound {
             let level = self.innermost_binder_mut();
             level.push_bound_params(&late_bound.binder, Some(&late_bound.def_id));
             if is_current_item {
@@ -628,9 +601,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     /// parameters and predicates to the current environment (as a binder in
     /// `self.binding_levels`). The constructed `GenericParams` can be recovered at the end using
     /// `self.into_generics()` and stored in the translated item.
-    ///
-    /// On top of the generics introduced by `push_generics_for_def`, this adds extra parameters
-    /// required by derived items.
     pub fn translate_item_generics(
         &mut self,
         _span: Span,
@@ -638,14 +608,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     ) -> Result<(), Error> {
         assert!(self.binding_levels.is_empty());
         self.binding_levels.push(BindingLevel::new());
-        // For closures, we only bind late-bound variables on the impl/methods, not the state struct.
-        let include_late_bound = !matches!(def.kind(), front::FullDefKind::Closure(_))
-            || TransItemSource::has_closure_late_params(def.def_id());
-        self.push_generics_for_def(def, true, include_late_bound)?;
-
-        if TransItemSource::has_self_borrow_region(def.def_id()) {
-            self.the_only_binder_mut().push_self_borrow_region();
-        }
+        self.push_generics_for_def(def, true)?;
 
         self.innermost_binder_mut().params.check_consistency();
         Ok(())
@@ -687,7 +650,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let inner_frontend_state = self.t_ctx.frontend_state.clone().with_frontend_owner(owner);
         let outer_frontend_state = mem::replace(&mut self.frontend_state, inner_frontend_state);
         let ret = self.inside_binder(kind, |this| {
-            this.push_param_env_without_parents(param_env, predicate_origin, true, true)?;
+            this.push_param_env_without_parents(param_env, predicate_origin, true)?;
             this.innermost_binder().params.check_consistency();
             f(this)
         });

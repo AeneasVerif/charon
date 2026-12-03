@@ -9,7 +9,8 @@ pub trait MetaSized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::Feline
 trait Feline<Self>
@@ -114,7 +115,7 @@ unsafe fn impl_Feline_for_HouseCat::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (
 }
 
 // Full name: test_crate::{impl Feline for HouseCat}::{vtable}
-vtable impl_Feline_for_HouseCat::{vtable}: test_crate::Feline::{vtable} = test_crate::Feline::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Feline_for_HouseCat::{vtable_drop_shim}<'_>), method_hunt: fnptr(impl_Feline_for_HouseCat::hunt::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<HouseCat> }
+vtable impl_Feline_for_HouseCat::{vtable}: test_crate::Feline::{vtable} = test_crate::Feline::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Feline_for_HouseCat::{vtable_drop_shim}<'_>), method_hunt: fnptr(impl_Feline_for_HouseCat::hunt::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<HouseCat> }
 
 // Full name: test_crate::{impl Feline for HouseCat}
 impl "impl_Feline_for_HouseCat" Feline for HouseCat {
@@ -171,7 +172,7 @@ unsafe fn impl_Pettable_for_HouseCat::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut
 }
 
 // Full name: test_crate::{impl Pettable for HouseCat}::{vtable}
-vtable impl_Pettable_for_HouseCat::{vtable}: test_crate::Pettable::{vtable} = test_crate::Pettable::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Pettable_for_HouseCat::{vtable_drop_shim}<'_>), method_pet: fnptr(impl_Pettable_for_HouseCat::pet::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<HouseCat> }
+vtable impl_Pettable_for_HouseCat::{vtable}: test_crate::Pettable::{vtable} = test_crate::Pettable::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Pettable_for_HouseCat::{vtable_drop_shim}<'_>), method_pet: fnptr(impl_Pettable_for_HouseCat::pet::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<HouseCat> }
 
 // Full name: test_crate::{impl Pettable for HouseCat}
 impl "impl_Pettable_for_HouseCat" Pettable for HouseCat {
@@ -228,7 +229,7 @@ unsafe fn impl_Cat_for_HouseCat::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
 }
 
 // Full name: test_crate::{impl Cat for HouseCat}::{vtable}
-vtable impl_Cat_for_HouseCat::{vtable}: test_crate::Cat::{vtable} = test_crate::Cat::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Cat_for_HouseCat::{vtable_drop_shim}<'_>), method_meow: fnptr(impl_Cat_for_HouseCat::meow::{vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<HouseCat>, super_trait_1: &impl_Feline_for_HouseCat::{vtable}, super_trait_2: &impl_Pettable_for_HouseCat::{vtable} }
+vtable impl_Cat_for_HouseCat::{vtable}: test_crate::Cat::{vtable} = test_crate::Cat::{vtable} { size: size_of::<HouseCat>(), align: align_of::<HouseCat>(), drop: fnptr(impl_Cat_for_HouseCat::{vtable_drop_shim}<'_>), method_meow: fnptr(impl_Cat_for_HouseCat::meow::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<HouseCat>, super_trait_1: &impl_Feline_for_HouseCat::{vtable}, super_trait_2: &impl_Pettable_for_HouseCat::{vtable} }
 
 // Full name: test_crate::{impl Cat for HouseCat}
 impl "impl_Cat_for_HouseCat" Cat for HouseCat {

@@ -18,7 +18,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::result::Result
 #[diagnostic_item("Result")]
@@ -143,7 +144,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Foo))
 }
 
 // Full name: test_crate::{impl Foo for ()}::{vtable}
-vtable impl_Foo_for_unit::{vtable}: test_crate::Foo::{vtable} = test_crate::Foo::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_>), method_bar: fnptr({vtable_method}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<()> }
+vtable impl_Foo_for_unit::{vtable}: test_crate::Foo::{vtable} = test_crate::Foo::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_>), method_bar: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()> }
 
 // Full name: test_crate::{impl Foo for ()}
 impl "impl_Foo_for_unit" Foo for () {

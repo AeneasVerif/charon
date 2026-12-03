@@ -4,12 +4,10 @@ use rustc_span::kw;
 use std::mem;
 
 use super::{
-    translate_closures::{callable_virtual_impl, recognize_fn_trait_impl_proof},
-    translate_ctx::*,
+    translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
     translate_generics::BindingLevel,
 };
 use crate::frontend as front;
-use crate::frontend::TraitPredicate;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::FmtWithCtx;
 use charon_lib::ullbc_ast::*;
@@ -194,19 +192,6 @@ pub struct VTableData<'tcx> {
     pub supertrait_map: IndexVec<TraitClauseId, Option<FieldId>>,
 }
 
-/// What we need to know about an impl to fill in its vtable.
-struct VTableInstanceData<'tcx, 'a> {
-    implemented_trait_ref: &'a front::TraitRef<'tcx>,
-    implied_trait_proofs: &'a [front::TraitProof<'tcx>],
-    methods: VTableMethodSource<'tcx, 'a>,
-}
-
-/// Where the shims stored in a vtable's method fields come from.
-enum VTableMethodSource<'tcx, 'a> {
-    ImplMethods(IndexVec<TraitMethodId, &'a front::ImplAssocItem<'tcx>>),
-    FnTraitShim(front::ItemRef<'tcx>, &'a front::PolyFnSig<'tcx>),
-}
-
 /// Generate the vtable struct.
 impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// Query whether a trait is dyn compatible.
@@ -277,7 +262,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
-        let mut vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
+        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
             span,
             &tref.make_derived(
                 self.frontend_state_with_id(),
@@ -285,22 +270,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             ),
             enqueue,
         )?;
-        // Remove the `Self` type variable from the generic parameters.
-        vtable_ref
-            .generics
-            .types
-            .remove_and_shift_ids(TypeVarId::ZERO);
-
-        if !self.monomorphize() {
-            // The vtable type also takes associated types as parameters.
-            let assoc_tys: Vec<_> = tref
-                .trait_associated_types(self.frontend_state_with_id())
-                .iter()
-                .map(|ty| self.translate_ty(span, ty))
-                .try_collect()?;
-            vtable_ref.generics.types.extend(assoc_tys);
-        }
-
         Ok(Some(vtable_ref))
     }
 
@@ -469,7 +438,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TypeDecl, Error> {
         let mono = self.monomorphize();
         let span = item_meta.span;
-        if !self.trait_is_dyn_compatible(trait_def.def_id().peel_derived()) {
+        if !self.trait_is_dyn_compatible(trait_def.def_id()) {
             raise_error!(
                 self,
                 span,
@@ -752,36 +721,91 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(Some(vtable_ref))
     }
 
-    /// Get the vtable's source and struct reference.
-    fn get_vtable_instance_info(
+    pub(crate) fn get_vtable_instance_source(
         &mut self,
         span: Span,
-        vtable_def: &front::FullDef<'tcx>,
-    ) -> Result<(GlobalSource, TypeDeclRef), Error> {
-        let implemented_trait = self.vtable_instance_data(vtable_def).implemented_trait_ref;
+        vtable_static_def: &front::FullDef<'tcx>,
+    ) -> Result<GlobalSource, Error> {
+        let impl_item = vtable_static_def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_item)?;
+        let timpl = impl_def.kind().as_trait_impl().unwrap();
+        let implemented_trait = &timpl.trait_pred().trait_ref;
+
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
-        let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
-        let impl_item = vtable_def.this().peel_derived(self.frontend_state());
-        let impl_ref = if impl_item.def_id.as_derived() == Some(&front::DerivedItemKind::MarkerImpl)
-            || self.monomorphize()
-        {
+        let impl_ref = if self.monomorphize() {
             None
         } else {
             Some(self.translate_item(span, &impl_item)?)
         };
-        Ok((
-            GlobalSource::VTableInstance {
-                self_ty,
-                trait_ref,
-                impl_ref,
-            },
-            vtable_struct_ref,
-        ))
+        Ok(GlobalSource::VTableInstance {
+            self_ty,
+            trait_ref,
+            impl_ref,
+        })
     }
 
-    /// E.g.,
+    /// The shim to store in the next method field of a vtable.
+    fn vtable_method_value(
+        &mut self,
+        span: Span,
+        trait_id: TraitDeclId,
+        method_id: TraitMethodId,
+        implemented_trait: &front::TraitRef<'tcx>,
+        methods: &IndexVec<TraitMethodId, &front::ImplAssocItem<'tcx>>,
+    ) -> Result<VtableMethodValue, Error> {
+        let s = self.frontend_state_with_id();
+        let item = methods[method_id];
+        // The method is vtable safe so it has no generics, hence we can skip the binder.
+        let item_ref = match &item.value {
+            Some(value) => value.skip_binder.item.clone(),
+            // The impl doesn't provide this method, so we get the trait's default.
+            None => {
+                let trait_args = implemented_trait.rustc_args(s);
+                front::ItemRef::translate_from_frontend_def_id(
+                    s,
+                    item.decl_def_id.clone(),
+                    trait_args,
+                )
+            }
+        };
+        let shim_item = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
+        let shim = self.translate_fn_ptr(span, &shim_item)?;
+
+        // In mono mode the vtable fields are erased pointers, so we must compute the real type of
+        // each shim to cast it from.
+        if !self.monomorphize() {
+            return Ok(VtableMethodValue::Const(shim));
+        }
+
+        // Manually translate region params for dyn trait.
+        // We create a new binding level by `translate_item_generics`
+        // and restore the orginal one after computing `method_ty`.
+        assert!(self.binding_levels.len() == 1);
+        let orginal_binding = self.binding_levels.pop();
+        let assoc_fun_def = self.frontend_def(&shim_item)?;
+        self.translate_item_generics(span, &assoc_fun_def)?;
+        let sig = assoc_fun_def.kind().as_fn().unwrap().sig();
+        let signature = self.translate_fun_sig(span, &sig.value)?;
+        // Add regions. this is ad-hoc...
+        let method_ty = Ty::new(TyKind::FnPtr(RegionBinder {
+            regions: self.outermost_generics().regions.clone(),
+            outlives: self.outermost_generics().outlives.clone(),
+            skip_binder: signature,
+        }));
+
+        // Restore the orignal binding_levels.
+        self.binding_levels.pop();
+        if let Some(binding_level) = orginal_binding {
+            self.binding_levels.push(binding_level);
+        }
+
+        self.mark_method_as_used(trait_id, method_id);
+        Ok(VtableMethodValue::Cast(method_ty, shim))
+    }
+
+    /// Generate the vtable value.
     /// ```
     /// global {impl Trait for Foo}::vtable<Args..>: Trait::{vtable}<TraitArgs.., AssocTys..> {
     ///     size: size_of(Foo),
@@ -795,194 +819,29 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ///     ...
     /// }
     /// ```
-    pub(crate) fn translate_vtable_instance(
-        mut self,
-        global_id: GlobalDeclId,
-        item_meta: ItemMeta,
-        vtable_def: &front::FullDef<'tcx>,
-    ) -> Result<GlobalDecl, Error> {
-        let span = item_meta.span;
-
-        let (src, vtable_struct_ref) = self.get_vtable_instance_info(span, vtable_def)?;
-
-        let ty = Ty::new(TyKind::Adt(vtable_struct_ref.clone()));
-        let size = Size::from_expr(SizeExpr::size_of(&ty));
-        let align = Size::from_expr(SizeExpr::align_of(&ty));
-        let kind = if item_meta.opacity.with_private_contents().is_opaque() {
-            ConstantExprKind::Opaque("VTable was chosen to be opaque".to_string())
-        } else {
-            self.gen_vtable_value(span, vtable_def, vtable_struct_ref)?
-        };
-        let value = ConstantExpr::new(kind, ty.clone());
-
-        Ok(GlobalDecl {
-            def_id: global_id,
-            item_meta,
-            generics: self.into_generics(),
-            src,
-            global_kind: GlobalKind::VTable,
-            ty,
-            size,
-            align,
-            ptr_metadata: ConstantExpr::mk_unit(),
-            value,
-        })
-    }
-
-    /// Gather what we need to fill in the vtable of this impl.
-    fn vtable_instance_data<'a>(
-        &self,
-        vtable_def: &'a front::FullDef<'tcx>,
-    ) -> VTableInstanceData<'tcx, 'a> {
-        let s = self.frontend_state_with_id();
-        let impl_ref = vtable_def.this().peel_derived(s);
-        match (&impl_ref.def_id.base, vtable_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (front::DefIdBase::DerivedItem(_, front::DerivedItemKind::FnImpl(target_kind)), _) => {
-                let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(s, vtable_def, target_kind);
-                let vtable_sig = vimpl
-                    .vtable_sig(s, 0)
-                    .expect("a callable with a vtable must be dyn-compatible");
-                let method = impl_ref.peel_derived(s).make_derived(
-                    s,
-                    front::DerivedItemKind::FnCallMethodImpl(target_kind.into()),
-                );
-                VTableInstanceData {
-                    implemented_trait_ref: &vimpl.trait_pred.trait_ref,
-                    implied_trait_proofs: &vimpl.implied_trait_proofs,
-                    methods: VTableMethodSource::FnTraitShim(method, vtable_sig),
-                }
-            }
-            (_, front::FullDefKind::TraitImpl(timpl)) => {
-                // The methods are indexed in the order provided by the frontend, which is the order of the
-                // trait declaration.
-                let methods: IndexVec<TraitMethodId, _> = timpl
-                    .items(s)
-                    .iter()
-                    .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
-                    .collect();
-                VTableInstanceData {
-                    implemented_trait_ref: &timpl.trait_pred().trait_ref,
-                    implied_trait_proofs: timpl.implied_trait_proofs(),
-                    methods: VTableMethodSource::ImplMethods(methods),
-                }
-            }
-            (
-                front::DefIdBase::DerivedItem(_, front::DerivedItemKind::MarkerImpl),
-                front::FullDefKind::Trait(t),
-            ) => VTableInstanceData {
-                implemented_trait_ref: &t.self_predicate().trait_ref,
-                implied_trait_proofs: t.implied_trait_proofs(s),
-                methods: VTableMethodSource::ImplMethods(IndexVec::new()),
-            },
-            _ => unreachable!(),
-        }
-    }
-
-    /// The shim to store in the next method field of a vtable.
-    fn vtable_method_value(
-        &mut self,
-        span: Span,
-        trait_id: TraitDeclId,
-        method_id: TraitMethodId,
-        implemented_trait: &front::TraitRef<'tcx>,
-        methods: &VTableMethodSource<'tcx, '_>,
-    ) -> Result<VtableMethodValue, Error> {
-        let s = self.frontend_state_with_id();
-        match methods {
-            VTableMethodSource::ImplMethods(methods) => {
-                let item = methods[method_id];
-                // The method is vtable safe so it has no generics, hence we can skip the binder.
-                let item_ref = match &item.value {
-                    Some(value) => value.skip_binder.item.clone(),
-                    // The impl doesn't provide this method, so we get the trait's default.
-                    None => {
-                        let trait_args = implemented_trait.rustc_args(s);
-                        front::ItemRef::translate_from_frontend_def_id(
-                            s,
-                            item.decl_def_id.clone(),
-                            trait_args,
-                        )
-                    }
-                };
-                let shim_item = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_item)?;
-
-                // In mono mode the vtable fields are erased pointers, so we must compute the real type of
-                // each shim to cast it from.
-                if !self.monomorphize() {
-                    return Ok(VtableMethodValue::Const(shim));
-                }
-
-                // Manually translate region params for dyn trait.
-                // We create a new binding level by `translate_item_generics`
-                // and restore the orginal one after computing `method_ty`.
-                assert!(self.binding_levels.len() == 1);
-                let orginal_binding = self.binding_levels.pop();
-                let assoc_fun_def = self.frontend_def(&shim_item)?;
-                self.translate_item_generics(span, &assoc_fun_def)?;
-                let vtable_sig = match assoc_fun_def.kind() {
-                    front::FullDefKind::AssocFn(f) => f.vtable_sig(self.frontend_state()),
-                    _ => None,
-                };
-                let Some(vtable_sig) = vtable_sig else {
-                    unreachable!("MONO: only assoc fun is supported")
-                };
-
-                let signature = self.translate_fun_sig(span, &vtable_sig.value)?;
-                // Add regions. this is ad-hoc...
-                let method_ty = Ty::new(TyKind::FnPtr(RegionBinder {
-                    regions: self.outermost_generics().regions.clone(),
-                    outlives: self.outermost_generics().outlives.clone(),
-                    skip_binder: signature,
-                }));
-
-                // Restore the orignal binding_levels.
-                self.binding_levels.pop();
-                if let Some(binding_level) = orginal_binding {
-                    self.binding_levels.push(binding_level);
-                }
-
-                self.mark_method_as_used(trait_id, method_id);
-                Ok(VtableMethodValue::Cast(method_ty, shim))
-            }
-            VTableMethodSource::FnTraitShim(item_ref, vtable_sig) => {
-                let shim_ref = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
-                let shim = self.translate_fn_ptr(span, &shim_ref)?;
-                if !self.monomorphize() {
-                    return Ok(VtableMethodValue::Const(shim));
-                }
-                // In mono mode the vtable field is an erased pointer, so we must compute the real
-                // type of the shim to cast from.
-                let bound_sig = self.translate_region_binder(span, vtable_sig, |ctx, sig| {
-                    ctx.translate_fun_sig(span, sig)
-                })?;
-                let method_ty = TyKind::FnPtr(bound_sig).into_ty();
-                Ok(VtableMethodValue::Cast(method_ty, shim))
-            }
-        }
-    }
-
-    /// Generate the vtable value.
-    fn gen_vtable_value(
+    pub(crate) fn gen_vtable_value(
         &mut self,
         span: Span,
         vtable_def: &front::FullDef<'tcx>,
         vtable_struct_ref: TypeDeclRef,
     ) -> Result<ConstantExprKind, Error> {
-        let VTableInstanceData {
-            implemented_trait_ref,
-            implied_trait_proofs,
-            methods,
-        } = self.vtable_instance_data(vtable_def);
-
-        let trait_def = self.frontend_def(implemented_trait_ref)?;
         let impl_ref = vtable_def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_ref)?;
+        let timpl = impl_def.kind().as_trait_impl().unwrap();
+        let implemented_trait_ref = &timpl.trait_pred().trait_ref;
+        let implied_trait_proofs = timpl.implied_trait_proofs();
+        let methods: IndexVec<TraitMethodId, _> = timpl
+            .items(self.frontend_state_with_id())
+            .iter()
+            .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
+            .collect();
+        let trait_def = self.frontend_def(implemented_trait_ref)?;
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
-        let front::FullDefKind::Trait(poly_trait) = poly_trait_def.kind() else {
-            unreachable!()
+        let implied_predicates = match poly_trait_def.kind() {
+            front::FullDefKind::Trait(t) => t.implied_predicates(),
+            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
+            _ => unreachable!(),
         };
 
         let implemented_trait = self.translate_trait_decl_ref(span, implemented_trait_ref)?;
@@ -991,7 +850,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let self_ty = &implemented_trait.generics.types[0];
 
         let vtable_data =
-            self.prepare_vtable_fields(&poly_trait_def, trait_id, poly_trait.implied_predicates())?;
+            self.prepare_vtable_fields(&poly_trait_def, trait_id, implied_predicates)?;
         // Retrieve the expected field types from the struct definition. This avoids complicated
         // substitutions.
         let field_tys = {
@@ -1032,12 +891,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &impl_ref.make_derived(s, front::DerivedItemKind::VTableDropShim),
                     )?;
                     if self.monomorphize() {
-                        let front::FullDefKind::Trait(trait_def) = trait_def.kind() else {
-                            unreachable!()
-                        };
-                        let dyn_self = trait_def
-                            .dyn_self()
-                            .expect("vtable trait must be dyn-compatible");
+                        let dyn_self = match trait_def.kind() {
+                            front::FullDefKind::Trait(t) => t.dyn_self(),
+                            front::FullDefKind::TraitAlias(t) => t.dyn_self(),
+                            _ => unreachable!(),
+                        }
+                        .expect("vtable trait must be dyn-compatible");
                         let dyn_self = self.translate_ty(span, dyn_self)?;
                         let shim_ty = TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)).into_ty();
                         let shim =
@@ -1099,19 +958,45 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// target_self@(N+1) := concretize<*mut TargetReceiverTy>(shim_self@1);
     /// ret@0 := impl_func(move (*target_self@(N+1)), arg1@2, ..., argN@N);
     /// ```
-    fn translate_vtable_shim_body(
+    pub(crate) fn translate_vtable_shim_body(
         &mut self,
         span: Span,
-        target_receiver: &Ty,
-        shim_signature: &FunSig,
-        receiver_is_by_value: bool,
-        receiver_path: MetadataPath,
-        target_fn: FnPtr,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
     ) -> Result<Body, Error> {
-        let mut builder = BodyBuilder::new(span, shim_signature.inputs.len());
+        let s = self.frontend_state();
 
-        let ret_place = builder.new_var(None, shim_signature.output.clone());
-        let mut method_args = shim_signature
+        let method_ref = def.this().peel_derived(s);
+        let method_def = self.frontend_def(&method_ref)?;
+        let front::FullDefKind::AssocFn(f) = method_def.kind() else {
+            raise_error!(
+                self,
+                span,
+                "Trying to generate a vtable shim for a non-vtable-safe method"
+            );
+        };
+        // The concrete receiver we will cast to.
+        let target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
+        let receiver_is_by_value = f.vtable_receiver_is_by_value(self.frontend_state());
+        // The path to the pointer carrying the vtable in the receiver.
+        let receiver_path =
+            self.translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
+
+        trace!(
+            "[VtableShim] Obtained dyn signature with receiver type: {}",
+            signature.inputs[0].with_ctx(&self.into_fmt())
+        );
+
+        let fun_id = self.register_item(span, &method_ref);
+        let target_fn = FnPtr::new(
+            FnPtrKind::Fun(fun_id),
+            self.outermost_binder().params.identity_args(),
+        );
+
+        let mut builder = BodyBuilder::new(span, signature.inputs.len());
+
+        let ret_place = builder.new_var(None, signature.output.clone());
+        let mut method_args = signature
             .inputs
             .iter()
             .map(|ty| builder.new_var(None, ty.clone()))
@@ -1167,19 +1052,36 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// target_self@2 := concretize<TargetReceiverTy>(shim_self@1);
     /// Drop(*target_self@2);
     /// ```
-    fn translate_vtable_drop_shim_body(
+    pub(crate) fn translate_vtable_drop_shim_body(
         &mut self,
         span: Span,
-        shim_receiver: &Ty,
-        target_receiver: &Ty,
-        trait_pred: &TraitPredicate<'tcx>,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
     ) -> Result<Body, Error> {
+        let impl_ref = def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_ref)?;
+        let trait_pred = impl_def.kind().as_trait_impl().unwrap().trait_pred();
+        let TyKind::Ref(borrow_region, _, _) = signature.inputs[0].kind() else {
+            unreachable!();
+        };
+
+        // `&mut T` for `impl Trait for T`
+        let target_self_ref = {
+            let impl_trait = self.translate_trait_ref(span, &trait_pred.trait_ref)?;
+            TyKind::Ref(
+                borrow_region.clone(),
+                impl_trait.generics.types[0].clone(),
+                RefKind::Mut,
+            )
+            .into_ty()
+        };
+
         let mut builder = BodyBuilder::new(span, 1);
 
         let ret = builder.new_var(Some("ret".into()), Ty::mk_unit());
         builder.push_statement(StatementKind::Assign(ret, Rvalue::unit_value()));
-        let dyn_self = builder.new_var(Some("dyn_self".into()), shim_receiver.clone());
-        let target_self = builder.new_var(Some("target_self".into()), target_receiver.clone());
+        let dyn_self = builder.new_var(Some("dyn_self".into()), signature.inputs[0].clone());
+        let target_self = builder.new_var(Some("target_self".into()), target_self_ref);
 
         // Perform the core concretization cast.
         let rval = Rvalue::UnaryOp(
@@ -1202,188 +1104,5 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         builder.insert_drop(drop_arg, fn_ptr);
 
         Ok(Body::Unstructured(builder.build()))
-    }
-
-    pub(crate) fn translate_vtable_drop_shim(
-        mut self,
-        fun_id: FunDeclId,
-        item_meta: ItemMeta,
-        vtable_def: &front::FullDef<'tcx>,
-    ) -> Result<FunDecl, Error> {
-        let span = item_meta.span;
-
-        let impl_def_id = vtable_def.def_id().peel_derived();
-        let (dyn_self, trait_pred) = match (impl_def_id.as_derived(), vtable_def.kind()) {
-            // The def is the closure or fn item; the impl is one of its virtual `Fn*` impls.
-            (Some(front::DerivedItemKind::FnImpl(target_kind)), _) => {
-                let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-                let vimpl = callable_virtual_impl(self.frontend_state(), vtable_def, target_kind);
-                (vimpl.dyn_self(self.frontend_state()), &vimpl.trait_pred)
-            }
-            (_, front::FullDefKind::TraitImpl(timpl)) => {
-                (timpl.dyn_self(self.frontend_state()), timpl.trait_pred())
-            }
-            (Some(front::DerivedItemKind::MarkerImpl), front::FullDefKind::Trait(t)) => {
-                (t.dyn_self().cloned(), t.self_predicate())
-            }
-            _ => unreachable!(),
-        };
-        let Some(dyn_self) = dyn_self else {
-            raise_error!(
-                self,
-                span,
-                "Trying to generate a vtable drop shim for a non-dyn-compatible trait"
-            );
-        };
-
-        let borrow_region = self.self_borrow_region();
-
-        let dyn_self = self.translate_ty(span, &dyn_self)?;
-        // `&mut dyn Trait -> ()`
-        let signature = self.drop_glue_method_sig(dyn_self.clone(), borrow_region.clone());
-
-        // `&mut T` for `impl Trait for T`
-        let target_self_ref = {
-            let impl_trait = self.translate_trait_ref(span, &trait_pred.trait_ref)?;
-            TyKind::Ref(
-                borrow_region,
-                impl_trait.generics.types[0].clone(),
-                RefKind::Mut,
-            )
-            .into_ty()
-        };
-
-        let body: Body = self.translate_vtable_drop_shim_body(
-            span,
-            &signature.inputs[0],
-            &target_self_ref,
-            trait_pred,
-        )?;
-
-        Ok(FunDecl {
-            def_id: fun_id,
-            item_meta,
-            generics: self.into_generics(),
-            signature: Box::new(signature),
-            src: FunSource::VTableShim,
-            body,
-        })
-    }
-
-    pub(crate) fn translate_vtable_shim(
-        mut self,
-        fun_id: FunDeclId,
-        item_meta: ItemMeta,
-        def: &front::FullDef<'tcx>,
-    ) -> Result<FunDecl, Error> {
-        let s = self.frontend_state();
-        let span = item_meta.span;
-
-        let signature: FunSig;
-        // the concrete receiver we will cast to
-        let target_receiver: Ty;
-        let receiver_is_by_value: bool;
-        // the path to the pointer carrying the vtable in the receiver.
-        let receiver_path: MetadataPath;
-        let method_ref = def.this().peel_derived(s);
-        if let Some(front::DerivedItemKind::FnCallMethodImpl(target_kind)) =
-            method_ref.def_id.as_derived()
-        {
-            let target_kind = super::translate_closures::translate_closure_kind(target_kind);
-            let vimpl = callable_virtual_impl(s, def, target_kind);
-            let vtable_sig = vimpl
-                .vtable_sig(s, 0)
-                .expect("a callable with a vtable must be dyn-compatible");
-            // Its only late-bound region is the one of the `call`/`call_mut` method, for which
-            // we have a dedicated parameter.
-            signature = {
-                let bound_sig = self.translate_region_binder(span, vtable_sig, |ctx, sig| {
-                    ctx.translate_fun_sig(span, sig)
-                })?;
-                bound_sig.apply(
-                    self.the_only_binder()
-                        .self_borrow_region
-                        .iter()
-                        .map(|r| Region::Var(DeBruijnVar::new_at_zero(*r)))
-                        .collect(),
-                )
-            };
-            // The receiver is `&closure`, `&mut closure` or `closure` depending on the trait.
-            target_receiver = {
-                let front::GenericArg::Type(self_ty) = &vimpl.trait_pred.trait_ref.generic_args[0]
-                else {
-                    unreachable!("no `Self` type arg on a `Fn*` trait ref")
-                };
-                let state_ty = self.translate_ty(span, self_ty)?;
-                match target_kind {
-                    ClosureKind::FnOnce => state_ty,
-                    ClosureKind::Fn | ClosureKind::FnMut => {
-                        let rid = self.the_only_binder().self_borrow_region.unwrap();
-                        let region = Region::Var(DeBruijnVar::new_at_zero(rid));
-                        let mutability = RefKind::mutable(target_kind == ClosureKind::FnMut);
-                        TyKind::Ref(region, state_ty, mutability).into_ty()
-                    }
-                }
-            };
-            receiver_is_by_value = target_kind == ClosureKind::FnOnce;
-            receiver_path = MetadataPath::new();
-        } else {
-            let front::FullDefKind::AssocFn(f) = def.kind() else {
-                raise_error!(
-                    self,
-                    span,
-                    "Trying to generate a vtable shim for a non-vtable-safe method"
-                );
-            };
-            let Some(vtable_sig) = f.vtable_sig(s) else {
-                raise_error!(
-                    self,
-                    span,
-                    "Trying to generate a vtable shim for a non-vtable-safe method"
-                );
-            };
-            signature = self.translate_fun_sig(span, &vtable_sig.value)?;
-            target_receiver = self.translate_ty(span, &f.sig().value.inputs[0])?;
-            receiver_is_by_value = front::vtable_receiver_is_by_value(
-                self.tcx,
-                f.associated_item()
-                    .implemented_trait_item_id()
-                    .real_rust_def_id(),
-            );
-            receiver_path =
-                self.translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
-        };
-
-        trace!(
-            "[VtableShim] Obtained dyn signature with receiver type: {}",
-            signature.inputs[0].with_ctx(&self.into_fmt())
-        );
-
-        let body = if item_meta.opacity.with_private_contents().is_opaque() {
-            Body::Opaque
-        } else {
-            let fun_id = self.register_item(span, &method_ref);
-            let target_fn = FnPtr::new(
-                FnPtrKind::Fun(fun_id),
-                self.outermost_binder().params.identity_args(),
-            );
-            self.translate_vtable_shim_body(
-                span,
-                &target_receiver,
-                &signature,
-                receiver_is_by_value,
-                receiver_path,
-                target_fn,
-            )?
-        };
-
-        Ok(FunDecl {
-            def_id: fun_id,
-            item_meta,
-            generics: self.into_generics(),
-            signature: Box::new(signature),
-            src: FunSource::VTableShim,
-            body,
-        })
     }
 }

@@ -18,7 +18,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Tuple
 #[fundamental]
@@ -213,7 +214,7 @@ where
 vtable impl_FnMut_tuple_for_closure::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 mut u32,), bool> = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable}
-vtable impl_Fn_tuple_for_closure::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(&'_0 mut u32,), bool> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr({vtable_drop_shim}<'_0, '_>), method_call: fnptr({vtable_method}<'_0, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable}<'_0> }
+vtable impl_Fn_tuple_for_closure::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(&'_0 mut u32,), bool> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr({vtable_drop_shim}<'_0, '_>), method_call: fnptr({vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable}<'_0> }
 
 // Full name: test_crate::gives_fn::{impl FnMut<(&'_0 mut u32,)> for {closure}}::call_mut
 extern "rust-call" fn call_mut<'_0, '_1>(state: &'_1 mut {closure}, args: (&'_0 mut u32,)) -> bool

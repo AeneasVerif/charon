@@ -118,64 +118,25 @@ impl<'tcx> TransItemSource<'tcx> {
         ) || def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef)
     }
 
-    /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
-    pub fn has_self_borrow_region(def_id: &front::DefId) -> bool {
-        match def_id.as_derived() {
-            Some(
-                front::DerivedItemKind::DropGlueMethodImpl
-                | front::DerivedItemKind::FnCallMethodImpl(
-                    front::ClosureKind::Fn | front::ClosureKind::FnMut,
-                )
-                | front::DerivedItemKind::VTableDropShim,
-            ) => true,
-            Some(front::DerivedItemKind::VTableMethodShim) => {
-                Self::has_self_borrow_region(def_id.peel_derived())
-            }
-            _ => false,
-        }
-    }
-
-    /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
-    /// early-bound ones.
-    pub fn has_closure_late_params(def_id: &front::DefId) -> bool {
-        if matches!(
-            def_id.as_derived(),
-            Some(
-                front::DerivedItemKind::VTableImpl
-                    | front::DerivedItemKind::VTableMethodShim
-                    | front::DerivedItemKind::VTableDropShim
-            )
-        ) {
-            return Self::has_closure_late_params(def_id.peel_derived());
-        }
-        matches!(
-            def_id.as_derived(),
-            Some(
-                front::DerivedItemKind::FnImpl(_)
-                    | front::DerivedItemKind::FnCallMethodImpl(_)
-                    | front::DerivedItemKind::ClosureAsFnCast
-            )
-        )
-    }
-
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
     /// not attempt to generally compute the parent of an item. Used to compute names.
     pub(crate) fn naming_parent(&self, s: &impl front::BaseState<'tcx>) -> Option<Self> {
         let derived = self.def_id().as_derived()?;
         let mut item = self.item.peel_derived(s);
         match derived {
-            front::DerivedItemKind::DropGlueMethodImpl => {
-                item = item.make_derived(s, front::DerivedItemKind::DestructImpl);
+            front::DerivedItemKind::DropGlueMethodImpl
+            | front::DerivedItemKind::DropGlueMethodDef
+            | front::DerivedItemKind::FnCallMethodImpl(_)
+            | front::DerivedItemKind::FnOnceOutputImpl => {
+                let parent = self.def_id().typing_parent(s)?;
+                // These items have no early params of their own so we can keep the args and refer
+                // to their parent.
+                item = self.item.with_def_id(s, &parent);
             }
-            front::DerivedItemKind::FnCallMethodImpl(kind) => {
-                item = item.make_derived(s, front::DerivedItemKind::FnImpl(kind.clone()));
-            }
-            front::DerivedItemKind::VTableDef | front::DerivedItemKind::VTableMethodShim => {}
-            front::DerivedItemKind::VTableImpl | front::DerivedItemKind::VTableDropShim => {
-                if item.def_id().as_derived() == Some(&front::DerivedItemKind::MarkerImpl) {
-                    item = item.peel_derived(s);
-                }
-            }
+            front::DerivedItemKind::VTableDef
+            | front::DerivedItemKind::VTableMethodShim
+            | front::DerivedItemKind::VTableImpl
+            | front::DerivedItemKind::VTableDropShim => {}
             _ => return None,
         }
         Some(Self::new(item))
@@ -220,22 +181,23 @@ impl<'tcx> RustcItem<'tcx> {
         }
     }
 
+    /// Set the `DefId`, keeping the same generic arguments and resolutions.
+    pub fn with_def_id(&self, s: &impl front::BaseState<'tcx>, def_id: &front::DefId) -> Self {
+        match self {
+            Self::Poly(_) => Self::Poly(def_id.clone()),
+            Self::Mono(item) => Self::Mono(item.with_def_id(s, def_id)),
+            Self::MonoTrait(_) => Self::MonoTrait(def_id.clone()),
+        }
+    }
+
     /// Remove one derived-item layer.
     pub fn peel_derived(&self, s: &impl front::BaseState<'tcx>) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.peel_derived().clone()),
-            Self::Mono(item) => Self::Mono(item.peel_derived(s)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.peel_derived().clone()),
-        }
+        self.with_def_id(s, self.def_id().peel_derived())
     }
 
     /// Refer to the (recursive) base item.
     pub fn derived_base(&self, s: &impl front::BaseState<'tcx>) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.derived_base().clone()),
-            Self::Mono(item) => Self::Mono(item.derived_base(s)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.derived_base().clone()),
-        }
+        self.with_def_id(s, self.def_id().derived_base())
     }
 
     /// Refer to the derived item.
@@ -244,11 +206,7 @@ impl<'tcx> RustcItem<'tcx> {
         s: &impl front::BaseState<'tcx>,
         kind: front::DerivedItemKind,
     ) -> Self {
-        match self {
-            Self::Poly(def_id) => Self::Poly(def_id.clone().make_derived(kind)),
-            Self::Mono(item) => Self::Mono(item.make_derived_keep_resolution(s, kind)),
-            Self::MonoTrait(def_id) => Self::MonoTrait(def_id.clone().make_derived(kind)),
-        }
+        self.with_def_id(s, &self.def_id().clone().make_derived(kind))
     }
 }
 
@@ -593,9 +551,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(());
         }
         let trait_def = self.poly_frontend_def(trait_def_id)?;
-        let front::FullDefKind::Trait(t) = trait_def.kind() else {
-            unreachable!()
-        };
+        let t = trait_def.kind().as_trait().unwrap();
         let names = self
             .translated
             .assoc_item_names
@@ -613,16 +569,6 @@ impl<'tcx> TranslateCtx<'tcx> {
                 front::AssocKind::Const { .. } => names.consts.push(name).into(),
             };
             self.assoc_item_id_map.insert(item.def_id.clone(), id);
-        }
-        // Add a virtual method to the `Destruct` trait.
-        if trait_def.lang_item == Some(sym::destruct) {
-            let method_name = TraitItemName("drop_glue".into());
-            let method_id = names.methods.push(method_name);
-            let method_def_id = trait_def_id
-                .clone()
-                .make_derived(front::DerivedItemKind::DropGlueMethodDef);
-            self.assoc_item_id_map
-                .insert(method_def_id, method_id.into());
         }
         self.method_status.get_or_insert_with(trait_id, || {
             names.methods.map_ref(|_| MethodStatus::default())
@@ -646,16 +592,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(item_id);
         }
 
-        // FIXME: give drop glue a proper AssocFn FullDef
-        if let front::DefIdBase::DerivedItem(
-            trait_def_id,
-            front::DerivedItemKind::DropGlueMethodDef,
-        ) = &item_def_id.base
-        {
-            self.register_assoc_items(trait_def_id, trait_id)?;
-            return Ok(self.assoc_item_id_map[item_def_id]);
-        }
-
         let item_def = self.poly_frontend_def(item_def_id)?;
         let assoc = match item_def.kind() {
             front::FullDefKind::AssocTy(t) => t.associated_item(),
@@ -673,8 +609,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(item_id);
         }
 
-        let trait_def_id = decl_def_id.parent(&self.frontend_state).unwrap();
-        self.register_assoc_items(&trait_def_id, trait_id)?;
+        self.register_assoc_items(assoc.trait_def_id(), trait_id)?;
         let item_id = *self.assoc_item_id_map.get(decl_def_id).unwrap();
         Ok(item_id)
     }
@@ -941,9 +876,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let regions = self.recover_extra_early_regions(span, frontend_item)?;
         generics.regions.extend(regions);
 
-        // Add regions to make sure the item args match the params we set up in
-        // `translate_item_generics`.
+        // Add late bound regions as well. Only some items can have late regions: functions
+        // natively have them, and items based on functions/closures inherit them.
+        // The item args match the item params we set up in `translate_item_generics`.
         if matches!(
+            frontend_item.def_id.kind,
+            front::DefKind::Fn | front::DefKind::AssocFn | front::DefKind::Closure
+        ) || matches!(
             frontend_item.def_id.derived_base().kind,
             front::DefKind::Fn
                 | front::DefKind::FnPtr
@@ -954,8 +893,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
-                && (!matches!(def.kind(), front::FullDefKind::Closure(_))
-                    || TransItemSource::has_closure_late_params(&frontend_item.def_id))
             {
                 generics.regions.extend(
                     late_bound
@@ -979,8 +916,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 }
             }
         }
-        if TransItemSource::has_self_borrow_region(&frontend_item.def_id) {
-            generics = generics.concat(&self.self_borrow_generic_args());
+
+        if frontend_item.def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef) {
+            // Remove the `Self` type variable from the generic parameters.
+            generics.types.remove_and_shift_ids(TypeVarId::ZERO);
+            if !self.monomorphize() {
+                // The vtable type also takes associated types as parameters.
+                let tref = frontend_item.peel_derived(self.frontend_state());
+                let assoc_tys: Vec<_> = tref
+                    .trait_associated_types(self.frontend_state_with_id())
+                    .iter()
+                    .map(|ty| self.translate_ty(span, ty))
+                    .try_collect()?;
+                generics.types.extend(assoc_tys);
+            }
         }
 
         let trait_ref = frontend_item

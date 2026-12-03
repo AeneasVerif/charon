@@ -474,7 +474,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // we don't translate directly. Instead, use `translate_closure_region_args` to extract the
         // arguments we do translate.
         // FIXME: iterate through parents and find some uniform scheme
-        let substs = if let Some(parent) = item.def_id.typeck_parent(self.frontend_state()) {
+        let substs = if let Some(parent) = item
+            .def_id
+            // TODO: `derived_base` is to compensate for wonky generics.
+            .derived_base()
+            .typeck_parent(self.frontend_state())
+        {
             &item.generic_args[..parent.generics_of(self.frontend_state()).count()]
         } else {
             &item.generic_args
@@ -521,13 +526,33 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &front::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
-        let item = &item.derived_base(self.frontend_state());
-        // Fast path: only typeck children (closures, coroutine bodies, inline consts) and
-        // anon/promoted consts can have extra early regions somewhere in the soft parent chain
+        // Other derived items inherit the typing environment of the underlying item.
+        if let Some(kind) = item.def_id.as_derived()
+            && !matches!(
+                kind,
+                front::DerivedItemKind::FnCallMethodImpl(_)
+                    | front::DerivedItemKind::DropGlueMethodImpl
+                    | front::DerivedItemKind::VTableDropShim
+            )
+        {
+            return self
+                .recover_extra_early_regions(span, &item.peel_derived(self.frontend_state()));
+        }
+        // Fast path: only typeck children (closures, coroutine bodies, inline consts),
+        // anon/promoted consts, and items derived from closures can have extra early regions
+        // somewhere in the soft parent chain
         if !item.def_id.is_typeck_child(self.frontend_state())
             && !matches!(
                 item.def_id.kind,
                 front::DefKind::AnonConst | front::DefKind::PromotedConst
+            )
+            && !matches!(
+                item.def_id.as_derived(),
+                Some(
+                    front::DerivedItemKind::FnCallMethodImpl(_)
+                        | front::DerivedItemKind::DropGlueMethodImpl
+                        | front::DerivedItemKind::VTableDropShim
+                )
             )
         {
             return Ok(vec![]);
@@ -1159,9 +1184,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         def: &front::FullDef<'tcx>,
     ) -> Result<TypeDeclKind, Error> {
         use crate::frontend::AdtKind;
-        let front::FullDefKind::Adt(adt) = def.kind() else {
-            unreachable!()
-        };
+        let adt = def.kind().as_adt().unwrap();
 
         if item_meta.opacity.is_opaque() {
             return Ok(TypeDeclKind::Opaque);

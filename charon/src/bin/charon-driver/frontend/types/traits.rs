@@ -117,14 +117,41 @@ impl<'tcx> AssocItem<'tcx> {
         }
     }
 
+    /// The trait this item belongs to or implements. `None` for inherent items.
+    pub fn trait_ref(&self) -> Option<&TraitRef<'tcx>> {
+        match &self.container {
+            AssocItemContainer::TraitContainer { trait_ref } => Some(trait_ref),
+            AssocItemContainer::TraitImplContainer {
+                implemented_trait_ref,
+                ..
+            } => Some(implemented_trait_ref),
+            AssocItemContainer::InherentImplContainer { .. } => None,
+        }
+    }
+
+    /// The `DefId` of the trait being implemented.
+    pub fn trait_def_id(&self) -> &DefId {
+        &self.trait_ref().unwrap().def_id
+    }
+
+    /// The `DefId` of the trait or impl containing this item.
+    pub fn container_id(&self) -> &DefId {
+        match &self.container {
+            AssocItemContainer::TraitContainer { trait_ref } => &trait_ref.def_id,
+            AssocItemContainer::TraitImplContainer { impl_, .. } => &impl_.def_id,
+            AssocItemContainer::InherentImplContainer { impl_id, .. } => impl_id,
+        }
+    }
+
     /// The `DefId` of the item being implemented.
     pub fn implemented_trait_item_id(&self) -> &DefId {
         match &self.container {
+            AssocItemContainer::TraitContainer { .. } => &self.def_id,
             AssocItemContainer::TraitImplContainer {
                 implemented_trait_item,
                 ..
             } => &implemented_trait_item.def_id,
-            _ => &self.def_id,
+            AssocItemContainer::InherentImplContainer { .. } => panic!(),
         }
     }
 }

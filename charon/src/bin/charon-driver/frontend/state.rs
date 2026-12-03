@@ -109,7 +109,7 @@ mod base {
         pub trait_proofs:
             HashMap<ty::PolyTraitRef<'tcx>, crate::frontend::traits::TraitProof<'tcx>>,
         /// Generics for this item, if it is virtual.
-        pub virtual_generics: Option<&'tcx ty::Generics>,
+        pub virtual_generics: Option<rustc_trait_elaboration::GenericParams<'tcx, DefId>>,
     }
 
     #[derive(Clone)]
