@@ -327,6 +327,10 @@ where
                         ty::TraitRef::new(tcx, trait_def_id, trait_args)
                     };
                     let mut param_env = base_def.param_env().unwrap().clone();
+                    // The impl may have more predicates than its base (e.g. `(_, _): Clone`).
+                    if args.is_none() {
+                        param_env.predicates = def_id.required_predicates(s).sinto(s);
+                    }
                     // The `Fn` impls take the late bound params of their base item. For closures,
                     // these late bound regions aren't recorded in the `ParamEnv` so we add them
                     // ourselves.

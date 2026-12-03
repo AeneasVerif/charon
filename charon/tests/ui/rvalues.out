@@ -72,6 +72,25 @@ pub fn MIN() -> f64
 // Full name: core::f64::{f64}::MIN
 pub const MIN: f64 = MIN()
 
+// Full name: ()::{impl Clone for ()}::clone
+fn impl_Clone_for_unit::clone<'_0>(_1: &'_0 ())
+{
+    let mut _0: (); // return
+    let _1: &'1 (); // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
+// Full name: ()::{impl Clone for ()}
+impl "impl_Clone_for_unit" Clone for () {
+    proof ImpliedClause0: ((): Sized) = {built_in impl Sized for ()}
+    fn clone<'_0_1> = impl_Clone_for_unit::clone<'_0_1>
+    non-dyn-compatible
+}
+
 struct (_,)<A> {
   _0: A,
 }
@@ -431,7 +450,7 @@ fn STEAL() -> [(); 1usize]
     storage_live(_0)
     storage_live(_1)
     _1 = ()
-    _0 = repeat<(), 1usize>[{built_in impl Sized for ()}, {built_in impl Clone for ()}](move _1)
+    _0 = repeat<(), 1usize>[{built_in impl Sized for ()}, impl_Clone_for_unit](move _1)
     ↳⚡ undefined_behavior
     storage_dead(_1)
     return
@@ -466,7 +485,7 @@ fn STEAL2() -> [(); 13usize]
     storage_live(_0)
     storage_live(_1)
     _1 = ()
-    _0 = repeat<(), 13usize>[{built_in impl Sized for ()}, {built_in impl Clone for ()}](move _1)
+    _0 = repeat<(), 13usize>[{built_in impl Sized for ()}, impl_Clone_for_unit](move _1)
     ↳⚡ undefined_behavior
     storage_dead(_1)
     return
