@@ -145,7 +145,8 @@ where
             diagnostic_item = Default::default();
         }
         &DefIdBase::Promoted(rust_def_id, promoted_id) => {
-            let param_env = ParamEnv::empty(s, this.typing_parent(s).as_ref());
+            let mut param_env = ParamEnv::empty(s, this.typing_parent(s).as_ref());
+            param_env.soft_parent = this.soft_typing_parent(s).0;
             let (span, ty) =
                 rustc_const_uneval::promoted_body(tcx, rust_def_id, promoted_id, |body| {
                     (
@@ -229,8 +230,14 @@ where
                     FullDefKind::Fn(Fn {
                         rustc_sig,
                         sig: closure.sig.clone(),
-                        param_env: closure.param_env.clone(),
-                        inline: closure.inline.clone(),
+                        param_env: ParamEnv {
+                            late_bound: Some(LateBinder {
+                                binder: closure.sig.rebind(()),
+                                def_id: base.clone(),
+                            }),
+                            ..closure.param_env.clone()
+                        },
+                        inline: closure.inline,
                     })
                 }
                 DerivedItemKind::VTableMethodShim => {
@@ -310,10 +317,15 @@ where
                     };
                     let vimpl = base_def.virtual_impl(s, vtrait);
                     let mut param_env = base_def.param_env().unwrap().clone();
-                    // Only Fn impls bind the base item's late-bound regions.
-                    // FIXME: remove the late bounds from the closure ADT item instead.
-                    if vtrait == VirtualTrait::Destruct {
-                        param_env.late_bound = None;
+                    // The `Fn` impls take the late bound params of their base item. For closures,
+                    // these late bound regions aren't recorded in the `ParamEnv`.
+                    if let DerivedItemKind::FnImpl(_) = derived_kind
+                        && let FullDefKind::Closure(closure) = base_def.kind()
+                    {
+                        param_env.late_bound = Some(LateBinder {
+                            binder: closure.sig.rebind(()),
+                            def_id: base.clone(),
+                        });
                     }
                     FullDefKind::TraitImpl(TraitImpl {
                         this: this.clone(),
@@ -1729,13 +1741,7 @@ where
             let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::Closure(Closure {
                 kind: closure.kind().sinto(s),
-                param_env: ParamEnv {
-                    late_bound: Some(LateBinder {
-                        binder: frontend_sig.rebind(()),
-                        def_id: frontend_def_id.clone(),
-                    }),
-                    ..param_env
-                },
+                param_env,
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
                 sig: frontend_sig,
                 tupled_inputs: ty::Ty::new_tup(tcx, sig.skip_binder().inputs()),

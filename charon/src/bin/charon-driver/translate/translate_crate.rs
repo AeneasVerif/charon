@@ -893,7 +893,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
-                && !matches!(def.kind(), front::FullDefKind::Closure(_))
             {
                 generics.regions.extend(
                     late_bound

@@ -348,7 +348,7 @@ impl<'tcx> ItemRef<'tcx> {
             tcx.mk_args(&identity_args.as_slice()[typing_parent_count..]),
         );
 
-        let soft_parent = if self.def_id.is_typeck_child(s)
+        let mut soft_parent = if self.def_id.is_typeck_child(s)
             && let Some(typing_parent) = &typing_parent
             && let Some(nesting_parent) = self.def_id.parent(s)
             && nesting_parent != typing_parent.def_id
@@ -371,6 +371,15 @@ impl<'tcx> ItemRef<'tcx> {
         } else {
             typing_parent
         };
+        if let Some(parent) = &soft_parent
+            && matches!(parent.def_id.kind, DefKind::Closure)
+        {
+            // We want children of closure items to inherit their late bound lifetimes, but the
+            // closure item itself does not take these late bound vars. So instead we use the
+            // `FnOnce` impl, which does.
+            soft_parent =
+                Some(parent.make_derived(s, DerivedItemKind::FnImpl(ClosureKind::FnOnce)));
+        }
         (soft_parent, own_args, own_template)
     }
 }
