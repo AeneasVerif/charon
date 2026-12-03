@@ -397,7 +397,14 @@ impl Loc {
     }
 
     pub fn to_byte(self, source: &str) -> usize {
-        line_to_start_byte(source, self.line as usize) + self.col as usize
+        let line_start = line_to_start_byte(source, self.line as usize);
+        let rest = &source[line_start..];
+        let col_bytes = rest
+            .char_indices()
+            .nth(self.col as usize)
+            .map(|(idx, _)| idx)
+            .unwrap_or(rest.len());
+        line_start + col_bytes
     }
 }
 
@@ -416,7 +423,9 @@ impl SpanData {
     }
 
     pub fn to_byte_range(self, source: &str) -> Range<usize> {
-        self.beg.to_byte(source)..self.end.to_byte(source)
+        let beg = self.beg.to_byte(source);
+        let end = self.end.to_byte(source);
+        beg..end.max(beg)
     }
 }
 
