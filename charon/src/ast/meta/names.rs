@@ -98,9 +98,23 @@ pub enum ImplElem {
     Ty(Box<Binder<Ty>>),
     Trait {
         impl_id: TraitImplId,
-        impl_trait: Box<Binder<TraitDeclRef>>,
+        impl_trait: TraitImplHeader,
         is_negative: bool,
     },
+}
+
+/// The implemented trait, bound by the impl generics.
+/// Every item in a trait impl has it in its name, so we hash-cons it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+#[serde_state(state_implements = DedupSerializerState)]
+pub struct TraitImplHeader(pub HashConsed<Binder<TraitDeclRef>>);
+
+impl std::ops::Deref for TraitImplHeader {
+    type Target = Binder<TraitDeclRef>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 /// An item name/path

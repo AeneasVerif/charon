@@ -1147,7 +1147,7 @@ and field_predecessor = PredecessorField of field_id | PredecessorTag
     } *)
 and impl_elem =
   | ImplElemTy of ty binder
-  | ImplElemTrait of trait_impl_id * trait_decl_ref binder * bool
+  | ImplElemTrait of trait_impl_id * trait_impl_header * bool
       (** Fields:
           - [impl_id]
           - [impl_trait]
@@ -1725,6 +1725,10 @@ and size_expr_kind =
 
 (** The layouts of a type, for each target. *)
 and target_layouts = (string * layout) list
+
+(** The implemented trait, bound by the impl generics. Every item in a trait
+    impl has it in its name, so we hash-cons it. *)
+and trait_impl_header = trait_decl_ref binder
 
 (** A type declaration.
 

@@ -333,6 +333,7 @@ impl TransformPass for Transform {
         for name in item_names.values_mut() {
             for elem in &mut name.name {
                 if let PathElem::Impl(ImplElem::Trait { impl_trait, .. }) = elem {
+                    let impl_trait = &mut *impl_trait.0.as_mut();
                     let mut visitor =
                         OutlivesGatherer::new(&mut impl_trait.params, type_decls, trait_decls);
                     visitor.visit(&mut impl_trait.skip_binder);

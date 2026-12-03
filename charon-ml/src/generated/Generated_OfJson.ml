@@ -2992,9 +2992,7 @@ and impl_elem_of_json (ctx : of_json_ctx) (js : json) :
               ] );
         ] ->
         let* impl_id = trait_impl_id_of_json ctx impl_id in
-        let* impl_trait =
-          binder_of_json trait_decl_ref_of_json ctx impl_trait
-        in
+        let* impl_trait = trait_impl_header_of_json ctx impl_trait in
         let* is_negative = bool_of_json ctx is_negative in
         Ok (ImplElemTrait (impl_id, impl_trait, is_negative))
     | _ -> Error "")
@@ -4095,6 +4093,13 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
            }
             : trait_impl)
     | _ -> Error "")
+
+and trait_impl_header_of_json (ctx : of_json_ctx) (js : json) :
+    (trait_impl_header, string) result =
+  combine_error_msgs js __FUNCTION__
+    (dedup_val_of_json ctx.trait_impl_header_dedup_tbl
+       (binder_of_json trait_decl_ref_of_json)
+       ctx js)
 
 and trait_impl_source_of_json (ctx : of_json_ctx) (js : json) :
     (trait_impl_source, string) result =

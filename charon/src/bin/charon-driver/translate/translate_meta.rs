@@ -256,7 +256,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         let binder = Binder::new(BinderKind::TraitImplBlock, params, trait_ref);
         Ok(ImplElem::Trait {
             impl_id,
-            impl_trait: Box::new(binder),
+            impl_trait: TraitImplHeader(HashConsed::new(binder)),
             is_negative: !trait_pred.is_positive,
         })
     }

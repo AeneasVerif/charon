@@ -277,7 +277,7 @@ impl<'a> GenerateCtx<'a> {
         };
         let decode = if decl.dedup {
             let decoder = match &decl.kind {
-                ir::DeclKind::Alias(ty) => self.decoder::<W>(ty),
+                ir::DeclKind::Alias(ty) => format!("({})", self.decoder::<W>(ty)),
                 _ => format!("(fun ctx {input} -> {decode})"),
             };
             let (table, _) = self.type_to_ocaml_ident_raw(tdecl);

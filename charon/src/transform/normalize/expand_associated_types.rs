@@ -1417,7 +1417,7 @@ impl VisitAstMut for UpdateItemBody<'_> {
             };
             self.under_binder(Default::default(), |this| {
                 this.process_trait_decl_ref(
-                    &mut impl_trait.skip_binder,
+                    &mut impl_trait.0.as_mut().skip_binder,
                     TraitRefKind::TraitImpl(impl_ref),
                 )
             });
