@@ -283,12 +283,15 @@ where
                         items: OnceCell::new(),
                     })
                 }
-                DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
+                DerivedItemKind::FnImpl(_)
+                | DerivedItemKind::DestructImpl
+                | DerivedItemKind::CloneImpl => {
                     let lang_item = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
                         DerivedItemKind::FnImpl(ClosureKind::FnMut) => LangItem::FnMut,
                         DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
                         DerivedItemKind::DestructImpl => LangItem::Destruct,
+                        DerivedItemKind::CloneImpl => LangItem::Clone,
                         _ => unreachable!(),
                     };
                     let trait_def_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);

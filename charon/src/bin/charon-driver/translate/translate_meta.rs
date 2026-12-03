@@ -453,7 +453,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             // These items keep the base name.
             None | Some(Initializer) => {}
 
-            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_))) => {
+            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | CloneImpl)) => {
                 if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }

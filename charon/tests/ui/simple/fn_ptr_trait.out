@@ -64,6 +64,31 @@ pub unsafe trait FnPtr<Self>
     non-dyn-compatible
 }
 
+// Full name: {impl Clone for fn() -> A}::clone
+fn clone<'_0, A>(_1: &'_0 fn() -> A) -> fn() -> A
+where
+    TraitClause0: (A: Sized),
+    Outlives0: (A: '_0),
+{
+    let mut _0: fn() -> A; // return
+    let _1: &'1 fn() -> A; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Clone for fn() -> A}
+impl<A> Clone for fn() -> A
+where
+    TraitClause0: (A: Sized),
+{
+    proof ImpliedClause0: (fn() -> A: Sized) = {built_in impl Sized for fn() -> A}
+    fn clone<'_0_1> = clone<'_0_1, A>[TraitClause0]
+    non-dyn-compatible
+}
+
 struct () {}
 
 // Full name: test_crate::requires_fn_ptr

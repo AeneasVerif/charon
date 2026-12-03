@@ -42,6 +42,12 @@ struct (_,)::<&'_ u8> {
 // Full name: test_crate::main::{closure}
 struct {closure} {}
 
+// Full name: test_crate::main::{closure}::{impl Clone for {closure}}
+impl "impl_Clone_for_closure" Clone for {closure} {
+    proof ImpliedClause0: ({closure}: Sized) = {built_in impl Sized for {closure}}
+    non-dyn-compatible
+}
+
 // Full name: test_crate::main::{impl Fn<(&'_ u8,)> for {closure}}::call
 extern "rust-call" fn call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_ u8,))
 {
