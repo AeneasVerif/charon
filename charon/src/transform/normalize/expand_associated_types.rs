@@ -897,7 +897,8 @@ impl<'a> ComputeItemModifications<'a> {
     }
 
     /// Returns the extra parameters that we add to the given trait. The traits of the cycle we are
-    /// computing adds none (they get new associated types instead).
+    /// computing may not have their modifications computed yet, but that's ok because either way
+    /// they don't add extra params.
     fn compute_extra_params_for_trait(
         &self,
         id: TraitDeclId,
