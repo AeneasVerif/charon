@@ -440,10 +440,6 @@ impl<'a> PartialMonomorphizer<'a> {
 
         let name_ref = &mut decl_mut.item_meta().name;
         *name_ref = mem::take::<crate::ast::Name>(name_ref).instantiate(shape.clone());
-        self.ctx
-            .translated
-            .item_names
-            .insert(new_id, decl.as_ref().item_meta().name.clone());
         if let (ItemId::TraitDecl(orig_trait_id), ItemId::TraitDecl(new_trait_id)) =
             (*orig_id, new_id)
         {
@@ -538,7 +534,7 @@ impl TransformPass for Transform {
             // partially-monomorphized types.
             visitor.process_item(&mut decl.as_mut());
             // Put the item back.
-            visitor.ctx.translated.put_item_back(id, decl);
+            visitor.ctx.translated.set_new_item_slot(id, decl);
         }
     }
 }

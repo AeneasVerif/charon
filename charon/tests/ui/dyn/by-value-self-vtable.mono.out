@@ -23,33 +23,33 @@ fn panic_in_cleanup() -> !
 // Full name: alloc::boxed::Box::<(dyn Consume)>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<(dyn Consume), Global>
+pub opaque type Box::<(dyn Consume)>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global>
-unsafe fn {impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'_0>(_1: &'_0 mut Box::<(dyn Consume), Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global>
+unsafe fn {impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'_0>(_1: &'_0 mut Box::<(dyn Consume)>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<*mut u32>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<*mut u32, Global>
+pub opaque type Box::<*mut u32>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global>
-unsafe fn {impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global><'_0>(_1: &'_0 mut Box::<*mut u32, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<*mut u32>}::drop_glue::<*mut u32, Global>
+unsafe fn {impl Destruct for Box::<*mut u32>}::drop_glue::<*mut u32, Global><'_0>(_1: &'_0 mut Box::<*mut u32>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<S>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<S, Global>
+pub opaque type Box::<S>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global>
-unsafe fn {impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<S>}::drop_glue::<S, Global>
+unsafe fn {impl Destruct for Box::<S>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S>)
 = <opaque>
 
 #[track_caller]
 #[diagnostic_item("box_new")]
-pub fn alloc::boxed::{Box::<*mut u32, Global>}::new::<*mut u32>(_1: *mut u32) -> Box::<*mut u32, Global>
+pub fn alloc::boxed::{Box::<*mut u32>}::new::<*mut u32>(_1: *mut u32) -> Box::<*mut u32>
 = <opaque>
 
 // Full name: test_crate::S
@@ -59,7 +59,7 @@ struct S {
 
 #[track_caller]
 #[diagnostic_item("box_new")]
-pub fn alloc::boxed::{Box::<S, Global>}::new::<S>(_1: S) -> Box::<S, Global>
+pub fn alloc::boxed::{Box::<S>}::new::<S>(_1: S) -> Box::<S>
 = <opaque>
 
 struct test_crate::Consume::{vtable} {
@@ -253,11 +253,11 @@ impl Consume for *mut u32 {
 }
 
 // Full name: test_crate::mk
-fn mk() -> Box::<(dyn Consume), Global>
+fn mk() -> Box::<(dyn Consume)>
 {
-    let mut _0: Box::<(dyn Consume), Global>; // return
-    let mut _1: Box::<(dyn Consume), Global>; // anonymous local
-    let mut _2: Box::<S, Global>; // anonymous local
+    let mut _0: Box::<(dyn Consume)>; // return
+    let mut _1: Box::<(dyn Consume)>; // anonymous local
+    let mut _2: Box::<S>; // anonymous local
     let mut _3: S; // anonymous local
 
     storage_live(_0)
@@ -265,27 +265,27 @@ fn mk() -> Box::<(dyn Consume), Global>
     storage_live(_2)
     storage_live(_3)
     _3 = S { _0: const 42u32 }
-    _2 = alloc::boxed::{Box::<S, Global>}::new::<S>(move _3)
+    _2 = alloc::boxed::{Box::<S>}::new::<S>(move _3)
     ↳⚡ unwind_continue
-    _1 = unsize_cast<Box::<(dyn Consume), Global>, &impl_Consume_for_S::{vtable}>(move _2)
-    conditional_drop[{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'0>] _2
+    _1 = unsize_cast<Box::<(dyn Consume)>, &impl_Consume_for_S::{vtable}>(move _2)
+    conditional_drop[{impl Destruct for Box::<S>}::drop_glue::<S, Global><'0>] _2
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
-    _0 = unsize_cast<Box::<(dyn Consume), Global>,  at []>(move _1)
-    conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'1>] _1
+    _0 = unsize_cast<Box::<(dyn Consume)>,  at []>(move _1)
+    conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'1>] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     return
 }
 
 // Full name: test_crate::mk_ptr
-fn mk_ptr(x: *mut u32) -> Box::<(dyn Consume), Global>
+fn mk_ptr(x: *mut u32) -> Box::<(dyn Consume)>
 {
-    let mut _0: Box::<(dyn Consume), Global>; // return
+    let mut _0: Box::<(dyn Consume)>; // return
     let x: *mut u32; // arg #1
-    let mut _2: Box::<(dyn Consume), Global>; // anonymous local
-    let mut _3: Box::<*mut u32, Global>; // anonymous local
+    let mut _2: Box::<(dyn Consume)>; // anonymous local
+    let mut _3: Box::<*mut u32>; // anonymous local
     let mut _4: *mut u32; // anonymous local
 
     storage_live(_0)
@@ -293,17 +293,17 @@ fn mk_ptr(x: *mut u32) -> Box::<(dyn Consume), Global>
     storage_live(_3)
     storage_live(_4)
     _4 = copy x
-    _3 = alloc::boxed::{Box::<*mut u32, Global>}::new::<*mut u32>(move _4)
+    _3 = alloc::boxed::{Box::<*mut u32>}::new::<*mut u32>(move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box::<(dyn Consume), Global>, &{impl Consume for *mut u32}::{vtable}>(move _3)
-    conditional_drop[{impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global><'0>] _3
+    _2 = unsize_cast<Box::<(dyn Consume)>, &{impl Consume for *mut u32}::{vtable}>(move _3)
+    conditional_drop[{impl Destruct for Box::<*mut u32>}::drop_glue::<*mut u32, Global><'0>] _3
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box::<(dyn Consume), Global>,  at []>(move _2)
-    conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'1>] _2
+    _0 = unsize_cast<Box::<(dyn Consume)>,  at []>(move _2)
+    conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'1>] _2
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -315,11 +315,11 @@ fn mk_ptr(x: *mut u32) -> Box::<(dyn Consume), Global>
 fn main()
 {
     let mut _0: (); // return
-    let x: Box::<(dyn Consume), Global>; // local
+    let x: Box::<(dyn Consume)>; // local
     let _v_2: u32; // local
     let mut _3: &'3 (dyn Consume + '4); // anonymous local
     let mut n: u32; // local
-    let p: Box::<(dyn Consume), Global>; // local
+    let p: Box::<(dyn Consume)>; // local
     let mut _6: *mut u32; // anonymous local
     let mut _7: &'6 mut u32; // anonymous local
     let _v_8: u32; // local
@@ -346,7 +346,7 @@ fn main()
     storage_live(_11)
     _11 = cast<fn(&'3 (dyn Consume + '4)) -> u32>(move _10)
     _v_2 = (read _11)(move _3)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'17>] x
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'17>] x
         ↳⚡ storage_dead(_13)
             storage_dead(_12)
             storage_dead(_11)
@@ -368,7 +368,7 @@ fn main()
     _7 = &mut n
     _6 = &raw mut (*_7)
     p = mk_ptr(move _6)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'17>] x
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'17>] x
         ↳⚡ storage_dead(_13)
             storage_dead(_12)
             storage_dead(_11)
@@ -390,13 +390,13 @@ fn main()
     storage_live(_13)
     _13 = cast<fn(&'7 (dyn Consume + '8)) -> u32>(move _12)
     _v_8 = (read _13)(move _9)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'24>] p
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'24>] p
         ↳⚡ storage_dead(_13)
             storage_dead(_12)
             storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'17>] x
+        conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'17>] x
         ↳⚡ storage_dead(_13)
             storage_dead(_12)
             storage_dead(_11)
@@ -411,8 +411,8 @@ fn main()
     fake_read(_v_8)
     _0 = ()
     storage_dead(_v_8)
-    conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'25>] p
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'17>] x
+    conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'25>] p
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'17>] x
         ↳⚡ storage_dead(_13)
             storage_dead(_12)
             storage_dead(_11)
@@ -426,7 +426,7 @@ fn main()
     storage_dead(p)
     storage_dead(n)
     storage_dead(_v_2)
-    conditional_drop[{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'26>] x
+    conditional_drop[{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'26>] x
     ↳⚡ storage_dead(_13)
         storage_dead(_12)
         storage_dead(_11)

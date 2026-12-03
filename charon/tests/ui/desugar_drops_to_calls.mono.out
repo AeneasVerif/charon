@@ -45,16 +45,16 @@ pub fn _print<'_0>(_1: Arguments::<'_>)
 // Full name: alloc::boxed::Box::<i32>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<i32, Global>
+pub opaque type Box::<i32>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global>
-unsafe fn {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Box::<i32, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<i32>}::drop_glue::<i32, Global>
+unsafe fn {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Box::<i32>)
 = <opaque>
 
-// Full name: alloc::boxed::{Box::<i32, Global>}::new::<i32>
+// Full name: alloc::boxed::{Box::<i32>}::new::<i32>
 #[track_caller]
 #[diagnostic_item("box_new")]
-pub fn new::<i32>(_1: i32) -> Box::<i32, Global>
+pub fn new::<i32>(_1: i32) -> Box::<i32>
 = <opaque>
 
 // Full name: alloc::string::String
@@ -67,10 +67,10 @@ unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 
 // Full name: alloc::vec::Vec::<i32>
 #[diagnostic_item("Vec")]
-pub opaque type Vec::<i32, Global>
+pub opaque type Vec::<i32>
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global>
-unsafe fn {impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Vec::<i32, Global>)
+// Full name: alloc::vec::Vec::{impl Destruct for Vec::<i32>}::drop_glue::<i32, Global>
+unsafe fn {impl Destruct for Vec::<i32>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Vec::<i32>)
 = <opaque>
 
 struct str {
@@ -102,11 +102,11 @@ fn use_string(_1: String)
 }
 
 // Full name: test_crate::use_vec
-fn use_vec(_1: Vec::<i32, Global>)
+fn use_vec(_1: Vec::<i32>)
 {
     let mut _0: (); // return
-    let mut _1: Vec::<i32, Global>; // arg #1
-    let mut drop_arg: &'_ mut Vec::<i32, Global>; // local
+    let mut _1: Vec::<i32>; // arg #1
+    let mut drop_arg: &'_ mut Vec::<i32>; // local
     let mut drop_ret: (); // local
 
     storage_live(_0)
@@ -114,7 +114,7 @@ fn use_vec(_1: Vec::<i32, Global>)
     storage_live(drop_arg)
     drop_arg = &mut _1
     storage_live(drop_ret)
-    drop_ret = {impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global><'0>(move drop_arg)
+    drop_ret = {impl Destruct for Vec::<i32>}::drop_glue::<i32, Global><'0>(move drop_arg)
     ↳⚡ storage_dead(_1)
         storage_dead(drop_ret)
         storage_dead(drop_arg)
@@ -139,8 +139,8 @@ fn skip_drop_scalar(_1: i32)
 
 // Full name: test_crate::Point
 struct Point {
-  x: Box::<i32, Global>,
-  y: Box::<i32, Global>,
+  x: Box::<i32>,
+  y: Box::<i32>,
 }
 
 // Full name: test_crate::{impl Drop for Point}::drop::{promoted_const}
@@ -183,13 +183,13 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     let _1: &'1 mut Point; // arg #1
     let mut _2: &'2 mut Point; // anonymous local
     let mut _3: (); // anonymous local
-    let mut drop_arg_4: &'_ mut Box::<i32, Global>; // local
+    let mut drop_arg_4: &'_ mut Box::<i32>; // local
     let mut drop_ret_5: (); // local
-    let mut drop_arg_6: &'_ mut Box::<i32, Global>; // local
+    let mut drop_arg_6: &'_ mut Box::<i32>; // local
     let mut drop_ret_7: (); // local
-    let mut drop_arg_8: &'_ mut Box::<i32, Global>; // local
+    let mut drop_arg_8: &'_ mut Box::<i32>; // local
     let mut drop_ret_9: (); // local
-    let mut drop_arg_10: &'_ mut Box::<i32, Global>; // local
+    let mut drop_arg_10: &'_ mut Box::<i32>; // local
     let mut drop_ret_11: (); // local
 
     storage_live(_0)
@@ -200,7 +200,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     ↳⚡ storage_live(drop_arg_4)
         drop_arg_4 = &mut (*_1).x
         storage_live(drop_ret_5)
-        drop_ret_5 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'7>(move drop_arg_4)
+        drop_ret_5 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'7>(move drop_arg_4)
         ↳⚡ storage_dead(_3)
             storage_dead(_2)
             storage_dead(_1)
@@ -216,7 +216,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
         storage_live(drop_arg_8)
         drop_arg_8 = &mut (*_1).y
         storage_live(drop_ret_9)
-        drop_ret_9 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'9>(move drop_arg_8)
+        drop_ret_9 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'9>(move drop_arg_8)
         ↳⚡ storage_dead(_3)
             storage_dead(_2)
             storage_dead(_1)
@@ -244,11 +244,11 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     storage_live(drop_arg_6)
     drop_arg_6 = &mut (*_1).x
     storage_live(drop_ret_7)
-    drop_ret_7 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'8>(move drop_arg_6)
+    drop_ret_7 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'8>(move drop_arg_6)
     ↳⚡ storage_live(drop_arg_8)
         drop_arg_8 = &mut (*_1).y
         storage_live(drop_ret_9)
-        drop_ret_9 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'9>(move drop_arg_8)
+        drop_ret_9 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'9>(move drop_arg_8)
         ↳⚡ storage_dead(_3)
             storage_dead(_2)
             storage_dead(_1)
@@ -276,7 +276,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     storage_live(drop_arg_10)
     drop_arg_10 = &mut (*_1).y
     storage_live(drop_ret_11)
-    drop_ret_11 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'10>(move drop_arg_10)
+    drop_ret_11 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'10>(move drop_arg_10)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -322,9 +322,9 @@ fn main()
 {
     let mut _0: (); // return
     let mut p: Point; // local
-    let mut _2: Box::<i32, Global>; // anonymous local
-    let mut _3: Box::<i32, Global>; // anonymous local
-    let mut drop_arg_4: &'_ mut Box::<i32, Global>; // local
+    let mut _2: Box::<i32>; // anonymous local
+    let mut _3: Box::<i32>; // anonymous local
+    let mut drop_arg_4: &'_ mut Box::<i32>; // local
     let mut drop_ret_5: (); // local
     let mut drop_arg_6: &'_ mut Point; // local
     let mut drop_ret_7: (); // local
@@ -343,7 +343,7 @@ fn main()
     ↳⚡ storage_live(drop_arg_4)
         drop_arg_4 = &mut _2
         storage_live(drop_ret_5)
-        drop_ret_5 = {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'0>(move drop_arg_4)
+        drop_ret_5 = {impl Destruct for Box::<i32>}::drop_glue::<i32, Global><'0>(move drop_arg_4)
         ↳⚡ storage_dead(drop_ret_7)
             storage_dead(drop_arg_6)
             storage_dead(drop_ret_5)

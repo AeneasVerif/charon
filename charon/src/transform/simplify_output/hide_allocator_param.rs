@@ -51,6 +51,9 @@ impl TransformPass for Transform {
                     // We monomorpohized this type.
                     let args = tdecl.item_meta.name.mono_args_mut().unwrap();
                     args.types.pop().unwrap();
+                    ctx.translated
+                        .item_names
+                        .insert(id.into(), tdecl.item_meta.name.clone());
                 } else {
                     struct SubstWithErrorVisitor(TypeVarId);
                     impl VarsVisitor for SubstWithErrorVisitor {
