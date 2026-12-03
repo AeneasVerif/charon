@@ -1548,13 +1548,13 @@ and layout = {
 
 (** Layout information given by the metadata of an unsized type. *)
 and metadata_value =
-  | DynSize
+  | LayoutValueDynSize
       (** For a DST with [dyn Trait] metadata, this refers to the size found in
           the metadata. *)
-  | DynAlign
+  | LayoutValueDynAlign
       (** For a DST with [dyn Trait] metadata, this refers to the alignment
           found in the metadata. *)
-  | SliceLength
+  | LayoutValueSliceLength
       (** For a DST with slice metadata, this refers to the length found in the
           metadata. *)
 

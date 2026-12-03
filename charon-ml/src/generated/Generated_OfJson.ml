@@ -3732,9 +3732,9 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     (metadata_value, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
-    | `String "DynSize" -> Ok DynSize
-    | `String "DynAlign" -> Ok DynAlign
-    | `String "SliceLength" -> Ok SliceLength
+    | `String "DynSize" -> Ok LayoutValueDynSize
+    | `String "DynAlign" -> Ok LayoutValueDynAlign
+    | `String "SliceLength" -> Ok LayoutValueSliceLength
     | _ -> Error "")
 
 and name_of_json (ctx : of_json_ctx) (js : json) : (name, string) result =

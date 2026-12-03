@@ -3118,9 +3118,9 @@ and metadata_value_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
   combine_error_msgs st __FUNCTION__
     (let* __tag = int_of_postcard ctx st in
      match __tag with
-     | 0 -> Ok DynSize
-     | 1 -> Ok DynAlign
-     | 2 -> Ok SliceLength
+     | 0 -> Ok LayoutValueDynSize
+     | 1 -> Ok LayoutValueDynAlign
+     | 2 -> Ok LayoutValueSliceLength
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

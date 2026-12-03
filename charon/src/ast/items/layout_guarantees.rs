@@ -31,7 +31,7 @@ pub enum OffsetGuarantee {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(EnumAsInner)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
-#[cfg_attr(feature = "charon_on_charon", charon::variant_prefix("LayoutValue"))]
+#[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("LayoutValue"))]
 pub enum MetadataValue {
     /// For a DST with `dyn Trait` metadata, this refers to the size found in the metadata.
     DynSize,
