@@ -1,5 +1,5 @@
 use super::translate_ctx::*;
-use crate::frontend as front;
+use crate::frontend::{self as front, SInto};
 use charon_lib::{ast::*, ids::IndexVec};
 
 impl<'tcx> TranslateCtx<'tcx> {
@@ -77,6 +77,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let front::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
             return None;
         };
+        use front::SolverTraitLangItem::*;
         match trait_data {
             front::BuiltinTraitData::Destruct(front::DestructData::Glue { ty }) => {
                 let item = match ty.kind() {
@@ -98,12 +99,28 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 );
                 Some((impl_item, method_item))
             }
-            front::BuiltinTraitData::Other(lang_item) => {
+            front::BuiltinTraitData::Other(Clone) => {
+                let ty = trait_proof
+                    .pred
+                    .frontend_skip_binder_ref()
+                    .generic_args
+                    .first()?
+                    .as_type()?;
+                let item = ty.callable_item()?.erase(s);
+                let impl_item = item.make_derived(s, front::DerivedItemKind::CloneImpl);
+                let method_def_id = self.tcx.lang_items().clone_fn()?.sinto(s);
+                let method_item = impl_item.make_derived(
+                    s,
+                    front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
+                );
+                Some((impl_item, method_item))
+            }
+            front::BuiltinTraitData::Other(lang_item @ (FnOnce | FnMut | Fn)) => {
                 let kind = match lang_item {
                     front::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
                     front::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
                     front::SolverTraitLangItem::Fn => ClosureKind::Fn,
-                    _ => return None,
+                    _ => unreachable!(),
                 };
                 // We skip the binder and erase regions to avoid bound vars escaping.
                 let callable_ty = trait_proof

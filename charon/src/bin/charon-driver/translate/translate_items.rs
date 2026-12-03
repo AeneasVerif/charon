@@ -646,6 +646,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 Some(DerivedItemKind::DestructImpl) => {
                     self.translate_drop_glue_method_body(span, def)?
                 }
+                Some(DerivedItemKind::CloneImpl) => {
+                    let method = def.kind().as_assoc_fn().unwrap();
+                    let body = method
+                        .shim_body(self.frontend_state())
+                        .expect("built-in `Clone` impls have a shim");
+                    self.translate_body(span, body, &None)
+                }
                 _ => unreachable!("unexpected built-in impl"),
             }
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::Initializer) {

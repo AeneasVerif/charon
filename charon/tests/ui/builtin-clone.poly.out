@@ -44,10 +44,31 @@ where
     Outlives1: (Self: '_1),
 = <opaque>
 
+// Full name: core::clone::impls::{impl Clone for u32}::clone
+pub fn impl_Clone_for_u32::clone<'_0>(_1: &'_0 u32) -> u32
+= <opaque>
+
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
+
+// Full name: {impl Clone for fn(A) -> B}::clone
+fn {impl Clone for fn(A) -> B}::clone<'_0, A, B>(_1: &'_0 fn(A) -> B) -> fn(A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    Outlives0: (A: '_0),
+    Outlives1: (B: '_0),
+{
+    let mut _0: fn(A) -> B; // return
+    let _1: &'1 fn(A) -> B; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
 
 struct (_, _)<A, B>
 where
@@ -59,6 +80,32 @@ where
 
 struct test_crate::closure::{closure} {
   _0: u32,
+}
+
+// Full name: test_crate::closure::{closure}::{impl Clone for test_crate::closure::{closure}}::clone_from
+#[lang_item(CloneFromFn)]
+pub fn {impl Clone for test_crate::closure::{closure}}::clone_from<'_0, '_1>(_1: &'_0 mut test_crate::closure::{closure}, _2: &'_1 test_crate::closure::{closure})
+where
+    TraitClause0: (test_crate::closure::{closure}: Destruct),
+= <opaque>
+
+// Full name: test_crate::closure::{closure}::{impl Clone for test_crate::closure::{closure}}::clone
+fn {impl Clone for test_crate::closure::{closure}}::clone<'_0>(_1: &'_0 test_crate::closure::{closure}) -> test_crate::closure::{closure}
+{
+    let mut _0: test_crate::closure::{closure}; // return
+    let _1: &'1 test_crate::closure::{closure}; // arg #1
+    let _2: &'3 u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*_1)._0
+    _0._0 = impl_Clone_for_u32::clone<'7>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::closure
@@ -81,7 +128,7 @@ pub fn closure(x: u32)
     storage_live(g)
     storage_live(_4)
     _4 = &f
-    g = {built_in impl Clone for test_crate::closure::{closure}}::clone<'7>(move _4)
+    g = {impl Clone for test_crate::closure::{closure}}::clone<'7>(move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
@@ -93,7 +140,7 @@ pub fn closure(x: u32)
     storage_live(_8)
     _8 = &f
     _7 = &(*_8)
-    _5 = {built_in impl Clone for test_crate::closure::{closure}}::clone_from<'10, '11>[{built_in impl Destruct for test_crate::closure::{closure}}](move _6, move _7)
+    _5 = {impl Clone for test_crate::closure::{closure}}::clone_from<'10, '11>[{built_in impl Destruct for test_crate::closure::{closure}}](move _6, move _7)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_7)
@@ -127,6 +174,29 @@ where
     TraitClause1: (T: Clone),
 {
   _0: T,
+}
+
+// Full name: test_crate::closure_generic::{closure}::{impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone
+fn {impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'_0, T>(_1: &'_0 test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]) -> test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+    Outlives0: (T: '_0),
+{
+    let mut _0: test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]; // return
+    let _1: &'1 test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]; // arg #1
+    let _2: &'3 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*_1)._0
+    _0._0 = TraitClause1::clone<'5>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::closure_generic::{closure}::{impl Destruct for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::drop_glue
@@ -167,7 +237,7 @@ where
     storage_live(_3)
     storage_live(_4)
     _4 = &f
-    _3 = {built_in impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'3>(move _4)
+    _3 = {impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'3, T>[TraitClause0, TraitClause1](move _4)
     ↳⚡ conditional_drop[drop_glue<'4, T>[TraitClause0, TraitClause1]] f
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
@@ -297,6 +367,18 @@ fn id(x: u32) -> u32
     return
 }
 
+// Full name: test_crate::id::{impl Clone for id}::clone
+fn {impl Clone for id}::clone<'_0>(_1: &'_0 id) -> id
+{
+    let mut _0: id; // return
+    let _1: &'1 id; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::fn_item
 pub fn fn_item()
 {
@@ -312,7 +394,7 @@ pub fn fn_item()
     storage_live(_2)
     storage_live(_3)
     _3 = &f
-    _2 = {built_in impl Clone for id}::clone<'3>(move _3)
+    _2 = {impl Clone for id}::clone<'3>(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
@@ -331,7 +413,7 @@ pub fn fn_ptr(f: fn(u32) -> u32) -> fn(u32) -> u32
     storage_live(_0)
     storage_live(_2)
     _2 = &f
-    _0 = {built_in impl Clone for fn(u32) -> u32}::clone<'3>(move _2)
+    _0 = {impl Clone for fn(A) -> B}::clone<'3, u32, u32>[{built_in impl Sized for u32}, {built_in impl Sized for u32}](move _2)
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(_2)
