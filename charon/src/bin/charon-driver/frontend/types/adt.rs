@@ -134,6 +134,8 @@ pub enum AdtKind {
     Tuple,
     /// `str` gets a type declaration of its own, we always generate a `FullDef` for it.
     Str,
+    /// The struct that represents the vtable for a trait.
+    VTable,
 }
 
 impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, AdtKind> for ty::AdtKind {

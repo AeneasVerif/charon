@@ -918,6 +918,21 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
         }
 
+        if frontend_item.def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef) {
+            // Remove the `Self` type variable from the generic parameters.
+            generics.types.remove_and_shift_ids(TypeVarId::ZERO);
+            if !self.monomorphize() {
+                // The vtable type also takes associated types as parameters.
+                let tref = frontend_item.peel_derived(self.frontend_state());
+                let assoc_tys: Vec<_> = tref
+                    .trait_associated_types(self.frontend_state_with_id())
+                    .iter()
+                    .map(|ty| self.translate_ty(span, ty))
+                    .try_collect()?;
+                generics.types.extend(assoc_tys);
+            }
+        }
+
         let trait_ref = frontend_item
             .in_trait
             .as_ref()

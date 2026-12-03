@@ -100,7 +100,12 @@ where
                         SyntheticItem::FnPtr(_) => unreachable!(),
                     };
                     kind = FullDefKind::Adt(Adt {
-                        self_ty: inst_binder(tcx, s.typing_env(), args, def_id.type_of(s)),
+                        rustc_self_ty: Some(inst_binder(
+                            tcx,
+                            s.typing_env(),
+                            args,
+                            def_id.type_of(s),
+                        )),
                         param_env,
                         adt_kind,
                         variants: [].into_iter().collect(),
@@ -488,8 +493,27 @@ where
                         inline,
                     })
                 }
-                // Other derived items reuse the base kind.
-                DerivedItemKind::VTableDef | DerivedItemKind::VTableImpl => base_def.kind().clone(),
+                DerivedItemKind::VTableImpl => {
+                    let timpl = base_def.kind().as_trait_impl().unwrap();
+                    let item = timpl
+                        .trait_pred()
+                        .trait_ref
+                        .make_derived(s, DerivedItemKind::VTableDef);
+                    FullDefKind::Static(Static {
+                        param_env: timpl.param_env().clone(),
+                        safety: Safety::Safe,
+                        mutability: Mutability::Not,
+                        thread_local: false,
+                        ty: Ty::new(s, TyKind::Adt(AdtTy { item })),
+                    })
+                }
+                DerivedItemKind::VTableDef => FullDefKind::Adt(Adt {
+                    param_env: base_def.param_env().unwrap().clone(),
+                    rustc_self_ty: None,
+                    adt_kind: AdtKind::VTable,
+                    variants: Default::default(),
+                    repr: rustc_abi::ReprOptions::default().sinto(s),
+                }),
             };
             source_span = base_def.source_span;
             lang_item = base_def.lang_item;
@@ -821,8 +845,8 @@ pub enum FullDefKind<'tcx> {
 /// ADts (`Struct`, `Enum` and `Union` map to this).
 #[derive(Debug, Clone)]
 pub struct Adt<'tcx> {
-    /// The (instantiated) type of this adt.
-    self_ty: ty::Ty<'tcx>,
+    /// The (instantiated) rustc type if any (`None` for vtables).
+    rustc_self_ty: Option<ty::Ty<'tcx>>,
     param_env: ParamEnv<'tcx>,
     adt_kind: AdtKind,
     variants: IndexVec<VariantIdx, VariantDef<'tcx>>,
@@ -1588,7 +1612,7 @@ where
                 .collect();
 
             FullDefKind::Adt(Adt {
-                self_ty: type_of_self(),
+                rustc_self_ty: Some(type_of_self()),
                 param_env,
                 adt_kind: def.adt_kind().sinto(s),
                 variants,
@@ -1945,7 +1969,7 @@ impl<'tcx> FullDef<'tcx> {
     /// The type of this definition.
     pub fn type_of<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ty::Ty<'tcx>> {
         Some(match &self.kind {
-            FullDefKind::Adt(adt) => adt.self_ty,
+            FullDefKind::Adt(adt) => adt.rustc_self_ty?,
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
             _ => {
                 let def_id = self.def_id().derived_base().as_real_def_id()?;
@@ -1966,7 +1990,7 @@ impl<'tcx> FullDef<'tcx> {
     where
         S: BaseState<'tcx>,
     {
-        let def_id = self.def_id().derived_base();
+        let def_id = self.def_id();
         let s = &s.with_frontend_owner(def_id);
         let tcx = s.base().tcx;
         let (src, span) = match (self.kind(), &def_id.base) {

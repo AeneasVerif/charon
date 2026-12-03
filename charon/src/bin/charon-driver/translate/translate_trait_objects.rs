@@ -192,13 +192,6 @@ pub struct VTableData<'tcx> {
     pub supertrait_map: IndexVec<TraitClauseId, Option<FieldId>>,
 }
 
-/// What we need to know about an impl to fill in its vtable.
-struct VTableInstanceData<'tcx, 'a> {
-    implemented_trait_ref: &'a front::TraitRef<'tcx>,
-    implied_trait_proofs: &'a [front::TraitProof<'tcx>],
-    methods: IndexVec<TraitMethodId, &'a front::ImplAssocItem<'tcx>>,
-}
-
 /// Generate the vtable struct.
 impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// Query whether a trait is dyn compatible.
@@ -269,7 +262,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
-        let mut vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
+        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
             span,
             &tref.make_derived(
                 self.frontend_state_with_id(),
@@ -277,22 +270,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             ),
             enqueue,
         )?;
-        // Remove the `Self` type variable from the generic parameters.
-        vtable_ref
-            .generics
-            .types
-            .remove_and_shift_ids(TypeVarId::ZERO);
-
-        if !self.monomorphize() {
-            // The vtable type also takes associated types as parameters.
-            let assoc_tys: Vec<_> = tref
-                .trait_associated_types(self.frontend_state_with_id())
-                .iter()
-                .map(|ty| self.translate_ty(span, ty))
-                .try_collect()?;
-            vtable_ref.generics.types.extend(assoc_tys);
-        }
-
         Ok(Some(vtable_ref))
     }
 
@@ -461,7 +438,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TypeDecl, Error> {
         let mono = self.monomorphize();
         let span = item_meta.span;
-        if !self.trait_is_dyn_compatible(trait_def.def_id().peel_derived()) {
+        if !self.trait_is_dyn_compatible(trait_def.def_id()) {
             raise_error!(
                 self,
                 span,
@@ -744,100 +721,29 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(Some(vtable_ref))
     }
 
-    /// Get the vtable's source and struct reference.
-    fn get_vtable_instance_info(
+    pub(crate) fn get_vtable_instance_source(
         &mut self,
         span: Span,
-        vtable_def: &front::FullDef<'tcx>,
-    ) -> Result<(GlobalSource, TypeDeclRef), Error> {
-        let implemented_trait = self.vtable_instance_data(vtable_def).implemented_trait_ref;
+        vtable_static_def: &front::FullDef<'tcx>,
+    ) -> Result<GlobalSource, Error> {
+        let impl_item = vtable_static_def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_item)?;
+        let timpl = impl_def.kind().as_trait_impl().unwrap();
+        let implemented_trait = &timpl.trait_pred().trait_ref;
+
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
-        let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
-        let impl_item = vtable_def.this().peel_derived(self.frontend_state());
         let impl_ref = if self.monomorphize() {
             None
         } else {
             Some(self.translate_item(span, &impl_item)?)
         };
-        Ok((
-            GlobalSource::VTableInstance {
-                self_ty,
-                trait_ref,
-                impl_ref,
-            },
-            vtable_struct_ref,
-        ))
-    }
-
-    /// E.g.,
-    /// ```
-    /// global {impl Trait for Foo}::vtable<Args..>: Trait::{vtable}<TraitArgs.., AssocTys..> {
-    ///     size: size_of(Foo),
-    ///     align: align_of(Foo),
-    ///     drop: <Foo as Destruct>::drop_glue,
-    ///     method_0: <Foo as Trait>::method_0::{shim},
-    ///     method_1: <Foo as Trait>::method_1::{shim},
-    ///     ...
-    ///     super_trait_0: SuperImpl0<..>::{vtable_instance}::<..>,
-    ///     super_trait_1: SuperImpl1<..>::{vtable_instance}::<..>,
-    ///     ...
-    /// }
-    /// ```
-    pub(crate) fn translate_vtable_instance(
-        mut self,
-        global_id: GlobalDeclId,
-        item_meta: ItemMeta,
-        vtable_def: &front::FullDef<'tcx>,
-    ) -> Result<GlobalDecl, Error> {
-        let span = item_meta.span;
-
-        let (src, vtable_struct_ref) = self.get_vtable_instance_info(span, vtable_def)?;
-
-        let ty = Ty::new(TyKind::Adt(vtable_struct_ref.clone()));
-        let size = Size::from_expr(SizeExpr::size_of(&ty));
-        let align = Size::from_expr(SizeExpr::align_of(&ty));
-        let kind = if item_meta.opacity.with_private_contents().is_opaque() {
-            ConstantExprKind::Opaque("VTable was chosen to be opaque".to_string())
-        } else {
-            self.gen_vtable_value(span, vtable_def, vtable_struct_ref)?
-        };
-        let value = ConstantExpr::new(kind, ty.clone());
-
-        Ok(GlobalDecl {
-            def_id: global_id,
-            item_meta,
-            generics: self.into_generics(),
-            src,
-            global_kind: GlobalKind::VTable,
-            ty,
-            size,
-            align,
-            ptr_metadata: ConstantExpr::mk_unit(),
-            value,
+        Ok(GlobalSource::VTableInstance {
+            self_ty,
+            trait_ref,
+            impl_ref,
         })
-    }
-
-    /// Gather what we need to fill in the vtable of this impl.
-    fn vtable_instance_data<'a>(
-        &self,
-        vtable_def: &'a front::FullDef<'tcx>,
-    ) -> VTableInstanceData<'tcx, 'a> {
-        let s = self.frontend_state_with_id();
-        let timpl = vtable_def.kind().as_trait_impl().unwrap();
-        // The methods are indexed in the order provided by the frontend, which is the order of the
-        // trait declaration.
-        let methods: IndexVec<TraitMethodId, _> = timpl
-            .items(s)
-            .iter()
-            .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
-            .collect();
-        VTableInstanceData {
-            implemented_trait_ref: &timpl.trait_pred().trait_ref,
-            implied_trait_proofs: timpl.implied_trait_proofs(),
-            methods,
-        }
     }
 
     /// The shim to store in the next method field of a vtable.
@@ -900,20 +806,36 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     }
 
     /// Generate the vtable value.
-    fn gen_vtable_value(
+    /// ```
+    /// global {impl Trait for Foo}::vtable<Args..>: Trait::{vtable}<TraitArgs.., AssocTys..> {
+    ///     size: size_of(Foo),
+    ///     align: align_of(Foo),
+    ///     drop: <Foo as Destruct>::drop_glue,
+    ///     method_0: <Foo as Trait>::method_0::{shim},
+    ///     method_1: <Foo as Trait>::method_1::{shim},
+    ///     ...
+    ///     super_trait_0: SuperImpl0<..>::{vtable_instance}::<..>,
+    ///     super_trait_1: SuperImpl1<..>::{vtable_instance}::<..>,
+    ///     ...
+    /// }
+    /// ```
+    pub(crate) fn gen_vtable_value(
         &mut self,
         span: Span,
         vtable_def: &front::FullDef<'tcx>,
         vtable_struct_ref: TypeDeclRef,
     ) -> Result<ConstantExprKind, Error> {
-        let VTableInstanceData {
-            implemented_trait_ref,
-            implied_trait_proofs,
-            methods,
-        } = self.vtable_instance_data(vtable_def);
-
-        let trait_def = self.frontend_def(implemented_trait_ref)?;
         let impl_ref = vtable_def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_ref)?;
+        let timpl = impl_def.kind().as_trait_impl().unwrap();
+        let implemented_trait_ref = &timpl.trait_pred().trait_ref;
+        let implied_trait_proofs = timpl.implied_trait_proofs();
+        let methods: IndexVec<TraitMethodId, _> = timpl
+            .items(self.frontend_state_with_id())
+            .iter()
+            .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
+            .collect();
+        let trait_def = self.frontend_def(implemented_trait_ref)?;
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
         let implied_predicates = match poly_trait_def.kind() {

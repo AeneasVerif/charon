@@ -66,7 +66,6 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: &TransItemSource<'tcx>,
         trans_id: ItemOrModuleId,
     ) -> Result<(), Error> {
-        use front::DerivedItemKind;
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
@@ -139,13 +138,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             ItemOrModuleKind::Module => bt_ctx.register_module(item_meta, &def),
             ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();
-                let ty = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::VTableDef) => {
-                        bt_ctx.translate_vtable_struct(id, item_meta, &def)?
-                    }
-                    None => bt_ctx.translate_type_decl(id, item_meta, &def)?,
-                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
-                };
+                let ty = bt_ctx.translate_type_decl(id, item_meta, &def)?;
                 self.translated.type_decls.set_slot(id, ty);
             }
             ItemOrModuleKind::Item(ItemKind::Fun) => {
@@ -155,13 +148,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             ItemOrModuleKind::Item(ItemKind::Global) => {
                 let id = trans_id.expect_item();
-                let global_decl = match def.def_id().as_derived() {
-                    Some(DerivedItemKind::VTableImpl) => {
-                        bt_ctx.translate_vtable_instance(id, item_meta, &def)?
-                    }
-                    None => bt_ctx.translate_global(id, item_meta, &def)?,
-                    Some(kind) => unreachable!("unexpected derived {kind:?}"),
-                };
+                let global_decl = bt_ctx.translate_global(id, item_meta, &def)?;
                 self.translated.global_decls.set_slot(id, global_decl);
             }
             ItemOrModuleKind::Item(ItemKind::TraitDecl) => {
@@ -387,6 +374,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         item_meta: ItemMeta,
         def: &front::FullDef<'tcx>,
     ) -> Result<TypeDecl, Error> {
+        if let front::FullDefKind::Adt(adt) = def.kind()
+            && matches!(adt.adt_kind(), front::AdtKind::VTable)
+        {
+            let trait_def = self.poly_frontend_def(def.def_id().peel_derived())?;
+            return self.translate_vtable_struct(trans_id, item_meta, &trait_def);
+        }
         let span = item_meta.span;
 
         // Get the kind of the type decl.
@@ -675,6 +668,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Retrieve the kind
         let item_source = match self.get_trait_item_source(span, def)? {
+            None if def.def_id().as_derived() == Some(&front::DerivedItemKind::VTableImpl) => {
+                self.get_vtable_instance_source(span, def)?
+            }
             None => GlobalSource::Normal,
             Some(TraitItemSource::Default { trait_ref, item_id }) => GlobalSource::TraitDefault {
                 trait_ref,
@@ -730,6 +726,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         let global_kind = match &def.kind {
+            front::FullDefKind::Static(_)
+                if def.def_id().as_derived() == Some(&front::DerivedItemKind::VTableImpl) =>
+            {
+                GlobalKind::VTable
+            }
             front::FullDefKind::Static(s) => {
                 let is_mut = s.mutability() == front::Mutability::Mut;
                 let is_safe = s.safety() == front::Safety::Safe;
@@ -759,8 +760,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             ConstHandling::Initializers if is_anon_alloc => Some(front::ReadMode::Structured),
             ConstHandling::Initializers => None,
         };
-        let evaluated = mode.and_then(|mode| def.evaluate(self.frontend_state_with_id(), mode));
-        let value = if let front::FullDefKind::Static(_) = def.kind()
+        let value = if global_kind == GlobalKind::VTable {
+            let kind = if item_meta.opacity.with_private_contents().is_opaque() {
+                ConstantExprKind::Opaque("VTable was chosen to be opaque".to_string())
+            } else {
+                self.gen_vtable_value(span, def, ty.kind().as_adt().unwrap().clone())?
+            };
+            ConstantExpr::new(kind, ty.clone())
+        } else if let front::FullDefKind::Static(_) = def.kind()
             && let Some(rust_def_id) = def.def_id().as_real_def_id()
             && self
                 .t_ctx
@@ -779,7 +786,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 ConstantExprKind::Cast(addr, CastKind::Transmute(ty.clone())),
                 ty.clone(),
             )
-        } else if let Some(evaluated) = evaluated {
+        } else if let Some(evaluated) =
+            mode.and_then(|mode| def.evaluate(self.frontend_state_with_id(), mode))
+        {
             self.translate_constant_expr(span, &evaluated)?
         } else {
             // Default: the value is a call to the initializer function, which uses the same
