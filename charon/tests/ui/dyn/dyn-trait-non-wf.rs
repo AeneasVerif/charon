@@ -1,5 +1,3 @@
-//@ known-failure
-
 pub trait Supertrait<T> {}
 
 pub trait WithAssoc {

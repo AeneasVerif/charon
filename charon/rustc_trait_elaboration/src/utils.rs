@@ -29,14 +29,24 @@
 use rustc_middle::ty::*;
 
 /// Make a new `ParamEnv` from a list of clauses.
+///
+/// Unlike `rustc_trait_selection::traits::normalize_param_env_or_error`, this keeps
+/// unnormalizable clauses as-is instead of emitting diagnostics into `tcx.dcx()` (which can happen
+/// e.g. for `dyn` types inside unconstrained `type` aliases).
 pub fn param_env_from_clauses<'tcx>(
     tcx: TyCtxt<'tcx>,
     predicates: impl Iterator<Item = Clause<'tcx>>,
 ) -> ParamEnv<'tcx> {
-    use rustc_middle::traits::ObligationCause;
-    use rustc_trait_selection::traits::normalize_param_env_or_error;
-
-    normalize_param_env_or_error(tcx, predicates.collect(), ObligationCause::dummy())
+    let mut clauses: Vec<Clause<'tcx>> = elaborate::elaborate(tcx, predicates).collect();
+    if clauses.iter().any(|clause| clause.has_aliases()) {
+        let param_env = ParamEnv::new(tcx, clauses.iter().copied());
+        let typing_env = TypingEnv::new(param_env, TypingMode::PostAnalysis);
+        for clause in &mut clauses {
+            *clause = normalize(tcx, typing_env, Unnormalized::new_wip(*clause));
+        }
+        return ParamEnv::new(tcx, elaborate::elaborate(tcx, clauses));
+    }
+    ParamEnv::new(tcx, clauses)
 }
 
 /// Make the opaque types in `value` non-rigid, so that normalizing reveals them.

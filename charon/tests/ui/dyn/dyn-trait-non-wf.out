@@ -1,6 +1,89 @@
-error[E0277]: the trait bound `P: WithAssoc` is not satisfied
+# Final LLBC before serialization:
 
-error: aborting due to 1 previous error
+opaque type core::marker::MetaSized::{vtable}
 
-For more information about this error, try `rustc --explain E0277`.
-ERROR Code failed to compile
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::Supertrait
+pub trait Supertrait<Self, T>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (T: Sized)
+    vtable: test_crate::Supertrait::{vtable}<T>
+}
+
+struct test_crate::Supertrait::{vtable}<T> {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Supertrait<T>)),
+  super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+// Full name: test_crate::WithAssoc
+pub trait WithAssoc<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::WithAssoc::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::Trait
+pub trait Trait<Self, P>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Supertrait<Self::ImpliedClause3::Assoc>)
+    proof ImpliedClause2: (P: Sized)
+    proof ImpliedClause3: (P: WithAssoc)
+    vtable: test_crate::Trait::{vtable}<P>
+}
+
+struct test_crate::Trait::{vtable}<P> {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<P>)),
+  super_trait_0: &'static core::marker::MetaSized::{vtable},
+  super_trait_1: &'static test_crate::Supertrait::{vtable}<Trait<(dyn Trait<P>), P>::ImpliedClause3::Assoc>,
+}
+
+// Full name: test_crate::use_trait
+pub fn use_trait<'_0, P>(_1: &'_0 (dyn Trait<P> + '_0))
+where
+    TraitClause0: (P: Sized),
+    Outlives0: (P: '_0),
+{
+    let mut _0: (); // return
+    let mut _1: &'3 (dyn Trait<P> + '4); // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+
+
