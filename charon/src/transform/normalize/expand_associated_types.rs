@@ -822,81 +822,78 @@ impl<'a> ComputeItemModifications<'a> {
         tr: &TraitDecl,
         is_self_referential: bool,
     ) -> ItemModifications {
-            // We process the trait clauses, which use the extra parameters of each corresponding
-            // trait. Each of the referenced traits may need to be supplied extra type parameters.
-            // `replace_path` either finds the right type in the type constraints, or records that we
-            // need to add new parameters to this trait's signature.
-            let mut replace = vec![];
-            for clause in &tr.generics.trait_clauses {
-                for path in self.compute_extra_params_for_clause(clause, TraitRefPath::local_clause)
-                {
-                    replace.push(path);
-                }
+        // We process the trait clauses, which use the extra parameters of each corresponding
+        // trait. Each of the referenced traits may need to be supplied extra type parameters.
+        // `replace_path` either finds the right type in the type constraints, or records that we
+        // need to add new parameters to this trait's signature.
+        let mut replace = vec![];
+        for clause in &tr.generics.trait_clauses {
+            for path in self.compute_extra_params_for_clause(clause, TraitRefPath::local_clause) {
+                replace.push(path);
             }
-            for clause in &tr.implied_clauses {
-                for path in
-                    self.compute_extra_params_for_clause(clause, TraitRefPath::parent_clause)
-                {
-                    replace.push(path);
-                }
+        }
+        for clause in &tr.implied_clauses {
+            for path in self.compute_extra_params_for_clause(clause, TraitRefPath::parent_clause) {
+                replace.push(path);
             }
+        }
 
-            // These traits carry a built-in associated type that we can't replace with
-            // anything else than itself, so we keep it as an associated type.
-            let has_builtin_assoc_ty = matches!(
-                tr.item_meta.lang_item.as_ref(),
-                Some(from_rustc::LangItem::DiscriminantKind | from_rustc::LangItem::PointeeTrait)
+        // These traits carry a built-in associated type that we can't replace with
+        // anything else than itself, so we keep it as an associated type.
+        let has_builtin_assoc_ty = matches!(
+            tr.item_meta.lang_item.as_ref(),
+            Some(from_rustc::LangItem::DiscriminantKind | from_rustc::LangItem::PointeeTrait)
+        );
+        let remove_assoc_type = !has_builtin_assoc_ty
+            && self
+                .ctx
+                .options
+                .lift_associated_types
+                .iter()
+                .any(|pat| pat.matches(&self.ctx.translated, &tr.item_meta.name));
+        let remove_assoc_types = !is_self_referential && remove_assoc_type;
+
+        let type_constraints = {
+            let mut type_constraints = self.compute_constraint_set(&tr.generics);
+            let self_tref = TraitRef::new(
+                TraitRefKind::SelfId,
+                TraitDeclRef {
+                    id: tr.def_id,
+                    generics: Box::new(tr.generics.identity_args()),
+                },
             );
-            let remove_assoc_type = !has_builtin_assoc_ty
-                && self
-                    .ctx
-                    .options
-                    .lift_associated_types
-                    .iter()
-                    .any(|pat| pat.matches(&self.ctx.translated, &tr.item_meta.name));
-            let remove_assoc_types = !is_self_referential && remove_assoc_type;
-
-            let type_constraints = {
-                let mut type_constraints = self.compute_constraint_set(&tr.generics);
-                let self_tref = TraitRef::new(
-                    TraitRefKind::SelfId,
-                    TraitDeclRef {
-                        id: tr.def_id,
-                        generics: Box::new(tr.generics.identity_args()),
-                    },
+            // Inherit known constraints from implied clauses.
+            for (clause_id, clause) in tr.implied_clauses.iter_enumerated() {
+                let tref = TraitRef::new(
+                    TraitRefKind::ParentClause(
+                        self_tref.clone(),
+                        clause_id,
+                        RegionArgs::erased(clause.trait_.regions.len()),
+                    ),
+                    clause.trait_.clone().erase(),
                 );
-                // Inherit known constraints from implied clauses.
-                for (clause_id, clause) in tr.implied_clauses.iter_enumerated() {
-                    let tref = TraitRef::new(
-                        TraitRefKind::ParentClause(
-                            self_tref.clone(),
-                            clause_id,
-                            RegionArgs::erased(clause.trait_.regions.len()),
-                        ),
-                        clause.trait_.clone().erase(),
-                    );
-                    self.add_constraints_for_tref(&mut type_constraints, &tref);
-                }
-                type_constraints
-            };
+                self.add_constraints_for_tref(&mut type_constraints, &tref);
+            }
+            type_constraints
+        };
 
-            let mut modifications =
-                ItemModifications::from_constraint_set(type_constraints, remove_assoc_types);
-            modifications.next_assoc_type_id = Some(tr.types.next_id());
-            if modifications.add_type_params {
-                // Remove all associated types and turn them into new parameters. We add these
-                // before the paths in `replace` because this gives a better output.
-                for (type_id, bound_assoc_ty) in tr.types.iter_enumerated() {
-                    if !bound_assoc_ty.binds_anything() {
-                        let path = TraitRefPath::self_ref(tr.def_id).with_assoc_type(type_id);
-                        modifications.replace_path(path);
-                    }
+        let mut modifications =
+            ItemModifications::from_constraint_set(type_constraints, remove_assoc_types);
+        modifications.next_assoc_type_id = Some(tr.types.next_id());
+        if modifications.add_type_params {
+            // Remove all associated types and turn them into new parameters. We add these
+            // before the paths in `replace` because this gives a better output.
+            for (type_id, bound_assoc_ty) in tr.types.iter_enumerated() {
+                if !bound_assoc_ty.binds_anything() {
+                    let path = TraitRefPath::self_ref(tr.def_id).with_assoc_type(type_id);
+                    modifications.replace_path(path);
                 }
             }
-            for path in replace {
-                modifications.replace_path(path);
-            }
-            modifications
+        }
+        for path in replace {
+            modifications.replace_path(path);
+        }
+        modifications
     }
 
     /// Returns the extra parameters that we add to the given trait. The traits of the cycle we are
