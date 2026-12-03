@@ -139,6 +139,9 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
+    /// The `Clone` impl that rustc provides for closures, function items and function pointers.
+    /// The `DefId` is that of the closure, function, or synthetic `FnPtr` `DefId`.
+    CloneImpl,
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -175,7 +178,8 @@ impl DerivedItemKind {
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
-            | DerivedItemKind::FnImpl(_) => DefKind::Impl { of_trait: true },
+            | DerivedItemKind::FnImpl(_)
+            | DerivedItemKind::CloneImpl => DefKind::Impl { of_trait: true },
         }
     }
 }
@@ -452,13 +456,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
     ) -> Option<(Self, ty::GenericArgs<'tcx>, bool)> {
         let tcx = s.base().tcx;
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
-            let item = match (kind, &self.kind) {
+            match (kind, &self.kind) {
                 (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn)
-                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => trait_impl
-                    .clone()
-                    .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone())),
+                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {}
+                (DerivedItemKind::CloneImpl, DefKind::AssocFn)
+                    if tcx.lang_items().clone_fn() == self.as_real_def_id() => {}
                 _ => return None,
             };
+            let item = trait_impl
+                .clone()
+                .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone()));
             // These items don't have early params of their own.
             return Some((item, impl_generics, true));
         }

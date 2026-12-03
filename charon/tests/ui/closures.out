@@ -519,14 +519,14 @@ where
             _5 = copy f
             storage_live(_6)
             _6 = &(*x_3)
-            _4 = (move _5)<'5>(move _6)
+            _4 = (move _5)<'11>(move _6)
             ↳⚡ storage_dead(f)
                 storage_dead(x_1)
                 unwind_continue
             storage_dead(_6)
             storage_dead(_5)
             _0 = Option::Some { _0: move _4 }
-            conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] _4
+            conditional_drop[{built_in impl Destruct for T}::drop_glue<'12>] _4
             ↳⚡ storage_dead(f)
                 storage_dead(x_1)
                 unwind_continue
@@ -940,7 +940,7 @@ pub fn test_closure_ref_u32<'a>(x: &'a u32) -> &'a u32
     _5 = copy f
     storage_live(_6)
     _6 = &(*x)
-    _4 = (move _5)<'11>(move _6)
+    _4 = (move _5)<'22>(move _6)
     ↳⚡ storage_dead(x)
         unwind_continue
     _0 = &(*_4)
@@ -1086,7 +1086,7 @@ where
     _5 = copy f
     storage_live(_6)
     _6 = &(*x)
-    _4 = (move _5)<'11>(move _6)
+    _4 = (move _5)<'22>(move _6)
     ↳⚡ storage_dead(x)
         unwind_continue
     _0 = &(*_4)
@@ -1245,7 +1245,7 @@ where
     _5 = copy f
     storage_live(_6)
     _6 = &(*x)
-    _4 = (move _5)<'15>(move _6)
+    _4 = (move _5)<'26>(move _6)
     ↳⚡ storage_dead(x)
         unwind_continue
     _0 = &(*_4)
@@ -2072,7 +2072,7 @@ pub fn test_regions_casted<'a>(x: &'a u32) -> u32
     storage_live(_6)
     _6 = &x
     _5 = &(*_6)
-    _0 = (move _4)<'57>(move _5)
+    _0 = (move _4)<'62>(move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_5)
