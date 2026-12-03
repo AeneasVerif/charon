@@ -1115,7 +1115,7 @@ and region_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          Ok (RVar _0)
      | 1 ->
          let* _0 = ty_of_postcard ctx st in
-         Ok (RLub _0)
+         Ok (RLlo _0)
      | 2 -> Ok RStatic
      | 3 ->
          let* _0 = region_id_of_postcard ctx st in

@@ -10,9 +10,8 @@ use serde_state::{DeserializeState, SerializeState};
 pub enum Region {
     /// Region variable. See `DeBruijnVar` for details.
     Var(RegionDbVar),
-    /// The least upper bound, in the outlives ordering, of the regions in this type.
-    /// `'lub<T>: 'a` is equivalent to `T: 'a`.
-    Lub(Ty),
+    /// The longest lifetime outlived by `T`. `'llo<T>: 'a` is equivalent to `T: 'a` for all `'a`.
+    Llo(Ty),
     /// Static region
     Static,
     /// Body-local region, considered existentially-bound at the level of a body.

@@ -312,7 +312,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             .params
                             .outlives
                             .push(RegionBinder::empty(OutlivesPred(
-                                Region::Lub(ty.clone()),
+                                Region::Llo(ty.clone()),
                                 region,
                             )));
                         Ok(ty)

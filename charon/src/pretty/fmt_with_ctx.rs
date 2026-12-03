@@ -622,7 +622,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for DynPredicate {
         } = params;
         assert!(regions.is_empty());
         assert!(const_generics.is_empty());
-        assert!(outlives.iter().all(|pred| pred.skip_binder.0.is_lub()));
+        assert!(outlives.iter().all(|pred| pred.skip_binder.0.is_llo()));
         assert!(!types.is_empty());
 
         // Format the clauses with their assoc types, e.g. `Iterator<Item = ...>`.
@@ -1584,7 +1584,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for OffsetGuarantee {
 impl<C: AstFormatter> FmtWithCtx<C> for OutlivesPred {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.0 {
-            Region::Lub(ty) => ty.fmt_with_ctx(ctx, f)?,
+            Region::Llo(ty) => ty.fmt_with_ctx(ctx, f)?,
             region => region.fmt_with_ctx(ctx, f)?,
         }
         write!(f, ": {}", self.1.with_ctx(ctx))
@@ -2236,7 +2236,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for SizeExpr {
 impl<C: AstFormatter> FmtWithCtx<C> for Region {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Region::Lub(ty) => write!(f, "'lub<{}>", ty.with_ctx(ctx)),
+            Region::Llo(ty) => write!(f, "'llo<{}>", ty.with_ctx(ctx)),
             Region::Static => write!(f, "'static"),
             Region::Var(var) => write!(f, "{}", var.with_ctx(ctx)),
             Region::Body(id) => write!(f, "'{}", id),

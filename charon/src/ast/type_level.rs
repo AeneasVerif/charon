@@ -43,8 +43,8 @@ pub type PolyTraitDeclRef = RegionBinder<TraitDeclRef>;
 /// The predicate that the left region outlives the right region, i.e. `'l: 'r`. The left one is
 /// longer, and also contains fewer loans.
 ///
-/// This can also represent `T: 'r`, by using `Region::Lub` for the left region. The right region
-/// may not be `Region::Lub`.
+/// This can also represent `T: 'r`, by using `Region::Llo` for the left region. The right region
+/// may not be `Region::Llo`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub struct OutlivesPred(pub Region, pub Region);
@@ -279,7 +279,7 @@ impl OutlivesPred {
     /// Normalize an outlives bound if it can be (e.g. `&'a T: 'b` becomes `'a: 'b` and `T: 'b`).
     pub fn normalize(&self) -> impl Iterator<Item = Self> + use<'_> {
         let Self(longer, shorter) = self;
-        let longers: SeqHashSet<_> = if let Region::Lub(ty) = longer
+        let longers: SeqHashSet<_> = if let Region::Llo(ty) = longer
             && !matches!(ty.kind(), TyKind::TypeVar(_) | TyKind::TraitType(..))
         {
             // Collect the regions and param types visible from the outside of this type.
@@ -309,7 +309,7 @@ impl OutlivesPred {
 
                 fn visit_ty(&mut self, ty: &Ty) -> ControlFlow<Self::Break> {
                     if matches!(ty.kind(), TyKind::TypeVar(_) | TyKind::TraitType(..)) {
-                        self.enter_region(&Region::Lub(ty.clone()));
+                        self.enter_region(&Region::Llo(ty.clone()));
                         // `T::Assoc: 'a` does not imply `T: 'a`.
                         return ControlFlow::Continue(());
                     }
@@ -787,7 +787,7 @@ impl<T> RegionBinder<T> {
             }
 
             fn visit_region(&mut self, source: &Region, target: &Region) -> ControlFlow<()> {
-                if let (Region::Lub(source), Region::Lub(target)) = (source, target) {
+                if let (Region::Llo(source), Region::Llo(target)) = (source, target) {
                     return self.visit(source, target);
                 }
                 // We're only concerned with mapping bound variables.

@@ -372,7 +372,7 @@ let trait_db_var_to_string (env : fmt_env) (var : trait_db_var) : string =
 
 let region_to_string_with ty_to_string (env : fmt_env) (r : region) : string =
   match r with
-  | RLub ty -> "'lub<" ^ ty_to_string env ty ^ ">"
+  | RLlo ty -> "'llo<" ^ ty_to_string env ty ^ ">"
   | RStatic -> "'static"
   | RErased -> "'_"
   | RBody id -> "'" ^ RegionId.to_string id
@@ -381,7 +381,7 @@ let region_to_string_with ty_to_string (env : fmt_env) (r : region) : string =
 let outlives_to_string_with ty_to_string env (longer, shorter) =
   let longer =
     match longer with
-    | RLub ty -> ty_to_string env ty
+    | RLlo ty -> ty_to_string env ty
     | region -> region_to_string_with ty_to_string env region
   in
   longer ^ ": " ^ region_to_string_with ty_to_string env shorter
