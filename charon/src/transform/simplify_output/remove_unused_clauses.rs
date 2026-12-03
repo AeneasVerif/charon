@@ -229,5 +229,13 @@ impl TransformPass for Transform {
                 binder_depth: DeBruijnId::ZERO,
             });
         }
+        // Names can mention clauses too.
+        for (&item_id, name) in ctx.translated.item_names.iter_mut() {
+            name.drive_mut(&mut RemoveClausesVisitor {
+                remaps: &remaps,
+                current_item: item_id,
+                binder_depth: DeBruijnId::ZERO,
+            });
+        }
     }
 }

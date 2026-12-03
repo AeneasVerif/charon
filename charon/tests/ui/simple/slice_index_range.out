@@ -112,7 +112,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, {impl#17}](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -125,7 +125,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, {impl#17}](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -235,7 +235,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, {impl#17}](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -248,7 +248,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, {impl#17}](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -358,7 +358,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, {impl#17}](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -371,7 +371,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, {impl#17}](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -481,7 +481,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, {impl#17}](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -494,7 +494,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, {impl#17}](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -1059,7 +1059,7 @@ struct str {
 }
 
 // Full name: core::slice::index::{impl SliceIndex<[T]> for Range<usize>[{built_in impl Sized for usize}]}::get_unchecked::precondition_check::{promoted_const}
-pub const core::slice::index::impl_SliceIndex_slice_for_Range_usize::get_unchecked::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: slice::get_unchecked requires that the range is within the slice\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(214usize)
+pub const impl_SliceIndex_slice_for_Range_usize::get_unchecked::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: slice::get_unchecked requires that the range is within the slice\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(214usize)
 
 // Full name: core::slice::index::{impl SliceIndex<[T]> for Range<usize>[{built_in impl Sized for usize}]}::get_unchecked::precondition_check
 #[track_caller]
@@ -1118,7 +1118,7 @@ fn impl_SliceIndex_slice_for_Range_usize::get_unchecked::precondition_check(star
         storage_dead(_5)
     }
     storage_live(msg)
-    msg = &core::slice::index::impl_SliceIndex_slice_for_Range_usize::get_unchecked::precondition_check::{promoted_const} with_metadata(const 214usize)
+    msg = &impl_SliceIndex_slice_for_Range_usize::get_unchecked::precondition_check::{promoted_const} with_metadata(const 214usize)
     storage_live(_11)
     storage_live(_12)
     storage_live(_13)
@@ -1218,7 +1218,7 @@ where
 }
 
 // Full name: core::slice::index::{impl SliceIndex<[T]> for Range<usize>[{built_in impl Sized for usize}]}::get_unchecked_mut::precondition_check::{promoted_const}
-pub const core::slice::index::impl_SliceIndex_slice_for_Range_usize::get_unchecked_mut::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: slice::get_unchecked_mut requires that the range is within the slice\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(218usize)
+pub const impl_SliceIndex_slice_for_Range_usize::get_unchecked_mut::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: slice::get_unchecked_mut requires that the range is within the slice\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(218usize)
 
 // Full name: core::slice::index::{impl SliceIndex<[T]> for Range<usize>[{built_in impl Sized for usize}]}::get_unchecked_mut::precondition_check
 #[track_caller]
@@ -1277,7 +1277,7 @@ fn impl_SliceIndex_slice_for_Range_usize::get_unchecked_mut::precondition_check(
         storage_dead(_5)
     }
     storage_live(msg)
-    msg = &core::slice::index::impl_SliceIndex_slice_for_Range_usize::get_unchecked_mut::precondition_check::{promoted_const} with_metadata(const 218usize)
+    msg = &impl_SliceIndex_slice_for_Range_usize::get_unchecked_mut::precondition_check::{promoted_const} with_metadata(const 218usize)
     storage_live(_11)
     storage_live(_12)
     storage_live(_13)

@@ -172,7 +172,7 @@ where
 }
 
 // Full name: test_crate::{impl test_crate::Foo<'a, Option<&'a T>[{built_in impl Sized for &'a T}]> for &'a T}::use_item_required
-fn impl_Foo_for_ref::use_item_required<'a, T>(x: Option<&'a T>[{built_in impl Sized for &'a T}]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
+fn impl_Foo_Option_for_ref::use_item_required<'a, T>(x: Option<&'a T>[{built_in impl Sized for &'a T}]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -187,7 +187,7 @@ where
 }
 
 // Full name: test_crate::{impl test_crate::Foo<'a, Option<&'a T>[{built_in impl Sized for &'a T}]> for &'a T}::use_item_provided
-fn impl_Foo_for_ref::use_item_provided<'a, T, Clause1_Item>(x: Option<&'a T>[{built_in impl Sized for &'a T}]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
+fn impl_Foo_Option_for_ref::use_item_provided<'a, T, Clause1_Item>(x: Option<&'a T>[{built_in impl Sized for &'a T}]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
 where
     TraitClause0: (T: Sized),
     TraitClause1: (Option<&'a T>[{built_in impl Sized for &'a T}]: test_crate::Foo<'a, Clause1_Item>),
@@ -203,7 +203,7 @@ where
 }
 
 // Full name: test_crate::{impl test_crate::Foo<'a, Option<&'a T>[{built_in impl Sized for &'a T}]> for &'a T}
-impl<'a, T> "impl_Foo_for_ref" test_crate::Foo<'a, Option<&'a T>[{built_in impl Sized for &'a T}]> for &'a T
+impl<'a, T> "impl_Foo_Option_for_ref" test_crate::Foo<'a, Option<&'a T>[{built_in impl Sized for &'a T}]> for &'a T
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -212,8 +212,8 @@ where
     proof ImpliedClause1: (&'a T: Copy) = impl_Copy_for_ref<'_, T>
     proof ImpliedClause2: (Option<&'a T>[{built_in impl Sized for &'a T}]: Sized) = {built_in impl Sized for Option<&'a T>[{built_in impl Sized for &'a T}]}
     proof ImpliedClause3: (Option<&'a T>[{built_in impl Sized for &'a T}]: Clone) = impl_Clone_for_Option<&'_ T>[{built_in impl Sized for &'_ T}, impl_Clone_for_ref<'_, T>, {built_in impl Destruct for &'_ T}]
-    fn use_item_required = impl_Foo_for_ref::use_item_required<'a, T>[TraitClause0]
-    fn use_item_provided<Clause0_Item, TraitClause0_1: (Option<&'a T>[{built_in impl Sized for &'a T}]: test_crate::Foo<'a, Clause0_Item>)> = impl_Foo_for_ref::use_item_provided<'a, T, Clause0_Item>[TraitClause0, TraitClause0_1]
+    fn use_item_required = impl_Foo_Option_for_ref::use_item_required<'a, T>[TraitClause0]
+    fn use_item_provided<Clause0_Item, TraitClause0_1: (Option<&'a T>[{built_in impl Sized for &'a T}]: test_crate::Foo<'a, Clause0_Item>)> = impl_Foo_Option_for_ref::use_item_provided<'a, T, Clause0_Item>[TraitClause0, TraitClause0_1]
     non-dyn-compatible
 }
 
@@ -310,7 +310,7 @@ fn call_fn()
     storage_live(_1)
     storage_live(_2)
     _2 = Option::None {  }
-    _1 = external_use_item<'21, &'21 bool, Option<&'21 bool>[{built_in impl Sized for &'21 bool}], &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Foo_for_ref<'21, bool>[{built_in impl Sized for bool}], impl_Foo_for_Option<'21, &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Copy_for_ref<'21, bool>]](move _2)
+    _1 = external_use_item<'21, &'21 bool, Option<&'21 bool>[{built_in impl Sized for &'21 bool}], &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Foo_Option_for_ref<'21, bool>[{built_in impl Sized for bool}], impl_Foo_for_Option<'21, &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Copy_for_ref<'21, bool>]](move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
     storage_dead(_1)
@@ -346,7 +346,7 @@ trait test_crate::loopy::Bar<Self, Self_BarTy>
 }
 
 // Full name: test_crate::loopy::{impl test_crate::loopy::Bar<bool> for ()}
-impl "impl_Bar_for_unit" test_crate::loopy::Bar<bool> for () {
+impl "impl_Bar_bool_for_unit" test_crate::loopy::Bar<bool> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (bool: Sized) = {built_in impl Sized for bool}
     vtable: lazy
@@ -368,7 +368,7 @@ impl "impl_Foo_for_unit" test_crate::loopy::Foo for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause2: ((): test_crate::loopy::Foo) = impl_Foo_for_unit
-    proof ImpliedClause3: ((): test_crate::loopy::Bar<bool>) = impl_Bar_for_unit
+    proof ImpliedClause3: ((): test_crate::loopy::Bar<bool>) = impl_Bar_bool_for_unit
     type FooTy = ()
     type Self_Clause3_BarTy = bool
     vtable: lazy
@@ -392,7 +392,7 @@ impl "impl_Baz_unit_for_unit" Baz<()> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause2: ((): Baz<()>) = impl_Baz_unit_for_unit
-    proof ImpliedClause3: ((): test_crate::loopy::Bar<bool>) = impl_Bar_for_unit
+    proof ImpliedClause3: ((): test_crate::loopy::Bar<bool>) = impl_Bar_bool_for_unit
     proof ImpliedClause4: (usize: Sized) = {built_in impl Sized for usize}
     type BazTy = usize
     type Self_Clause3_BarTy = bool
@@ -409,7 +409,7 @@ trait test_crate::loopy_with_generics::Bar<'a, Self, T, U, Self_BarTy>
 }
 
 // Full name: test_crate::loopy_with_generics::{impl test_crate::loopy_with_generics::Bar<'a, u8, T, &'a T> for ()}
-impl<'a, T> "impl_Bar_u8_for_unit" test_crate::loopy_with_generics::Bar<'a, u8, T, &'a T> for ()
+impl<'a, T> "impl_Bar_u8_ref_for_unit" test_crate::loopy_with_generics::Bar<'a, u8, T, &'a T> for ()
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -439,7 +439,7 @@ impl "impl_Foo_u16_for_unit" test_crate::loopy_with_generics::Foo<'static, u16> 
     proof ImpliedClause1: (u16: Sized) = {built_in impl Sized for u16}
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause3: ((): test_crate::loopy_with_generics::Foo<'static, u16>) = impl_Foo_u16_for_unit
-    proof ImpliedClause4: ((): test_crate::loopy_with_generics::Bar<'static, u8, Option<u16>[{built_in impl Sized for u16}], &'_ Option<u16>[{built_in impl Sized for u16}]>) = impl_Bar_u8_for_unit<'_, Option<u16>[{built_in impl Sized for u16}]>[{built_in impl Sized for Option<u16>[{built_in impl Sized for u16}]}]
+    proof ImpliedClause4: ((): test_crate::loopy_with_generics::Bar<'static, u8, Option<u16>[{built_in impl Sized for u16}], &'_ Option<u16>[{built_in impl Sized for u16}]>) = impl_Bar_u8_ref_for_unit<'_, Option<u16>[{built_in impl Sized for u16}]>[{built_in impl Sized for Option<u16>[{built_in impl Sized for u16}]}]
     type FooTy = ()
     type Self_Clause4_BarTy = &'_ Option<u16>[{built_in impl Sized for u16}]
     vtable: lazy
@@ -470,7 +470,7 @@ where
 }
 
 // Full name: test_crate::params::{impl test_crate::params::Foo<'a, Option<T>[TraitClause0], &'a (), &'a (Option<T>[TraitClause0], &'a ())> for ()}
-impl<'a, T> "impl_Foo_Option_for_unit" test_crate::params::Foo<'a, Option<T>[TraitClause0], &'a (), &'a (Option<T>[TraitClause0], &'a ())> for ()
+impl<'a, T> "impl_Foo_Option_ref_ref_for_unit" test_crate::params::Foo<'a, Option<T>[TraitClause0], &'a (), &'a (Option<T>[TraitClause0], &'a ())> for ()
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -478,7 +478,7 @@ where
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
     proof ImpliedClause2: (&'a (): Sized) = {built_in impl Sized for &'a ()}
-    proof ImpliedClause3: (&'a (Option<T>[TraitClause0], &'a ()): Sized) = impl_Foo_Option_for_unit<'a, T>[TraitClause0]::ImpliedClause3
+    proof ImpliedClause3: (&'a (Option<T>[TraitClause0], &'a ()): Sized) = impl_Foo_Option_ref_ref_for_unit<'a, T>[TraitClause0]::ImpliedClause3
     vtable: lazy
 }
 

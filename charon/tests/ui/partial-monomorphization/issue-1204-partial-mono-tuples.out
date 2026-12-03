@@ -14,15 +14,17 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<(&_ mut _, &_ mut _)>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
+pub trait MetaSized::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
 
+// Full name: core::marker::Sized::<(&_ mut _, &_ mut _)>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
+pub trait Sized::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<(&_ mut _, &_ mut _)><'_0, '_1, T1>)
+    proof ImpliedClause0: (T0: MetaSized::<(&_ mut _, &_ mut _)><'_0, '_1, T1>)
     non-dyn-compatible
 }
 
@@ -41,8 +43,9 @@ struct (_, _)<A, B> {
   _1: B,
 }
 
+// Full name: core::marker::Destruct::<(&_ mut _, &_ mut _)>
 #[lang_item(Destruct)]
-pub trait core::marker::Destruct::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
+pub trait Destruct::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
 {
     fn drop_glue<'_0_1, Outlives0: ((&'_0 mut T0, &'_1 mut T1): '_0_1)>;
     non-dyn-compatible
@@ -65,16 +68,17 @@ where
     return
 }
 
-fn test_crate::id::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>(x: (&'_0 mut T0, &'_1 mut T1)) -> (&'_0 mut T0, &'_1 mut T1)
+// Full name: test_crate::id::<(&_ mut _, &_ mut _)>
+fn id::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>(x: (&'_0 mut T0, &'_1 mut T1)) -> (&'_0 mut T0, &'_1 mut T1)
 where
-    TraitClause0: (T0: core::marker::Sized::<(&_ mut _, &_ mut _)><'_0, '_1, T1>),
+    TraitClause0: (T0: Sized::<(&_ mut _, &_ mut _)><'_0, '_1, T1>),
 {
     let mut _0: (&'_0 mut T0, &'_1 mut T1); // return
     let x: (&'_0 mut T0, &'_1 mut T1); // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl core::marker::Destruct::<(&_ mut _, &_ mut _)><'_0, '_1, T1> for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<(&_ mut _, &_ mut _)><'_0, '_1, T1> for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -96,7 +100,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = move x
-    _0 = test_crate::id::<(&_ mut _, &_ mut _)><'85, '86, T, U>[{built_in impl core::marker::Sized::<(&_ mut _, &_ mut _)><'85, '86, U> for T}](move _2)
+    _0 = id::<(&_ mut _, &_ mut _)><'85, '86, T, U>[{built_in impl Sized::<(&_ mut _, &_ mut _)><'85, '86, U> for T}](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

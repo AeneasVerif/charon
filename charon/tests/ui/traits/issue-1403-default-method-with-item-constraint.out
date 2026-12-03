@@ -47,10 +47,10 @@ where
 }
 
 // Full name: test_crate::{impl Trait<A> for ()}
-impl "impl_Trait_for_unit" Trait<A> for () {
+impl "impl_Trait_A_for_unit" Trait<A> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (A: Sized) = {built_in impl Sized for A}
-    fn method<'_0_1, Clause0_Assoc, TraitClause0_1: ((): Trait<Clause0_Assoc>), TypeConstraint0: impl_Trait_for_unit::Assoc = B> = method<'_0_1, (), Clause0_Assoc>[impl_Trait_for_unit, TraitClause0_1]
+    fn method<'_0_1, Clause0_Assoc, TraitClause0_1: ((): Trait<Clause0_Assoc>), TypeConstraint0: impl_Trait_A_for_unit::Assoc = B> = method<'_0_1, (), Clause0_Assoc>[impl_Trait_A_for_unit, TraitClause0_1]
     non-dyn-compatible
 }
 

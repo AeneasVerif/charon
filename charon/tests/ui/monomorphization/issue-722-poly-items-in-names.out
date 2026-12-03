@@ -33,7 +33,8 @@ struct Point::<i32> {
   z: i32,
 }
 
-pub const test_crate::{impl SomeTrait for Point::<i32>}::some_method::{promoted_const}: str = "assertion failed: self.x > 0 && self.y < 100 && self.z != 0" with_metadata(59usize)
+// Full name: test_crate::{impl SomeTrait for Point::<i32>}::some_method::{promoted_const}
+pub const {promoted_const}: str = "assertion failed: self.x > 0 && self.y < 100 && self.z != 0" with_metadata(59usize)
 
 // Full name: test_crate::{impl SomeTrait for Point::<i32>}::some_method
 fn some_method<'_0>(self: &'_0 Point::<i32>)
@@ -84,7 +85,7 @@ fn some_method<'_0>(self: &'_0 Point::<i32>)
         storage_dead(_3)
     }
     storage_live(_8)
-    _8 = &test_crate::{impl SomeTrait for Point::<i32>}::some_method::{promoted_const} with_metadata(const 59usize)
+    _8 = &{promoted_const} with_metadata(const 59usize)
     panic(panic(move _8))
     ↳⚡ storage_dead(self)
         storage_dead(_8)

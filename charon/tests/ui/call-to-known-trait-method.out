@@ -163,7 +163,7 @@ where
 }
 
 // Full name: test_crate::{impl Trait<B, (A, B)> for Struct<A>[TraitClause0]}
-impl<A, B> "impl_Trait_for_Struct" Trait<B, (A, B)> for Struct<A>[TraitClause0]
+impl<A, B> "impl_Trait_tuple_for_Struct" Trait<B, (A, B)> for Struct<A>[TraitClause0]
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),

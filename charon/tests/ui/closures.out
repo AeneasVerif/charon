@@ -2182,7 +2182,7 @@ where
 {}
 
 // Full name: test_crate::test_closure_clone::{impl Fn<(T,), T> for test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1]}::call
-extern "rust-call" fn {impl Fn<(T,), T> for test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1]}::call<'_0, T>(_1: &'_0 test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1], tupled_args: (T,)) -> T
+extern "rust-call" fn impl_Fn_tuple_for_closure::call<'_0, T>(_1: &'_0 test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1], tupled_args: (T,)) -> T
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
@@ -2247,7 +2247,7 @@ where
     storage_live(_6)
     _6 = move x
     _5 = (move _6,)
-    _0 = {impl Fn<(T,), T> for test_crate::test_closure_clone::{closure}<T>[TraitClause0, TraitClause1]}::call<'4, T>[TraitClause0, TraitClause1](move _3, move _5)
+    _0 = impl_Fn_tuple_for_closure::call<'4, T>[TraitClause0, TraitClause1](move _3, move _5)
     ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue<'5, T>] _5
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
@@ -2280,7 +2280,7 @@ where
 struct test_crate::test_array_map::{closure} {}
 
 // Full name: test_crate::test_array_map::{impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut
-extern "rust-call" fn {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut<'_0>(_1: &'_0 mut test_crate::test_array_map::{closure}, tupled_args: (i32,)) -> i32
+extern "rust-call" fn impl_FnMut_tuple_i32_for_closure::call_mut<'_0>(_1: &'_0 mut test_crate::test_array_map::{closure}, tupled_args: (i32,)) -> i32
 {
     let mut _0: i32; // return
     let mut _1: &'1 mut test_crate::test_array_map::{closure}; // arg #1
@@ -2298,7 +2298,7 @@ extern "rust-call" fn {impl FnMut<(i32,), i32> for test_crate::test_array_map::{
 }
 
 // Full name: test_crate::test_array_map::{impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure}}::call_once
-extern "rust-call" fn {impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure}}::call_once(_1: test_crate::test_array_map::{closure}, _2: (i32,)) -> i32
+extern "rust-call" fn impl_FnOnce_tuple_i32_for_closure::call_once(_1: test_crate::test_array_map::{closure}, _2: (i32,)) -> i32
 {
     let mut _0: i32; // return
     let mut _1: test_crate::test_array_map::{closure}; // arg #1
@@ -2308,7 +2308,7 @@ extern "rust-call" fn {impl FnOnce<(i32,), i32> for test_crate::test_array_map::
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut<'3>(move _3, move _2)
+    _0 = impl_FnMut_tuple_i32_for_closure::call_mut<'3>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -2320,22 +2320,22 @@ extern "rust-call" fn {impl FnOnce<(i32,), i32> for test_crate::test_array_map::
 }
 
 // Full name: test_crate::test_array_map::{impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure}}
-impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure} {
+impl "impl_FnOnce_tuple_i32_for_closure" FnOnce<(i32,), i32> for test_crate::test_array_map::{closure} {
     proof ImpliedClause0: (test_crate::test_array_map::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::test_array_map::{closure}}
     proof ImpliedClause1: ((i32,): Sized) = {built_in impl Sized for (i32,)}
     proof ImpliedClause2: ((i32,): Tuple) = {built_in impl Tuple for (i32,)}
     proof ImpliedClause3: (i32: Sized) = {built_in impl Sized for i32}
-    fn call_once = {impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure}}::call_once
+    fn call_once = impl_FnOnce_tuple_i32_for_closure::call_once
     vtable: lazy
 }
 
 // Full name: test_crate::test_array_map::{impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}
-impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure} {
+impl "impl_FnMut_tuple_i32_for_closure" FnMut<(i32,), i32> for test_crate::test_array_map::{closure} {
     proof ImpliedClause0: (test_crate::test_array_map::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::test_array_map::{closure}}
-    proof ImpliedClause1: (test_crate::test_array_map::{closure}: FnOnce<(i32,), i32>) = {impl FnOnce<(i32,), i32> for test_crate::test_array_map::{closure}}
+    proof ImpliedClause1: (test_crate::test_array_map::{closure}: FnOnce<(i32,), i32>) = impl_FnOnce_tuple_i32_for_closure
     proof ImpliedClause2: ((i32,): Sized) = {built_in impl Sized for (i32,)}
     proof ImpliedClause3: ((i32,): Tuple) = {built_in impl Tuple for (i32,)}
-    fn call_mut<'_0_1> = {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}::call_mut<'_0_1>
+    fn call_mut<'_0_1> = impl_FnMut_tuple_i32_for_closure::call_mut<'_0_1>
     vtable: lazy
 }
 
@@ -2352,7 +2352,7 @@ pub fn test_array_map(x: [i32; 256usize]) -> [i32; 256usize]
     _2 = copy x
     storage_live(_3)
     _3 = test_crate::test_array_map::{closure} {  }
-    _0 = map<i32, test_crate::test_array_map::{closure}, i32, 256usize>[{built_in impl Sized for i32}, {built_in impl Sized for test_crate::test_array_map::{closure}}, {built_in impl Sized for i32}, {impl FnMut<(i32,), i32> for test_crate::test_array_map::{closure}}, {built_in impl Destruct for test_crate::test_array_map::{closure}}, {built_in impl Destruct for i32}, {built_in impl Destruct for i32}](move _2, move _3)
+    _0 = map<i32, test_crate::test_array_map::{closure}, i32, 256usize>[{built_in impl Sized for i32}, {built_in impl Sized for test_crate::test_array_map::{closure}}, {built_in impl Sized for i32}, impl_FnMut_tuple_i32_for_closure, {built_in impl Destruct for test_crate::test_array_map::{closure}}, {built_in impl Destruct for i32}, {built_in impl Destruct for i32}](move _2, move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -2366,7 +2366,7 @@ struct test_crate::test_fnmut_with_ref::{closure}<'_0> {
 }
 
 // Full name: test_crate::test_fnmut_with_ref::{impl FnMut<(&'_1 usize,), ()> for test_crate::test_fnmut_with_ref::{closure}<'_0>}::call_mut
-extern "rust-call" fn {impl FnMut<(&'_1 usize,), ()> for test_crate::test_fnmut_with_ref::{closure}<'_0>}::call_mut<'_0, '_1, '_2>(_1: &'_2 mut test_crate::test_fnmut_with_ref::{closure}<'_0>, tupled_args: (&'_1 usize,))
+extern "rust-call" fn impl_FnMut_tuple_unit_for_closure::call_mut<'_0, '_1, '_2>(_1: &'_2 mut test_crate::test_fnmut_with_ref::{closure}<'_0>, tupled_args: (&'_1 usize,))
 where
     Outlives0: ('_0: '_2),
 {
@@ -2438,7 +2438,7 @@ fn test_fnmut_with_ref()
     _8 = &(*_9)
     _7 = &(*_8)
     _6 = (move _7,)
-    _4 = {impl FnMut<(&'_1 usize,), ()> for test_crate::test_fnmut_with_ref::{closure}<'_0>}::call_mut<'24, '25, '36>(move _5, move _6)
+    _4 = impl_FnMut_tuple_unit_for_closure::call_mut<'24, '25, '36>(move _5, move _6)
     ↳⚡ storage_dead(_9)
         storage_dead(_12)
         storage_dead(_11)

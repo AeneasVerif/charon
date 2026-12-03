@@ -327,5 +327,25 @@ impl TransformPass for Transform {
             }
             trait_decls[trait_id].methods = methods;
         }
+
+        // Names contain copies of the trait impl headers, which also need to be updated.
+        let mut item_names = mem::take(&mut ctx.translated.item_names);
+        for name in item_names.values_mut() {
+            for elem in &mut name.name {
+                if let PathElem::Impl(ImplElem::Trait(_, impl_trait)) = elem {
+                    let mut visitor =
+                        OutlivesGatherer::new(&mut impl_trait.params, type_decls, trait_decls);
+                    visitor.visit(&mut impl_trait.skip_binder);
+                    visitor.finish();
+                }
+            }
+        }
+        // We try to be a bit efficient and not recompute names again!
+        for mut item in ctx.translated.all_items_mut() {
+            if let Some(name) = item_names.get(&item.as_ref().id()) {
+                item.item_meta().name = name.clone();
+            }
+        }
+        ctx.translated.item_names = item_names;
     }
 }

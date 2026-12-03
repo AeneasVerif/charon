@@ -144,7 +144,7 @@ struct Point {
 }
 
 // Full name: test_crate::{impl Drop for Point}::drop::{promoted_const}
-pub const test_crate::impl_Drop_for_Point::drop::{promoted_const}: str = "Dropping Point\n" with_metadata(15usize)
+pub const {promoted_const}: str = "Dropping Point\n" with_metadata(15usize)
 
 // Full name: test_crate::{impl Drop for Point}::drop
 pub fn drop<'_0>(self: &'_0 mut Point)
@@ -159,7 +159,7 @@ pub fn drop<'_0>(self: &'_0 mut Point)
     storage_live(_2)
     storage_live(_3)
     storage_live(_4)
-    _4 = &test_crate::impl_Drop_for_Point::drop::{promoted_const} with_metadata(const 15usize)
+    _4 = &{promoted_const} with_metadata(const 15usize)
     _3 = from_str::<'_>(move _4)
     ↳⚡ storage_dead(self)
         storage_dead(_4)

@@ -280,6 +280,8 @@ pub fn run_transformation_passes(options: &CliOpts, ctx: &mut TransformCtx) {
         global(&normalize::partial_monomorphization::Transform),
         // Provide expressions describing the language-guaranteed properties of each type layout.
         global(&add_missing_info::compute_layout_guarantees::Transform),
+        // Recompute short names, as names may have changed since we first computed them.
+        global(&add_missing_info::compute_short_names::Transform),
         // Reorder the graph of dependencies and compute the strictly connex components to:
         // - compute the order in which to extract the definitions
         // - find the recursive definitions

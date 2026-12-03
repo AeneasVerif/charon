@@ -37,7 +37,7 @@ trait Apply<Self, A, Self_Output>
 struct F {}
 
 // Full name: test_crate::{impl Apply<(), ()> for F}
-impl "impl_Apply_unit_for_F" Apply<(), ()> for F {
+impl "impl_Apply_unit_unit_for_F" Apply<(), ()> for F {
     proof ImpliedClause0: (F: MetaSized) = {built_in impl MetaSized for F}
     proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
@@ -140,7 +140,7 @@ fn g()
     storage_dead(_4)
     storage_live(_5)
     _5 = F {  }
-    _1 = impl_Iter_for_Empty::map<'5, (), (), F>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, {built_in impl Sized for F}, impl_Apply_unit_for_F](move _2, move _5)
+    _1 = impl_Iter_for_Empty::map<'5, (), (), F>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, {built_in impl Sized for F}, impl_Apply_unit_unit_for_F](move _2, move _5)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_2)

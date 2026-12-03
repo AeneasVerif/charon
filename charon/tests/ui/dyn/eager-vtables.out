@@ -56,7 +56,7 @@ struct test_crate::Foo::{vtable} {
 struct S {}
 
 // Full name: test_crate::{impl Debug for S}::fmt::{promoted_const}
-pub const test_crate::impl_Debug_for_S::fmt::{promoted_const}: str = "S" with_metadata(1usize)
+pub const impl_Debug_for_S::fmt::{promoted_const}: str = "S" with_metadata(1usize)
 
 // Full name: test_crate::{impl Debug for S}::fmt
 #[inline(hint)]
@@ -76,7 +76,7 @@ where
     _3 = &two-phase-mut (*f) with_metadata(read f.metadata)
     storage_live(_4)
     storage_live(_5)
-    _5 = &test_crate::impl_Debug_for_S::fmt::{promoted_const} with_metadata(const 1usize)
+    _5 = &impl_Debug_for_S::fmt::{promoted_const} with_metadata(const 1usize)
     _4 = &(*_5) with_metadata(read _5.metadata)
     _0 = write_str<'2, '28, '29>(move _3, move _4)
     ↳⚡ storage_dead(f)

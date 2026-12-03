@@ -25,7 +25,7 @@ pub trait HasOutput<Self, Self_Output>
 }
 
 // Full name: test_crate::{impl HasOutput<()> for ()}
-impl "impl_HasOutput_for_unit" HasOutput<()> for () {
+impl "impl_HasOutput_unit_for_unit" HasOutput<()> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
     vtable: lazy
@@ -40,9 +40,9 @@ pub trait HasOutput2<Self, Self_Clause1_Output>
 }
 
 // Full name: test_crate::{impl HasOutput2<()> for ()}
-impl "impl_HasOutput2_for_unit" HasOutput2<()> for () {
+impl "impl_HasOutput2_unit_for_unit" HasOutput2<()> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
-    proof ImpliedClause1: ((): HasOutput<()>) = impl_HasOutput_for_unit
+    proof ImpliedClause1: ((): HasOutput<()>) = impl_HasOutput_unit_for_unit
     vtable: lazy
 }
 
@@ -95,7 +95,7 @@ fn main()
     let mut _0: (); // return
 
     storage_live(_0)
-    _0 = take<Wrapper<()>[{built_in impl Sized for ()}], ()>[{built_in impl Sized for Wrapper<()>[{built_in impl Sized for ()}]}, impl_HasOutput2_for_Wrapper<(), ()>[{built_in impl Sized for ()}, impl_HasOutput2_for_unit]]()
+    _0 = take<Wrapper<()>[{built_in impl Sized for ()}], ()>[{built_in impl Sized for Wrapper<()>[{built_in impl Sized for ()}]}, impl_HasOutput2_for_Wrapper<(), ()>[{built_in impl Sized for ()}, impl_HasOutput2_unit_for_unit]]()
     ↳⚡ unwind_continue
     return
 }

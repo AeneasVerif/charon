@@ -204,6 +204,7 @@ impl TransformCtx {
 
     /// Iterate mutably over all items, keeping access to `self`. To make this work, we move out
     /// each item before iterating over it. Items added during traversal will not be iterated over.
+    /// This keeps `item_names` up to date with changes to the item names.
     pub fn for_each_item_mut(&mut self, mut f: impl for<'a> FnMut(&'a mut Self, ItemRefMut<'a>)) {
         for id in self.translated.all_ids() {
             if let Some(mut decl) = self.translated.remove_item_temporarily(id) {
@@ -211,6 +212,10 @@ impl TransformCtx {
                 let span = decl.as_ref().item_meta().span;
                 self.with_def_id(id, is_local, span, |ctx| f(ctx, decl.as_mut()));
                 decl.as_mut().item_meta().has_errors |= self.errors.borrow().item_has_errors(id);
+                let name = &decl.as_ref().item_meta().name;
+                if self.translated.item_names.get(&id) != Some(name) {
+                    self.translated.item_names.insert(id, name.clone());
+                }
                 self.translated.put_item_back(id, decl);
             }
         }

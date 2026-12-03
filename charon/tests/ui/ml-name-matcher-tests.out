@@ -209,7 +209,7 @@ trait Trait<Self, T>
 #[pattern::pass("test_crate::{test_crate::Trait<alloc::boxed::Box<@T>, core::option::Option<@U>>}::method<@T, @U>")]
 #[pattern::pass("test_crate::{test_crate::Trait<@T, @U>}::method<@T, @U>")]
 #[pattern::fail("test_crate::Trait<@T>::method")]
-fn impl_Trait_Option_for_Box_Global::method<T, U>()
+fn impl_Trait_Option_for_Box::method<T, U>()
 where
     TraitClause0: (T: Sized),
     TraitClause1: (U: Sized),
@@ -222,13 +222,13 @@ where
 }
 
 // Full name: test_crate::{impl Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]}
-impl<T> "impl_Trait_Option_for_Box_Global" Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]
+impl<T> "impl_Trait_Option_for_Box" Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]
 where
     TraitClause0: (T: Sized),
 {
     proof ImpliedClause0: (Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]: MetaSized) = {built_in impl MetaSized for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
-    fn method<U, TraitClause0_1: (U: Sized)> = impl_Trait_Option_for_Box_Global::method<T, U>[TraitClause0, TraitClause0_1]
+    fn method<U, TraitClause0_1: (U: Sized)> = impl_Trait_Option_for_Box::method<T, U>[TraitClause0, TraitClause0_1]
     non-dyn-compatible
 }
 

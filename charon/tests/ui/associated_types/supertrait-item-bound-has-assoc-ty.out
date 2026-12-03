@@ -41,17 +41,17 @@ pub trait ChildTrait<Self, Self_Clause1_FromParent, Self_Clause1_Clause2_Target>
 }
 
 // Full name: test_crate::{impl WithTarget<u32> for u32}
-impl "impl_WithTarget_for_u32" WithTarget<u32> for u32 {
+impl "impl_WithTarget_u32_for_u32" WithTarget<u32> for u32 {
     proof ImpliedClause0: (u32: MetaSized) = {built_in impl MetaSized for u32}
     proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
     vtable: lazy
 }
 
 // Full name: test_crate::{impl ParentTrait<u32, u32> for u32}
-impl "impl_ParentTrait_for_u32" ParentTrait<u32, u32> for u32 {
+impl "impl_ParentTrait_u32_u32_for_u32" ParentTrait<u32, u32> for u32 {
     proof ImpliedClause0: (u32: MetaSized) = {built_in impl MetaSized for u32}
     proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
-    proof ImpliedClause2: (u32: WithTarget<u32>) = impl_WithTarget_for_u32
+    proof ImpliedClause2: (u32: WithTarget<u32>) = impl_WithTarget_u32_for_u32
     vtable: lazy
 }
 
@@ -68,9 +68,9 @@ pub fn convert(x: u32) -> u32
 }
 
 // Full name: test_crate::{impl ChildTrait<u32, u32> for u32}
-impl "impl_ChildTrait_for_u32" ChildTrait<u32, u32> for u32 {
+impl "impl_ChildTrait_u32_u32_for_u32" ChildTrait<u32, u32> for u32 {
     proof ImpliedClause0: (u32: MetaSized) = {built_in impl MetaSized for u32}
-    proof ImpliedClause1: (u32: ParentTrait<u32, u32>) = impl_ParentTrait_for_u32
+    proof ImpliedClause1: (u32: ParentTrait<u32, u32>) = impl_ParentTrait_u32_u32_for_u32
     fn convert = convert
     non-dyn-compatible
 }

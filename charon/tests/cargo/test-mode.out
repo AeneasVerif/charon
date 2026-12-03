@@ -43,7 +43,8 @@ fn answer() -> u32
     return
 }
 
-pub const test_mode::tests::plain#1::{promoted_const}: str = "assertion failed: super::answer() == 42" with_metadata(39usize)
+// Full name: test_mode::tests::plain#1::{promoted_const}
+pub const {promoted_const}: str = "assertion failed: super::answer() == 42" with_metadata(39usize)
 
 // Full name: test_mode::tests::plain#1
 #[test]
@@ -66,7 +67,7 @@ fn plain()
         storage_dead(_2)
         storage_live(_3)
         storage_live(_4)
-        _4 = &test_mode::tests::plain#1::{promoted_const} with_metadata(const 39usize)
+        _4 = &{promoted_const} with_metadata(const 39usize)
         _3 = panic(move _4)
         ↳⚡ unwind_continue
     }

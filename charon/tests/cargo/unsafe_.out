@@ -34,7 +34,8 @@ struct () {}
 pub fn _print<'_0>(_1: Arguments<'_0>)
 = <opaque>
 
-pub const unsafe::main::{promoted_const}: str = "Hello, world!\n" with_metadata(14usize)
+// Full name: unsafe::main::{promoted_const}
+pub const {promoted_const}: str = "Hello, world!\n" with_metadata(14usize)
 
 // Full name: unsafe::main
 fn main()
@@ -48,7 +49,7 @@ fn main()
     storage_live(_1)
     storage_live(_2)
     storage_live(_3)
-    _3 = &unsafe::main::{promoted_const} with_metadata(const 14usize)
+    _3 = &{promoted_const} with_metadata(const 14usize)
     _2 = from_str<'0>(move _3)
     ↳⚡ unwind_continue
     _1 = _print<'11>(move _2)
