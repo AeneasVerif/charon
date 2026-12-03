@@ -433,14 +433,13 @@ impl<'tcx> TranslateCtx<'tcx> {
             // These items keep the base name.
             None | Some(Initializer) => {}
 
-            Some(kind @ (TraitAliasImpl | DestructImpl | FnImpl(_))) => {
+            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_))) => {
                 if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
-            Some(MarkerImpl) => unreachable!("marker impls are only used as vtable item sources"),
             Some(DropGlueMethodDef) => {
                 name.name
                     .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));

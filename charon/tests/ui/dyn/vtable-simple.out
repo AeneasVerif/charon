@@ -28,7 +28,8 @@ pub trait Clone<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::clone::impls::{impl Clone for i32}::clone
 pub fn clone<'_0>(_1: &'_0 i32) -> i32
@@ -141,7 +142,7 @@ vtable impl_Modifiable_for_i32::{vtable}<T>: test_crate::Modifiable::{vtable}<T>
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
- = test_crate::Modifiable::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<i32> }
+ = test_crate::Modifiable::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}
 impl<T> "impl_Modifiable_for_i32" Modifiable<T> for i32

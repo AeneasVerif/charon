@@ -55,7 +55,8 @@ where
   Err { _0: E },
 }
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::alloc::Allocator
 pub unsafe trait Allocator<Self>
@@ -750,7 +751,7 @@ where
     TraitClause3: (Args: Tuple),
     TraitClause4: (F: FnOnce<Args>),
     TraitClause5: (A: Allocator),
- = core::ops::function::FnOnce::{vtable} { size: size_of::<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(), align: align_of::<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(), drop: fnptr({vtable_drop_shim}<'_, Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]), method_call_once: fnptr({vtable_method}<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]), super_trait_0: &core::marker::MetaSized::{vtable}<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]> }
+ = core::ops::function::FnOnce::{vtable} { size: size_of::<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(), align: align_of::<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(), drop: fnptr({vtable_drop_shim}<'_, Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]), method_call_once: fnptr({vtable_method}<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]), super_trait_0: &impl_MetaSized_for_T::{vtable}<Box<F, A>[TraitClause1, TraitClause2, TraitClause5]> }
 
 // Full name: alloc::boxed::{impl FnOnce<Args> for Box<F, A>[TraitClause1, TraitClause2, TraitClause5]}
 impl<Args, F, A> "impl_FnOnce_for_Box" FnOnce<Args> for Box<F, A>[TraitClause1, TraitClause2, TraitClause5]

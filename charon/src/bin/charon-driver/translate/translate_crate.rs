@@ -133,12 +133,10 @@ impl<'tcx> TransItemSource<'tcx> {
                 // to their parent.
                 item = self.item.with_def_id(s, &parent);
             }
-            front::DerivedItemKind::VTableDef | front::DerivedItemKind::VTableMethodShim => {}
-            front::DerivedItemKind::VTableImpl | front::DerivedItemKind::VTableDropShim => {
-                if item.def_id().as_derived() == Some(&front::DerivedItemKind::MarkerImpl) {
-                    item = item.peel_derived(s);
-                }
-            }
+            front::DerivedItemKind::VTableDef
+            | front::DerivedItemKind::VTableMethodShim
+            | front::DerivedItemKind::VTableImpl
+            | front::DerivedItemKind::VTableDropShim => {}
             _ => return None,
         }
         Some(Self::new(item))

@@ -122,7 +122,7 @@ pub enum DerivedItemKind {
     ClosureAsFnCast,
     /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
     TraitAliasImpl,
-    /// A fictitious `impl<T: Marker> Marker for T {}` impl for marker traits like `Send`. This
+    /// A fictitious `impl<T> Marker for T {}` impl for marker traits like `Send`. This
     /// is used only for vtable generation. The `DefId` is that of the trait.
     MarkerImpl,
     /// The ficticions `drop_glue` method we add to the `Destruct` trait. The `DefId` is that of
@@ -272,7 +272,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
                     || matches!(
                         kind,
-                        DerivedItemKind::VTableDropShim | DerivedItemKind::TraitAliasImpl
+                        DerivedItemKind::VTableDropShim
+                            | DerivedItemKind::TraitAliasImpl
+                            | DerivedItemKind::MarkerImpl
                     ) =>
             {
                 self.clone()
@@ -313,7 +315,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
             }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::VTableDropShim =>
+                    || matches!(
+                        kind,
+                        DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
+                    ) =>
             {
                 ItemPredicates::new(self.clone(), direction, [])
             }
@@ -339,7 +344,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::Real(def_id) => def_id.self_pred(&tcx),
             DefIdBase::DerivedItem(_, kind)
                 if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::TraitAliasImpl =>
+                    || matches!(
+                        kind,
+                        DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl
+                    ) =>
             {
                 None
             }
@@ -879,7 +887,10 @@ impl DefId {
                     ty::ParamEnv::empty()
                 }
             }
-            DefIdBase::DerivedItem(_, DerivedItemKind::TraitAliasImpl) => {
+            DefIdBase::DerivedItem(
+                _,
+                DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl,
+            ) => {
                 let predicates =
                     self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))

@@ -9,7 +9,8 @@ pub trait MetaSized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
@@ -53,7 +54,7 @@ where
 }
 
 // Full name: test_crate::{impl Borrowed<'a, 'b> for ()}::{vtable}
-vtable impl_Borrowed_for_unit::{vtable}<'a, 'b>: test_crate::Borrowed::{vtable}<'a, 'b> = test_crate::Borrowed::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Borrowed_for_unit::{vtable_drop_shim}<'a, 'b, '_>), super_trait_0: &core::marker::MetaSized::{vtable}<()> }
+vtable impl_Borrowed_for_unit::{vtable}<'a, 'b>: test_crate::Borrowed::{vtable}<'a, 'b> = test_crate::Borrowed::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Borrowed_for_unit::{vtable_drop_shim}<'a, 'b, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()> }
 
 // Full name: test_crate::{impl Borrowed<'a, 'b> for ()}
 impl<'a, 'b> "impl_Borrowed_for_unit" Borrowed<'a, 'b> for () {
@@ -194,7 +195,7 @@ unsafe fn impl_Sub_for_unit::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Sub
 }
 
 // Full name: test_crate::{impl Sub for ()}::{vtable}
-vtable impl_Sub_for_unit::{vtable}: test_crate::Sub::{vtable} = test_crate::Sub::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Sub_for_unit::{vtable_drop_shim}<'_>), super_trait_0: &core::marker::MetaSized::{vtable}<()>, super_trait_1: &impl_Alias_for_T::{vtable}<'_, ()>[{built_in impl MetaSized for ()}, for<'b> impl_Borrowed_for_unit<'_, '_>] }
+vtable impl_Sub_for_unit::{vtable}: test_crate::Sub::{vtable} = test_crate::Sub::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Sub_for_unit::{vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, super_trait_1: &impl_Alias_for_T::{vtable}<'_, ()>[{built_in impl MetaSized for ()}, for<'b> impl_Borrowed_for_unit<'_, '_>] }
 
 // Full name: test_crate::{impl Sub for ()}
 impl "impl_Sub_for_unit" Sub for () {

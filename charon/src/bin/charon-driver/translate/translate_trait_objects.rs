@@ -756,9 +756,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let vtable_struct_ref = self.translate_vtable_struct_ref(span, implemented_trait)?;
         let impl_item = vtable_def.this().peel_derived(self.frontend_state());
-        let impl_ref = if impl_item.def_id.as_derived() == Some(&front::DerivedItemKind::MarkerImpl)
-            || self.monomorphize()
-        {
+        let impl_ref = if self.monomorphize() {
             None
         } else {
             Some(self.translate_item(span, &impl_item)?)
@@ -827,31 +825,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         vtable_def: &'a front::FullDef<'tcx>,
     ) -> VTableInstanceData<'tcx, 'a> {
         let s = self.frontend_state_with_id();
-        let impl_ref = vtable_def.this().peel_derived(s);
-        match (&impl_ref.def_id.base, vtable_def.kind()) {
-            (_, front::FullDefKind::TraitImpl(timpl)) => {
-                // The methods are indexed in the order provided by the frontend, which is the order of the
-                // trait declaration.
-                let methods: IndexVec<TraitMethodId, _> = timpl
-                    .items(s)
-                    .iter()
-                    .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
-                    .collect();
-                VTableInstanceData {
-                    implemented_trait_ref: &timpl.trait_pred().trait_ref,
-                    implied_trait_proofs: timpl.implied_trait_proofs(),
-                    methods,
-                }
-            }
-            (
-                front::DefIdBase::DerivedItem(_, front::DerivedItemKind::MarkerImpl),
-                front::FullDefKind::Trait(t),
-            ) => VTableInstanceData {
-                implemented_trait_ref: &t.self_predicate().trait_ref,
-                implied_trait_proofs: t.implied_trait_proofs(s),
-                methods: IndexVec::new(),
-            },
-            _ => unreachable!(),
+        let timpl = vtable_def.kind().as_trait_impl().unwrap();
+        // The methods are indexed in the order provided by the frontend, which is the order of the
+        // trait declaration.
+        let methods: IndexVec<TraitMethodId, _> = timpl
+            .items(s)
+            .iter()
+            .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
+            .collect();
+        VTableInstanceData {
+            implemented_trait_ref: &timpl.trait_pred().trait_ref,
+            implied_trait_proofs: timpl.implied_trait_proofs(),
+            methods,
         }
     }
 
@@ -1153,11 +1138,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         let impl_ref = def.this().peel_derived(self.frontend_state());
         let impl_def = self.frontend_def(&impl_ref)?;
-        let trait_pred = match impl_def.kind() {
-            front::FullDefKind::TraitImpl(timpl) => timpl.trait_pred(),
-            front::FullDefKind::Trait(t) => t.self_predicate(),
-            _ => unreachable!(),
-        };
+        let trait_pred = impl_def.kind().as_trait_impl().unwrap().trait_pred();
         let TyKind::Ref(borrow_region, _, _) = signature.inputs[0].kind() else {
             unreachable!();
         };

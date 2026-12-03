@@ -240,18 +240,7 @@ where
                     })
                 }
                 DerivedItemKind::VTableDropShim => {
-                    let trait_ref = match base_def.kind() {
-                        FullDefKind::TraitImpl(timpl) => timpl.rustc_trait_ref,
-                        FullDefKind::Trait(t) => {
-                            let trait_ref = &t.self_predicate.trait_ref;
-                            ty::TraitRef::new_from_args(
-                                tcx,
-                                trait_ref.def_id.real_rust_def_id(),
-                                trait_ref.rustc_args(s),
-                            )
-                        }
-                        _ => unreachable!(),
-                    };
+                    let trait_ref = base_def.kind().as_trait_impl().unwrap().rustc_trait_ref;
                     let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)
                         .expect("a vtable drop shim requires a dyn-compatible trait");
                     let drop_method = tcx
@@ -279,7 +268,7 @@ where
                         inline: InlineAttr::None,
                     })
                 }
-                DerivedItemKind::TraitAliasImpl => {
+                DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl => {
                     let rustc_trait_ref = ty::TraitRef::new_from_args(
                         tcx,
                         base.real_rust_def_id(),
@@ -293,7 +282,11 @@ where
                             is_positive: true,
                         },
                         rustc_trait_ref,
-                        is_unsafe: false,
+                        is_unsafe: match base_def.kind() {
+                            FullDefKind::Trait(t) => t.is_unsafe(),
+                            FullDefKind::TraitAlias(_) => false,
+                            _ => unreachable!(),
+                        },
                         implied_trait_proofs: solve_item_implied_traits(
                             s,
                             base.clone(),
@@ -496,9 +489,7 @@ where
                     })
                 }
                 // Other derived items reuse the base kind.
-                DerivedItemKind::MarkerImpl
-                | DerivedItemKind::VTableDef
-                | DerivedItemKind::VTableImpl => base_def.kind().clone(),
+                DerivedItemKind::VTableDef | DerivedItemKind::VTableImpl => base_def.kind().clone(),
             };
             source_span = base_def.source_span;
             lang_item = base_def.lang_item;
@@ -940,8 +931,6 @@ pub struct Trait<'tcx> {
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
     /// trait is dyn-compatible.
     dyn_self: Option<Ty<'tcx>>,
-    /// Computed on demand, see [`Trait::implied_trait_proofs`].
-    implied_trait_proofs: OnceCell<Vec<TraitProof<'tcx>>>,
     /// Computed on demand, see [`Trait::items`].
     items: OnceCell<Vec<AssocItem<'tcx>>>,
 }
@@ -952,15 +941,6 @@ impl<'tcx> Trait<'tcx> {
     }
     pub fn implied_predicates(&self) -> &GenericPredicates<'tcx> {
         &self.implied_predicates
-    }
-    /// Proofs of the implied predicates. Most often uses the `Self` clause, except for builtin
-    /// traits like `Sized`.
-    pub fn implied_trait_proofs(&self, s: &impl BaseState<'tcx>) -> &[TraitProof<'tcx>] {
-        self.implied_trait_proofs.get_or_init(|| {
-            let s = &s.with_frontend_owner(&self.def_id);
-            let args = self.args.unwrap_or_else(|| self.def_id.identity_args(s));
-            solve_item_implied_traits(s, self.def_id.clone(), args)
-        })
     }
     /// The special `Self: Trait` clause.
     pub fn self_predicate(&self) -> &TraitPredicate<'tcx> {
@@ -1641,7 +1621,6 @@ where
             implied_predicates: get_implied_predicates(s, args),
             self_predicate: get_self_predicate(s, args),
             dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
-            implied_trait_proofs: OnceCell::new(),
             items: OnceCell::new(),
         }),
         RDefKind::TraitAlias { .. } => FullDefKind::TraitAlias(TraitAlias {

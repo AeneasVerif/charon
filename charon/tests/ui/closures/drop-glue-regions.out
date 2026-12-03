@@ -110,9 +110,9 @@ where
     let mut _1: &'3 {closure}<'a, '_1, T>[TraitClause0, TraitClause1]; // arg #1
     let mut tupled_args: (&'_2 u8,); // arg #2
     let arg: &'5 u8; // local
-    let mut _4: (&'19 T, &'20 u8); // anonymous local
-    let mut _5: &'26 T; // anonymous local
-    let mut _6: &'27 u8; // anonymous local
+    let mut _4: (&'21 T, &'22 u8); // anonymous local
+    let mut _5: &'29 T; // anonymous local
+    let mut _6: &'30 u8; // anonymous local
 
     storage_live(_0)
     storage_live(arg)

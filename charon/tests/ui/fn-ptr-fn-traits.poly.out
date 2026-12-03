@@ -18,7 +18,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-vtable core::marker::MetaSized::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
@@ -183,7 +184,7 @@ vtable {impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B> }
+ = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_once: fnptr({impl FnOnce<(A,)> for fn(A) -> B}::call_once::{vtable_method}<A, B>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<fn(A) -> B> }
 
 // Full name: {impl FnOnce<(A,)> for fn(A) -> B}
 impl<A, B> FnOnce<(A,)> for fn(A) -> B
@@ -275,7 +276,7 @@ vtable {impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::F
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+ = core::ops::function::FnMut::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl FnMut<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call_mut: fnptr({impl FnMut<(A,)> for fn(A) -> B}::call_mut::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnOnce<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
 
 // Full name: {impl FnMut<(A,)> for fn(A) -> B}
 impl<A, B> FnMut<(A,)> for fn(A) -> B
@@ -366,7 +367,7 @@ vtable {impl Fn<(A,)> for fn(A) -> B}::{vtable}<A, B>: core::ops::function::Fn::
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
- = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &core::marker::MetaSized::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
+ = core::ops::function::Fn::{vtable} { size: size_of::<fn(A) -> B>(), align: align_of::<fn(A) -> B>(), drop: fnptr({impl Fn<(A,)> for fn(A) -> B}::{vtable_drop_shim}<'_, A, B>[TraitClause0, TraitClause1]), method_call: fnptr({impl Fn<(A,)> for fn(A) -> B}::call::{vtable_method}<'_, A, B>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<fn(A) -> B>, super_trait_1: &{impl FnMut<(A,)> for fn(A) -> B}::{vtable}<A, B>[TraitClause0, TraitClause1] }
 
 // Full name: {impl Fn<(A,)> for fn(A) -> B}
 impl<A, B> Fn<(A,)> for fn(A) -> B
