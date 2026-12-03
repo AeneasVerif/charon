@@ -500,8 +500,8 @@ let rec match_name_with_generics (ctx : ctx) (c : match_config)
       | ImplElemTy bound_ty ->
           match_expr_with_ty ctx c (mk_empty_maps ()) pty bound_ty.binder_value
           && g = TypesUtils.empty_generic_args
-      | ImplElemTrait (impl_id, _, _) ->
-          match_expr_with_trait_impl_id ctx c pty impl_id
+      | ImplElemTrait (_, impl_trait, _) ->
+          match_expr_with_impl_trait ctx c pty impl_trait.binder_value
           && g = TypesUtils.empty_generic_args)
   | [ PWild ], [ _ ] -> true
   | PIdent (pid, pd, pg) :: p, PeIdent (id, d) :: n ->
@@ -529,8 +529,8 @@ let rec match_name_with_generics (ctx : ctx) (c : match_config)
       | ImplElemTy bound_ty ->
           match_expr_with_ty ctx c (mk_empty_maps ()) pty bound_ty.binder_value
           && match_name_with_generics ctx c p n g
-      | ImplElemTrait (impl_id, _, _) ->
-          match_expr_with_trait_impl_id ctx c pty impl_id
+      | ImplElemTrait (_, impl_trait, _) ->
+          match_expr_with_impl_trait ctx c pty impl_trait.binder_value
           && match_name_with_generics ctx c p n g)
   | PWild :: p, _ :: n ->
       (* Wildcard: skip this element in the name *)
@@ -627,17 +627,14 @@ and match_expr_with_ty (ctx : ctx) (c : match_config) (m : maps) (pty : expr)
       match_expr_with_ty ctx c m pty ty
   | _ -> false
 
-and match_expr_with_trait_impl_id (ctx : ctx) (c : match_config) (ptr : expr)
-    (impl_id : T.TraitImplId.id) : bool =
-  (* Lookup the trait implementation *)
-  let impl = T.TraitImplId.Map.find impl_id ctx.crate.trait_impls in
+and match_expr_with_impl_trait (ctx : ctx) (c : match_config) (ptr : expr)
+    (impl_trait : T.trait_decl_ref) : bool =
   (* Lookup the trait declaration *)
-  let d = T.TraitDeclId.Map.find impl.impl_trait.id ctx.crate.trait_decls in
+  let d = T.TraitDeclId.Map.find impl_trait.id ctx.crate.trait_decls in
   (* Match *)
   match ptr with
   | EComp pid ->
-      match_name_with_generics ctx c pid d.item_meta.name
-        impl.impl_trait.generics
+      match_name_with_generics ctx c pid d.item_meta.name impl_trait.generics
   | EPrimAdt _ | ERef _ | EVar _ | ENever | EArrow _ | ERawPtr _ -> false
 
 and match_trait_decl_ref (ctx : ctx) (c : match_config) (m : maps)
@@ -953,9 +950,10 @@ and impl_elem_to_pattern (ctx : ctx) (c : to_pat_config) (impl : T.impl_elem) :
   match impl with
   | ImplElemTy bound_ty ->
       PImpl (ty_to_pattern ctx c bound_ty.binder_params bound_ty.binder_value)
-  | ImplElemTrait (impl_id, _, _) ->
-      let impl = T.TraitImplId.Map.find impl_id ctx.crate.trait_impls in
-      PImpl (trait_decl_ref_to_pattern ctx c impl.generics impl.impl_trait)
+  | ImplElemTrait (_, impl_trait, _) ->
+      PImpl
+        (trait_decl_ref_to_pattern ctx c impl_trait.binder_params
+           impl_trait.binder_value)
 
 and trait_decl_ref_to_pattern (ctx : ctx) (c : to_pat_config)
     (params : T.generic_params) (tr : T.trait_decl_ref) : expr =

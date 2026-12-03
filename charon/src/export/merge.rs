@@ -96,7 +96,7 @@ pub(super) fn merge<S: MergeStrategy>(
         if strategy.name_suffix(&keys[source]).is_some() {
             name.name.pop();
         }
-        Some((normalize_impl_elems(name, krate), keys[source].clone()))
+        Some((normalize_impl_elems(name), keys[source].clone()))
     });
 
     // step 3: call `MergeStrategy::link` with the groups from step 2
@@ -368,26 +368,12 @@ fn discover_groups<K: Clone + Eq + Hash>(
 }
 
 /// Normalize a name for grouping across crates.
-fn normalize_impl_elems(mut name: Name, krate: &TranslatedCrate) -> Name {
+fn normalize_impl_elems(mut name: Name) -> Name {
     for elem in &mut name.name {
-        if let PathElem::Impl(ImplElem::Trait { impl_id: id, .. }) = elem {
-            // Replace impl block references with something that contains the implemented trait
-            // predicate instead. That way, comparing names for equality compares trait predicates
-            // instead.
-            if let Some(timpl) = krate.trait_impls.get(*id) {
-                let mut params = GenericParams::default();
-                params.trait_clauses.push(TraitParam {
-                    clause_id: TraitClauseId::ZERO,
-                    span: None,
-                    origin: PredicateOrigin::WhereClauseOnImpl,
-                    trait_: RegionBinder::empty(timpl.impl_trait.clone()),
-                });
-                *elem = PathElem::Impl(ImplElem::Ty(Box::new(Binder {
-                    params,
-                    skip_binder: Ty::mk_unit(),
-                    kind: BinderKind::Other,
-                })));
-            }
+        if let PathElem::Impl(ImplElem::Trait { impl_id, .. }) = elem {
+            // Erase the impl id so that comparing names for equality compares the implemented
+            // trait instead.
+            *impl_id = TraitImplId::ZERO;
         }
     }
     name
