@@ -708,10 +708,7 @@ impl ItemModifications {
 struct ComputeItemModifications<'a> {
     ctx: &'a TransformCtx,
     /// Records the modifications for each trait.
-    trait_modifications: IndexMap<TraitDeclId, CycleDetector<ItemModifications>>,
-    /// The traits that are part of a cycle of trait clauses or implied clauses. They keep their
-    /// associated types.
-    self_referential_traits: HashSet<TraitDeclId>,
+    trait_modifications: IndexMap<TraitDeclId, ItemModifications>,
     /// Records the set of known associated types for this trait impl, including parent impls and
     /// associated type constraints.
     impl_assoc_tys: IndexMap<TraitImplId, CycleDetector<TypeConstraintSet>>,
@@ -719,9 +716,19 @@ struct ComputeItemModifications<'a> {
 
 impl<'a> ComputeItemModifications<'a> {
     fn new(ctx: &'a TransformCtx) -> Self {
+        let mut computer = ComputeItemModifications {
+            ctx,
+            trait_modifications: IndexMap::new(),
+            impl_assoc_tys: ctx
+                .translated
+                .trait_impls
+                .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
+        };
+        // The graph of the traits that each trait mentions in its clauses.
         let mut graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher> =
             DiGraphMap::default();
         for tdecl in ctx.translated.trait_decls.iter() {
+            graph.add_node(tdecl.def_id);
             for clause in tdecl
                 .generics
                 .trait_clauses
@@ -731,34 +738,30 @@ impl<'a> ComputeItemModifications<'a> {
                 graph.add_edge(tdecl.def_id, clause.trait_.skip_binder.id, ());
             }
         }
-        let self_referential_traits = tarjan_scc(&graph)
-            .into_iter()
-            .filter(|scc| scc.len() > 1 || graph.contains_edge(scc[0], scc[0]))
-            .flatten()
-            .collect();
-        ComputeItemModifications {
-            ctx,
-            trait_modifications: ctx
-                .translated
-                .trait_decls
-                .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
-            self_referential_traits,
-            impl_assoc_tys: ctx
-                .translated
-                .trait_impls
-                .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
+        // We want to make sure this pass is stable, i.e. doesn't depend on IDs.
+        // The SCCs come in postorder, so the traits a trait mentions come before it, which is stable.
+        for scc in tarjan_scc(&graph) {
+            let is_self_referential = scc.len() > 1 || graph.contains_edge(scc[0], scc[0]);
+            // If here we have >1 trait, it's a cycle and so we must sort them to be stable.
+            let traits = scc
+                .iter()
+                .filter_map(|&id| ctx.translated.trait_decls.get(id))
+                .sorted_by(|a, b| {
+                    ItemRef::TraitDecl(a).cmp_stable(&ItemRef::TraitDecl(b), &ctx.translated)
+                });
+            for tr in traits {
+                let modifications = computer.compute_trait_modifications(tr, is_self_referential);
+                computer
+                    .trait_modifications
+                    .insert(tr.def_id, modifications);
+            }
         }
+        computer
     }
 
     fn compute_item_modifications(&mut self, item: ItemRef<'_>) -> ItemModifications {
         if let ItemRef::TraitDecl(tdecl) = item {
-            // The complex case is traits: we call `compute_extra_params_for_trait` to
-            // compute the right thing.
-            let id = tdecl.def_id;
-            self.compute_trait_modifications(id)
-                .as_processed()
-                .unwrap()
-                .clone()
+            self.trait_modifications[tdecl.def_id].clone()
         } else if let ItemRef::TraitImpl(timpl) = item {
             let type_constraints = self
                 .compute_assoc_tys_for_impl(timpl.def_id)
@@ -790,10 +793,7 @@ impl<'a> ComputeItemModifications<'a> {
     }
 
     fn add_constraints_for_tref(&mut self, set: &mut TypeConstraintSet, tref: &TraitRef) {
-        if let Some(trait_mods) = self
-            .compute_trait_modifications(tref.trait_id())
-            .as_processed()
-        {
+        if let Some(trait_mods) = self.trait_modifications.get(tref.trait_id()) {
             for (path, ty) in trait_mods.iter_self_constraints_for_tref(tref) {
                 set.insert_path(&path, ty);
             }
@@ -819,16 +819,13 @@ impl<'a> ComputeItemModifications<'a> {
     /// Compute the modifications needed for this trait.
     fn compute_trait_modifications(
         &mut self,
-        id: TraitDeclId,
-    ) -> &CycleDetector<ItemModifications> {
-        if self.trait_modifications[id].start_processing()
-            && let Some(tr) = self.ctx.translated.trait_decls.get(id)
-        {
-            // The heart of the recursion: we process the trait clauses, which recursively computes
-            // the extra parameters needed for each corresponding trait. Each of the referenced
-            // traits may need to be supplied extra type parameters. `replace_path` either finds
-            // the right type in the type constraints, or records that we need to add new
-            // parameters to this trait's signature.
+        tr: &TraitDecl,
+        is_self_referential: bool,
+    ) -> ItemModifications {
+            // We process the trait clauses, which use the extra parameters of each corresponding
+            // trait. Each of the referenced traits may need to be supplied extra type parameters.
+            // `replace_path` either finds the right type in the type constraints, or records that we
+            // need to add new parameters to this trait's signature.
             let mut replace = vec![];
             for clause in &tr.generics.trait_clauses {
                 for path in self.compute_extra_params_for_clause(clause, TraitRefPath::local_clause)
@@ -844,7 +841,6 @@ impl<'a> ComputeItemModifications<'a> {
                 }
             }
 
-            let is_self_referential = self.self_referential_traits.contains(&id);
             // These traits carry a built-in associated type that we can't replace with
             // anything else than itself, so we keep it as an associated type.
             let has_builtin_assoc_ty = matches!(
@@ -892,7 +888,7 @@ impl<'a> ComputeItemModifications<'a> {
                 // before the paths in `replace` because this gives a better output.
                 for (type_id, bound_assoc_ty) in tr.types.iter_enumerated() {
                     if !bound_assoc_ty.binds_anything() {
-                        let path = TraitRefPath::self_ref(id).with_assoc_type(type_id);
+                        let path = TraitRefPath::self_ref(tr.def_id).with_assoc_type(type_id);
                         modifications.replace_path(path);
                     }
                 }
@@ -900,30 +896,19 @@ impl<'a> ComputeItemModifications<'a> {
             for path in replace {
                 modifications.replace_path(path);
             }
-
-            self.trait_modifications[id] = CycleDetector::Processed(modifications);
-        }
-        &self.trait_modifications[id]
+            modifications
     }
 
-    /// Returns the extra parameters that we add to the given trait. If we hadn't processed this
-    /// trait before, we modify it to add the parameters in question and remove its associated
-    /// types.
+    /// Returns the extra parameters that we add to the given trait. The traits of the cycle we are
+    /// computing adds none (they get new associated types instead).
     fn compute_extra_params_for_trait(
-        &mut self,
+        &self,
         id: TraitDeclId,
     ) -> impl Iterator<Item = &AssocTypePath> {
-        match self.compute_trait_modifications(id) {
-            CycleDetector::Unprocessed => None,
-            CycleDetector::Processing | CycleDetector::Cyclic => {
-                // We're recursively processing ourselves. We already know we won't add new type
-                // parameters, so we correctly return an empty iterator.
-                None
-            }
-            CycleDetector::Processed(modifs) => Some(modifs.required_extra_params()),
-        }
-        .into_iter()
-        .flatten()
+        self.trait_modifications
+            .get(id)
+            .into_iter()
+            .flat_map(|modifs| modifs.required_extra_params())
     }
 
     fn compute_extra_params_for_clause<'b>(
@@ -962,9 +947,7 @@ impl<'a> ComputeItemModifications<'a> {
                 let tref = tref.clone().erase();
                 let clause_path = TraitRefPath::parent_clause(clause_id, tref.trait_id());
                 let pred = &tref.trait_decl_ref;
-                // This takes a `&mut self`, so we reborrow it shared below.
-                let _ = self.compute_trait_modifications(pred.id);
-                if let Some(trait_mods) = self.trait_modifications[pred.id].as_processed() {
+                if let Some(trait_mods) = self.trait_modifications.get(pred.id) {
                     for path in trait_mods.required_extra_params() {
                         if let Some(ty) = path.on_real_tref(&self.ctx.translated, tref.clone()) {
                             // This will get normalized further by `lookup_type_replacement`.
