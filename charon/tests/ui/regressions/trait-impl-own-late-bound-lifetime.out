@@ -1,0 +1,286 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::array::{[T; N]}::as_slice
+pub fn as_slice<'_0, T, const N : usize>(_1: &'_0 [T; N]) -> &'_0 [T]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: core::slice::{[T]}::len
+#[lang_item(SliceLen)]
+pub fn len<'_0, T>(_1: &'_0 [T]) -> usize
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+struct () {}
+
+// Full name: std::io::stdio::_print
+pub fn _print<'_0>(_1: Arguments<'_0>)
+= <opaque>
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
+}
+
+// Full name: test_crate::S
+struct S {
+  limit: usize,
+}
+
+// Full name: test_crate::{S}::g
+fn g<'a>(self: &'a S) -> usize
+{
+    let mut _0: usize; // return
+    let self: &'1 S; // arg #1
+    let y: &'3 [u8]; // local
+        where y :< &'a [u8];
+        where y := &'a [u8];
+    let mut _3: &'5 [u8; 0usize]; // anonymous local
+    let _4: &'6 [u8; 0usize]; // anonymous local
+    let mut _5: usize; // anonymous local
+    let mut _6: &'7 [u8]; // anonymous local
+    let mut _7: usize; // anonymous local
+    let mut _8: usize; // anonymous local
+    let mut _9: [u8; 0usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_8)
+    storage_live(y)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_9)
+    _9 = []
+    _4 = &_9
+    _3 = &(*_4)
+    y = as_slice<'_, u8, 0usize>[{built_in impl Sized for u8}](move _3)
+    ↳⚡ undefined_behavior
+    storage_dead(_3)
+    fake_read(y)
+    storage_dead(_4)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = &(*y) with_metadata(read y.metadata)
+    _5 = len<'13, u8>[{built_in impl Sized for u8}](move _6)
+    ↳⚡ storage_dead(_8)
+        storage_dead(self)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_6)
+    storage_live(_7)
+    _7 = copy (*self).limit
+    _8 = copy _5 panic.+ copy _7
+    _0 = move _8
+    storage_dead(_7)
+    storage_dead(_5)
+    storage_dead(y)
+    storage_dead(_8)
+    storage_dead(self)
+    storage_dead(_9)
+    return
+}
+
+// Full name: test_crate::T
+trait T<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn h<'a, Outlives0: (Self: 'a)>;
+    vtable: test_crate::T::{vtable}
+}
+
+// Full name: test_crate::U
+struct U {
+  limit: usize,
+}
+
+// Full name: test_crate::{impl T for U}::h
+fn h<'a>(self: &'a U) -> usize
+{
+    let mut _0: usize; // return
+    let self: &'1 U; // arg #1
+    let y: &'3 [u8]; // local
+        where y :< &'a [u8];
+        where y := &'a [u8];
+    let mut _3: &'5 [u8; 0usize]; // anonymous local
+    let _4: &'6 [u8; 0usize]; // anonymous local
+    let mut _5: usize; // anonymous local
+    let mut _6: &'7 [u8]; // anonymous local
+    let mut _7: usize; // anonymous local
+    let mut _8: usize; // anonymous local
+    let mut _9: [u8; 0usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_8)
+    storage_live(y)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_9)
+    _9 = []
+    _4 = &_9
+    _3 = &(*_4)
+    y = as_slice<'_, u8, 0usize>[{built_in impl Sized for u8}](move _3)
+    ↳⚡ undefined_behavior
+    storage_dead(_3)
+    fake_read(y)
+    storage_dead(_4)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = &(*y) with_metadata(read y.metadata)
+    _5 = len<'13, u8>[{built_in impl Sized for u8}](move _6)
+    ↳⚡ storage_dead(_8)
+        storage_dead(self)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_6)
+    storage_live(_7)
+    _7 = copy (*self).limit
+    _8 = copy _5 panic.+ copy _7
+    _0 = move _8
+    storage_dead(_7)
+    storage_dead(_5)
+    storage_dead(y)
+    storage_dead(_8)
+    storage_dead(self)
+    storage_dead(_9)
+    return
+}
+
+// Full name: test_crate::{impl T for U}
+impl "impl_T_for_U" T for U {
+    proof ImpliedClause0: (U: MetaSized) = {built_in impl MetaSized for U}
+    fn h<'a> = h<'a>
+    vtable: lazy
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+    let s: S; // local
+    let u: U; // local
+    let _3: (); // anonymous local
+    let mut _4: Arguments<'6>; // anonymous local
+    let args_5: (&'16 usize, &'17 usize); // local
+    let mut _6: &'21 usize; // anonymous local
+    let _7: usize; // anonymous local
+    let mut _8: &'23 S; // anonymous local
+    let mut _9: &'24 usize; // anonymous local
+    let _10: usize; // anonymous local
+    let mut _11: &'26 U; // anonymous local
+    let args_12: [Argument<'35>; 2usize]; // local
+    let mut _13: Argument<'39>; // anonymous local
+    let mut _14: &'40 usize; // anonymous local
+    let mut _15: Argument<'41>; // anonymous local
+    let mut _16: &'42 usize; // anonymous local
+    let mut _17: &'44 [u8; 7usize]; // anonymous local
+    let _18: &'45 [u8; 7usize]; // anonymous local
+    let mut _19: &'51 [Argument<'52>; 2usize]; // anonymous local
+    let _20: &'56 [Argument<'57>; 2usize]; // anonymous local
+    let mut _21: [u8; 7usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(s)
+    s = S { limit: const 1usize }
+    fake_read(s)
+    storage_live(u)
+    u = U { limit: const 2usize }
+    fake_read(u)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(args_5)
+    storage_live(_6)
+    storage_live(_7)
+    storage_live(_8)
+    _8 = &s
+    _7 = g<'64>(move _8)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_8)
+    _6 = &_7
+    storage_live(_9)
+    storage_live(_10)
+    storage_live(_11)
+    _11 = &u
+    _10 = h<'68>(move _11)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_11)
+    _9 = &_10
+    args_5 = (move _6, move _9)
+    storage_dead(_9)
+    storage_dead(_6)
+    fake_read(args_5)
+    storage_live(args_12)
+    storage_live(_13)
+    storage_live(_14)
+    _14 = &(*args_5._0)
+    _13 = new_display<'1, '82, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _14)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_14)
+    storage_live(_15)
+    storage_live(_16)
+    _16 = &(*args_5._1)
+    _15 = new_display<'3, '89, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _16)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_16)
+    args_12 = [move _13, move _15]
+    storage_dead(_15)
+    storage_dead(_13)
+    fake_read(args_12)
+    storage_live(_17)
+    storage_live(_18)
+    storage_live(_21)
+    _21 = [const 192u8, const 1u8, const 32u8, const 192u8, const 1u8, const 10u8, const 0u8]
+    _18 = &_21
+    _17 = &(*_18)
+    storage_live(_19)
+    storage_live(_20)
+    _20 = &args_12
+    _19 = &(*_20)
+    _4 = new<'4, 7usize, 2usize>(move _17, move _19)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_20)
+    storage_dead(_19)
+    storage_dead(_18)
+    storage_dead(_17)
+    _3 = _print<'102>(move _4)
+    ↳⚡ storage_dead(_21)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(args_12)
+    storage_dead(_10)
+    storage_dead(_7)
+    storage_dead(args_5)
+    storage_dead(_3)
+    _0 = ()
+    storage_dead(u)
+    storage_dead(s)
+    storage_dead(_21)
+    return
+}
+
+
+

@@ -224,7 +224,7 @@ impl<'tcx> BindingLevel<'tcx> {
         &mut self,
         binder: &front::Binder<()>,
         late_param_def_id: Option<&front::DefId>,
-    ) {
+    ) -> Vec<RegionId> {
         if late_param_def_id.is_none() {
             assert!(
                 self.bound_region_vars.is_empty(),
@@ -232,11 +232,12 @@ impl<'tcx> BindingLevel<'tcx> {
             );
         }
         use crate::frontend::BoundVariableKind::*;
+        let mut out: Vec<RegionId> = Vec::new();
         for p in &binder.bound_vars {
             match p {
                 Region(region, variance) => {
                     let variance = translate_variance(variance.as_ref());
-                    self.push_bound_region(region.clone(), variance, late_param_def_id);
+                    out.push(self.push_bound_region(region.clone(), variance, late_param_def_id));
                 }
                 Ty(_) => {
                     panic!("Unexpected locally bound type variable");
@@ -246,6 +247,7 @@ impl<'tcx> BindingLevel<'tcx> {
                 }
             }
         }
+        out
     }
 }
 
@@ -592,6 +594,42 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         }
     }
 
+    /// The named late-bound regions of the item's *own* signature, aligned by position with the
+    /// item's late-bound binder.
+    ///
+    /// A trait impl method has its own lifetime parameters, which is what its body mentions, but
+    /// the binder is taken from the trait declaration's signature (see `get_method_sig`). Both
+    /// names must resolve to the same region variable.
+    fn own_late_bound_named_regions(&self, item: &front::DefId) -> Vec<Option<front::DefId>> {
+        use crate::frontend::{BoundRegionKind, BoundVariableKind};
+        let rust_def_id = match item.as_real_def_id() {
+            Some(id) => match self.tcx.def_kind(id) {
+                front::RDefKind::AssocFn { .. } => Some(id),
+                _ => None,
+            },
+            None => None,
+        };
+        if rust_def_id.is_none() {
+            return Vec::new();
+        }
+        let sig: front::PolyFnSig<'tcx> = self
+            .tcx
+            .fn_sig(rust_def_id.unwrap())
+            .instantiate_identity()
+            .skip_norm_wip()
+            .sinto(&self.frontend_state);
+        let mut out: Vec<Option<front::DefId>> = Vec::new();
+        for v in sig.bound_vars.iter() {
+            match v {
+                BoundVariableKind::Region(BoundRegionKind::Named(def_id, _), _) => {
+                    out.push(Some(def_id.clone()))
+                }
+                _ => out.push(None),
+            }
+        }
+        out
+    }
+
     fn push_param_env_without_parents(
         &mut self,
         param_env: &front::ParamEnv<'tcx>,
@@ -605,8 +643,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         }
         self.register_predicates(&param_env.predicates, origin)?;
         if include_late_bound && let Some(late_bound) = &param_env.late_bound {
+            let aliases = self.own_late_bound_named_regions(&late_bound.def_id);
             let level = self.innermost_binder_mut();
-            level.push_bound_params(&late_bound.binder, Some(&late_bound.def_id));
+            let rids = level.push_bound_params(&late_bound.binder, Some(&late_bound.def_id));
+            for (rid, own) in rids.iter().zip(aliases.iter()) {
+                if let Some(own) = own {
+                    level.late_named_region_vars.insert(own.clone(), *rid);
+                }
+            }
             if is_current_item {
                 // Make the variable available for lookup using debruijn indices too, which we use
                 // when translating signatures.
