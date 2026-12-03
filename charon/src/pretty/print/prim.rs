@@ -1,7 +1,7 @@
 //! The primitives of the pretty-printer: each target language implements them by hand.
 use super::Pretty;
 use crate::ast::*;
-use crate::pretty::formatter::{AstFormatter, FmtCtx, Output};
+use crate::pretty::formatter::{FmtCtx, Output};
 use std::borrow::Cow;
 
 impl FmtCtx<'_> {
