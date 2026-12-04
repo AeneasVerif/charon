@@ -114,8 +114,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     // support those for now.
                     _ => ty.callable_item()?.erase(s),
                 };
-                let impl_item = item.make_derived(s, front::DerivedItemKind::CloneImpl);
-                let method_def_id = self.tcx.lang_items().clone_fn()?.sinto(s);
+                let shim = front::ShimTrait::Clone;
+                let impl_item = item.make_derived(s, front::DerivedItemKind::ShimImpl(shim));
+                let method_def_id = (self.tcx)
+                    .require_lang_item(shim.method_lang_item(), rustc_span::DUMMY_SP)
+                    .sinto(s);
                 let method_item = impl_item.make_derived(
                     s,
                     front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
