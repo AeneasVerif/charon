@@ -87,10 +87,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     front::TyKind::Tuple(tuple) => &tuple.item,
                     _ => return None,
                 };
-                Some((
-                    item.make_derived(s, front::DerivedItemKind::DestructImpl),
-                    item.make_derived(s, front::DerivedItemKind::DropGlueMethodImpl),
-                ))
+                let destruct_def_id = &trait_proof.pred.frontend_skip_binder_ref().def_id;
+                let impl_item = item.make_derived(s, front::DerivedItemKind::DestructImpl);
+                let method_def_id = destruct_def_id
+                    .clone()
+                    .make_derived(front::DerivedItemKind::DropGlueMethodDef);
+                let method_item = impl_item.make_derived(
+                    s,
+                    front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
+                );
+                Some((impl_item, method_item))
             }
             front::BuiltinTraitData::Other(lang_item) => {
                 let kind = match lang_item {
@@ -110,7 +116,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let item = item.erase(s);
                 Some((
                     item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into())),
-                    item.make_derived(s, front::DerivedItemKind::FnCallMethodImpl(kind.into())),
+                    item.make_derived_fn_call_method(s, kind.into()),
                 ))
             }
             _ => None,

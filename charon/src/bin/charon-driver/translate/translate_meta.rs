@@ -465,19 +465,18 @@ impl<'tcx> TranslateCtx<'tcx> {
                 name.name
                     .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
             }
-            Some(FnOnceOutputImpl) => name
-                .name
-                .push(PathElem::Ident("Output".into(), Disambiguator::ZERO)),
-            Some(FnCallMethodImpl(kind)) => {
-                let kind = super::translate_closures::translate_closure_kind(kind);
-                name.name.push(PathElem::Ident(
-                    kind.method_name().into(),
-                    Disambiguator::ZERO,
-                ));
+            Some(BuiltinAssocItemImpl(item)) => {
+                let elem = if item.as_derived() == Some(&DropGlueMethodDef) {
+                    PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
+                } else {
+                    let span = self.def_span(item);
+                    self.path_elem_for_def(span, &TransItemSource::polymorphic(item))?
+                        .unwrap()
+                };
+                name.name.push(elem);
             }
             Some(kind) => {
                 let elem = match kind {
-                    DropGlueMethodImpl => BuiltinPathElem::DropGlue,
                     ClosureAsFnCast => BuiltinPathElem::ClosureAsFn,
                     VTableDef | VTableImpl => BuiltinPathElem::VTable,
                     VTableMethodShim => BuiltinPathElem::VTableMethod,
@@ -636,14 +635,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                 .to_string());
         }
 
-        let associated_item = match target_def.kind() {
-            front::FullDefKind::AssocFn(f) => Some(f.associated_item()),
-            front::FullDefKind::AssocConst(c) => Some(c.associated_item()),
-            front::FullDefKind::AssocTy(t) => Some(t.associated_item()),
-            _ => None,
-        };
         if let ContractTarget::Path(_) = target
-            && let Some(associated_item) = associated_item
+            && let Some(associated_item) = target_def.associated_item()
             && let front::AssocItemContainer::TraitContainer { trait_ref } =
                 &associated_item.container
         {
@@ -657,9 +650,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         } else {
             let target_item = match target_def.kind() {
                 // Point at the method that contains the closure code.
-                front::FullDefKind::Closure(c) => &target_def.this().make_derived(
+                front::FullDefKind::Closure(c) => &target_def.this().make_derived_fn_call_method(
                     &self.frontend_state.with_frontend_owner(&target_def_id),
-                    front::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
+                    c.kind().clone(),
                 ),
                 _ => target_def.this(),
             };
