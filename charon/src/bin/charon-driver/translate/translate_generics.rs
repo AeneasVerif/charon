@@ -763,10 +763,7 @@ impl LifetimeMutabilityComputer {
     ) -> Option<&HashSet<u32>> {
         if !matches!(
             item.kind,
-            front::DefKind::Struct
-                | front::DefKind::Enum
-                | front::DefKind::Union
-                | front::DefKind::FnPtr
+            front::DefKind::Adt(_) | front::DefKind::Ty(front::TyDefKind::FnPtr)
         ) {
             return None;
         }

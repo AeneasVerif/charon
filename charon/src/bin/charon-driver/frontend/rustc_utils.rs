@@ -577,15 +577,7 @@ pub(crate) fn can_have_generics(kind: &DefKind) -> bool {
     use DefKind::*;
     !matches!(
         kind,
-        ConstParam
-            | ExternCrate
-            | ForeignMod
-            | GlobalAsm
-            | LifetimeParam
-            | Macro(..)
-            | Mod
-            | TyParam
-            | Use
+        Param(_) | ExternCrate | GlobalAsm | Macro | Mod { .. } | Use
     )
 }
 
