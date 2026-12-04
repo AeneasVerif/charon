@@ -2,6 +2,34 @@ open Types
 open TypesUtils
 open GAst
 
+(** The name of an item, whether it was translated or not. *)
+let crate_get_item_name (crate : crate) (id : item_id) : name option =
+  let name item_meta = function
+    | Ok d -> (item_meta d : item_meta).name
+    | Error (not_translated : not_translated) -> not_translated.name
+  in
+  match id with
+  | IdType id ->
+      Option.map
+        (name (fun (d : type_decl) -> d.item_meta))
+        (TypeDeclId.Map.find_opt id crate.type_decls)
+  | IdFun id ->
+      Option.map
+        (name (fun (d : fun_decl) -> d.item_meta))
+        (FunDeclId.Map.find_opt id crate.fun_decls)
+  | IdGlobal id ->
+      Option.map
+        (name (fun (d : global_decl) -> d.item_meta))
+        (GlobalDeclId.Map.find_opt id crate.global_decls)
+  | IdTraitDecl id ->
+      Option.map
+        (name (fun (d : trait_decl) -> d.item_meta))
+        (TraitDeclId.Map.find_opt id crate.trait_decls)
+  | IdTraitImpl id ->
+      Option.map
+        (name (fun (d : trait_impl) -> d.item_meta))
+        (TraitImplId.Map.find_opt id crate.trait_impls)
+
 let get_target_information crate =
   match crate.target_information with
   | [ (_, info) ] -> info

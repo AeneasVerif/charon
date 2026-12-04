@@ -269,7 +269,7 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
 let find_short_name (env : fmt_env) (id : item_id) : name option =
   match AnyDeclIdHashMap.find_opt id env.crate.short_names with
   | Some name -> Some name
-  | None -> AnyDeclIdHashMap.find_opt id env.crate.item_names
+  | None -> crate_get_item_name env.crate id
 
 let has_short_name (env : fmt_env) (id : item_id) : name option =
   AnyDeclIdHashMap.find_opt id env.crate.short_names

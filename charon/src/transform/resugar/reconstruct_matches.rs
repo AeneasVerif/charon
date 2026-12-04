@@ -144,11 +144,10 @@ impl Transform {
         // There can be many if we're in mono mode.
         let discriminant_intrinsics = ctx
             .translated
-            .item_names
-            .iter()
+            .fun_decls
+            .iter_names()
             .filter(|(_, name)| pat.matches(&ctx.translated, name))
-            .filter_map(|(id, _)| id.as_fun())
-            .copied()
+            .map(|(id, _)| id)
             .collect();
         CowBox::Owned(Box::new(Transform {
             discriminant_intrinsics,

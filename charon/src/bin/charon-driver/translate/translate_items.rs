@@ -72,7 +72,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     ) -> Result<(), Error> {
         let name = match trans_id.as_item() {
             // Items get their name when they're registered.
-            Some(id) => self.translated.item_names[&id].clone(),
+            Some(id) => self.translated.item_name(id).clone(),
             None => self.translate_name(item_src),
         };
         let opacity = self.opacity_for_name(&name);

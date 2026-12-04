@@ -401,11 +401,6 @@ and translated_crate = {
   files : file list;
       (** The source files composing the crate and its dependencies. Each
           [[Span]] refers to a byte range within one of these files. *)
-  item_names : (item_id * name) list;
-      (** The names of all registered items. Available so we can know the names
-          even of items that failed to translate. Invariant: after translation,
-          any existing [ItemId] must have an associated name, even if the
-          corresponding item wasn't translated. *)
   assoc_item_names : assoc_item_names trait_decl_id_map;
       (** The names of all the registered associated items. Available so we can
           know the names even of items that failed to translate. Invariant:
