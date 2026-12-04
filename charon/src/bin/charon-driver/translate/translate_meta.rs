@@ -303,7 +303,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // implementation (`impl Bar for Foo { ... }`).
                 let impl_elem = match def_id.kind {
                     // Inherent impl ("regular" impl)
-                    front::DefKind::Impl { of_trait: false } => {
+                    front::DefKind::InherentImpl => {
                         let full_def = self.frontend_def_for_item(item)?;
                         let i = full_def.kind().as_inherent_impl().unwrap();
                         // We need to convert the type, which may contain quantified
@@ -320,7 +320,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         }))
                     }
                     // Trait implementation
-                    front::DefKind::Impl { of_trait: true } => self.trait_impl_elem(span, item)?,
+                    front::DefKind::TraitImpl => self.trait_impl_elem(span, item)?,
                     _ => unreachable!(),
                 };
 
@@ -542,7 +542,8 @@ impl<'tcx> TranslateCtx<'tcx> {
     ) -> Result<MaybeAssocItemId, String> {
         if !matches!(
             def_id.kind,
-            front::DefKind::Fn | front::DefKind::AssocFn | front::DefKind::Closure
+            front::DefKind::Fn(front::FnKind::TopLevel | front::FnKind::Assoc)
+                | front::DefKind::Closure
         ) {
             return Err("contract attributes can only be applied to functions".to_string());
         }
@@ -845,7 +846,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             // `#[verify::start_from]`
             "start_from" => {
-                if matches!(def_id.kind, front::DefKind::Mod) {
+                if matches!(def_id.kind, front::DefKind::Mod { _extern: false }) {
                     return Err("`start_from` on modules has no effect".to_string());
                 }
                 Attribute::Unknown(raw_attr.clone())
@@ -1061,7 +1062,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn is_extern_item(&mut self, def: &front::FullDef<'tcx>) -> bool {
         def.def_id()
             .parent(&self.frontend_state)
-            .is_some_and(|parent| matches!(parent.kind, front::DefKind::ForeignMod))
+            .is_some_and(|parent| matches!(parent.kind, front::DefKind::Mod { _extern: true }))
     }
 
     /// If this is an item declared in an `extern { .. }` block, return its symbol name.

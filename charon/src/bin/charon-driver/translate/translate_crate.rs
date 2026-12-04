@@ -112,10 +112,8 @@ impl<'tcx> TransItemSource<'tcx> {
     }
 
     pub fn is_for_trait(def_id: &front::DefId) -> bool {
-        matches!(
-            def_id.kind,
-            front::DefKind::Trait | front::DefKind::TraitAlias
-        ) || def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef)
+        matches!(def_id.kind, front::DefKind::Trait)
+            || def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef)
     }
 
     /// For virtual items that have a parent (typically a method impl), return this parent. Does
@@ -150,7 +148,7 @@ impl<'tcx> TransItemSource<'tcx> {
             || (matches!(
                 self.def_id().as_derived(),
                 Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl))
-                    if decl.kind == front::DefKind::AssocFn
+                    if decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
             ) && matches!(
                 self.def_id().peel_derived().as_derived(),
                 Some(front::DerivedItemKind::FnImpl(_))
@@ -214,7 +212,7 @@ impl<'tcx> RustcItem<'tcx> {
 impl<'tcx> TranslateCtx<'tcx> {
     /// If this is a trait method declaration, return the `DefId` of its parent trait.
     fn as_trait_method_decl(&mut self, def_id: &front::DefId) -> Option<front::DefId> {
-        if matches!(def_id.kind, front::DefKind::AssocFn)
+        if matches!(def_id.kind, front::DefKind::Fn(front::FnKind::Assoc))
             && let def = self.poly_frontend_def(def_id).ok()?
             && let front::FullDefKind::AssocFn(f) = def.kind()
             && let associated_item = f.associated_item()
@@ -861,10 +859,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let id: ItemId = self.register_item_maybe_enqueue(span, enqueue, frontend_item);
         // In mono mode, we keep trait decls generic.
         let mut generics = if self.should_monomorphize_item(frontend_item)
-            && !matches!(
-                frontend_item.def_id.kind,
-                front::DefKind::Trait | front::DefKind::TraitAlias
-            ) {
+            && !matches!(frontend_item.def_id.kind, front::DefKind::Trait)
+        {
             GenericArgs::empty()
         } else {
             self.translate_generic_args(span, frontend_item)?
@@ -879,14 +875,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // The item args match the item params we set up in `translate_item_generics`.
         if matches!(
             frontend_item.def_id.kind,
-            front::DefKind::Fn | front::DefKind::AssocFn | front::DefKind::Closure
+            front::DefKind::Fn(front::FnKind::TopLevel | front::FnKind::Assoc)
+                | front::DefKind::Closure
         ) || matches!(
             frontend_item.def_id.derived_base().kind,
-            front::DefKind::Fn
-                | front::DefKind::FnPtr
-                | front::DefKind::AssocFn
+            front::DefKind::Fn(_)
+                | front::DefKind::Ty(front::TyDefKind::FnPtr)
                 | front::DefKind::Closure
-                | front::DefKind::Ctor(..)
+                | front::DefKind::Const(front::ConstKind::Ctor(_))
         ) {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()
@@ -1269,7 +1265,7 @@ pub fn translate<'tcx>(
                         use front::DefKind::*;
                         match def_id.kind {
                             // These can be named but we can't translate them standalone.
-                            AssocTy | OpaqueTy | Variant => {
+                            Ty(front::TyDefKind::Assoc | front::TyDefKind::Opaque) | AdtVariant => {
                                 let span = ctx.def_span(&def_id);
                                 register_error!(
                                     ctx,
@@ -1281,7 +1277,9 @@ pub fn translate<'tcx>(
                             }
                             // This has the same name as the underlying ADT, so we skip that and
                             // translate only the ADT.
-                            Ctor(..) => continue,
+                            Fn(front::FnKind::Ctor(_)) | Const(front::ConstKind::Ctor(_)) => {
+                                continue;
+                            }
                             _ => {}
                         }
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
@@ -1296,7 +1294,7 @@ pub fn translate<'tcx>(
                 let items = ctx.all_items();
                 let mut add_if_attr_matches = |def_id: DefId| {
                     let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
-                    if matches!(def_id.kind, front::DefKind::Mod) {
+                    if matches!(def_id.kind, front::DefKind::Mod { _extern: false }) {
                         return;
                     }
                     let attrs = def_id.attrs(tcx);
@@ -1321,7 +1319,7 @@ pub fn translate<'tcx>(
             StartFrom::Pub => {
                 let mut add_if_matches = |ldid: rustc_hir::def_id::LocalDefId| {
                     let def_id: front::DefId = ldid.to_def_id().sinto(&ctx.frontend_state);
-                    if !matches!(def_id.kind, front::DefKind::Mod)
+                    if !matches!(def_id.kind, front::DefKind::Mod { _extern: false })
                         && def_id.visibility(tcx) == Some(true)
                     {
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);

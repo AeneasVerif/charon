@@ -24,53 +24,139 @@ sinto_reexport!(
     rustc_span::symbol::ByteSymbol
 );
 
-/// Reflects [`rustc_hir::def::DefKind`]
-#[derive(AdtInto)]
-#[args(<S>, from: rustc_hir::def::DefKind, state: S as tcx)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum DefKind {
-    Mod,
+/// The kind of an ADT declaration.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum AdtKind {
     Struct,
     Union,
     Enum,
-    Variant,
-    Trait,
-    TyAlias,
-    ForeignTy,
-    TraitAlias,
-    AssocTy,
-    TyParam,
-    Fn,
-    #[disable_mapping]
-    FnPtr,
+    /// We sometimes pretend arrays are an ADT and generate a `FullDef` for them.
+    Array,
+    /// We sometimes pretend slices are an ADT and generate a `FullDef` for them.
+    Slice,
+    /// Tuples, seen as a struct.
+    Tuple,
+    /// `str`, seen as a transparent wrapper struct around `[u8]`.
+    Str,
+    /// The struct that represents the vtable for a trait.
+    VTable,
+}
+
+/// The kind of a parameter.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum ParamKind {
+    Ty,
+    Lifetime,
     Const,
-    ConstParam,
-    Static {
-        safety: Safety,
-        mutability: Mutability,
-        nested: bool,
-    },
-    Ctor(CtorOf, CtorKind),
-    AssocFn,
-    AssocConst,
-    Macro(MacroKinds),
-    ExternCrate,
-    Use,
-    ForeignMod,
+}
+
+/// The kind of a constant item.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum ConstKind {
+    /// Top-level constant: `const CONST: usize = 42;`.
+    TopLevel,
+    /// Associated constant in a trait or inherent impl.
+    Assoc,
+    /// Anonymous constant, e.g. the `1 + 2` in `[u8; 1 + 2]`, or `const { 1 + 2 }`.
     AnonConst,
-    #[disable_mapping]
-    /// Added by the frontend: promoted constants don't have def_ids in rustc but they do in the frontend.
+    /// A promoted constant, e.g. the `1 + 2` in `&(1 + 2)`.
     PromotedConst,
-    OpaqueTy,
-    Field,
-    LifetimeParam,
-    GlobalAsm,
-    Impl {
-        of_trait: bool,
-    },
+    /// Constructor constant automatically created by a unit struct/variant.
+    Ctor(CtorOf),
+}
+
+/// The kind of a function item.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum FnKind {
+    /// Top-level function: `fn foo() -> usize { 42 }`.
+    TopLevel,
+    /// Associated function in a trait or inherent impl.
+    Assoc,
+    /// Constructor function automatically created by a tuple struct/variant.
+    Ctor(CtorOf),
+}
+
+/// The kind of a type item.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum TyDefKind {
+    /// Top-level type alias: `type Foo = Option<u32>`.
+    Alias,
+    /// Top-level opaque type alias: `type Foo = impl Iterator<Item=u32>`.
+    Opaque,
+    /// Associated type in a trait or inherent impl.
+    Assoc,
+    /// Foreign type declaration, in an `extern` block.
+    Foreign,
+    /// Fictitious type representing a particular function pointer shape: stands for e.g. `type
+    /// Fn2To1<A, B, C> = fn(A, B) -> C`.
+    FnPtr,
+}
+
+/// Reflects [`rustc_hir::def::DefKind`]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum DefKind {
+    Param(ParamKind),
+    Adt(AdtKind),
+    AdtVariant,
+    AdtField,
     Closure,
     SyntheticCoroutineBody,
-    TestBinderConstraints,
+    Const(ConstKind),
+    Static {
+        /// Whether this is an anonymous static generated for a nested allocation.
+        nested: bool,
+    },
+    Fn(FnKind),
+    Ty(TyDefKind),
+    Trait,
+    TraitImpl,
+    InherentImpl,
+    Mod {
+        _extern: bool,
+    },
+    Macro,
+    ExternCrate,
+    Use,
+    GlobalAsm,
+}
+
+impl<S> SInto<S, DefKind> for RDefKind {
+    fn sinto(&self, _: &S) -> DefKind {
+        match *self {
+            RDefKind::Mod => DefKind::Mod { _extern: false },
+            RDefKind::ForeignMod => DefKind::Mod { _extern: true },
+            RDefKind::Struct => DefKind::Adt(AdtKind::Struct),
+            RDefKind::Union => DefKind::Adt(AdtKind::Union),
+            RDefKind::Enum => DefKind::Adt(AdtKind::Enum),
+            RDefKind::Variant => DefKind::AdtVariant,
+            RDefKind::Field => DefKind::AdtField,
+            RDefKind::Trait | RDefKind::TraitAlias => DefKind::Trait,
+            RDefKind::TyAlias => DefKind::Ty(TyDefKind::Alias),
+            RDefKind::ForeignTy => DefKind::Ty(TyDefKind::Foreign),
+            RDefKind::AssocTy => DefKind::Ty(TyDefKind::Assoc),
+            RDefKind::OpaqueTy => DefKind::Ty(TyDefKind::Opaque),
+            RDefKind::TyParam => DefKind::Param(ParamKind::Ty),
+            RDefKind::ConstParam => DefKind::Param(ParamKind::Const),
+            RDefKind::LifetimeParam => DefKind::Param(ParamKind::Lifetime),
+            RDefKind::Fn => DefKind::Fn(FnKind::TopLevel),
+            RDefKind::AssocFn => DefKind::Fn(FnKind::Assoc),
+            RDefKind::Const => DefKind::Const(ConstKind::TopLevel),
+            RDefKind::AssocConst => DefKind::Const(ConstKind::Assoc),
+            RDefKind::AnonConst => DefKind::Const(ConstKind::AnonConst),
+            RDefKind::Ctor(of, CtorKind::Fn) => DefKind::Fn(FnKind::Ctor(of)),
+            RDefKind::Ctor(of, CtorKind::Const) => DefKind::Const(ConstKind::Ctor(of)),
+            RDefKind::Static { nested, .. } => DefKind::Static { nested },
+            RDefKind::Impl { of_trait: true } => DefKind::TraitImpl,
+            RDefKind::Impl { of_trait: false } => DefKind::InherentImpl,
+            RDefKind::Closure => DefKind::Closure,
+            RDefKind::SyntheticCoroutineBody => DefKind::SyntheticCoroutineBody,
+            RDefKind::Macro(_) => DefKind::Macro,
+            RDefKind::ExternCrate => DefKind::ExternCrate,
+            RDefKind::Use => DefKind::Use,
+            RDefKind::GlobalAsm => DefKind::GlobalAsm,
+            RDefKind::TestBinderConstraints => unreachable!("unexpected test binder item"),
+        }
+    }
 }
 
 /// The crate name under which synthetic items are exported under.
@@ -179,20 +265,16 @@ impl DerivedItemKind {
             | DerivedItemKind::IntrinsicFallback
             | DerivedItemKind::ClosureAsFnCast
             | DerivedItemKind::VTableMethodShim
-            | DerivedItemKind::VTableDropShim => DefKind::Fn,
-            DerivedItemKind::VTableDef => DefKind::Struct,
-            DerivedItemKind::VTableImpl => DefKind::Static {
-                safety: Safety::Safe,
-                mutability: Mutability::Not,
-                nested: false,
-            },
-            DerivedItemKind::DropGlueMethodDef => DefKind::AssocFn,
-            DerivedItemKind::BuiltinAssocItemImpl(decl) => decl.kind.clone(),
+            | DerivedItemKind::VTableDropShim => DefKind::Fn(FnKind::TopLevel),
+            DerivedItemKind::VTableDef => DefKind::Adt(AdtKind::VTable),
+            DerivedItemKind::VTableImpl => DefKind::Static { nested: false },
+            DerivedItemKind::DropGlueMethodDef => DefKind::Fn(FnKind::Assoc),
+            DerivedItemKind::BuiltinAssocItemImpl(decl) => decl.kind,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
-            | DerivedItemKind::ShimImpl(_) => DefKind::Impl { of_trait: true },
+            | DerivedItemKind::ShimImpl(_) => DefKind::TraitImpl,
         }
     }
 }
@@ -279,13 +361,15 @@ impl rustc_trait_elaboration::ItemId for DefId {
     fn predicate_owner(&self) -> Self {
         match &self.base {
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || matches!(
-                        kind,
-                        DerivedItemKind::VTableDropShim
-                            | DerivedItemKind::TraitAliasImpl
-                            | DerivedItemKind::MarkerImpl
-                    ) =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || matches!(
+                    kind,
+                    DerivedItemKind::VTableDropShim
+                        | DerivedItemKind::TraitAliasImpl
+                        | DerivedItemKind::MarkerImpl
+                ) =>
             {
                 self.clone()
             }
@@ -311,7 +395,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             // We give extra clauses to type aliases so that we can resolve the trait refs they mention.
             DefIdBase::Real(def_id)
-                if self.kind == DefKind::TyAlias && direction == PredicateDirection::Required =>
+                if self.kind == DefKind::Ty(TyDefKind::Alias)
+                    && direction == PredicateDirection::Required =>
             {
                 let predicates: ItemPredicates<'tcx, Self> =
                     ItemPredicates::defined_on(tcx, s, *def_id, direction);
@@ -343,11 +428,13 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 )
             }
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || matches!(
-                        kind,
-                        DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
-                    ) =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || matches!(
+                    kind,
+                    DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
+                ) =>
             {
                 ItemPredicates::new(self.clone(), direction, [])
             }
@@ -391,11 +478,13 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => def_id.self_pred(&tcx),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || matches!(
-                        kind,
-                        DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl
-                    ) =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || matches!(
+                    kind,
+                    DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl
+                ) =>
             {
                 None
             }
@@ -417,8 +506,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => def_id.typeck_parent(&tcx).map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::VTableDropShim =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 None
             }
@@ -433,7 +524,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
         match &self.base {
             DefIdBase::Real(def_id) => def_id.parent_of_assoc(&tcx).map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) =>
             {
                 self.typing_parent(s)
             }
@@ -450,8 +544,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::VTableDropShim =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 self.typing_parent(s)
             }
@@ -469,7 +565,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 def_id.takes_explicit_self_clause(&tcx)
             }
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy) =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) =>
             {
                 true
             }
@@ -489,9 +588,13 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             match (kind, &self.kind) {
-                (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn)
-                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {}
-                (DerivedItemKind::ShimImpl(shim), DefKind::AssocFn)
+                (
+                    DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl,
+                    DefKind::Fn(FnKind::Assoc),
+                )
+                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::Ty(TyDefKind::Assoc)) => {
+                }
+                (DerivedItemKind::ShimImpl(shim), DefKind::Fn(FnKind::Assoc))
                     if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
                 _ => return None,
             };
@@ -617,8 +720,11 @@ impl DefId {
 
     pub fn make_synthetic<'tcx, S: BaseState<'tcx>>(s: &S, synthetic: SyntheticItem) -> Self {
         let kind = match synthetic {
-            SyntheticItem::FnPtr(_) => DefKind::FnPtr,
-            _ => DefKind::Struct,
+            SyntheticItem::FnPtr(_) => DefKind::Ty(TyDefKind::FnPtr),
+            SyntheticItem::Array => DefKind::Adt(AdtKind::Array),
+            SyntheticItem::Slice => DefKind::Adt(AdtKind::Slice),
+            SyntheticItem::Tuple(_) => DefKind::Adt(AdtKind::Tuple),
+            SyntheticItem::Str => DefKind::Adt(AdtKind::Str),
         };
         let contents = DefIdContents {
             base: DefIdBase::Synthetic(synthetic),
@@ -636,7 +742,7 @@ impl DefId {
     ) -> Self {
         let contents = DefIdContents {
             base: DefIdBase::Promoted(self.real_rust_def_id(), promoted_id),
-            kind: DefKind::PromotedConst,
+            kind: DefKind::Const(ConstKind::PromotedConst),
         };
         contents.make_def_id(s)
     }
@@ -646,7 +752,7 @@ impl DefId {
         vitem: VirtualImplAssocItem,
     ) -> Self {
         let contents = DefIdContents {
-            kind: vitem.item_decl_id.kind.clone(),
+            kind: vitem.item_decl_id.kind,
             base: DefIdBase::ImplAssocItem(vitem),
         };
         contents.make_def_id(s)
@@ -654,16 +760,10 @@ impl DefId {
 
     /// The global standing for an anonymous allocation.
     pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(s: &S, alloc_id: RAllocId) -> Self {
-        let tcx = s.base().tcx;
         s.with_global_cache(|cache| cache.anon_allocs.insert(alloc_id));
-        let mutability = GlobalRef::Alloc(alloc_id).mutability(tcx);
         let contents = DefIdContents {
             base: DefIdBase::Alloc(alloc_id),
-            kind: DefKind::Static {
-                safety: Safety::Safe,
-                mutability,
-                nested: true,
-            },
+            kind: DefKind::Static { nested: true },
         };
         contents.make_def_id(s)
     }
@@ -696,7 +796,7 @@ impl DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
-                if let ForeignMod = &self.kind {
+                if let Mod { _extern: true } = &self.kind {
                     // This kind causes `def_span` to panic.
                     rustc_span::DUMMY_SP
                 } else if let Some(ldid) = def_id.as_local()
@@ -787,13 +887,13 @@ impl DefId {
         // The other derived items inherit the generic context of their base.
         let base = self.derived_base();
         match base.kind {
-            DefKind::AssocTy
-            | DefKind::AssocFn
-            | DefKind::AssocConst
-            | DefKind::Closure
-            | DefKind::AnonConst
-            | DefKind::PromotedConst => base.generics_of(s).parent,
-            DefKind::Ctor(..) | DefKind::Variant => Some(self.parent(s).unwrap()),
+            DefKind::Ty(TyDefKind::Assoc)
+            | DefKind::Fn(FnKind::Assoc)
+            | DefKind::Const(ConstKind::Assoc | ConstKind::AnonConst | ConstKind::PromotedConst)
+            | DefKind::Closure => base.generics_of(s).parent,
+            DefKind::Fn(FnKind::Ctor(_))
+            | DefKind::Const(ConstKind::Ctor(_))
+            | DefKind::AdtVariant => Some(self.parent(s).unwrap()),
             _ => None,
         }
     }
@@ -825,8 +925,10 @@ impl DefId {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
             }
             DefIdBase::DerivedItem(_, kind)
-                if matches!(kind.def_kind(), DefKind::AssocFn | DefKind::AssocTy)
-                    || *kind == DerivedItemKind::VTableDropShim =>
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 let parent = self.typing_parent(s).unwrap();
                 GenericParams {
@@ -945,7 +1047,7 @@ impl DefId {
     pub fn param_env<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::ParamEnv<'tcx> {
         let tcx = s.base().tcx;
         match &self.base {
-            DefIdBase::Real(def_id) if self.kind == DefKind::TyAlias => {
+            DefIdBase::Real(def_id) if self.kind == DefKind::Ty(TyDefKind::Alias) => {
                 let param_env = tcx.param_env(*def_id);
                 param_env_from_clauses(
                     tcx,
@@ -1024,7 +1126,7 @@ impl DefId {
                 ty::EarlyBinder::bind(tcx, ty)
             }
             DefIdBase::DerivedItem(parent, DerivedItemKind::BuiltinAssocItemImpl(decl))
-                if decl.kind == DefKind::AssocTy =>
+                if decl.kind == DefKind::Ty(TyDefKind::Assoc) =>
             {
                 let trait_ref = parent
                     .impl_trait_ref(s)
@@ -1057,43 +1159,32 @@ impl DefId {
         use DefKind::*;
         let base = self.derived_base();
         match base.kind {
-            AssocConst { .. }
-            | AssocFn
-            | Const { .. }
-            | Enum
-            | Field
-            | Fn
-            | ForeignTy
-            | Macro { .. }
-            | Mod
+            Adt(_)
+            | AdtField
+            | AdtVariant
+            | Const(ConstKind::TopLevel | ConstKind::Assoc)
+            | Fn(FnKind::TopLevel | FnKind::Assoc)
+            | Ty(TyDefKind::Alias | TyDefKind::Foreign)
+            | Macro
+            | Mod { _extern: false }
             | Static { .. }
-            | Struct
             | Trait
-            | TraitAlias
-            | TyAlias { .. }
-            | Union
-            | Use
-            | Variant => {
+            | Use => {
                 let def_id = base.as_real_def_id()?;
                 Some(tcx.visibility(def_id).is_public())
             }
             // These kinds don't have visibility modifiers (which would cause `visibility` to panic).
-            AnonConst
-            | AssocTy
+            Const(ConstKind::AnonConst | ConstKind::PromotedConst | ConstKind::Ctor(_))
+            | Fn(FnKind::Ctor(_))
+            | Ty(TyDefKind::Assoc | TyDefKind::Opaque | TyDefKind::FnPtr)
             | Closure
-            | ConstParam
-            | Ctor { .. }
+            | Param(_)
             | ExternCrate
-            | ForeignMod
+            | Mod { _extern: true }
             | GlobalAsm
-            | Impl { .. }
-            | PromotedConst
-            | FnPtr
-            | LifetimeParam
-            | OpaqueTy
-            | SyntheticCoroutineBody
-            | TestBinderConstraints
-            | TyParam => None,
+            | TraitImpl
+            | InherentImpl
+            | SyntheticCoroutineBody => None,
         }
     }
 
@@ -1108,15 +1199,13 @@ impl DefId {
             tcx.hir_attrs(tcx.local_def_id_to_hir_id(ldid))
         } else if matches!(
             base.kind,
-            TyParam
-                | LifetimeParam
-                | ForeignMod
+            Param(..)
+                | Mod { _extern: true }
                 | ExternCrate
-                | AnonConst
-                | OpaqueTy
-                | Static { nested: true, .. }
+                | Const(ConstKind::AnonConst)
+                | Ty(TyDefKind::Opaque)
+                | Static { nested: true }
                 | GlobalAsm
-                | TestBinderConstraints
         ) {
             // Rustc doesn't store the attributes of these kinds of definitions in crate
             // metadata; asking for them panics.
@@ -1125,7 +1214,10 @@ impl DefId {
             let attrs = tcx.attrs_for_def(def_id);
 
             // Restore the attributes that aren't encoded in crate metadata.
-            let restored = if matches!(base.kind, Fn | AssocFn | Static { .. }) {
+            let restored = if matches!(
+                base.kind,
+                Fn(FnKind::TopLevel | FnKind::Assoc) | Static { .. }
+            ) {
                 use rustc_attr_ir::AttributeKind::*;
                 let codegen_attrs = tcx.codegen_fn_attrs(def_id);
                 let span = tcx.def_span(def_id);
