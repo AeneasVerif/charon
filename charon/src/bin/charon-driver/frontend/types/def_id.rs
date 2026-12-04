@@ -139,9 +139,8 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
-    /// The `Clone` impl that rustc provides for closures, tuples, function items and function
-    /// pointers. The `DefId` is that of the closure, function, or synthetic `Tuple`/`FnPtr` `DefId`.
-    CloneImpl,
+    /// A built-in impl whose only generated method is a rustc shim.
+    ShimImpl(ShimTrait),
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -157,6 +156,14 @@ pub enum DerivedItemKind {
     /// `DefId` is that of the impl the vtable is for.
     // FIXME: record `Destruct` as a supertrait instead.
     VTableDropShim,
+}
+
+/// A trait whose built-in impls have a single required method, implemented by a rustc shim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ShimTrait {
+    /// The `Clone` impl that rustc provides for closures, tuples, function items and function
+    /// pointers. The `DefId` is that of the closure, function, or synthetic `Tuple`/`FnPtr` `DefId`.
+    Clone,
 }
 
 impl DerivedItemKind {
@@ -179,7 +186,7 @@ impl DerivedItemKind {
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
-            | DerivedItemKind::CloneImpl => DefKind::Impl { of_trait: true },
+            | DerivedItemKind::ShimImpl(_) => DefKind::Impl { of_trait: true },
         }
     }
 }
@@ -338,7 +345,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
             {
                 ItemPredicates::new(self.clone(), direction, [])
             }
-            DefIdBase::DerivedItem(base, DerivedItemKind::CloneImpl)
+            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
                 if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
             {
                 // The built-in `Clone` impl of tuples requires the fields to be `Clone`.
@@ -478,8 +485,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
             match (kind, &self.kind) {
                 (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn)
                 | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {}
-                (DerivedItemKind::CloneImpl, DefKind::AssocFn)
-                    if tcx.lang_items().clone_fn() == self.as_real_def_id() => {}
+                (DerivedItemKind::ShimImpl(shim), DefKind::AssocFn)
+                    if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
                 _ => return None,
             };
             let item = trait_impl
@@ -958,7 +965,7 @@ impl DefId {
                     self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
             }
-            DefIdBase::DerivedItem(base, DerivedItemKind::CloneImpl)
+            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
                 if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
             {
                 let predicates =

@@ -31,6 +31,22 @@ pub struct FullDef<'tcx> {
     pub kind: FullDefKind<'tcx>,
 }
 
+impl ShimTrait {
+    /// The lang item of the implemented trait.
+    pub fn lang_item(self) -> LangItem {
+        match self {
+            ShimTrait::Clone => LangItem::Clone,
+        }
+    }
+
+    /// The lang item of the method that is implemented by the shim.
+    pub fn method_lang_item(self) -> LangItem {
+        match self {
+            ShimTrait::Clone => LangItem::CloneFn,
+        }
+    }
+}
+
 /// Construct the `FullDef` for this item. If `args` is `Some`, the returned `FullDef` will be
 /// instantiated with the provided generics.
 fn translate_full_def<'tcx, S>(
@@ -285,13 +301,13 @@ where
                 }
                 DerivedItemKind::FnImpl(_)
                 | DerivedItemKind::DestructImpl
-                | DerivedItemKind::CloneImpl => {
+                | DerivedItemKind::ShimImpl(_) => {
                     let lang_item = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
                         DerivedItemKind::FnImpl(ClosureKind::FnMut) => LangItem::FnMut,
                         DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
                         DerivedItemKind::DestructImpl => LangItem::Destruct,
-                        DerivedItemKind::CloneImpl => LangItem::Clone,
+                        DerivedItemKind::ShimImpl(shim) => shim.lang_item(),
                         _ => unreachable!(),
                     };
                     let trait_def_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
