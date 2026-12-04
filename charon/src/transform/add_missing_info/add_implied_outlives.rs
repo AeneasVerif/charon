@@ -34,8 +34,8 @@ impl OutlivesAtBinder {
 /// Explore a type and accumulate the outlives predicates it implies.
 #[derive(Visitor)]
 struct OutlivesGatherer<'a> {
-    type_decls: &'a IndexMap<TypeDeclId, TypeDecl>,
-    trait_decls: &'a IndexMap<TraitDeclId, TraitDecl>,
+    type_decls: &'a ItemMap<TypeDeclId, TypeDecl>,
+    trait_decls: &'a ItemMap<TraitDeclId, TraitDecl>,
     item_params: &'a mut GenericParams,
     binders: BindingStack<OutlivesAtBinder>,
     /// Whether we discard the predicates that reach the outermost level.
@@ -47,8 +47,8 @@ struct OutlivesGatherer<'a> {
 impl<'a> OutlivesGatherer<'a> {
     fn new(
         item_params: &'a mut GenericParams,
-        type_decls: &'a IndexMap<TypeDeclId, TypeDecl>,
-        trait_decls: &'a IndexMap<TraitDeclId, TraitDecl>,
+        type_decls: &'a ItemMap<TypeDeclId, TypeDecl>,
+        trait_decls: &'a ItemMap<TraitDeclId, TraitDecl>,
     ) -> Self {
         Self {
             type_decls,
@@ -213,16 +213,16 @@ impl VisitAstMut for OutlivesGatherer<'_> {
 }
 
 struct ClosureOutlivesComputer<'a> {
-    type_decls: &'a mut IndexMap<TypeDeclId, TypeDecl>,
-    trait_decls: &'a IndexMap<TraitDeclId, TraitDecl>,
+    type_decls: &'a mut ItemMap<TypeDeclId, TypeDecl>,
+    trait_decls: &'a ItemMap<TraitDeclId, TraitDecl>,
     /// Map of types we want to process.
     closure_tys: SeqHashMap<TypeDeclId, CycleDetector<()>>,
 }
 
 impl<'a> ClosureOutlivesComputer<'a> {
     fn new(
-        type_decls: &'a mut IndexMap<TypeDeclId, TypeDecl>,
-        trait_decls: &'a IndexMap<TraitDeclId, TraitDecl>,
+        type_decls: &'a mut ItemMap<TypeDeclId, TypeDecl>,
+        trait_decls: &'a ItemMap<TraitDeclId, TraitDecl>,
     ) -> Self {
         let closure_tys = type_decls
             .iter()
@@ -316,7 +316,7 @@ impl TransformPass for Transform {
             visitor.finish();
         }
 
-        for trait_id in trait_decls.iter_indices().collect_vec() {
+        for trait_id in trait_decls.iter_indexed().map(|(id, _)| id).collect_vec() {
             // Keep the associated type declarations available while visiting method signatures.
             let mut methods = mem::take(&mut trait_decls[trait_id].methods);
             for method in &mut methods {

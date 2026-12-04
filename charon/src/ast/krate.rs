@@ -1,7 +1,7 @@
 use std::fmt;
 
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
-use index_vec::Idx;
+use index_vec::{Idx, IdxSliceIndex};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
@@ -75,18 +75,18 @@ pub struct TranslatedCrate {
     pub short_names: SeqHashMap<ItemId, Name>,
 
     /// The type definitions (structs, enums, ...).
-    pub type_decls: IndexMap<TypeDeclId, TypeDecl>,
+    pub type_decls: ItemMap<TypeDeclId, TypeDecl>,
     /// The function definitions.
     ///
     /// Each item with a body becomes a function: actual functions, methods, and unevaluated
     /// consts/statics.
-    pub fun_decls: IndexMap<FunDeclId, FunDecl>,
+    pub fun_decls: ItemMap<FunDeclId, FunDecl>,
     /// The global definitions, which are constants, statics, and thread locals.
-    pub global_decls: IndexMap<GlobalDeclId, GlobalDecl>,
+    pub global_decls: ItemMap<GlobalDeclId, GlobalDecl>,
     /// The trait declarations.
-    pub trait_decls: IndexMap<TraitDeclId, TraitDecl>,
+    pub trait_decls: ItemMap<TraitDeclId, TraitDecl>,
     /// The trait implementations.
-    pub trait_impls: IndexMap<TraitImplId, TraitImpl>,
+    pub trait_impls: ItemMap<TraitImplId, TraitImpl>,
 
     /// For binary crates only, the function that runs when the program starts.
     pub entry_point: Option<FunDeclRef>,
@@ -153,6 +153,182 @@ pub struct AssocItemNames {
     pub consts: IndexVec<AssocConstId, TraitItemName>,
 }
 
+/// Why an item that we registered wasn't translated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
+pub enum NotTranslatedReason {
+    /// Nothing needed the contents of this item.
+    NotUsed,
+    /// The item was excluded.
+    Excluded,
+    /// Translating the item failed.
+    Error,
+    /// A transformation pass removed the item.
+    Removed,
+}
+
+/// An item that we registered but didn't translate.
+#[derive(Debug, Clone)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct NotTranslated {
+    pub name: Name,
+    #[serde_state(stateless)]
+    pub reason: NotTranslatedReason,
+}
+
+/// The items of one kind, indexed by their id.
+#[derive(Clone)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct ItemMap<I: Idx, T>(IndexMap<I, Result<T, NotTranslated>>);
+
+/// The kinds of items stored in an [`ItemMap`].
+pub trait HasItemMeta {
+    fn item_meta(&self) -> &ItemMeta;
+}
+impl<I: Idx, T> Default for ItemMap<I, T> {
+    fn default() -> Self {
+        Self(IndexMap::default())
+    }
+}
+
+impl<I: Idx, T> ItemMap<I, T> {
+    /// Get the item with this id, if it was translated.
+    pub fn get(&self, id: I) -> Option<&T> {
+        self.0.get(id)?.as_ref().ok()
+    }
+    pub fn get_mut(&mut self, id: I) -> Option<&mut T> {
+        self.0.get_mut(id)?.as_mut().ok()
+    }
+
+    /// Iterate over the translated items.
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = &T> + Clone {
+        self.0.iter().filter_map(|x| x.as_ref().ok())
+    }
+    pub fn iter_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut T> {
+        self.0.iter_mut().filter_map(|x| x.as_mut().ok())
+    }
+    pub fn iter_indexed(&self) -> impl Iterator<Item = (I, &T)> {
+        self.0
+            .iter_indexed()
+            .filter_map(|(id, x)| Some((id, x.as_ref().ok()?)))
+    }
+    pub fn iter_mut_indexed(&mut self) -> impl Iterator<Item = (I, &mut T)> {
+        self.0
+            .iter_mut_indexed()
+            .filter_map(|(id, x)| Some((id, x.as_mut().ok()?)))
+    }
+    pub fn reserve_slot(&mut self) -> I {
+        self.0.reserve_slot()
+    }
+    /// Fill this slot with a translated item.
+    pub fn set_slot(&mut self, id: I, item: T) {
+        self.0.insert(id, Ok(item));
+    }
+    /// Record that the item with this id wasn't translated.
+    pub fn set_not_translated(&mut self, id: I, name: Name, reason: NotTranslatedReason) {
+        self.0.insert(id, Err(NotTranslated { name, reason }));
+    }
+    /// If the item with this id wasn't translated, record why.
+    pub fn set_not_translated_reason(&mut self, id: I, reason: NotTranslatedReason) {
+        if let Some(Err(not_translated)) = self.0.get_mut(id) {
+            not_translated.reason = reason;
+        }
+    }
+    pub fn push_with(&mut self, f: impl FnOnce(I) -> T) -> I {
+        self.0.push_with(|id| Ok(f(id)))
+    }
+    /// Remove this item if it was translated, keeping its name.
+    pub fn remove(&mut self, id: I) -> Option<T>
+    where
+        T: HasItemMeta,
+    {
+        let entry = self.0.get_mut(id)?;
+        let name = entry.as_ref().ok()?.item_meta().name.clone();
+        let reason = NotTranslatedReason::Removed;
+        std::mem::replace(entry, Err(NotTranslated { name, reason })).ok()
+    }
+    /// Remove the translated items that match the predicate, keeping their names.
+    pub fn extract(&mut self, mut f: impl FnMut(I, &mut T) -> bool) -> impl Iterator<Item = (I, T)>
+    where
+        T: HasItemMeta,
+    {
+        let ids = self
+            .iter_mut_indexed()
+            .filter_map(|(id, item)| f(id, item).then_some(id))
+            .collect_vec();
+        ids.into_iter().map(|id| (id, self.remove(id).unwrap()))
+    }
+    pub fn extend_from_other(&mut self, other: Self) {
+        self.0.extend_from_other(other.0)
+    }
+    /// Remove all traces of the item with this id.
+    pub fn remove_entry(&mut self, id: I) -> Option<Result<T, NotTranslated>> {
+        self.0.remove(id)
+    }
+
+    /// Map each slot to a new value, keeping the same ids. `f` gets `None` for the empty slots and
+    /// the items that weren't translated.
+    pub fn map_ref_opt<'a, U>(
+        &'a self,
+        mut f: impl FnMut(Option<&'a T>) -> Option<U>,
+    ) -> IndexMap<I, U> {
+        self.0.map_ref_opt(|x| f(x.and_then(|x| x.as_ref().ok())))
+    }
+}
+
+/// Gives access to all the slots, including empty ones and items that weren't translated.
+impl<I: Idx, T> std::ops::Deref for ItemMap<I, T> {
+    type Target = IndexMap<I, Result<T, NotTranslated>>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<'a, I: Idx, T> IntoIterator for &'a ItemMap<I, T> {
+    type Item = &'a T;
+    type IntoIter = Box<dyn DoubleEndedIterator<Item = &'a T> + 'a>;
+    fn into_iter(self) -> Self::IntoIter {
+        Box::new(self.iter())
+    }
+}
+impl<'a, I: Idx, T> IntoIterator for &'a mut ItemMap<I, T> {
+    type Item = &'a mut T;
+    type IntoIter = Box<dyn DoubleEndedIterator<Item = &'a mut T> + 'a>;
+    fn into_iter(self) -> Self::IntoIter {
+        Box::new(self.iter_mut())
+    }
+}
+
+impl<I, R, T> std::ops::Index<R> for ItemMap<I, T>
+where
+    I: Idx,
+    R: IdxSliceIndex<
+            I,
+            Option<Result<T, NotTranslated>>,
+            Output = Option<Result<T, NotTranslated>>,
+        >,
+{
+    type Output = T;
+    #[track_caller]
+    fn index(&self, index: R) -> &T {
+        self.0[index].as_ref().expect("item was not translated")
+    }
+}
+impl<I, R, T> std::ops::IndexMut<R> for ItemMap<I, T>
+where
+    I: Idx,
+    R: IdxSliceIndex<
+            I,
+            Option<Result<T, NotTranslated>>,
+            Output = Option<Result<T, NotTranslated>>,
+        >,
+{
+    #[track_caller]
+    fn index_mut(&mut self, index: R) -> &mut T {
+        self.0[index].as_mut().expect("item was not translated")
+    }
+}
+
 impl TranslatedCrate {
     pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
         // `unwrap` is ok because we ensure to translate the item name as soon as we create a new
@@ -179,14 +355,6 @@ impl TranslatedCrate {
             .unwrap_or_else(|| self.item_name(id))
     }
 
-    /// Remove this item from the crate, including the name information about it.
-    ///
-    /// See also [`TranslatedCrate::remove_item_temporarily`].
-    pub fn remove_item(&mut self, trans_id: ItemId) -> Option<ItemByVal> {
-        self.short_names.swap_remove(&trans_id);
-        self.item_names.swap_remove(&trans_id);
-        self.remove_item_temporarily(trans_id)
-    }
     /// Insert a new item into a slot, and record its name in the name map.
     pub fn set_new_item_slot(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
         let item = item.into();
@@ -283,8 +451,8 @@ impl<'a> IntoFormatter for &'a TranslatedCrate {
 }
 
 pub trait HasIdxMapOf<Id: Idx>: std::ops::Index<Id, Output: Sized> {
-    fn get_idx_map(&self) -> &IndexMap<Id, Self::Output>;
-    fn get_idx_map_mut(&mut self) -> &mut IndexMap<Id, Self::Output>;
+    fn get_idx_map(&self) -> &ItemMap<Id, Self::Output>;
+    fn get_idx_map_mut(&mut self) -> &mut ItemMap<Id, Self::Output>;
 }
 
 /// Delegate `Index` implementations to subfields.
@@ -304,11 +472,16 @@ macro_rules! mk_index_impls_and_fns {
                 }
             }
             impl HasIdxMapOf<$idx> for $ty {
-                fn get_idx_map(&self) -> &IndexMap<$idx, Self::Output> {
+                fn get_idx_map(&self) -> &ItemMap<$idx, Self::Output> {
                     &self.$field
                 }
-                fn get_idx_map_mut(&mut self) -> &mut IndexMap<$idx, Self::Output> {
+                fn get_idx_map_mut(&mut self) -> &mut ItemMap<$idx, Self::Output> {
                     &mut self.$field
+                }
+            }
+            impl HasItemMeta for $output {
+                fn item_meta(&self) -> &ItemMeta {
+                    &self.item_meta
                 }
             }
         )*
@@ -325,6 +498,28 @@ macro_rules! mk_index_impls_and_fns {
                 }
             }
 
+            /// Remove this item from the crate, including the name information about it.
+            ///
+            /// See also [`TranslatedCrate::remove_item_temporarily`].
+            pub fn remove_item(&mut self, id: ItemId) -> Option<ItemByVal> {
+                self.short_names.swap_remove(&id);
+                self.item_names.swap_remove(&id);
+                match id {
+                    $(ItemId::$variant(id) => self.$field.remove_entry(id)?.ok().map(ItemByVal::$variant),)*
+                }
+            }
+            /// Record that the item with this id wasn't translated.
+            pub fn set_not_translated(&mut self, id: ItemId, name: Name, reason: NotTranslatedReason) {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.set_not_translated(id, name, reason),)*
+                }
+            }
+            /// If the item with this id wasn't translated, record why.
+            pub fn set_not_translated_reason(&mut self, id: ItemId, reason: NotTranslatedReason) {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.set_not_translated_reason(id, reason),)*
+                }
+            }
             /// Remove this item from the crate without touching the name maps.
             /// Useful for modifying items whilst being able to access the rest of the crate.
             /// Put the item back using [`TranslatedCrate::put_item_back`].

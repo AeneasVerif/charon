@@ -471,7 +471,11 @@ let abi_prefix (abi : rustc_extern_abi) : string =
 let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
     string option =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match
+    Option.bind
+      (TypeDeclId.Map.find_opt def_id env.crate.type_decls)
+      Result.to_option
+  with
   | None -> None
   | Some { kind = Opaque; _ } -> None
   | Some def ->
@@ -624,7 +628,11 @@ and pp_constant_expr (env : fmt_env) (fmt : Format.formatter)
       let variant_name =
         match opt_variant_id with
         | Some variant_id -> (
-            match TypeDeclId.Map.find_opt ty.id env.crate.type_decls with
+            match
+              Option.bind
+                (TypeDeclId.Map.find_opt ty.id env.crate.type_decls)
+                Result.to_option
+            with
             | Some { kind = Enum variants; _ } ->
                 (VariantId.nth variants variant_id).variant_name ^ "."
             | _ -> VariantId.to_string variant_id ^ ".")
@@ -1196,7 +1204,11 @@ and generic_params_to_strings (env : fmt_env) (generics : generic_params) :
 
 and pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
     (fmt : Format.formatter) (variant_id : VariantId.id) : unit =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match
+    Option.bind
+      (TypeDeclId.Map.find_opt def_id env.crate.type_decls)
+      Result.to_option
+  with
   | None ->
       Format.fprintf fmt "%s::%s"
         (type_decl_id_to_pretty_string def_id)
@@ -1212,7 +1224,11 @@ and pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
 
 and adt_field_names (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) : string list option =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match
+    Option.bind
+      (TypeDeclId.Map.find_opt def_id env.crate.type_decls)
+      Result.to_option
+  with
   | None -> None
   | Some { kind = Opaque; _ } -> None
   | Some def ->
@@ -1656,7 +1672,11 @@ and pp_unop (env : fmt_env) (fmt : Format.formatter) (unop : unop) : unit =
 and vtable_field_to_string (env : fmt_env) (vtable : type_decl_ref)
     (field : v_table_field) : string =
   let field_id =
-    match TypeDeclId.Map.find_opt vtable.id env.crate.type_decls with
+    match
+      Option.bind
+        (TypeDeclId.Map.find_opt vtable.id env.crate.type_decls)
+        Result.to_option
+    with
     | Some { src = VTableType (_, field_map, _); _ } ->
         List.find_index (( = ) field) field_map
     | _ -> None
@@ -2768,31 +2788,47 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
   let format_item (id : item_id) : unit =
     match id with
     | IdType id -> (
-        match TypeDeclId.Map.find_opt id m.type_decls with
+        match
+          Option.bind (TypeDeclId.Map.find_opt id m.type_decls) Result.to_option
+        with
         | Some d -> emit (fun fmt -> pp_type_decl env fmt d)
         | None ->
             emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdType id))
         )
     | IdGlobal id -> (
-        match GlobalDeclId.Map.find_opt id m.global_decls with
+        match
+          Option.bind
+            (GlobalDeclId.Map.find_opt id m.global_decls)
+            Result.to_option
+        with
         | Some d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdGlobal id)))
     | IdTraitDecl id -> (
-        match TraitDeclId.Map.find_opt id m.trait_decls with
+        match
+          Option.bind
+            (TraitDeclId.Map.find_opt id m.trait_decls)
+            Result.to_option
+        with
         | Some d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdTraitDecl id)))
     | IdTraitImpl id -> (
-        match TraitImplId.Map.find_opt id m.trait_impls with
+        match
+          Option.bind
+            (TraitImplId.Map.find_opt id m.trait_impls)
+            Result.to_option
+        with
         | Some d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdTraitImpl id)))
     | IdFun id -> (
-        match FunDeclId.Map.find_opt id m.fun_decls with
+        match
+          Option.bind (FunDeclId.Map.find_opt id m.fun_decls) Result.to_option
+        with
         | Some d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d)
         | None ->
             emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdFun id))
@@ -2812,19 +2848,22 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
   | None ->
       List.iter
         (fun d -> emit (fun fmt -> pp_type_decl env fmt d))
-        (TypeDeclId.Map.values m.type_decls);
+        (List.filter_map Result.to_option (TypeDeclId.Map.values m.type_decls));
       List.iter
         (fun d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d))
-        (GlobalDeclId.Map.values m.global_decls);
+        (List.filter_map Result.to_option
+           (GlobalDeclId.Map.values m.global_decls));
       List.iter
         (fun d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d))
-        (TraitDeclId.Map.values m.trait_decls);
+        (List.filter_map Result.to_option
+           (TraitDeclId.Map.values m.trait_decls));
       List.iter
         (fun d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d))
-        (TraitImplId.Map.values m.trait_impls);
+        (List.filter_map Result.to_option
+           (TraitImplId.Map.values m.trait_impls));
       List.iter
         (fun d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d))
-        (FunDeclId.Map.values m.fun_decls)
+        (List.filter_map Result.to_option (FunDeclId.Map.values m.fun_decls))
   | Some declarations ->
       declarations
       |> List.iter (function

@@ -3554,6 +3554,26 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     | `String "SliceLength" -> Ok LayoutValueSliceLength
     | _ -> Error "")
 
+and not_translated_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("name", name); ("reason", reason) ] ->
+        let* name = name_of_json ctx name in
+        let* reason = not_translated_reason_of_json ctx reason in
+        Ok ({ name; reason } : not_translated)
+    | _ -> Error "")
+
+and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated_reason, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "NotUsed" -> Ok NotUsed
+    | `String "Excluded" -> Ok Excluded
+    | `String "Error" -> Ok Error
+    | `String "Removed" -> Ok Removed
+    | _ -> Error "")
+
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
     (offset_expr, string) result =
   combine_error_msgs js __FUNCTION__
@@ -4180,35 +4200,40 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* type_decls =
           (fun ctx js ->
             Result.map TypeDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json type_decl_id_of_json type_decl_of_json
+              (opt_indexed_map_of_json type_decl_id_of_json
+                 (result_of_json type_decl_of_json not_translated_of_json)
                  ctx js))
             ctx type_decls
         in
         let* fun_decls =
           (fun ctx js ->
             Result.map FunDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json fun_decl_id_of_json fun_decl_of_json ctx
-                 js))
+              (opt_indexed_map_of_json fun_decl_id_of_json
+                 (result_of_json fun_decl_of_json not_translated_of_json)
+                 ctx js))
             ctx fun_decls
         in
         let* global_decls =
           (fun ctx js ->
             Result.map GlobalDeclId.map_of_indexed_list
               (opt_indexed_map_of_json global_decl_id_of_json
-                 global_decl_of_json ctx js))
+                 (result_of_json global_decl_of_json not_translated_of_json)
+                 ctx js))
             ctx global_decls
         in
         let* trait_decls =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_decl_id_of_json trait_decl_of_json
+              (opt_indexed_map_of_json trait_decl_id_of_json
+                 (result_of_json trait_decl_of_json not_translated_of_json)
                  ctx js))
             ctx trait_decls
         in
         let* trait_impls =
           (fun ctx js ->
             Result.map TraitImplId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_impl_id_of_json trait_impl_of_json
+              (opt_indexed_map_of_json trait_impl_id_of_json
+                 (result_of_json trait_impl_of_json not_translated_of_json)
                  ctx js))
             ctx trait_impls
         in

@@ -190,6 +190,7 @@ impl<'a> GenerateCtx<'a> {
                     "(fun ctx {input} -> Result.map {index_name}.map_of_indexed_list ({list} ctx {input}))"
                 )
             }
+            ir::Ty::Result(ok, err) => app(format!("result_of_{name}"), &[ok, err]),
             ir::Ty::Pairs(key, value) => {
                 let pair = app(format!("key_value_pair_of_{name}"), &[key, value]);
                 format!("list_of_{name} ({pair})")
