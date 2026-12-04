@@ -733,6 +733,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
+        let Some(dyn_self) = timpl.dyn_self(self.frontend_state()) else {
+            raise_error!(self, span, "non-dyn-compatible vtable")
+        };
+        let TyKind::DynTrait(dyn_ty) = self.translate_ty(span, &dyn_self)?.kind().clone() else {
+            panic!("incorrect `dyn_self`")
+        };
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let impl_ref = if self.monomorphize() {
             None
@@ -741,6 +747,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         Ok(GlobalSource::VTableInstance {
             self_ty,
+            dyn_ty,
             trait_ref,
             impl_ref,
         })
