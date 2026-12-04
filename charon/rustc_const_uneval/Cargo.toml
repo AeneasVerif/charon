@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 rustc-hash.workspace = true
+rustc_bodysnatcher = { path = "../rustc_bodysnatcher" }
 rustc_trait_elaboration = { path = "../rustc_trait_elaboration" }
 
 [package.metadata.rust-analyzer]
