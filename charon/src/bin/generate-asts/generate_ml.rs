@@ -133,7 +133,7 @@ pub(crate) fn generate(
     output_dir: PathBuf,
 ) -> anyhow::Result<()> {
     // Types for which we don't want to generate a type at all.
-    let dont_generate_ty = &["TraitTypeConstraintId"];
+    let dont_generate_ty = &["TraitTypeConstraintId", "NameNode"];
 
     #[rustfmt::skip]
     let ambiguous_types = &[

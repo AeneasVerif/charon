@@ -7,7 +7,7 @@ use crate::transform::{TransformCtx, ctx::TransformPass};
 
 enum FoundName<'a> {
     Unique {
-        long: &'a [PathElem],
+        long: Vec<&'a PathElem>,
         ids: Vec<ItemId>,
     },
     Multiple,
@@ -16,7 +16,7 @@ enum FoundName<'a> {
 fn register_short_name_candidate<'a>(
     short_names: &mut HashMap<PathElem, FoundName<'a>>,
     short: PathElem,
-    long: &'a [PathElem],
+    long: Vec<&'a PathElem>,
     id: ItemId,
 ) {
     match short_names.entry(short) {
@@ -48,7 +48,8 @@ impl TransformPass for Transform {
         ctx.translated.short_names.clear();
         let mut short_names: HashMap<PathElem, FoundName> = Default::default();
         for (&id, name) in &ctx.translated.item_names {
-            let mut name_slice = name.name.as_slice();
+            let elems: Vec<_> = name.elems().collect();
+            let mut name_slice = elems.as_slice();
 
             // Trait impls are sufficiently unique information, so truncate starting from the
             // rightmost impl.
@@ -57,10 +58,8 @@ impl TransformPass for Transform {
                 .enumerate()
                 .rfind(|(_, elem)| matches!(elem, PathElem::Impl(ImplElem::Trait { .. })))
             {
-                name_slice = &name.name[i..];
-                let trunc_name = Name {
-                    name: name_slice.to_vec(),
-                };
+                name_slice = &name_slice[i..];
+                let trunc_name = name_slice.iter().copied().cloned().collect();
                 ctx.translated.short_names.insert(id, trunc_name);
             }
 
@@ -94,20 +93,19 @@ impl TransformPass for Transform {
                 _ => None,
             };
             if let Some(short) = candidate {
-                register_short_name_candidate(&mut short_names, short, name_slice, id);
+                register_short_name_candidate(&mut short_names, short, name_slice.to_vec(), id);
             }
         }
 
         for (short, found) in short_names {
             if let FoundName::Unique { ids, .. } = found {
                 for id in ids {
-                    let mut short_name = Name {
-                        name: vec![short.clone()],
-                    };
-                    if let [.., mono @ PathElem::Instantiated(..)] =
-                        ctx.translated.item_names[&id].name.as_slice()
+                    let mut short_name = Name::default();
+                    short_name.push(short.clone());
+                    if let Some(mono @ PathElem::Instantiated(..)) =
+                        ctx.translated.item_names[&id].last()
                     {
-                        short_name.name.push(mono.clone());
+                        short_name.push(mono.clone());
                     }
                     ctx.translated.short_names.insert(id, short_name);
                 }

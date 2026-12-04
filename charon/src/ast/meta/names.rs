@@ -2,12 +2,14 @@
 use crate::ast::*;
 use crate::pretty::FmtWithCtx;
 use crate::pretty::formatter::IntoFormatter;
-use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
+use derive_generic_visitor::{Drive, DriveMut, DriveTwo, Visit, VisitMut, VisitTwo};
 use enum_as_inner::EnumAsInner;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
+use smallvec::SmallVec;
 use std::cmp::Ordering;
+use std::ops::ControlFlow;
 use ustr::Ustr;
 
 generate_index_type!(Disambiguator);
@@ -153,12 +155,18 @@ impl std::ops::Deref for TraitImplHeader {
 /// name clashes anyway. Still, we might want to be more precise in the future.
 ///
 /// Also note that the first path element in the name is always the crate name.
-#[derive(Debug, Default, Clone, PartialEq, Eq, Hash)]
-#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
-#[serde(transparent)]
-#[cfg_attr(feature = "charon_on_charon", charon::transparent)]
-pub struct Name {
-    pub name: Vec<PathElem>,
+#[derive(Default, Clone, PartialEq, Eq, Hash)]
+#[derive(SerializeState, DeserializeState)]
+#[serde_state(state_implements = DedupSerializerState)]
+pub struct Name(Option<HashConsed<NameNode>>);
+
+/// A non-empty name: the name of its parent, followed by one more path element.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(SerializeState, DeserializeState)]
+#[serde_state(state_implements = DedupSerializerState)]
+pub struct NameNode {
+    pub parent: Name,
+    pub elem: PathElem,
 }
 
 impl PathElem {
@@ -186,46 +194,81 @@ impl Name {
     /// Convert a path like `["std", "alloc", "Box"]` to a name. Needed on occasion when crafting
     /// names that were not present in the original code.
     pub fn from_path(path: &[&str]) -> Name {
-        Name {
-            name: path
-                .iter()
-                .map(|elem| PathElem::Ident(Ustr::from(elem), Disambiguator::ZERO))
-                .collect(),
+        path.iter()
+            .map(|elem| PathElem::Ident(Ustr::from(elem), Disambiguator::ZERO))
+            .collect()
+    }
+
+    /// The path elements of this name, starting with the crate name.
+    pub fn elems(&self) -> impl DoubleEndedIterator<Item = &PathElem> + ExactSizeIterator {
+        // Most names are short, so we avoid allocating!
+        let mut elems: SmallVec<[&PathElem; 8]> = SmallVec::new();
+        let mut name = self;
+        while let Some(node) = &name.0 {
+            elems.push(&node.elem);
+            name = &node.parent;
         }
+        elems.into_iter().rev()
     }
 
     #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> usize {
-        self.name.len()
+        self.parent().map_or(0, |parent| parent.len() + 1)
     }
 
     /// If this item comes from monomorphization, return the arguments used.
     pub fn mono_args(&self) -> Option<&GenericArgs> {
-        self.name.last()?.as_monomorphized()
+        self.last()?.as_monomorphized()
     }
-    /// If this item comes from monomorphization, return the arguments used.
-    pub fn mono_args_mut(&mut self) -> Option<&mut GenericArgs> {
-        self.name.last_mut()?.as_monomorphized_mut()
+
+    pub fn first(&self) -> Option<&PathElem> {
+        let node = self.0.as_ref()?;
+        node.parent.first().or(Some(&node.elem))
+    }
+
+    pub fn last(&self) -> Option<&PathElem> {
+        Some(&self.0.as_ref()?.elem)
+    }
+
+    /// The name without its last path element.
+    pub fn parent(&self) -> Option<&Name> {
+        Some(&self.0.as_ref()?.parent)
+    }
+
+    pub fn push(&mut self, elem: PathElem) {
+        let parent = std::mem::take(self);
+        *self = Name(Some(HashConsed::new(NameNode { parent, elem })));
+    }
+
+    pub fn pop(&mut self) -> Option<PathElem> {
+        let node = self.0.take()?;
+        *self = node.parent.clone();
+        Some(node.elem.clone())
+    }
+
+    /// Modify each path element of this name.
+    pub fn map_elems(&mut self, mut f: impl FnMut(&mut PathElem)) {
+        *self = self
+            .elems()
+            .into_iter()
+            .cloned()
+            .map(|mut elem| {
+                f(&mut elem);
+                elem
+            })
+            .collect();
     }
 
     /// Strip the trailing `PathElem::Target` from a name, if any.
     pub fn strip_target_suffix(&self) -> Option<(Name, TargetTriple)> {
-        match self.name.last() {
-            Some(PathElem::Target(target)) => {
-                let target = target.clone();
-                let mut base = self.clone();
-                base.name.pop();
-                Some((base, target))
-            }
-            _ => None,
-        }
+        Some((self.parent()?.clone(), self.last()?.as_target()?.clone()))
     }
 
     /// Returns this name with the `PathElem::Instantiated` part removed, if it has one.
-    pub fn as_slice_uninstantiated(&self) -> &[PathElem] {
-        match self.name.as_slice() {
-            [name @ .., PathElem::Instantiated(_)] => name,
-            name => name,
+    pub fn uninstantiated(&self) -> &Name {
+        match self.last() {
+            Some(PathElem::Instantiated(_)) => self.parent().unwrap(),
+            _ => self,
         }
     }
 
@@ -235,7 +278,7 @@ impl Name {
     /// `equal`: if `true`, check that the name is equal to the ref. If `false`:
     /// only check if the ref is a prefix of the name.
     pub fn compare_with_ref_name(&self, equal: bool, ref_name: &[&str]) -> bool {
-        let name: Vec<&PathElem> = self.name.iter().filter(|e| e.is_ident()).collect();
+        let name: Vec<&PathElem> = self.elems().filter(|e| e.is_ident()).collect();
 
         if name.len() < ref_name.len() || (equal && name.len() != ref_name.len()) {
             return false;
@@ -258,14 +301,19 @@ impl Name {
     /// Created an instantiated version of this name by putting a `PathElem::Instantiated` last. If
     /// the item was already instantiated, this merges the two instantiations.
     pub fn instantiate(mut self, binder: Binder<GenericArgs>) -> Self {
-        if let [.., PathElem::Instantiated(x)] = self.name.as_mut_slice() {
-            // Put the new args in place; the params are what we want but the args are wrong.
-            let old_args = std::mem::replace(x.as_mut(), binder);
-            // Apply the new args to the old binder to get correct args.
-            x.skip_binder = old_args.apply(&x.skip_binder);
+        let binder = if let Some(PathElem::Instantiated(old_binder)) = self.last() {
+            // The params of the new binder are what we want but its args are wrong: apply them to
+            // the old binder to get the correct args.
+            let args = (**old_binder).clone().apply(&binder.skip_binder);
+            self.pop();
+            Binder {
+                skip_binder: args,
+                ..binder
+            }
         } else {
-            self.name.push(PathElem::Instantiated(Box::new(binder)));
-        }
+            binder
+        };
+        self.push(PathElem::Instantiated(Box::new(binder)));
         self
     }
 
@@ -274,7 +322,7 @@ impl Name {
     /// their name starts either with the builtin itself or with the `impl` block we generated for them.
     pub fn is_builtin(&self) -> bool {
         matches!(
-            self.name.first(),
+            self.first(),
             Some(PathElem::Builtin(..) | PathElem::Impl(_))
         )
     }
@@ -299,18 +347,17 @@ impl Name {
             }
             _ => x.cmp(y),
         };
-        self.name
-            .iter()
-            .zip(&other.name)
+        self.elems()
+            .zip(other.elems())
             .map(cmp_elems)
             .find(|ord| ord.is_ne())
-            .unwrap_or_else(|| self.name.len().cmp(&other.name.len()))
+            .unwrap_or_else(|| self.elems().len().cmp(&other.elems().len()))
     }
 
     /// Get the last identifier of the name, if any. This is useful for error messages and such.
     /// Returns `None` if the name is empty or if the last element has no identifier to give.
     pub fn short_str(&self) -> Option<&str> {
-        match self.name.last()? {
+        match self.last()? {
             PathElem::Builtin(builtin, _) => Some(builtin.ident()),
             PathElem::Ident(str, _) => Some(str),
             _ => None,
@@ -327,14 +374,12 @@ impl Name {
                 .get(trait_id)?
                 .item_meta
                 .name
-                .name
                 .last()?
                 .as_ident()?;
             Some(name.to_string())
         };
 
-        self.name
-            .iter()
+        self.elems()
             .map(|path_elem| match path_elem {
                 PathElem::Ident(i, _) => i.to_string(),
                 PathElem::Impl(elem) => match elem {
@@ -356,6 +401,48 @@ impl Name {
                 PathElem::Builtin(builtin, _) => format!("<{}>", builtin.ident()),
             })
             .join("::")
+    }
+}
+
+impl FromIterator<PathElem> for Name {
+    fn from_iter<I: IntoIterator<Item = PathElem>>(elems: I) -> Self {
+        let mut name = Name::default();
+        for elem in elems {
+            name.push(elem);
+        }
+        name
+    }
+}
+
+// Visitors see a name as the list of its path elements, like a `Vec<PathElem>`.
+impl<'s, V: Visit<'s, PathElem>> Drive<'s, V> for Name {
+    fn drive_inner(&'s self, v: &mut V) -> ControlFlow<V::Break> {
+        for elem in self.elems() {
+            v.visit(elem)?;
+        }
+        ControlFlow::Continue(())
+    }
+}
+impl<'s, V: for<'a> VisitMut<'a, PathElem>> DriveMut<'s, V> for Name {
+    fn drive_inner_mut(&'s mut self, v: &mut V) -> ControlFlow<V::Break> {
+        let mut res = ControlFlow::Continue(());
+        self.map_elems(|elem| {
+            if res.is_continue() {
+                res = v.visit(elem);
+            }
+        });
+        res
+    }
+}
+impl<'s, V: VisitTwo<'s, PathElem>> DriveTwo<'s, V> for Name {
+    fn drive_two_inner(&'s self, other: &'s Self, v: &mut V) -> ControlFlow<V::Break> {
+        derive_generic_visitor::drive_iter_two(self.elems(), other.elems(), v)
+    }
+}
+
+impl std::fmt::Debug for Name {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.elems()).finish()
     }
 }
 

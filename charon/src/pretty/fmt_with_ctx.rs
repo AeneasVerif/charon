@@ -1308,7 +1308,7 @@ impl Display for IntegerTy {
 fn trait_impl_short_name<C: AstFormatter>(ctx: &C, impl_id: TraitImplId) -> Option<&Name> {
     ctx.get_crate()
         .and_then(|tr| tr.short_names.get(&ItemId::TraitImpl(impl_id)))
-        .filter(|name| matches!(name.name.first(), Some(PathElem::Ident(..))))
+        .filter(|name| matches!(name.first(), Some(PathElem::Ident(..))))
 }
 
 impl ItemMeta {
@@ -1331,8 +1331,7 @@ impl ItemMeta {
             name_is_full = false;
         } else if self
             .name
-            .name
-            .iter()
+            .elems()
             .filter_map(|ne| ne.as_impl()?.as_trait())
             .any(|(impl_id, ..)| trait_impl_short_name(ctx, *impl_id).is_some())
         {
@@ -1506,7 +1505,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for Name {
         // Reset generics to avoid names being displayed differently depending on the current
         // binding level.
         let ctx = &ctx.no_generics();
-        let name = self.name.iter().map(|x| x.with_ctx(ctx)).format("::");
+        let name = self.elems().map(|x| x.with_ctx(ctx)).format("::");
         write!(f, "{}", name)
     }
 }
@@ -1518,8 +1517,7 @@ impl Name {
         std::fmt::from_fn(move |f| {
             let ctx = &ctx.no_generics();
             let name = self
-                .name
-                .iter()
+                .elems()
                 .map(|elem| match elem {
                     PathElem::Impl(impl_elem) => Either::Left(impl_elem.with_ctx(ctx)),
                     _ => Either::Right(elem.with_ctx(ctx)),

@@ -289,8 +289,7 @@ impl TypeCheckVisitor<'_> {
                 } else {
                     // In mono `Box<dyn Trait> -> Box<T>`, have different declarations,
                     // so we compare names instead.
-                    let instantiated_from =
-                        |id| self.ctx.translated.item_name(id).as_slice_uninstantiated();
+                    let instantiated_from = |id| self.ctx.translated.item_name(id).uninstantiated();
                     assert_eq!(instantiated_from(src.id), instantiated_from(tar.id));
                 }
             }

@@ -191,7 +191,7 @@ impl TraitDeclRef {
             // TODO(mono): A monomorphized trait takes no arguments.
             None => {
                 let name = krate.item_name(self.id);
-                let args = name.name.last()?.as_monomorphized()?;
+                let args = name.mono_args()?;
                 args.types.iter().next()
             }
         }

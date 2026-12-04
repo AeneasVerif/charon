@@ -79,7 +79,7 @@ fn test_partial_mono_name_matcher() -> anyhow::Result<()> {
     let crate_data = util::translate_rust_text(code)?;
 
     let identity_instantiations = crate_data.fun_decls.iter().filter(|decl| {
-        let name = &decl.item_meta.name.name;
+        let name: Vec<_> = decl.item_meta.name.elems().collect();
         matches!(
             name.as_slice(),
             [.., PathElem::Ident(ident, _), PathElem::Instantiated(_)] if ident == "identity"
@@ -93,7 +93,7 @@ fn test_partial_mono_name_matcher() -> anyhow::Result<()> {
             ..,
             PathElem::Ident(ident, _),
             PathElem::Instantiated(instantiation),
-        ] = decl.item_meta.name.name.as_slice()
+        ] = decl.item_meta.name.elems().collect::<Vec<_>>().as_slice()
         else {
             return false;
         };
