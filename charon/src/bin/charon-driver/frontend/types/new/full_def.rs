@@ -29,30 +29,6 @@ pub struct FullDef<'tcx> {
     /// If this definition is a diagnostic item, we store the identifier, e.g. `box_new`.
     pub diagnostic_item: Option<Symbol>,
     pub kind: FullDefKind<'tcx>,
-    /// Computed on demand, see [`FullDef::virtual_impl`].
-    virtual_impls: [OnceCell<Box<VirtualTraitImpl<'tcx>>>; VirtualTrait::COUNT],
-}
-
-/// The built-in traits for which we construct virtual impls, see [`FullDef::virtual_impl`].
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum VirtualTrait {
-    Destruct,
-    FnOnce,
-    FnMut,
-    Fn,
-}
-
-impl VirtualTrait {
-    const COUNT: usize = 4;
-
-    pub fn lang_item(self) -> LangItem {
-        match self {
-            VirtualTrait::Destruct => LangItem::Destruct,
-            VirtualTrait::FnOnce => LangItem::FnOnce,
-            VirtualTrait::FnMut => LangItem::FnMut,
-            VirtualTrait::Fn => LangItem::Fn,
-        }
-    }
 }
 
 /// Construct the `FullDef` for this item. If `args` is `Some`, the returned `FullDef` will be
@@ -308,17 +284,49 @@ where
                     })
                 }
                 DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
-                    let vtrait = match derived_kind {
-                        DerivedItemKind::FnImpl(ClosureKind::FnOnce) => VirtualTrait::FnOnce,
-                        DerivedItemKind::FnImpl(ClosureKind::FnMut) => VirtualTrait::FnMut,
-                        DerivedItemKind::FnImpl(ClosureKind::Fn) => VirtualTrait::Fn,
-                        DerivedItemKind::DestructImpl => VirtualTrait::Destruct,
+                    let lang_item = match derived_kind {
+                        DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
+                        DerivedItemKind::FnImpl(ClosureKind::FnMut) => LangItem::FnMut,
+                        DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
+                        DerivedItemKind::DestructImpl => LangItem::Destruct,
                         _ => unreachable!(),
                     };
-                    let vimpl = base_def.virtual_impl(s, vtrait);
+                    let trait_def_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
+                    let trait_ref = {
+                        let mut trait_args = vec![base_def.type_of(s).unwrap()];
+
+                        if let DerivedItemKind::FnImpl(..) = derived_kind {
+                            // The `Fn*` traits take the tupled inputs of the callable as parameter.
+                            let tupled_inputs = |sig: ty::PolyFnSig<'tcx>, late_bound_scope| {
+                                let sig = tcx.liberate_late_bound_regions(late_bound_scope, sig);
+                                ty::Ty::new_tup(tcx, sig.inputs())
+                            };
+                            trait_args.push(match base_def.kind() {
+                                FullDefKind::Closure(c) => c.fn_trait_args[1],
+                                FullDefKind::Fn(Fn { rustc_sig, .. })
+                                | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
+                                | FullDefKind::Ctor(Ctor { rustc_sig, .. })
+                                | FullDefKind::FnPtr(FnPointer { rustc_sig, .. }) => tupled_inputs(
+                                    *rustc_sig,
+                                    base_def
+                                        .param_env()
+                                        .unwrap()
+                                        .late_bound
+                                        .as_ref()
+                                        .unwrap()
+                                        .def_id
+                                        .real_rust_def_id(),
+                                ),
+                                _ => panic!("{:?} is not callable", base_def.this.def_id),
+                            });
+                        }
+
+                        ty::TraitRef::new(tcx, trait_def_id, trait_args)
+                    };
                     let mut param_env = base_def.param_env().unwrap().clone();
                     // The `Fn` impls take the late bound params of their base item. For closures,
-                    // these late bound regions aren't recorded in the `ParamEnv`.
+                    // these late bound regions aren't recorded in the `ParamEnv` so we add them
+                    // ourselves.
                     if let DerivedItemKind::FnImpl(_) = derived_kind
                         && let FullDefKind::Closure(closure) = base_def.kind()
                     {
@@ -327,13 +335,18 @@ where
                             def_id: base.clone(),
                         });
                     }
+                    let implied_trait_proofs =
+                        solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
                     FullDefKind::TraitImpl(TraitImpl {
                         this: this.clone(),
                         param_env,
-                        trait_pred: vimpl.trait_pred.clone(),
-                        rustc_trait_ref: vimpl.trait_ref,
+                        trait_pred: TraitPredicate {
+                            trait_ref: trait_ref.sinto(s),
+                            is_positive: true,
+                        },
+                        rustc_trait_ref: trait_ref,
                         is_unsafe: false,
-                        implied_trait_proofs: vimpl.implied_trait_proofs.clone(),
+                        implied_trait_proofs,
                         items: OnceCell::new(),
                     })
                 }
@@ -537,7 +550,6 @@ where
         lang_item,
         diagnostic_item,
         kind,
-        virtual_impls: Default::default(),
     }
 }
 
@@ -603,67 +615,6 @@ impl<'tcx> ItemRef<'tcx> {
         let s = &s.with_frontend_owner(&self.def_id);
         let args = self.rustc_args(s);
         crate::frontend::drop_glue_shim(s, &self.def_id, Some(args))
-    }
-}
-
-impl<'tcx> FullDef<'tcx> {
-    /// The virtual impl of the given built-in trait for the type of this item. The caller must
-    /// know that the impl exists, e.g. because rustc resolved a trait ref to it.
-    pub fn virtual_impl(
-        &self,
-        s: &impl BaseState<'tcx>,
-        vtrait: VirtualTrait,
-    ) -> &VirtualTraitImpl<'tcx> {
-        self.virtual_impls[vtrait as usize].get_or_init(|| {
-            let base_ref = self.this().derived_base(s);
-            // Virtual impls are computed from the base item definition.
-            let def = if self.def_id().as_derived().is_some() {
-                &base_ref.instantiated_full_def(s)
-            } else {
-                self
-            };
-            let s = &s.with_frontend_owner(&base_ref.def_id);
-            let tcx = s.base().tcx;
-            let trait_def_id = tcx.require_lang_item(vtrait.lang_item(), rustc_span::DUMMY_SP);
-            let self_ty = match def.kind() {
-                // using `type_of` would erase regions
-                FullDefKind::Closure(c) => c.fn_trait_args[0],
-                _ => {
-                    let args = base_ref.rustc_args(s);
-                    inst_binder(tcx, s.typing_env(), Some(args), base_ref.def_id.type_of(s))
-                }
-            };
-
-            let mut trait_args = vec![self_ty];
-
-            if let VirtualTrait::FnOnce | VirtualTrait::FnMut | VirtualTrait::Fn = vtrait {
-                // The `Fn*` traits take the tupled inputs of the callable as parameter.
-                let tupled_inputs = |sig: ty::PolyFnSig<'tcx>, late_bound_scope| {
-                    let sig = tcx.liberate_late_bound_regions(late_bound_scope, sig);
-                    ty::Ty::new_tup(tcx, sig.inputs())
-                };
-                trait_args.push(match def.kind() {
-                    FullDefKind::Closure(c) => c.fn_trait_args[1],
-                    FullDefKind::Fn(Fn { rustc_sig, .. })
-                    | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
-                    | FullDefKind::Ctor(Ctor { rustc_sig, .. }) => {
-                        tupled_inputs(*rustc_sig, base_ref.def_id.real_rust_def_id())
-                    }
-                    FullDefKind::FnPtr(f) => tupled_inputs(
-                        f.rustc_sig,
-                        f.param_env
-                            .late_bound
-                            .as_ref()
-                            .unwrap()
-                            .def_id
-                            .real_rust_def_id(),
-                    ),
-                    _ => panic!("{:?} is not callable", self.this.def_id),
-                });
-            }
-
-            virtual_impl_for(s, ty::TraitRef::new(tcx, trait_def_id, trait_args))
-        })
     }
 }
 
@@ -1907,18 +1858,6 @@ pub struct ImplAssocItemValue<'tcx> {
     pub implied_trait_proofs: Vec<TraitProof<'tcx>>,
 }
 
-/// Partial data for a trait impl, used for fake trait impls that we generate ourselves such as
-/// `FnOnce` and `Drop` impls.
-#[derive(Debug, Clone)]
-pub struct VirtualTraitImpl<'tcx> {
-    /// The trait that is implemented by this impl block.
-    pub trait_pred: TraitPredicate<'tcx>,
-    /// The trait proofs required to satisfy the predicates on the trait declaration.
-    pub implied_trait_proofs: Vec<TraitProof<'tcx>>,
-    /// The trait ref of the implemented trait.
-    trait_ref: ty::TraitRef<'tcx>,
-}
-
 impl<'tcx> FullDef<'tcx> {
     pub fn def_id(&self) -> &DefId {
         &self.this.def_id
@@ -1946,14 +1885,9 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Adt(adt) => adt.rustc_self_ty?,
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
             _ => {
-                let def_id = self.def_id().derived_base().as_real_def_id()?;
+                let def_id = self.def_id().derived_base();
                 let args = self.this().rustc_args(s);
-                inst_binder(
-                    s.base().tcx,
-                    s.typing_env(),
-                    Some(args),
-                    s.base().tcx.type_of(def_id),
-                )
+                inst_binder(s.base().tcx, s.typing_env(), Some(args), def_id.type_of(s))
             }
         })
     }
@@ -2164,26 +2098,6 @@ fn get_trait_decl_dyn_self_ty<'tcx, S: UnderOwnerState<'tcx>>(
         } else {
             ty
         }
-    })
-}
-
-/// Do the trait resolution necessary to create a new impl for the given trait_ref. Used when we
-/// generate fake trait impls e.g. for `FnOnce` and `Drop`.
-fn virtual_impl_for<'tcx, S>(s: &S, trait_ref: ty::TraitRef<'tcx>) -> Box<VirtualTraitImpl<'tcx>>
-where
-    S: UnderOwnerState<'tcx>,
-{
-    let trait_pred = TraitPredicate {
-        trait_ref: trait_ref.sinto(s),
-        is_positive: true,
-    };
-    // Trait proofs required by the trait.
-    let required_trait_proofs =
-        solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
-    Box::new(VirtualTraitImpl {
-        trait_pred,
-        implied_trait_proofs: required_trait_proofs,
-        trait_ref,
     })
 }
 
