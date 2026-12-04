@@ -75,7 +75,7 @@ impl TransformPass for Transform {
         let impl_parent_refs = ctx
             .translated
             .trait_impls
-            .map_ref(|timpl| timpl.implied_trait_refs.clone());
+            .map_ref_opt(|timpl| Some(timpl?.implied_trait_refs.clone()));
         ctx.for_each_item_mut(|_, mut item| {
             let _ = item.drive_mut(&mut NormalizeTraitRefs {
                 impl_parent_refs: &impl_parent_refs,

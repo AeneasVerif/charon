@@ -297,6 +297,20 @@ let option_of_postcard
       Ok (Some v)
   | _ -> Error "invalid postcard option tag"
 
+let result_of_postcard
+    (a_of_postcard : 'ctx -> postcard_state -> ('a, string) result)
+    (b_of_postcard : 'ctx -> postcard_state -> ('b, string) result) (ctx : 'ctx)
+    (st : postcard_state) : (('a, 'b) result, string) result =
+  let* tag = int_of_postcard ctx st in
+  match tag with
+  | 0 ->
+      let* v = a_of_postcard ctx st in
+      Ok (Ok v)
+  | 1 ->
+      let* v = b_of_postcard ctx st in
+      Ok (Error v)
+  | _ -> Error "invalid postcard result tag"
+
 let box_of_postcard
     (a_of_postcard : 'ctx -> postcard_state -> ('a, string) result) (ctx : 'ctx)
     (st : postcard_state) : ('a, string) result =

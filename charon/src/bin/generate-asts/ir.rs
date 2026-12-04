@@ -10,6 +10,7 @@ const HIDDEN_TYPES: &[&str] = &[
     "charon_lib::ast::type_level::type_info::WithCachedTypeInfo",
     "charon_lib::ids::index_vec::IndexVec",
     "charon_lib::ids::index_map::IndexMap",
+    "charon_lib::ast::krate::ItemMap",
 ];
 
 /// Types that are deduplicated in the serialized output, apart from hash-consed ones (which we
@@ -31,6 +32,24 @@ pub enum Ty {
     IndexMap(Box<Ty>, Box<Ty>),
     /// `indexmap::IndexMap<K, V>`, a list of key-value pairs.
     Pairs(Box<Ty>, Box<Ty>),
+    Result(Box<Ty>, Box<Ty>),
+}
+
+impl Ty {
+    /// Replace the type variables with the given types.
+    fn subst(self, args: &[Ty]) -> Ty {
+        let subst = |ty: Box<Ty>| Box::new(ty.subst(args));
+        match self {
+            Ty::Var(i) => args[i].clone(),
+            Ty::Adt(id, tys) => Ty::Adt(id, tys.into_iter().map(|ty| ty.subst(args)).collect()),
+            Ty::Tuple(tys) => Ty::Tuple(tys.into_iter().map(|ty| ty.subst(args)).collect()),
+            Ty::List(ty) => Ty::List(subst(ty)),
+            Ty::IndexMap(index, ty) => Ty::IndexMap(subst(index), subst(ty)),
+            Ty::Pairs(key, value) => Ty::Pairs(subst(key), subst(value)),
+            Ty::Result(ok, err) => Ty::Result(subst(ok), subst(err)),
+            Ty::Scalar(_) | Ty::String => self,
+        }
+    }
 }
 
 pub struct Field<'a> {
@@ -162,6 +181,12 @@ impl<'a> Decls<'a> {
                             Ty::List(Box::new(args.pop().unwrap()))
                         }
                         "charon_lib::ids::index_map::IndexMap" => Ty::IndexMap(arg(), arg()),
+                        "core::result::Result" => Ty::Result(arg(), arg()),
+                        // A newtype: we represent it by its contents.
+                        "charon_lib::ast::krate::ItemMap" => {
+                            let fields = self.krate.type_decls[tref.id].kind.as_struct().unwrap();
+                            self.ty(&fields[0].ty).subst(&args)
+                        }
                         "indexmap::map::IndexMap" => Ty::Pairs(arg(), arg()),
                         _ => Ty::Adt(tref.id, args),
                     },

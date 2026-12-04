@@ -5,7 +5,7 @@ pub struct Transform;
 impl TransformPass for Transform {
     fn transform_ctx(&self, ctx: &mut TransformCtx) {
         let mut attrs = Vec::new();
-        for (spec_id, fdecl) in ctx.translated.fun_decls.iter_mut_enumerated() {
+        for (spec_id, fdecl) in ctx.translated.fun_decls.iter_mut_indexed() {
             for attr in &fdecl.item_meta.attr_info.attributes {
                 if let Attribute::IsContract { kind, target } = attr {
                     attrs.push((

@@ -17,10 +17,11 @@ impl TransformPass for Transform {
     fn transform_ctx(&self, ctx: &mut TransformCtx) {
         // For each trait, we move the item-local clauses to be top-level parent clauses, and
         // record the mapping from the old to the new ids.
-        let trait_item_clause_ids: IndexMap<
+        let mut trait_item_clause_ids: IndexMap<
             TraitDeclId,
             IndexMap<AssocTypeId, IndexVec<TraitClauseId, TraitClauseId>>,
-        > = ctx.translated.trait_decls.map_ref_mut(|decl| {
+        > = IndexMap::new();
+        for (trait_id, decl) in ctx.translated.trait_decls.iter_mut_indexed() {
             let mut map = IndexMap::default();
             for (type_id, assoc_ty) in decl
                 .types
@@ -53,8 +54,8 @@ impl TransformPass for Transform {
                     map.set_slot_extend(type_id, id_map);
                 }
             }
-            map
-        });
+            trait_item_clause_ids.insert(trait_id, map);
+        }
 
         // Move the item-local trait refs to match what we did in the trait declarations.
         for timpl in ctx.translated.trait_impls.iter_mut() {

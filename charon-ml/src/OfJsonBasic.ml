@@ -90,6 +90,19 @@ let option_of_json (a_of_json : 'ctx -> json -> ('a, string) result)
         let* x = a_of_json ctx js in
         Ok (Some x))
 
+let result_of_json (a_of_json : 'ctx -> json -> ('a, string) result)
+    (b_of_json : 'ctx -> json -> ('b, string) result) (ctx : 'ctx) (js : json) :
+    (('a, 'b) result, string) result =
+  combine_error_msgs js "result_of_json"
+    (match js with
+    | `Assoc [ ("Ok", a) ] ->
+        let* a = a_of_json ctx a in
+        Ok (Ok a)
+    | `Assoc [ ("Err", b) ] ->
+        let* b = b_of_json ctx b in
+        Ok (Error b)
+    | _ -> Error "")
+
 let box_of_json (a_of_json : 'ctx -> json -> ('a, string) result) (ctx : 'ctx)
     (js : json) : ('a, string) result =
   a_of_json ctx js

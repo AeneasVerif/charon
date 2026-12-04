@@ -29,7 +29,7 @@ type mixed_declaration_group = item_id g_declaration_group [@@deriving show]
 
 (* Hand-written because the rust equivalent isn't generic *)
 
-(** A crate *)
+(** A crate. The items that we registered but didn't translate are [Error]. *)
 type crate = {
   name : string;
   preset : preset option;
@@ -39,11 +39,11 @@ type crate = {
   assoc_item_names : assoc_item_names TraitDeclId.Map.t;
   short_names : name AnyDeclIdHashMap.t;
   declarations : declaration_group list option;
-  type_decls : type_decl TypeDeclId.Map.t;
-  fun_decls : fun_decl FunDeclId.Map.t;
-  global_decls : global_decl GlobalDeclId.Map.t;
-  trait_decls : trait_decl TraitDeclId.Map.t;
-  trait_impls : trait_impl TraitImplId.Map.t;
+  type_decls : (type_decl, not_translated) result TypeDeclId.Map.t;
+  fun_decls : (fun_decl, not_translated) result FunDeclId.Map.t;
+  global_decls : (global_decl, not_translated) result GlobalDeclId.Map.t;
+  trait_decls : (trait_decl, not_translated) result TraitDeclId.Map.t;
+  trait_impls : (trait_impl, not_translated) result TraitImplId.Map.t;
   entry_point : fun_decl_ref option;
 }
 [@@deriving show]

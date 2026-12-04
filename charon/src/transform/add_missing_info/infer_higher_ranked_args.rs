@@ -4,7 +4,7 @@ use crate::transform::{TransformCtx, ctx::TransformPass};
 
 #[derive(Visitor)]
 struct Infer<'a> {
-    traits: &'a IndexMap<TraitDeclId, TraitDecl>,
+    traits: &'a ItemMap<TraitDeclId, TraitDecl>,
     binders: BindingStack<GenericParams>,
 }
 

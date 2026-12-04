@@ -262,7 +262,7 @@ let annotated_rust_tests test_file =
           List.map (PatternTest.check_fun_decl env decl) tests
         in
         List.for_all (fun b -> b) test_results)
-      crate.fun_decls
+      (T.FunDeclId.Map.filter_map (fun _ -> Result.to_option) crate.fun_decls)
   in
 
   if all_pass then Log.info (fun m -> m "Name matcher tests: success")
