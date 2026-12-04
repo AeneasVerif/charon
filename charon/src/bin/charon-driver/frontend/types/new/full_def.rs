@@ -1248,12 +1248,16 @@ impl<'tcx> AssocFn<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
+    pub fn sig(&self) -> &PolyFnSig<'tcx> {
+        &self.sig
+    }
     pub fn associated_item(&self) -> &AssocItem<'tcx> {
         &self.associated_item
     }
     pub fn inline(&self) -> &InlineAttr {
         &self.inline
     }
+
     /// The function signature when this method is used in a vtable. `None` if this method is not
     /// vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait method declaration's
     /// signature with `Self` replaced by `dyn Trait` and associated types normalized.
@@ -1288,8 +1292,33 @@ impl<'tcx> AssocFn<'tcx> {
             AssocKind::Fn { has_self: true, .. }
         ) && decl.rustc_sig.input(0).skip_binder().is_param(0)
     }
-    pub fn sig(&self) -> &PolyFnSig<'tcx> {
-        &self.sig
+
+    /// The body that rustc generates for this method implementation, if that is a shim (e.g.
+    /// `call_once` for a `Fn` closure). Returns `None` if the method has no rustc shim.
+    pub fn shim_body(&self, s: &impl BaseState<'tcx>) -> Option<mir::Body<'tcx>> {
+        let AssocItemContainer::TraitImplContainer {
+            implemented_trait_item,
+            ..
+        } = &self.associated_item.container
+        else {
+            return None;
+        };
+        let s = &s.with_frontend_owner(&self.associated_item.def_id);
+        let tcx = s.base().tcx;
+        let method = implemented_trait_item.def_id.as_real_def_id()?;
+        let args = implemented_trait_item.rustc_args(s);
+        let instance = ty::Instance::try_resolve(tcx, s.typing_env(), method, args).ok()??;
+        let ty::InstanceKind::Shim(_) = instance.def else {
+            return None;
+        };
+        let mir = tcx.instance_mir(instance.def).clone();
+        Some(if instance.def.has_polymorphic_mir_body() {
+            ty::EarlyBinder::bind(tcx, mir)
+                .instantiate(tcx, instance.args)
+                .skip_normalization()
+        } else {
+            mir
+        })
     }
 }
 
@@ -1894,41 +1923,8 @@ pub struct VirtualTraitImpl<'tcx> {
     pub implied_trait_proofs: Vec<TraitProof<'tcx>>,
     /// The associated types and their predicates, in definition order.
     pub types: Vec<(Ty<'tcx>, Vec<TraitProof<'tcx>>)>,
-    /// The methods, in definition order.
-    pub methods: Vec<VirtualTraitMethod>,
-    /// The item under which this impl was built.
-    owner: DefId,
     /// The trait ref of the implemented trait.
     trait_ref: ty::TraitRef<'tcx>,
-}
-
-/// A method of a virtual trait impl.
-#[derive(Debug, Clone)]
-pub struct VirtualTraitMethod {
-    pub decl_def_id: DefId,
-}
-
-impl<'tcx> VirtualTraitImpl<'tcx> {
-    /// The body that rustc generates for the given method of this impl, if that is a shim (e.g.
-    /// `call_once` for a `Fn` closure). Returns `None` if the method resolves to a normal item.
-    pub fn method_shim(&self, s: &impl BaseState<'tcx>, method: &DefId) -> Option<mir::Body<'tcx>> {
-        let s = &s.with_frontend_owner(&self.owner);
-        let tcx = s.base().tcx;
-        let method = method.real_rust_def_id();
-        let instance =
-            ty::Instance::try_resolve(tcx, s.typing_env(), method, self.trait_ref.args).ok()??;
-        let ty::InstanceKind::Shim(_) = instance.def else {
-            return None;
-        };
-        let mir = tcx.instance_mir(instance.def).clone();
-        Some(if instance.def.has_polymorphic_mir_body() {
-            ty::EarlyBinder::bind(tcx, mir)
-                .instantiate(tcx, instance.args)
-                .skip_normalization()
-        } else {
-            mir
-        })
-    }
 }
 
 impl<'tcx> FullDef<'tcx> {
@@ -2198,20 +2194,10 @@ where
             (ty, required_trait_proofs)
         })
         .collect();
-    let methods = tcx
-        .associated_items(trait_ref.def_id)
-        .in_definition_order()
-        .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Fn { .. }))
-        .map(|assoc| VirtualTraitMethod {
-            decl_def_id: assoc.def_id.sinto(s),
-        })
-        .collect();
     Box::new(VirtualTraitImpl {
         trait_pred,
         implied_trait_proofs: required_trait_proofs,
         types,
-        methods,
-        owner: s.owner(),
         trait_ref,
     })
 }

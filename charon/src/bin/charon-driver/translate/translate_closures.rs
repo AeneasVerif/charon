@@ -95,20 +95,6 @@ pub fn recognize_fn_trait_impl_proof<'a, 'tcx>(
     Some((trait_proof.pred.rebind(self_ty), kind))
 }
 
-/// The built-in `Fn*` impl of the given kind that we generate for this closure or function item.
-pub fn callable_virtual_impl<'a, 'tcx>(
-    s: &impl front::BaseState<'tcx>,
-    def: &'a front::FullDef<'tcx>,
-    target_kind: ClosureKind,
-) -> &'a front::VirtualTraitImpl<'tcx> {
-    let vtrait = match target_kind {
-        ClosureKind::FnOnce => front::VirtualTrait::FnOnce,
-        ClosureKind::FnMut => front::VirtualTrait::FnMut,
-        ClosureKind::Fn => front::VirtualTrait::Fn,
-    };
-    def.virtual_impl(s, vtrait)
-}
-
 #[derive(Copy, Clone)]
 enum CallableKind {
     Closure(ClosureKind),
@@ -356,11 +342,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn translate_callable_method_body(
         &mut self,
         span: Span,
-        def: &front::FullDef<'tcx>,
+        method_def: &front::FullDef<'tcx>,
         target_kind: ClosureKind,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        let base = def.this().derived_base(self.frontend_state());
+        let base = method_def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(def).unwrap();
         match callable.kind() {
@@ -373,10 +359,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 signature,
             ),
             CallableKind::FnDef | CallableKind::FnPtr => {
-                let vimpl = callable_virtual_impl(self.frontend_state(), def, target_kind);
-                let Some(body) =
-                    vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].decl_def_id)
-                else {
+                let method = method_def.kind().as_assoc_fn().unwrap();
+                let Some(body) = method.shim_body(self.frontend_state()) else {
                     panic!("missing shim for function item or pointer")
                 };
                 Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
@@ -469,10 +453,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //
             (FnOnce, Fn | FnMut) => {
                 // The frontend (via rustc) gives us the MIR to do this.
-                let vimpl = callable_virtual_impl(self.frontend_state(), def, FnOnce);
-                let Some(body) =
-                    vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].decl_def_id)
-                else {
+                let method_item = closure
+                    .make_derived_fn_call_method(self.frontend_state_with_id(), FnOnce.into());
+                let method_def = self.frontend_def(&method_item)?;
+                let method = method_def.kind().as_assoc_fn().unwrap();
+                let Some(body) = method.shim_body(self.frontend_state()) else {
                     panic!("missing shim for closure")
                 };
                 let mut body = self.translate_body(span, body, &def.source_text(self.tcx));
