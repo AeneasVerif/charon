@@ -164,6 +164,14 @@ impl ZipAst for ItemComparer<'_> {
     }
 
     fn visit_name(&mut self, left: &Name, right: &Name) -> ControlFlow<Self::Break> {
+        // Fast path: names are usually identical up to their target suffix.
+        let base = |name: &Name| {
+            name.strip_target_suffix()
+                .map_or_else(|| name.clone(), |(base, _)| base)
+        };
+        if base(left) == base(right) {
+            return ControlFlow::Continue(());
+        }
         let without_target = |elem: &&PathElem| !matches!(elem, PathElem::Target(_));
         self.compare_iters(
             left.elems().filter(without_target),

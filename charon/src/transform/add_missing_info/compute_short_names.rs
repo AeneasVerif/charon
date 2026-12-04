@@ -5,18 +5,15 @@ use crate::ast::*;
 
 use crate::transform::{TransformCtx, ctx::TransformPass};
 
-enum FoundName<'a> {
-    Unique {
-        long: Vec<&'a PathElem>,
-        ids: Vec<ItemId>,
-    },
+enum FoundName {
+    Unique { long: Name, ids: Vec<ItemId> },
     Multiple,
 }
 
-fn register_short_name_candidate<'a>(
-    short_names: &mut HashMap<PathElem, FoundName<'a>>,
+fn register_short_name_candidate(
+    short_names: &mut HashMap<PathElem, FoundName>,
     short: PathElem,
-    long: Vec<&'a PathElem>,
+    long: Name,
     id: ItemId,
 ) {
     match short_names.entry(short) {
@@ -48,42 +45,36 @@ impl TransformPass for Transform {
         ctx.translated.short_names.clear();
         let mut short_names: HashMap<PathElem, FoundName> = Default::default();
         for (&id, name) in &ctx.translated.item_names {
-            let elems: Vec<_> = name.elems().collect();
-            let mut name_slice = elems.as_slice();
-
+            let mut long = name.clone();
             // Trait impls are sufficiently unique information, so truncate starting from the
             // rightmost impl.
-            if let Some((i, _)) = name_slice
+            let elems: Vec<_> = name.elems().collect();
+            if let Some((i, _)) = elems
                 .iter()
                 .enumerate()
                 .rfind(|(_, elem)| matches!(elem, PathElem::Impl(ImplElem::Trait { .. })))
             {
-                name_slice = &name_slice[i..];
-                let trunc_name = name_slice.iter().copied().cloned().collect();
-                ctx.translated.short_names.insert(id, trunc_name);
+                long = elems[i..].iter().copied().cloned().collect();
+                ctx.translated.short_names.insert(id, long.clone());
             }
 
-            if let [prefix @ .., PathElem::Instantiated(..)] = name_slice {
-                name_slice = prefix;
-            }
+            let long = long.uninstantiated().clone();
             // Ignoring monomorphizations and disambiguators, if a name is the only one to end with
             // a given suffix, we accumulate the ids of all the items with that name (there may be
             // several thanks to monomorphizations).
-            let candidate = match name_slice {
-                [.., PathElem::Ident(ident, _)] => {
+            let candidate = match long.last() {
+                Some(PathElem::Ident(ident, _)) => {
                     Some(PathElem::Ident(*ident, Disambiguator::ZERO))
                 }
                 // Tuples and `str` are excluded: those are types with a syntax of their own.
-                [.., PathElem::Builtin(builtin, _)] if !builtin.is_tuple() && !builtin.is_str() => {
+                Some(PathElem::Builtin(builtin, _)) if !builtin.is_tuple() && !builtin.is_str() => {
                     Some(PathElem::Builtin(*builtin, Disambiguator::ZERO))
                 }
-                [
-                    PathElem::Impl(ImplElem::Trait {
-                        impl_trait,
-                        is_negative,
-                        ..
-                    }),
-                ] => trait_impl_short_name(
+                Some(PathElem::Impl(ImplElem::Trait {
+                    impl_trait,
+                    is_negative,
+                    ..
+                })) if long.len() == 1 => trait_impl_short_name(
                     &ctx.translated.item_names,
                     &impl_trait.skip_binder,
                     *is_negative,
@@ -93,7 +84,7 @@ impl TransformPass for Transform {
                 _ => None,
             };
             if let Some(short) = candidate {
-                register_short_name_candidate(&mut short_names, short, name_slice.to_vec(), id);
+                register_short_name_candidate(&mut short_names, short, long, id);
             }
         }
 
