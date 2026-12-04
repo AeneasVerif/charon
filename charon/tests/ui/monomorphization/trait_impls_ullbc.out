@@ -30,7 +30,8 @@ pub fn panic(_1: &'static str) -> !
 
 struct () {}
 
-pub const test_crate::do_test::<bool>::{promoted_const}: str = "assertion failed: expected == init" with_metadata(34usize)
+// Full name: test_crate::do_test::<bool>::{promoted_const}
+pub const {promoted_const}: str = "assertion failed: expected == init" with_metadata(34usize)
 
 // Full name: test_crate::do_test::<bool>
 fn do_test::<bool>(init: bool, expected: bool)
@@ -72,7 +73,7 @@ fn do_test::<bool>(init: bool, expected: bool)
         storage_dead(_5);
         storage_dead(_4);
         storage_live(_6);
-        _6 = &test_crate::do_test::<bool>::{promoted_const} with_metadata(const 34usize);
+        _6 = &{promoted_const} with_metadata(const 34usize);
         panic(panic(move _6)) -> (unwind: bb4);
     }
 

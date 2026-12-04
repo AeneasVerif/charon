@@ -270,12 +270,10 @@ impl PatElem {
                 // TODO
                 false
             }
-            (PatElem::Impl(pat), PathElem::Impl(ImplElem::Trait(impl_id))) => {
-                let Some(timpl) = ctx.trait_impls.get(*impl_id) else {
-                    return false;
-                };
-                let trait_name = ctx.item_name(timpl.impl_trait.id);
-                pat.matches_with_generics(ctx, trait_name, Some(&timpl.impl_trait.generics))
+            (PatElem::Impl(pat), PathElem::Impl(ImplElem::Trait { impl_trait, .. })) => {
+                let impl_trait = &impl_trait.skip_binder;
+                let trait_name = ctx.item_name(impl_trait.id);
+                pat.matches_with_generics(ctx, trait_name, Some(&impl_trait.generics))
             }
             _ => false,
         }

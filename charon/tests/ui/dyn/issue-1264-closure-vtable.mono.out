@@ -119,37 +119,37 @@ fn panic_in_cleanup() -> !
 // Full name: alloc::boxed::Box::<(dyn FnOnce<(), Output = Droppable>)>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<(dyn FnOnce<(), Output = Droppable>), Global>
+pub opaque type Box::<(dyn FnOnce<(), Output = Droppable>)>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global>
-unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = Droppable>), Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global>
+unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = Droppable>)>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<(dyn FnOnce<(), Output = u32>)>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<(dyn FnOnce<(), Output = u32>), Global>
+pub opaque type Box::<(dyn FnOnce<(), Output = u32>)>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global>
-unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = u32>), Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>)>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global>
+unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = u32>)>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = u32>)>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<test_crate::main::{closure#2}>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<test_crate::main::{closure#2}, Global>
+pub opaque type Box::<test_crate::main::{closure#2}>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global>
-unsafe fn {impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global><'_0>(_1: &'_0 mut Box::<test_crate::main::{closure#2}, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::main::{closure#2}>}::drop_glue::<test_crate::main::{closure#2}, Global>
+unsafe fn {impl Destruct for Box::<test_crate::main::{closure#2}>}::drop_glue::<test_crate::main::{closure#2}, Global><'_0>(_1: &'_0 mut Box::<test_crate::main::{closure#2}>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<test_crate::wrap::{closure}::<u32>>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<test_crate::wrap::{closure}::<u32>, Global>
+pub opaque type Box::<test_crate::wrap::{closure}::<u32>>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global>
-unsafe fn {impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global><'_0>(_1: &'_0 mut Box::<test_crate::wrap::{closure}::<u32>, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global>
+unsafe fn {impl Destruct for Box::<test_crate::wrap::{closure}::<u32>>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global><'_0>(_1: &'_0 mut Box::<test_crate::wrap::{closure}::<u32>>)
 = <opaque>
 
 // Full name: test_crate::Droppable
@@ -163,7 +163,7 @@ struct test_crate::main::{closure#2} {
 
 #[track_caller]
 #[diagnostic_item("box_new")]
-pub fn alloc::boxed::{Box::<test_crate::main::{closure#2}, Global>}::new::<test_crate::main::{closure#2}>(_1: test_crate::main::{closure#2}) -> Box::<test_crate::main::{closure#2}, Global>
+pub fn alloc::boxed::{Box::<test_crate::main::{closure#2}>}::new::<test_crate::main::{closure#2}>(_1: test_crate::main::{closure#2}) -> Box::<test_crate::main::{closure#2}>
 = <opaque>
 
 struct test_crate::wrap::{closure}::<u32> {
@@ -172,7 +172,7 @@ struct test_crate::wrap::{closure}::<u32> {
 
 #[track_caller]
 #[diagnostic_item("box_new")]
-pub fn alloc::boxed::{Box::<test_crate::wrap::{closure}::<u32>, Global>}::new::<test_crate::wrap::{closure}::<u32>>(_1: test_crate::wrap::{closure}::<u32>) -> Box::<test_crate::wrap::{closure}::<u32>, Global>
+pub fn alloc::boxed::{Box::<test_crate::wrap::{closure}::<u32>>}::new::<test_crate::wrap::{closure}::<u32>>(_1: test_crate::wrap::{closure}::<u32>) -> Box::<test_crate::wrap::{closure}::<u32>>
 = <opaque>
 
 struct (_,)::<&'_ u32> {
@@ -289,12 +289,12 @@ impl FnOnce<()> for test_crate::wrap::{closure}::<u32> {
 }
 
 // Full name: test_crate::wrap::<u32>
-fn wrap::<u32>(x: u32) -> Box::<(dyn FnOnce<(), Output = u32>), Global>
+fn wrap::<u32>(x: u32) -> Box::<(dyn FnOnce<(), Output = u32>)>
 {
-    let mut _0: Box::<(dyn FnOnce<(), Output = u32>), Global>; // return
+    let mut _0: Box::<(dyn FnOnce<(), Output = u32>)>; // return
     let x: u32; // arg #1
-    let mut _2: Box::<(dyn FnOnce<(), Output = u32>), Global>; // anonymous local
-    let mut _3: Box::<test_crate::wrap::{closure}::<u32>, Global>; // anonymous local
+    let mut _2: Box::<(dyn FnOnce<(), Output = u32>)>; // anonymous local
+    let mut _3: Box::<test_crate::wrap::{closure}::<u32>>; // anonymous local
     let mut _4: test_crate::wrap::{closure}::<u32>; // anonymous local
 
     storage_live(_0)
@@ -302,17 +302,17 @@ fn wrap::<u32>(x: u32) -> Box::<(dyn FnOnce<(), Output = u32>), Global>
     storage_live(_3)
     storage_live(_4)
     _4 = test_crate::wrap::{closure}::<u32> { _0: move x }
-    _3 = alloc::boxed::{Box::<test_crate::wrap::{closure}::<u32>, Global>}::new::<test_crate::wrap::{closure}::<u32>>(move _4)
+    _3 = alloc::boxed::{Box::<test_crate::wrap::{closure}::<u32>>}::new::<test_crate::wrap::{closure}::<u32>>(move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box::<(dyn FnOnce<(), Output = u32>), Global>, &{impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable}::<u32>>(move _3)
-    conditional_drop[{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global><'1>] _3
+    _2 = unsize_cast<Box::<(dyn FnOnce<(), Output = u32>)>, &{impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable}::<u32>>(move _3)
+    conditional_drop[{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global><'1>] _3
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box::<(dyn FnOnce<(), Output = u32>), Global>,  at []>(move _2)
-    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'3>] _2
+    _0 = unsize_cast<Box::<(dyn FnOnce<(), Output = u32>)>,  at []>(move _2)
+    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>)>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'3>] _2
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -1095,12 +1095,12 @@ fn main()
     let mut _14: &'46 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '47); // anonymous local
     let mut _15: (u32,); // anonymous local
     let d: Droppable; // local
-    let _h: Box::<(dyn FnOnce<(), Output = Droppable>), Global>; // local
-        where _h :< Box::<(dyn FnOnce<(), Output = Droppable>), Global>;
-        where _h := Box::<(dyn FnOnce<(), Output = Droppable>), Global>;
-    let mut _18: Box::<test_crate::main::{closure#2}, Global>; // anonymous local
+    let _h: Box::<(dyn FnOnce<(), Output = Droppable>)>; // local
+        where _h :< Box::<(dyn FnOnce<(), Output = Droppable>)>;
+        where _h := Box::<(dyn FnOnce<(), Output = Droppable>)>;
+    let mut _18: Box::<test_crate::main::{closure#2}>; // anonymous local
     let mut _19: test_crate::main::{closure#2}; // anonymous local
-    let _w: Box::<(dyn FnOnce<(), Output = u32>), Global>; // local
+    let _w: Box::<(dyn FnOnce<(), Output = u32>)>; // local
     let k: &'53 (dyn for<'_0_2> Fn<(&'_ u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '54); // local
         where k :< &'15 (dyn for<'_0_2> Fn<(&'_ u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '16);
         where k := &'22 (dyn for<'_0_2> Fn<(&'_ u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '23);
@@ -1248,7 +1248,7 @@ fn main()
     storage_live(_18)
     storage_live(_19)
     _19 = test_crate::main::{closure#2} { _0: move d }
-    _18 = alloc::boxed::{Box::<test_crate::main::{closure#2}, Global>}::new::<test_crate::main::{closure#2}>(move _19)
+    _18 = alloc::boxed::{Box::<test_crate::main::{closure#2}>}::new::<test_crate::main::{closure#2}>(move _19)
     ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'92>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
@@ -1309,8 +1309,8 @@ fn main()
         storage_dead(_33)
         storage_dead(_32)
         unwind_continue
-    _h = unsize_cast<Box::<(dyn FnOnce<(), Output = Droppable>), Global>, &impl_FnOnce_unit_for_closure::{vtable}>(move _18)
-    conditional_drop[{impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global><'93>] _18
+    _h = unsize_cast<Box::<(dyn FnOnce<(), Output = Droppable>)>, &impl_FnOnce_unit_for_closure::{vtable}>(move _18)
+    conditional_drop[{impl Destruct for Box::<test_crate::main::{closure#2}>}::drop_glue::<test_crate::main::{closure#2}, Global><'93>] _18
     ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'92>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
@@ -1375,7 +1375,7 @@ fn main()
     fake_read(_h)
     storage_live(_w)
     _w = wrap::<u32>(const 3u32)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1472,7 +1472,7 @@ fn main()
     storage_live(_37)
     _37 = cast<fn(&'59 (dyn for<'_0_3> Fn<(&'_ u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '60), (&'_ u32,)) -> u32>(move _36)
     _y_24 = (read _37)(move _25, move _26)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'123>] _w
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>)>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'123>] _w
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1492,7 +1492,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
+        conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1559,8 +1559,8 @@ fn main()
     _0 = ()
     storage_dead(_y_24)
     storage_dead(k)
-    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'124>] _w
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
+    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>)>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'124>] _w
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'95>] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1620,7 +1620,7 @@ fn main()
         storage_dead(_32)
         unwind_continue
     storage_dead(_w)
-    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'125>] _h
+    conditional_drop[{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>)>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'125>] _h
     ↳⚡ conditional_drop[impl_Destruct_for_Droppable::drop_glue<'94>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)

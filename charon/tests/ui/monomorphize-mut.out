@@ -14,125 +14,140 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<&_ mut &_ mut _>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<&_ mut &_ mut _><'_0, '_1, T0>
+pub trait MetaSized::<&_ mut &_ mut _><'_0, '_1, T0>
 
+// Full name: core::marker::Sized::<&_ mut &_ mut _>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<&_ mut &_ mut _><'_0, '_1, T0>
+pub trait Sized::<&_ mut &_ mut _><'_0, '_1, T0>
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<&_ mut &_ mut _><'_0, '_1>)
+    proof ImpliedClause0: (T0: MetaSized::<&_ mut &_ mut _><'_0, '_1>)
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<&_ mut _>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<&_ mut _><'_0, T0>
+pub trait MetaSized::<&_ mut _><'_0, T0>
 
+// Full name: core::marker::Sized::<&_ mut _>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<&_ mut _><'_0, T0>
+pub trait Sized::<&_ mut _><'_0, T0>
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<&_ mut _><'_0>)
+    proof ImpliedClause0: (T0: MetaSized::<&_ mut _><'_0>)
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<Iter<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<Iter<_, _>[TraitClause0]><'_0, T0>
+pub trait MetaSized::<Iter<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
 
+// Full name: core::marker::Sized::<Iter<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<Iter<_, _>[TraitClause0]><'_0, T0>
+pub trait Sized::<Iter<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<Iter<_, _>[TraitClause0]><'_0>[TraitClause0])
+    proof ImpliedClause0: (T0: MetaSized::<Iter<_, _>[TraitClause0]><'_0>[TraitClause0])
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<IterMut<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<IterMut<_, _>[TraitClause0]><'_0, T0>
+pub trait MetaSized::<IterMut<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
     Outlives1: (T0: '_0),
 
+// Full name: core::marker::Sized::<IterMut<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<IterMut<_, _>[TraitClause0]><'_0, T0>
+pub trait Sized::<IterMut<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
     Outlives1: (T0: '_0),
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause0])
+    proof ImpliedClause0: (T0: MetaSized::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause0])
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<IterWrapper<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<IterWrapper<_, _>[TraitClause0]><'_0, T0>
+pub trait MetaSized::<IterWrapper<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
 
+// Full name: core::marker::Sized::<IterWrapper<_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<IterWrapper<_, _>[TraitClause0]><'_0, T0>
+pub trait Sized::<IterWrapper<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<IterWrapper<_, _>[TraitClause0]><'_0>[TraitClause0])
+    proof ImpliedClause0: (T0: MetaSized::<IterWrapper<_, _>[TraitClause0]><'_0>[TraitClause0])
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+pub trait MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 
+// Full name: core::marker::Sized::<Option::<&_ mut _><_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+pub trait Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0])
+    proof ImpliedClause0: (T0: MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0])
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
+pub trait MetaSized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
-    TraitClause1: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 
+// Full name: core::marker::Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait core::marker::Sized::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
+pub trait Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
-    TraitClause1: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
-    proof ImpliedClause0: (T0: core::marker::MetaSized::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause0, TraitClause1])
+    proof ImpliedClause0: (T0: MetaSized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause0, TraitClause1])
     non-dyn-compatible
 }
 
+// Full name: core::marker::MetaSized::<List::<&_ mut _><_, _>[TraitClause0]>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait core::marker::MetaSized::<test_crate::List::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+pub trait MetaSized::<List::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 
 struct () {}
 
@@ -144,8 +159,9 @@ pub trait Destruct<Self>
     non-dyn-compatible
 }
 
+// Full name: core::marker::Destruct::<&_ mut _>
 #[lang_item(Destruct)]
-pub trait core::marker::Destruct::<&_ mut _><'_0, T0>
+pub trait Destruct::<&_ mut _><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
     non-dyn-compatible
@@ -158,8 +174,9 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: 'a),
 
+// Full name: core::marker::Destruct::<IterMut<_, _>[TraitClause0]>
 #[lang_item(Destruct)]
-pub trait core::marker::Destruct::<IterMut<_, _>[TraitClause0]><'_0, T0>
+pub trait Destruct::<IterMut<_, _>[TraitClause0]><'_0, T0>
 where
     TraitClause0: (T0: Sized),
     Outlives0: (T0: '_0),
@@ -169,43 +186,47 @@ where
     non-dyn-compatible
 }
 
+// Full name: core::option::Option::<&_ mut _>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
-pub enum core::option::Option::<&_ mut _><'_0, T0>
+pub enum Option::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   None,
   Some { _0: &'_0 mut T0 },
 }
 
+// Full name: core::marker::Destruct::<Option::<&_ mut _><_, _>[TraitClause0]>
 #[lang_item(Destruct)]
-pub trait core::marker::Destruct::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+pub trait Destruct::<Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-    fn drop_glue<'_0_1, Outlives0: (core::option::Option::<&_ mut _><'_0, T0>[TraitClause0]: '_0_1)>;
+    fn drop_glue<'_0_1, Outlives0: (Option::<&_ mut _><'_0, T0>[TraitClause0]: '_0_1)>;
     non-dyn-compatible
 }
 
+// Full name: core::option::Option::<Option::<&_ mut _><_, _>[TraitClause1]>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
-pub enum core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>
+pub enum Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
-    TraitClause1: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
   None,
-  Some { _0: core::option::Option::<&_ mut _><'_0, T0>[TraitClause1] },
+  Some { _0: Option::<&_ mut _><'_0, T0>[TraitClause1] },
 }
 
+// Full name: core::marker::Destruct::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
 #[lang_item(Destruct)]
-pub trait core::marker::Destruct::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
+pub trait Destruct::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
-    TraitClause1: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
-    fn drop_glue<'_0_1, Outlives0: (core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause0, TraitClause1]: '_0_1)>;
+    fn drop_glue<'_0_1, Outlives0: (Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause0, TraitClause1]: '_0_1)>;
     non-dyn-compatible
 }
 
@@ -243,11 +264,12 @@ where
   Some { _0: T },
 }
 
+// Full name: core::option::Option::<&_ mut &_ mut _>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
-pub enum core::option::Option::<&_ mut &_ mut _><'_0, '_1, T0>
+pub enum Option::<&_ mut &_ mut _><'_0, '_1, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut &_ mut _><'_0, '_1>),
+    TraitClause0: (T0: Sized::<&_ mut &_ mut _><'_0, '_1>),
 {
   None,
   Some { _0: &'_0 mut &'_1 mut T0 },
@@ -260,14 +282,15 @@ where
     Outlives0: (T: 'a),
 {
   head: &'a mut T,
-  tail: core::option::Option::<&_ mut _><'a, T>[{built_in impl core::marker::Sized::<&_ mut _><'a> for T}],
+  tail: Option::<&_ mut _><'a, T>[{built_in impl Sized::<&_ mut _><'a> for T}],
 }
 
+// Full name: core::option::Option::<Iter<_, _>[TraitClause1]>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
-pub enum core::option::Option::<Iter<_, _>[TraitClause1]><'_0, T0>
+pub enum Option::<Iter<_, _>[TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<Iter<_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause0: (T0: Sized::<Iter<_, _>[TraitClause0]><'_0>[TraitClause1]),
     TraitClause1: (T0: Sized),
     Outlives0: (T0: '_0),
 {
@@ -284,11 +307,12 @@ where
   _0: Iter<'a, T>[TraitClause0],
 }
 
+// Full name: core::option::Option::<IterWrapper<_, _>[TraitClause1]>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
-pub enum core::option::Option::<IterWrapper<_, _>[TraitClause1]><'_0, T0>
+pub enum Option::<IterWrapper<_, _>[TraitClause1]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<IterWrapper<_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause0: (T0: Sized::<IterWrapper<_, _>[TraitClause0]><'_0>[TraitClause1]),
     TraitClause1: (T0: Sized),
     Outlives0: (T0: '_0),
 {
@@ -328,13 +352,14 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
+// Full name: alloc::boxed::Box::<List::<&_ mut _><_, _>[TraitClause2]>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type alloc::boxed::Box::<test_crate::List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>
+pub opaque type Box::<List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::MetaSized::<test_crate::List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
+    TraitClause0: (T0: MetaSized::<List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
-    TraitClause2: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause2: (T0: Sized::<&_ mut _><'_0>),
 
 // Full name: test_crate::option_mut
 fn option_mut<X, A>(x: A)
@@ -344,15 +369,15 @@ where
 {
     let mut _0: (); // return
     let mut x: A; // arg #1
-    let mut _2: core::option::Option::<&_ mut _><'8, u32>[{built_in impl core::marker::Sized::<&_ mut _><'8> for u32}]; // anonymous local
+    let mut _2: Option::<&_ mut _><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // anonymous local
     let mut _3: &'12 mut u32; // anonymous local
     let mut _4: u32; // anonymous local
-    let mut _5: core::option::Option::<&_ mut _><'21, A>[{built_in impl core::marker::Sized::<&_ mut _><'21> for A}]; // anonymous local
+    let mut _5: Option::<&_ mut _><'21, A>[{built_in impl Sized::<&_ mut _><'21> for A}]; // anonymous local
     let mut _6: &'25 mut A; // anonymous local
-    let mut _7: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'66, A>[{built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'66>[{built_in impl core::marker::Sized::<&_ mut _><'66> for A}] for A}, {built_in impl core::marker::Sized::<&_ mut _><'66> for A}]; // anonymous local
-    let mut _8: core::option::Option::<&_ mut _><'82, A>[{built_in impl core::marker::Sized::<&_ mut _><'82> for A}]; // anonymous local
+    let mut _7: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'66, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'66>[{built_in impl Sized::<&_ mut _><'66> for A}] for A}, {built_in impl Sized::<&_ mut _><'66> for A}]; // anonymous local
+    let mut _8: Option::<&_ mut _><'82, A>[{built_in impl Sized::<&_ mut _><'82> for A}]; // anonymous local
     let mut _9: &'86 mut A; // anonymous local
-    let mut _10: core::option::Option::<&_ mut &_ mut _><'106, '107, u32>[{built_in impl core::marker::Sized::<&_ mut &_ mut _><'106, '107> for u32}]; // anonymous local
+    let mut _10: Option::<&_ mut &_ mut _><'106, '107, u32>[{built_in impl Sized::<&_ mut &_ mut _><'106, '107> for u32}]; // anonymous local
     let mut _11: &'114 mut &'115 mut u32; // anonymous local
     let mut _12: &'116 mut u32; // anonymous local
     let mut _13: u32; // anonymous local
@@ -363,22 +388,22 @@ where
     storage_live(_4)
     _4 = const 0u32
     _3 = &mut _4
-    _2 = core::option::Option::<&_ mut _>::Some { _0: move _3 }
+    _2 = Option::<&_ mut _>::Some { _0: move _3 }
     storage_dead(_3)
     storage_dead(_2)
     storage_live(_5)
     storage_live(_6)
     _6 = &mut x
-    _5 = core::option::Option::<&_ mut _>::Some { _0: move _6 }
+    _5 = Option::<&_ mut _>::Some { _0: move _6 }
     storage_dead(_6)
     storage_dead(_5)
     storage_live(_7)
     storage_live(_8)
     storage_live(_9)
     _9 = &mut x
-    _8 = core::option::Option::<&_ mut _>::Some { _0: move _9 }
+    _8 = Option::<&_ mut _>::Some { _0: move _9 }
     storage_dead(_9)
-    _7 = core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _8 }
+    _7 = Option::<Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _8 }
     storage_dead(_8)
     storage_dead(_7)
     storage_live(_10)
@@ -388,7 +413,7 @@ where
     _13 = const 0u32
     _12 = &mut _13
     _11 = &mut _12
-    _10 = core::option::Option::<&_ mut &_ mut _>::Some { _0: move _11 }
+    _10 = Option::<&_ mut &_ mut _>::Some { _0: move _11 }
     storage_dead(_11)
     storage_dead(_10)
     _0 = ()
@@ -419,25 +444,27 @@ where
     return
 }
 
-fn test_crate::identity::<&_ mut _><'_0, T0>(x: &'_0 mut T0) -> &'_0 mut T0
+// Full name: test_crate::identity::<&_ mut _>
+fn identity::<&_ mut _><'_0, T0>(x: &'_0 mut T0) -> &'_0 mut T0
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
     let mut _0: &'_0 mut T0; // return
     let x: &'_0 mut T0; // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl core::marker::Destruct::<&_ mut _><'_0> for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<&_ mut _><'_0> for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
     return
 }
 
-fn test_crate::identity::<IterMut<_, _>[TraitClause1]><'_0, T0>(x: IterMut<'_0, T0>[TraitClause1]) -> IterMut<'_0, T0>[TraitClause1]
+// Full name: test_crate::identity::<IterMut<_, _>[TraitClause1]>
+fn identity::<IterMut<_, _>[TraitClause1]><'_0, T0>(x: IterMut<'_0, T0>[TraitClause1]) -> IterMut<'_0, T0>[TraitClause1]
 where
-    TraitClause0: (T0: core::marker::Sized::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause0: (T0: Sized::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause1]),
     TraitClause1: (T0: Sized),
     Outlives0: (T0: '_0),
     Outlives1: (T0: '_0),
@@ -447,42 +474,44 @@ where
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl core::marker::Destruct::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause1] for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<IterMut<_, _>[TraitClause0]><'_0>[TraitClause1] for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
     return
 }
 
-fn test_crate::identity::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>(x: core::option::Option::<&_ mut _><'_0, T0>[TraitClause1]) -> core::option::Option::<&_ mut _><'_0, T0>[TraitClause1]
+// Full name: test_crate::identity::<Option::<&_ mut _><_, _>[TraitClause1]>
+fn identity::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>(x: Option::<&_ mut _><'_0, T0>[TraitClause1]) -> Option::<&_ mut _><'_0, T0>[TraitClause1]
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
-    TraitClause1: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
-    let mut _0: core::option::Option::<&_ mut _><'_0, T0>[TraitClause1]; // return
-    let x: core::option::Option::<&_ mut _><'_0, T0>[TraitClause1]; // arg #1
+    let mut _0: Option::<&_ mut _><'_0, T0>[TraitClause1]; // return
+    let x: Option::<&_ mut _><'_0, T0>[TraitClause1]; // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl core::marker::Destruct::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1] for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1] for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
     return
 }
 
-fn test_crate::identity::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'_0, T0>(x: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]) -> core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]
+// Full name: test_crate::identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]>
+fn identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'_0, T0>(x: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]) -> Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]
 where
-    TraitClause0: (T0: core::marker::Sized::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2]),
-    TraitClause1: (T0: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
-    TraitClause2: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2]),
+    TraitClause1: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
+    TraitClause2: (T0: Sized::<&_ mut _><'_0>),
 {
-    let mut _0: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]; // return
-    let x: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]; // arg #1
+    let mut _0: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]; // return
+    let x: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2]; // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl core::marker::Destruct::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2] for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2] for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -539,7 +568,7 @@ where
     storage_live(_3)
     storage_live(_4)
     _4 = &two-phase-mut (*x)
-    _3 = test_crate::identity::<&_ mut _><'14, T>[{built_in impl core::marker::Sized::<&_ mut _><'14> for T}](move _4)
+    _3 = identity::<&_ mut _><'14, T>[{built_in impl Sized::<&_ mut _><'14> for T}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     _2 = &mut (*_3)
@@ -564,13 +593,13 @@ where
     let mut _4: &'4 mut u32; // anonymous local
     let mut _5: &'5 mut u32; // anonymous local
     let mut _6: u32; // anonymous local
-    let mut _7: core::option::Option::<&_ mut _><'13, u32>[{built_in impl core::marker::Sized::<&_ mut _><'13> for u32}]; // anonymous local
-    let mut _8: core::option::Option::<&_ mut _><'17, u32>[{built_in impl core::marker::Sized::<&_ mut _><'17> for u32}]; // anonymous local
+    let mut _7: Option::<&_ mut _><'13, u32>[{built_in impl Sized::<&_ mut _><'13> for u32}]; // anonymous local
+    let mut _8: Option::<&_ mut _><'17, u32>[{built_in impl Sized::<&_ mut _><'17> for u32}]; // anonymous local
     let mut _9: &'21 mut u32; // anonymous local
     let mut _10: u32; // anonymous local
-    let mut _11: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'70, A>[{built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl core::marker::Sized::<&_ mut _><'70> for A}] for A}, {built_in impl core::marker::Sized::<&_ mut _><'70> for A}]; // anonymous local
-    let mut _12: core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'86, A>[{built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'86>[{built_in impl core::marker::Sized::<&_ mut _><'86> for A}] for A}, {built_in impl core::marker::Sized::<&_ mut _><'86> for A}]; // anonymous local
-    let mut _13: core::option::Option::<&_ mut _><'102, A>[{built_in impl core::marker::Sized::<&_ mut _><'102> for A}]; // anonymous local
+    let mut _11: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'70, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl Sized::<&_ mut _><'70> for A}] for A}, {built_in impl Sized::<&_ mut _><'70> for A}]; // anonymous local
+    let mut _12: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'86, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'86>[{built_in impl Sized::<&_ mut _><'86> for A}] for A}, {built_in impl Sized::<&_ mut _><'86> for A}]; // anonymous local
+    let mut _13: Option::<&_ mut _><'102, A>[{built_in impl Sized::<&_ mut _><'102> for A}]; // anonymous local
     let mut _14: &'106 mut A; // anonymous local
     let mut _15: Option<&'114 u32>[{built_in impl Sized for &'114 u32}]; // anonymous local
     let mut _16: Option<&'118 u32>[{built_in impl Sized for &'118 u32}]; // anonymous local
@@ -631,7 +660,7 @@ where
     storage_live(_6)
     _6 = const 0u32
     _5 = &mut _6
-    _4 = test_crate::identity::<&_ mut _><'155, u32>[{built_in impl core::marker::Sized::<&_ mut _><'155> for u32}](move _5)
+    _4 = identity::<&_ mut _><'155, u32>[{built_in impl Sized::<&_ mut _><'155> for u32}](move _5)
     ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
@@ -662,9 +691,9 @@ where
     storage_live(_10)
     _10 = const 0u32
     _9 = &mut _10
-    _8 = core::option::Option::<&_ mut _>::Some { _0: move _9 }
+    _8 = Option::<&_ mut _>::Some { _0: move _9 }
     storage_dead(_9)
-    _7 = test_crate::identity::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><'222, u32>[{built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'222>[{built_in impl core::marker::Sized::<&_ mut _><'222> for u32}] for u32}, {built_in impl core::marker::Sized::<&_ mut _><'222> for u32}](move _8)
+    _7 = identity::<Option::<&_ mut _><_, _>[TraitClause1]><'222, u32>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'222>[{built_in impl Sized::<&_ mut _><'222> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'222> for u32}](move _8)
     ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
@@ -694,11 +723,11 @@ where
     storage_live(_13)
     storage_live(_14)
     _14 = &mut x
-    _13 = core::option::Option::<&_ mut _>::Some { _0: move _14 }
+    _13 = Option::<&_ mut _>::Some { _0: move _14 }
     storage_dead(_14)
-    _12 = core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _13 }
+    _12 = Option::<Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _13 }
     storage_dead(_13)
-    _11 = test_crate::identity::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'589, A>[{built_in impl core::marker::Sized::<core::option::Option::<core::option::Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'589>[{built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl core::marker::Sized::<&_ mut _><'589> for A}] for A}, {built_in impl core::marker::Sized::<&_ mut _><'589> for A}] for A}, {built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl core::marker::Sized::<&_ mut _><'589> for A}] for A}, {built_in impl core::marker::Sized::<&_ mut _><'589> for A}](move _12)
+    _11 = identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'589, A>[{built_in impl Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'589>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<&_ mut _><'589> for A}](move _12)
     ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
@@ -791,9 +820,10 @@ where
   _0: T,
 }
 
-struct test_crate::Foo1::<&_ mut _><'_0, T0>
+// Full name: test_crate::Foo1::<&_ mut _>
+struct Foo1::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   _0: &'_0 mut T0,
 }
@@ -806,11 +836,12 @@ where
   _0: Foo1<T>[TraitClause0],
 }
 
-struct test_crate::Foo2::<&_ mut _><'_0, T0>
+// Full name: test_crate::Foo2::<&_ mut _>
+struct Foo2::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: test_crate::Foo1::<&_ mut _><'_0, T0>[TraitClause0],
+  _0: Foo1::<&_ mut _><'_0, T0>[TraitClause0],
 }
 
 // Full name: test_crate::Foo3
@@ -821,18 +852,19 @@ where
   _0: Foo2<T>[TraitClause0],
 }
 
-struct test_crate::Foo3::<&_ mut _><'_0, T0>
+// Full name: test_crate::Foo3::<&_ mut _>
+struct Foo3::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: test_crate::Foo2::<&_ mut _><'_0, T0>[TraitClause0],
+  _0: Foo2::<&_ mut _><'_0, T0>[TraitClause0],
 }
 
 // Full name: test_crate::use_foo
-fn use_foo<'_0>(_1: test_crate::Foo3::<&_ mut _><'_0, u32>[{built_in impl core::marker::Sized::<&_ mut _><'_0> for u32}])
+fn use_foo<'_0>(_1: Foo3::<&_ mut _><'_0, u32>[{built_in impl Sized::<&_ mut _><'_0> for u32}])
 {
     let mut _0: (); // return
-    let mut _1: test_crate::Foo3::<&_ mut _><'8, u32>[{built_in impl core::marker::Sized::<&_ mut _><'8> for u32}]; // arg #1
+    let mut _1: Foo3::<&_ mut _><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -852,32 +884,33 @@ where
   _2: C,
 }
 
-struct test_crate::Triple::<_, &_ mut &_ mut _, core::option::Option::<&_ mut _><_, _>[TraitClause3]><'_0, '_1, '_2, T0, T1, T2>
+// Full name: test_crate::Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]>
+struct Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'_0, '_1, '_2, T0, T1, T2>
 where
     TraitClause0: (T0: Sized),
-    TraitClause1: (T1: core::marker::Sized::<&_ mut &_ mut _><'_0, '_1>),
-    TraitClause2: (T2: core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'_2>[TraitClause3]),
-    TraitClause3: (T2: core::marker::Sized::<&_ mut _><'_2>),
+    TraitClause1: (T1: Sized::<&_ mut &_ mut _><'_0, '_1>),
+    TraitClause2: (T2: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_2>[TraitClause3]),
+    TraitClause3: (T2: Sized::<&_ mut _><'_2>),
 {
   _0: T0,
   _1: &'_0 mut &'_1 mut T1,
-  _2: core::option::Option::<&_ mut _><'_2, T2>[TraitClause3],
+  _2: Option::<&_ mut _><'_2, T2>[TraitClause3],
 }
 
 // Full name: test_crate::Example
 type Example<'a, 'b, T>
 where
-    TraitClause0: (T: Sized), = test_crate::Triple::<_, &_ mut &_ mut _, core::option::Option::<&_ mut _><_, _>[TraitClause3]><'a, 'b, 'a, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl core::marker::Sized::<&_ mut &_ mut _><'a, 'b> for T}, {built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl core::marker::Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl core::marker::Sized::<&_ mut _><'a> for bool}]
+    TraitClause0: (T: Sized), = Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'a, 'b, 'a, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl Sized::<&_ mut &_ mut _><'a, 'b> for T}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}]
 
 // Full name: test_crate::use_example
-fn use_example<'a, 'b, T>(_1: test_crate::Triple::<_, &_ mut &_ mut _, core::option::Option::<&_ mut _><_, _>[TraitClause3]><'a, 'b, 'a, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl core::marker::Sized::<&_ mut &_ mut _><'a, 'b> for T}, {built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl core::marker::Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl core::marker::Sized::<&_ mut _><'a> for bool}])
+fn use_example<'a, 'b, T>(_1: Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'a, 'b, 'a, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl Sized::<&_ mut &_ mut _><'a, 'b> for T}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}])
 where
     TraitClause0: (T: Sized),
     Outlives0: ('b: 'a),
     Outlives1: (T: 'b),
 {
     let mut _0: (); // return
-    let mut _1: test_crate::Triple::<_, &_ mut &_ mut _, core::option::Option::<&_ mut _><_, _>[TraitClause3]><'68, '69, '70, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl core::marker::Sized::<&_ mut &_ mut _><'68, '69> for T}, {built_in impl core::marker::Sized::<core::option::Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl core::marker::Sized::<&_ mut _><'70> for bool}] for bool}, {built_in impl core::marker::Sized::<&_ mut _><'70> for bool}]; // arg #1
+    let mut _1: Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'68, '69, '70, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl Sized::<&_ mut &_ mut _><'68, '69> for T}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl Sized::<&_ mut _><'70> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'70> for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -903,29 +936,31 @@ where
   next: Box<List<T>[TraitClause0]>[{built_in impl MetaSized for List<T>[TraitClause0]}, {built_in impl Sized for Global}],
 }
 
-enum test_crate::List::<&_ mut _><'_0, T0>
+// Full name: test_crate::List::<&_ mut _>
+enum List::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   Nil,
-  Cons { _0: test_crate::ListNode::<&_ mut _><'_0, T0>[TraitClause0] },
+  Cons { _0: ListNode::<&_ mut _><'_0, T0>[TraitClause0] },
 }
 
-struct test_crate::ListNode::<&_ mut _><'_0, T0>
+// Full name: test_crate::ListNode::<&_ mut _>
+struct ListNode::<&_ mut _><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   val: &'_0 mut T0,
-  next: alloc::boxed::Box::<test_crate::List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>[{built_in impl core::marker::MetaSized::<test_crate::List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0] for T0}, {built_in impl Sized for Global}, TraitClause0],
+  next: Box::<List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>[{built_in impl MetaSized::<List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0] for T0}, {built_in impl Sized for Global}, TraitClause0],
 }
 
 // Full name: test_crate::use_list_mut
-fn use_list_mut<'_0, '_1>(_1: &'_0 test_crate::List::<&_ mut _><'_1, u32>[{built_in impl core::marker::Sized::<&_ mut _><'_1> for u32}])
+fn use_list_mut<'_0, '_1>(_1: &'_0 List::<&_ mut _><'_1, u32>[{built_in impl Sized::<&_ mut _><'_1> for u32}])
 where
     Outlives0: ('_1: '_0),
 {
     let mut _0: (); // return
-    let mut _1: &'13 test_crate::List::<&_ mut _><'14, u32>[{built_in impl core::marker::Sized::<&_ mut _><'14> for u32}]; // arg #1
+    let mut _1: &'13 List::<&_ mut _><'14, u32>[{built_in impl Sized::<&_ mut _><'14> for u32}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -933,23 +968,24 @@ where
     return
 }
 
-struct test_crate::Iter::<_, &_ mut _><'_0, '_1, T0>
+// Full name: test_crate::Iter::<_, &_ mut _>
+struct Iter::<_, &_ mut _><'_0, '_1, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_1>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_1>),
     Outlives0: (&'_1 mut T0: '_0),
 {
   head: &'_0 mut &'_1 mut T0,
-  tail: core::option::Option::<&_ mut &_ mut _><'_0, '_1, T0>[{built_in impl core::marker::Sized::<&_ mut &_ mut _><'_0, '_1> for T0}],
+  tail: Option::<&_ mut &_ mut _><'_0, '_1, T0>[{built_in impl Sized::<&_ mut &_ mut _><'_0, '_1> for T0}],
 }
 
 // Full name: test_crate::use_iter
-fn use_iter<'a, 'b, T>(_1: core::option::Option::<Iter<_, _>[TraitClause1]><'a, bool>[{built_in impl core::marker::Sized::<Iter<_, _>[TraitClause0]><'a>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}])
+fn use_iter<'a, 'b, T>(_1: Option::<Iter<_, _>[TraitClause1]><'a, bool>[{built_in impl Sized::<Iter<_, _>[TraitClause0]><'a>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}])
 where
     TraitClause0: (T: Sized),
     Outlives0: (bool: 'a),
 {
     let mut _0: (); // return
-    let mut _1: core::option::Option::<Iter<_, _>[TraitClause1]><'8, bool>[{built_in impl core::marker::Sized::<Iter<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
+    let mut _1: Option::<Iter<_, _>[TraitClause1]><'8, bool>[{built_in impl Sized::<Iter<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -958,14 +994,14 @@ where
 }
 
 // Full name: test_crate::use_iter_mut
-fn use_iter_mut<'a, 'b, T>(_1: test_crate::Iter::<_, &_ mut _><'a, 'b, T>[{built_in impl core::marker::Sized::<&_ mut _><'b> for T}])
+fn use_iter_mut<'a, 'b, T>(_1: Iter::<_, &_ mut _><'a, 'b, T>[{built_in impl Sized::<&_ mut _><'b> for T}])
 where
     TraitClause0: (T: Sized),
     Outlives0: (&'b mut T: 'a),
     Outlives1: (T: 'b),
 {
     let mut _0: (); // return
-    let mut _1: test_crate::Iter::<_, &_ mut _><'9, '10, T>[{built_in impl core::marker::Sized::<&_ mut _><'10> for T}]; // arg #1
+    let mut _1: Iter::<_, &_ mut _><'9, '10, T>[{built_in impl Sized::<&_ mut _><'10> for T}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -974,13 +1010,13 @@ where
 }
 
 // Full name: test_crate::use_iter_wrapper
-fn use_iter_wrapper<'a, 'b, T>(_1: core::option::Option::<IterWrapper<_, _>[TraitClause1]><'a, bool>[{built_in impl core::marker::Sized::<IterWrapper<_, _>[TraitClause0]><'a>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}])
+fn use_iter_wrapper<'a, 'b, T>(_1: Option::<IterWrapper<_, _>[TraitClause1]><'a, bool>[{built_in impl Sized::<IterWrapper<_, _>[TraitClause0]><'a>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}])
 where
     TraitClause0: (T: Sized),
     Outlives0: (bool: 'a),
 {
     let mut _0: (); // return
-    let mut _1: core::option::Option::<IterWrapper<_, _>[TraitClause1]><'8, bool>[{built_in impl core::marker::Sized::<IterWrapper<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
+    let mut _1: Option::<IterWrapper<_, _>[TraitClause1]><'8, bool>[{built_in impl Sized::<IterWrapper<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -996,26 +1032,28 @@ where
   _0: [T; N],
 }
 
-struct test_crate::ArrayWrapper::<&_ mut _, 1usize><'_0, T0>
+// Full name: test_crate::ArrayWrapper::<&_ mut _, 1usize>
+struct ArrayWrapper::<&_ mut _, 1usize><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   _0: [&'_0 mut T0; 1usize],
 }
 
-struct test_crate::ArrayWrapper::<&_ mut _, 2usize><'_0, T0>
+// Full name: test_crate::ArrayWrapper::<&_ mut _, 2usize>
+struct ArrayWrapper::<&_ mut _, 2usize><'_0, T0>
 where
-    TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
   _0: [&'_0 mut T0; 2usize],
 }
 
 // Full name: test_crate::use_const_generic
-fn use_const_generic<'_0, '_1>(_1: test_crate::ArrayWrapper::<&_ mut _, 1usize><'_0, u32>[{built_in impl core::marker::Sized::<&_ mut _><'_0> for u32}], _2: test_crate::ArrayWrapper::<&_ mut _, 2usize><'_1, u32>[{built_in impl core::marker::Sized::<&_ mut _><'_1> for u32}])
+fn use_const_generic<'_0, '_1>(_1: ArrayWrapper::<&_ mut _, 1usize><'_0, u32>[{built_in impl Sized::<&_ mut _><'_0> for u32}], _2: ArrayWrapper::<&_ mut _, 2usize><'_1, u32>[{built_in impl Sized::<&_ mut _><'_1> for u32}])
 {
     let mut _0: (); // return
-    let mut _1: test_crate::ArrayWrapper::<&_ mut _, 1usize><'8, u32>[{built_in impl core::marker::Sized::<&_ mut _><'8> for u32}]; // arg #1
-    let mut _2: test_crate::ArrayWrapper::<&_ mut _, 2usize><'19, u32>[{built_in impl core::marker::Sized::<&_ mut _><'19> for u32}]; // arg #2
+    let mut _1: ArrayWrapper::<&_ mut _, 1usize><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // arg #1
+    let mut _2: ArrayWrapper::<&_ mut _, 2usize><'19, u32>[{built_in impl Sized::<&_ mut _><'19> for u32}]; // arg #2
 
     storage_live(_0)
     _0 = ()
@@ -1039,7 +1077,7 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = test_crate::identity::<IterMut<_, _>[TraitClause1]><'12, bool>[{built_in impl core::marker::Sized::<IterMut<_, _>[TraitClause0]><'12>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
+    _2 = identity::<IterMut<_, _>[TraitClause1]><'12, bool>[{built_in impl Sized::<IterMut<_, _>[TraitClause0]><'12>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

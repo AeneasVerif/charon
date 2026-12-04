@@ -55,7 +55,7 @@ impl TransformPass for Transform {
             if let Some((i, _)) = name_slice
                 .iter()
                 .enumerate()
-                .rfind(|(_, elem)| matches!(elem, PathElem::Impl(ImplElem::Trait(..), ..)))
+                .rfind(|(_, elem)| matches!(elem, PathElem::Impl(ImplElem::Trait { .. })))
             {
                 name_slice = &name.name[i..];
                 let trunc_name = Name {
@@ -78,12 +78,18 @@ impl TransformPass for Transform {
                 [.., PathElem::Builtin(builtin, _)] if !builtin.is_tuple() && !builtin.is_str() => {
                     Some(PathElem::Builtin(*builtin, Disambiguator::ZERO))
                 }
-                [PathElem::Impl(ImplElem::Trait(impl_id))]
-                    if let Some(trait_impl) = ctx.translated.trait_impls.get(*impl_id) =>
-                {
-                    trait_impl_short_name(&ctx.translated.item_names, trait_impl)
-                        .map(|short| PathElem::Ident(short.into(), Disambiguator::ZERO))
-                }
+                [
+                    PathElem::Impl(ImplElem::Trait {
+                        impl_trait,
+                        is_negative,
+                        ..
+                    }),
+                ] => trait_impl_short_name(
+                    &ctx.translated.item_names,
+                    &impl_trait.skip_binder,
+                    *is_negative,
+                )
+                .map(|short| PathElem::Ident(short.into(), Disambiguator::ZERO)),
 
                 _ => None,
             };
@@ -112,7 +118,8 @@ impl TransformPass for Transform {
 
 fn trait_impl_short_name(
     item_names: &SeqHashMap<ItemId, Name>,
-    trait_impl: &TraitImpl,
+    impl_trait: &TraitDeclRef,
+    is_negative: bool,
 ) -> Option<String> {
     fn args_to_idents(
         item_names: &SeqHashMap<ItemId, Name>,
@@ -141,15 +148,14 @@ fn trait_impl_short_name(
         Some(item_names.get(&id)?.short_str()?.to_owned())
     }
 
-    let trait_id = trait_impl.impl_trait.id;
-    let (self_ty, partial_trait_ref) = trait_impl.impl_trait.split_self();
+    let (self_ty, partial_trait_ref) = impl_trait.split_self();
     let self_ty = self_ty.as_ref()?;
 
     let mut candidate = vec!["impl".to_owned()];
-    if trait_impl.is_negative {
+    if is_negative {
         candidate.push("not".to_owned());
     }
-    candidate.push(item_to_ident(item_names, trait_id.into())?);
+    candidate.push(item_to_ident(item_names, impl_trait.id.into())?);
     candidate.extend(args_to_idents(item_names, &partial_trait_ref.generics));
     candidate.push("for".to_owned());
     candidate.push(if let TyKind::TypeVar(_) = self_ty.kind() {

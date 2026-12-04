@@ -97,7 +97,7 @@ trait Trait<Self, T>
 #[pattern::pass("test_crate::{impl test_crate::Trait<_> for _}")]
 #[pattern::pass("test_crate::{impl test_crate::Trait<_, _>}"::method)]
 #[pattern::fail("test_crate::Trait<_>::method")]
-fn impl_Trait_Option_for_Box_Global::method<T, U>()
+fn impl_Trait_Option_for_Box::method<T, U>()
 where
     TraitClause0: (T: Sized),
     TraitClause1: (U: Sized),
@@ -110,13 +110,13 @@ where
 }
 
 // Full name: test_crate::{impl Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]}
-impl<T> "impl_Trait_Option_for_Box_Global" Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]
+impl<T> "impl_Trait_Option_for_Box" Trait<Option<T>[TraitClause0]> for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]
 where
     TraitClause0: (T: Sized),
 {
     proof ImpliedClause0: (Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]: MetaSized) = {built_in impl MetaSized for Box<T>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}]}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
-    fn method<U, TraitClause0_1: (U: Sized)> = impl_Trait_Option_for_Box_Global::method<T, U>[TraitClause0, TraitClause0_1]
+    fn method<U, TraitClause0_1: (U: Sized)> = impl_Trait_Option_for_Box::method<T, U>[TraitClause0, TraitClause0_1]
     non-dyn-compatible
 }
 
@@ -241,7 +241,8 @@ where
     return
 }
 
-pub const test_crate::use_generic::{promoted_const}: str = "hello" with_metadata(5usize)
+// Full name: test_crate::use_generic::{promoted_const}
+pub const {promoted_const}: str = "hello" with_metadata(5usize)
 
 // Full name: test_crate::use_generic
 #[pattern::pass("test_crate::use_generic")]
@@ -261,7 +262,7 @@ fn use_generic()
     fake_read(_int_generic)
     storage_live(_str_generic)
     storage_live(_5)
-    _5 = &test_crate::use_generic::{promoted_const} with_metadata(const 5usize)
+    _5 = &{promoted_const} with_metadata(const 5usize)
     _str_generic = new<&'0 str>[{built_in impl Sized for &'0 str}](move _5)
     ↳⚡ unwind_continue
     fake_read(_str_generic)

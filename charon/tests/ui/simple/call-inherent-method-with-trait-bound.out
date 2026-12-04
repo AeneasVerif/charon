@@ -38,7 +38,7 @@ pub trait Trait<Self, Self_Type>
 }
 
 // Full name: test_crate::{impl Trait<()> for ()}
-impl "impl_Trait_for_unit" Trait<()> for () {
+impl "impl_Trait_unit_for_unit" Trait<()> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
     vtable: lazy
@@ -144,7 +144,7 @@ pub fn test1(map: HashMap<()>[{built_in impl Sized for ()}])
     _3 = move map
     storage_live(_4)
     _4 = ()
-    _2 = top_level_get<(), (), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, impl_Trait_for_unit](move _3, move _4)
+    _2 = top_level_get<(), (), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, impl_Trait_unit_for_unit](move _3, move _4)
     ↳⚡ storage_dead(map)
         unwind_continue
     storage_dead(_4)
@@ -170,7 +170,7 @@ pub fn test2(map: HashMap<()>[{built_in impl Sized for ()}])
     _3 = move map
     storage_live(_4)
     _4 = ()
-    _2 = test_crate::{HashMap<S>[TraitClause0]}::get<(), (), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, impl_Trait_for_unit](move _3, move _4)
+    _2 = test_crate::{HashMap<S>[TraitClause0]}::get<(), (), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}, impl_Trait_unit_for_unit](move _3, move _4)
     ↳⚡ storage_dead(map)
         unwind_continue
     storage_dead(_4)

@@ -83,7 +83,7 @@ impl "impl_Clone_for_Struct" Clone for Struct {
 }
 
 // Full name: test_crate::{impl Trait<T, u32> for Struct}
-impl<T> "impl_Trait_for_Struct" Trait<T, u32> for Struct
+impl<T> "impl_Trait_u32_for_Struct" Trait<T, u32> for Struct
 where
     TraitClause0: (T: Sized),
 {
@@ -226,7 +226,7 @@ fn use_alias()
     storage_live(_1)
     storage_live(_2)
     _2 = Struct {  }
-    _1 = takes_alias<Struct>[{built_in impl Sized for Struct}, impl_Alias_for_T<Struct, ()>[{built_in impl MetaSized for Struct}, impl_Trait_for_Struct<Option<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for Option<()>[{built_in impl Sized for ()}]}], impl_Clone_for_Struct, {built_in impl Sized for ()}]](move _2)
+    _1 = takes_alias<Struct>[{built_in impl Sized for Struct}, impl_Alias_for_T<Struct, ()>[{built_in impl MetaSized for Struct}, impl_Trait_u32_for_Struct<Option<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for Option<()>[{built_in impl Sized for ()}]}], impl_Clone_for_Struct, {built_in impl Sized for ()}]](move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
     storage_dead(_1)

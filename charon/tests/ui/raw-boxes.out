@@ -2160,8 +2160,7 @@ where
     return
 }
 
-// Full name: alloc::boxed::box_new_uninit::{promoted_const}
-fn {promoted_const}() -> &'_ Global
+fn alloc::boxed::box_new_uninit::{promoted_const}() -> &'_ Global
 {
     let mut _0: &'0 Global; // return
     let mut _1: Global; // anonymous local
@@ -2173,8 +2172,7 @@ fn {promoted_const}() -> &'_ Global
     return
 }
 
-// Full name: alloc::boxed::box_new_uninit::{promoted_const}
-const {promoted_const}: &'_ Global = {promoted_const}()
+const alloc::boxed::box_new_uninit::{promoted_const}: &'_ Global = alloc::boxed::box_new_uninit::{promoted_const}()
 
 // Full name: alloc::boxed::box_new_uninit
 #[track_caller]
@@ -2214,7 +2212,7 @@ fn box_new_uninit(layout: Layout) -> *mut u8
         storage_dead(_2)
         storage_live(_7)
         storage_live(_8)
-        _15 = read {promoted_const}
+        _15 = read alloc::boxed::box_new_uninit::{promoted_const}
         _8 = &(*_15) with_metadata(read _15.metadata)
         storage_live(_9)
         _9 = copy layout

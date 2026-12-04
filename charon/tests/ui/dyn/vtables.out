@@ -323,7 +323,7 @@ struct test_crate::NoParam::{vtable} {
 }
 
 // Full name: test_crate::{impl NoParam for i32}::dummy::{promoted_const}
-pub const test_crate::impl_NoParam_for_i32::dummy::{promoted_const}: str = "assertion failed: *self > 0" with_metadata(27usize)
+pub const impl_NoParam_for_i32::dummy::{promoted_const}: str = "assertion failed: *self > 0" with_metadata(27usize)
 
 // Full name: test_crate::{impl NoParam for i32}::dummy
 fn dummy<'_0>(self: &'_0 i32)
@@ -340,7 +340,7 @@ fn dummy<'_0>(self: &'_0 i32)
     _3 = copy (*self)
     _2 = move _3 > const 0i32
     storage_live(_4)
-    _4 = &test_crate::impl_NoParam_for_i32::dummy::{promoted_const} with_metadata(const 27usize)
+    _4 = &impl_NoParam_for_i32::dummy::{promoted_const} with_metadata(const 27usize)
     assert(move _2 == true) else panic(panic(move _4))
     ↳⚡ storage_dead(_4)
         unwind_continue
@@ -669,7 +669,7 @@ where
 }
 
 // Full name: test_crate::{impl BaseOn<i32> for i32}::operate_on::{promoted_const}
-pub const test_crate::impl_BaseOn_i32_for_i32::operate_on::{promoted_const}: str = "assertion failed: *self > *t" with_metadata(28usize)
+pub const impl_BaseOn_i32_for_i32::operate_on::{promoted_const}: str = "assertion failed: *self > *t" with_metadata(28usize)
 
 // Full name: test_crate::{impl BaseOn<i32> for i32}::operate_on
 fn impl_BaseOn_i32_for_i32::operate_on<'_0, '_1>(self: &'_0 i32, t: &'_1 i32)
@@ -690,7 +690,7 @@ fn impl_BaseOn_i32_for_i32::operate_on<'_0, '_1>(self: &'_0 i32, t: &'_1 i32)
     _5 = copy (*t)
     _3 = move _4 > move _5
     storage_live(_6)
-    _6 = &test_crate::impl_BaseOn_i32_for_i32::operate_on::{promoted_const} with_metadata(const 28usize)
+    _6 = &impl_BaseOn_i32_for_i32::operate_on::{promoted_const} with_metadata(const 28usize)
     assert(move _3 == true) else panic(panic(move _6))
     ↳⚡ storage_dead(_6)
         unwind_continue
@@ -754,7 +754,7 @@ impl "impl_BaseOn_i32_for_i32" BaseOn<i32> for i32 {
 }
 
 // Full name: test_crate::{impl BaseOn<i64> for i32}::operate_on::{promoted_const}
-pub const test_crate::impl_BaseOn_i64_for_i32::operate_on::{promoted_const}: str = "assertion failed: *self as i64 > *t" with_metadata(35usize)
+pub const impl_BaseOn_i64_for_i32::operate_on::{promoted_const}: str = "assertion failed: *self as i64 > *t" with_metadata(35usize)
 
 // Full name: test_crate::{impl BaseOn<i64> for i32}::operate_on
 fn impl_BaseOn_i64_for_i32::operate_on<'_0, '_1>(self: &'_0 i32, t: &'_1 i64)
@@ -779,7 +779,7 @@ fn impl_BaseOn_i64_for_i32::operate_on<'_0, '_1>(self: &'_0 i32, t: &'_1 i64)
     _6 = copy (*t)
     _3 = move _4 > move _6
     storage_live(_7)
-    _7 = &test_crate::impl_BaseOn_i64_for_i32::operate_on::{promoted_const} with_metadata(const 35usize)
+    _7 = &impl_BaseOn_i64_for_i32::operate_on::{promoted_const} with_metadata(const 35usize)
     assert(move _3 == true) else panic(panic(move _7))
     ↳⚡ storage_dead(_7)
         unwind_continue
@@ -945,7 +945,7 @@ struct test_crate::LifetimeTrait::{vtable}<Ty0> {
 }
 
 // Full name: test_crate::{impl LifetimeTrait for i32}::lifetime_method::{promoted_const}
-pub const test_crate::impl_LifetimeTrait_for_i32::lifetime_method::{promoted_const}: str = "assertion failed: *self > *arg" with_metadata(30usize)
+pub const impl_LifetimeTrait_for_i32::lifetime_method::{promoted_const}: str = "assertion failed: *self > *arg" with_metadata(30usize)
 
 // Full name: test_crate::{impl LifetimeTrait for i32}::lifetime_method
 fn lifetime_method<'a, '_1>(self: &'_1 i32, arg: &'a i32) -> &'a i32
@@ -966,7 +966,7 @@ fn lifetime_method<'a, '_1>(self: &'_1 i32, arg: &'a i32) -> &'a i32
     _5 = copy (*arg)
     _3 = move _4 > move _5
     storage_live(_6)
-    _6 = &test_crate::impl_LifetimeTrait_for_i32::lifetime_method::{promoted_const} with_metadata(const 30usize)
+    _6 = &impl_LifetimeTrait_for_i32::lifetime_method::{promoted_const} with_metadata(const 30usize)
     assert(move _3 == true) else panic(panic(move _6))
     ↳⚡ storage_dead(_6)
         unwind_continue

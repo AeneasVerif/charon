@@ -118,10 +118,10 @@ unsafe fn drop_glue::<[String]><'_0>(_1: &'_0 mut [String])
 // Full name: alloc::boxed::Box::<[String]>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<[String], Global>
+pub opaque type Box::<[String]>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global>
-unsafe fn {impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global><'_0>(_1: &'_0 mut Box::<[String], Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<[String]>}::drop_glue::<[String], Global>
+unsafe fn {impl Destruct for Box::<[String]>}::drop_glue::<[String], Global><'_0>(_1: &'_0 mut Box::<[String]>)
 = <opaque>
 
 // Full name: {impl Destruct for [String; 4usize]}::drop_glue::<String, 4usize>
@@ -186,14 +186,14 @@ fn drop_array(_1: [String; 4usize])
 }
 
 // Full name: test_crate::drop_slice
-fn drop_slice(_1: Box::<[String], Global>)
+fn drop_slice(_1: Box::<[String]>)
 {
     let mut _0: (); // return
-    let mut _1: Box::<[String], Global>; // arg #1
+    let mut _1: Box::<[String]>; // arg #1
 
     storage_live(_0)
     _0 = ()
-    drop[{impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global><'0>] _1
+    drop[{impl Destruct for Box::<[String]>}::drop_glue::<[String], Global><'0>] _1
     ↳⚡ storage_dead(_1)
         unwind_continue
     storage_dead(_1)

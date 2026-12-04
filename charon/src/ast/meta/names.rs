@@ -96,7 +96,25 @@ pub enum BuiltinPathElem {
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("ImplElem"))]
 pub enum ImplElem {
     Ty(Box<Binder<Ty>>),
-    Trait(TraitImplId),
+    Trait {
+        impl_id: TraitImplId,
+        impl_trait: TraitImplHeader,
+        is_negative: bool,
+    },
+}
+
+/// The implemented trait, bound by the impl generics.
+/// Every item in a trait impl has it in its name, so we hash-cons it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+#[serde_state(state_implements = DedupSerializerState)]
+pub struct TraitImplHeader(pub HashConsed<Binder<TraitDeclRef>>);
+
+impl std::ops::Deref for TraitImplHeader {
+    type Target = Binder<TraitDeclRef>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 /// An item name/path
@@ -269,7 +287,7 @@ impl Name {
         let cmp_elems = |(x, y): (&PathElem, &PathElem)| match (x, y) {
             // List here all path elements that mention IDs
             (Impl(ImplElem::Ty(_)), Impl(ImplElem::Ty(_)))
-            | (Impl(ImplElem::Trait(_)), Impl(ImplElem::Trait(_)))
+            | (Impl(ImplElem::Trait { .. }), Impl(ImplElem::Trait { .. }))
             | (Instantiated(_), Instantiated(_))
                 if x != y =>
             {
@@ -303,18 +321,16 @@ impl Name {
     /// This must only be used for debug printing; it is not reliable or exact.
     pub fn debug_repr(&self, crate_data: &TranslatedCrate) -> String {
         // Small helper
-        let trait_name = |impl_id: TraitImplId| {
-            let timpl = crate_data.trait_impls.get(impl_id)?;
+        let trait_name = |trait_id: TraitDeclId| {
             let (name, _) = crate_data
                 .trait_decls
-                .get(timpl.impl_trait.id)?
+                .get(trait_id)?
                 .item_meta
                 .name
                 .name
                 .last()?
                 .as_ident()?;
-            let negative = if timpl.is_negative { "!" } else { "" };
-            Some(format!("{negative}{name}"))
+            Some(name.to_string())
         };
 
         self.name
@@ -322,9 +338,16 @@ impl Name {
             .map(|path_elem| match path_elem {
                 PathElem::Ident(i, _) => i.to_string(),
                 PathElem::Impl(elem) => match elem {
-                    ImplElem::Trait(impl_id) => match trait_name(*impl_id) {
+                    ImplElem::Trait {
+                        impl_id,
+                        impl_trait,
+                        is_negative,
+                    } => match trait_name(impl_trait.skip_binder.id) {
                         None => format!("<trait impl#{impl_id}>"),
-                        Some(name) => format!("<impl {name} for ??>"),
+                        Some(name) => {
+                            let negative = if *is_negative { "!" } else { "" };
+                            format!("<impl {negative}{name} for ??>")
+                        }
                     },
                     ImplElem::Ty(..) => "<inherent impl>".to_string(),
                 },

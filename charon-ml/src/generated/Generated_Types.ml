@@ -200,6 +200,9 @@ and binder_kind =
   | BKInherentImplBlock
       (** The parameters bound in a non-trait [impl] block. Used in the [Name]s
           of inherent methods. *)
+  | BKTraitImplBlock
+      (** The parameters bound in a trait [impl] block. Used in the [Name]s of
+          impls and impl items. *)
   | BKDyn  (** Binder used for [dyn Trait] existential predicates. *)
   | BKOther  (** Some other use of a binder outside the main Charon ast. *)
 
@@ -1142,7 +1145,13 @@ and field_predecessor = PredecessorField of field_id | PredecessorTag
         We distinguish the two.
      }
     } *)
-and impl_elem = ImplElemTy of ty binder | ImplElemTrait of trait_impl_id
+and impl_elem =
+  | ImplElemTy of ty binder
+  | ImplElemTrait of trait_impl_id * trait_impl_header * bool
+      (** Fields:
+          - [impl_id]
+          - [impl_trait]
+          - [is_negative] *)
 
 (** Which marker traits this type implements. *)
 and implements_marker_traits = {
@@ -1716,6 +1725,10 @@ and size_expr_kind =
 
 (** The layouts of a type, for each target. *)
 and target_layouts = (string * layout) list
+
+(** The implemented trait, bound by the impl generics. Every item in a trait
+    impl has it in its name, so we hash-cons it. *)
+and trait_impl_header = trait_decl_ref binder
 
 (** A type declaration.
 

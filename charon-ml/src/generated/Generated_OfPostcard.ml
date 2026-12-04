@@ -279,8 +279,9 @@ and binder_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _1 = trait_method_id_of_postcard ctx st in
          Ok (BKTraitMethod (_0, _1))
      | 2 -> Ok BKInherentImplBlock
-     | 3 -> Ok BKDyn
-     | 4 -> Ok BKOther
+     | 3 -> Ok BKTraitImplBlock
+     | 4 -> Ok BKDyn
+     | 5 -> Ok BKOther
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and borrow_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2517,8 +2518,10 @@ and impl_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = binder_of_postcard ty_of_postcard ctx st in
          Ok (ImplElemTy _0)
      | 1 ->
-         let* _0 = trait_impl_id_of_postcard ctx st in
-         Ok (ImplElemTrait _0)
+         let* impl_id = trait_impl_id_of_postcard ctx st in
+         let* impl_trait = trait_impl_header_of_postcard ctx st in
+         let* is_negative = bool_of_postcard ctx st in
+         Ok (ImplElemTrait (impl_id, impl_trait, is_negative))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and impl_restriction_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -3461,6 +3464,13 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           vtable;
         }
          : trait_impl))
+
+and trait_impl_header_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
+    : (trait_impl_header, string) result =
+  combine_error_msgs st __FUNCTION__
+    (dedup_val_of_postcard ctx.trait_impl_header_dedup_tbl
+       (binder_of_postcard trait_decl_ref_of_postcard)
+       ctx st)
 
 and trait_impl_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (trait_impl_source, string) result =

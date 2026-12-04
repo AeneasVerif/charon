@@ -1185,8 +1185,8 @@ impl UpdateItemBody<'_> {
     /// appropriate associated types. We therefore ignore the trait args in `enter_generic_args`,
     /// and must carefully call `process_trait_decl_ref` on all the right places of the AST to
     /// catch the `GenericArgs` we skipped.
-    /// `TraitDeclRef`s exist in three places: in `TraitClause`, `TraitRef`, and directly in
-    /// `TraitImpl`.
+    /// `TraitDeclRef`s exist in four places: in `TraitClause`, `TraitRef`, directly in
+    /// `TraitImpl`, and in `ImplElem::Trait`.
     fn process_trait_decl_ref(&mut self, tref: &mut TraitDeclRef, self_path: TraitRefKind) {
         trace!("{tref:?}, {self_path:?}");
         let target = GenericsSource::item(tref.id);
@@ -1401,6 +1401,26 @@ impl VisitAstMut for UpdateItemBody<'_> {
                 trait_ref,
                 ..
             } => self.process_trait_decl_ref(trait_ref, TraitRefKind::TraitImpl(impl_ref.clone())),
+        }
+    }
+
+    fn enter_impl_elem(&mut self, elem: &mut ImplElem) {
+        if let ImplElem::Trait {
+            impl_id,
+            impl_trait,
+            ..
+        } = elem
+        {
+            let impl_ref = TraitImplRef {
+                id: *impl_id,
+                generics: Box::new(impl_trait.params.identity_args()),
+            };
+            self.under_binder(Default::default(), |this| {
+                this.process_trait_decl_ref(
+                    &mut impl_trait.0.as_mut().skip_binder,
+                    TraitRefKind::TraitImpl(impl_ref),
+                )
+            });
         }
     }
 

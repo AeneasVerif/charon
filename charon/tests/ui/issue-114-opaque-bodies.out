@@ -117,10 +117,10 @@ struct str {
 }
 
 // Full name: core::convert::num::{impl From<i32> for i64}::from::{promoted_const#1}
-pub const core::convert::num::impl_From_i32_for_i64::from::{promoted_const#1}: str = "assertion failed: <i32>::MAX as u128 <= <i64>::MAX as u128" with_metadata(58usize)
+pub const impl_From_i32_for_i64::from::{promoted_const#1}: str = "assertion failed: <i32>::MAX as u128 <= <i64>::MAX as u128" with_metadata(58usize)
 
 // Full name: core::convert::num::{impl From<i32> for i64}::from::{promoted_const}
-pub const core::convert::num::impl_From_i32_for_i64::from::{promoted_const}: str = "assertion failed: <i64>::MIN as i128 <= <i32>::MIN as i128" with_metadata(58usize)
+pub const impl_From_i32_for_i64::from::{promoted_const}: str = "assertion failed: <i64>::MIN as i128 <= <i32>::MIN as i128" with_metadata(58usize)
 
 // Full name: core::ptr::non_null::NonNull
 #[rustc_nonnull_optimization_guaranteed]
@@ -405,7 +405,7 @@ pub fn from(small: i32) -> i64
         _5 = cast<i128>(read core::num::{i32}::MIN)
         _3 = move _4 <= move _5
         storage_live(_11)
-        _11 = &core::convert::num::impl_From_i32_for_i64::from::{promoted_const} with_metadata(const 58usize)
+        _11 = &impl_From_i32_for_i64::from::{promoted_const} with_metadata(const 58usize)
         assert(move _3 == true) else panic(panic(move _11))
         ↳⚡ storage_dead(_12)
             storage_dead(_11)
@@ -426,7 +426,7 @@ pub fn from(small: i32) -> i64
         _9 = cast<u128>(read core::num::{i64}::MAX)
         _7 = move _8 <= move _9
         storage_live(_12)
-        _12 = &core::convert::num::impl_From_i32_for_i64::from::{promoted_const#1} with_metadata(const 58usize)
+        _12 = &impl_From_i32_for_i64::from::{promoted_const#1} with_metadata(const 58usize)
         assert(move _7 == true) else panic(panic(move _12))
         ↳⚡ storage_dead(_12)
             storage_dead(_11)

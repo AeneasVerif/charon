@@ -5,17 +5,17 @@ struct () {}
 // Full name: alloc::boxed::Box::<u32>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<u32, Global>
+pub opaque type Box::<u32>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<u32, Global>}::drop_glue::<u32, Global>
-unsafe fn drop_glue::<u32, Global><'_0>(_1: &'_0 mut Box::<u32, Global>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<u32>}::drop_glue::<u32, Global>
+unsafe fn drop_glue::<u32, Global><'_0>(_1: &'_0 mut Box::<u32>)
 = <opaque>
 
 // Full name: test_crate::deref_box
-pub fn deref_box(b: Box::<u32, Global>) -> u32
+pub fn deref_box(b: Box::<u32>) -> u32
 {
     let mut _0: u32; // return
-    let b: Box::<u32, Global>; // arg #1
+    let b: Box::<u32>; // arg #1
 
     storage_live(_0)
     _0 = copy (*b)

@@ -96,7 +96,7 @@ pub(super) fn merge<S: MergeStrategy>(
         if strategy.name_suffix(&keys[source]).is_some() {
             name.name.pop();
         }
-        Some((normalize_impl_elems(name, krate), keys[source].clone()))
+        Some((normalize_impl_elems(name), keys[source].clone()))
     });
 
     // step 3: call `MergeStrategy::link` with the groups from step 2
@@ -368,26 +368,12 @@ fn discover_groups<K: Clone + Eq + Hash>(
 }
 
 /// Normalize a name for grouping across crates.
-fn normalize_impl_elems(mut name: Name, krate: &TranslatedCrate) -> Name {
+fn normalize_impl_elems(mut name: Name) -> Name {
     for elem in &mut name.name {
-        if let PathElem::Impl(ImplElem::Trait(id)) = elem {
-            // Replace impl block references with something that contains the implemented trait
-            // predicate instead. That way, comparing names for equality compares trait predicates
-            // instead.
-            if let Some(timpl) = krate.trait_impls.get(*id) {
-                let mut params = GenericParams::default();
-                params.trait_clauses.push(TraitParam {
-                    clause_id: TraitClauseId::ZERO,
-                    span: None,
-                    origin: PredicateOrigin::WhereClauseOnImpl,
-                    trait_: RegionBinder::empty(timpl.impl_trait.clone()),
-                });
-                *elem = PathElem::Impl(ImplElem::Ty(Box::new(Binder {
-                    params,
-                    skip_binder: Ty::mk_unit(),
-                    kind: BinderKind::Other,
-                })));
-            }
+        if let PathElem::Impl(ImplElem::Trait { impl_id, .. }) = elem {
+            // Erase the impl id so that comparing names for equality compares the implemented
+            // trait instead.
+            *impl_id = TraitImplId::ZERO;
         }
     }
     name
@@ -593,8 +579,8 @@ impl VisitAstMut for IdRefMapperVisitor<'_> {
         }
     }
     fn enter_impl_elem(&mut self, x: &mut ImplElem) {
-        if let ImplElem::Trait(id) = x {
-            self.map(id);
+        if let ImplElem::Trait { impl_id, .. } = x {
+            self.map(impl_id);
         }
     }
     fn enter_binder<T: AstVisitable>(&mut self, x: &mut Binder<T>) {
@@ -602,7 +588,10 @@ impl VisitAstMut for IdRefMapperVisitor<'_> {
             BinderKind::TraitType(trait_id, _) | BinderKind::TraitMethod(trait_id, _) => {
                 self.map(trait_id);
             }
-            BinderKind::InherentImplBlock | BinderKind::Dyn | BinderKind::Other => {}
+            BinderKind::InherentImplBlock
+            | BinderKind::TraitImplBlock
+            | BinderKind::Dyn
+            | BinderKind::Other => {}
         }
     }
 }
