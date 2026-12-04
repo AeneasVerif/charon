@@ -4,6 +4,7 @@ use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 
 use super::GenerateCtx;
+use crate::ir;
 
 pub fn make_ocaml_ident(name: &str) -> String {
     let leading_underscores = name.len() - name.trim_start_matches('_').len();
@@ -63,14 +64,7 @@ impl<'a> GenerateCtx<'a> {
         let mut children = HashSet::new();
         let mut stack = ty.to_vec();
         while let Some(id) = stack.pop() {
-            if !children.contains(&id)
-                && explore(id)
-                && self
-                    .crate_data
-                    .type_decls
-                    .get(id)
-                    .is_some_and(|decl| decl.item_meta.is_local)
-            {
+            if !children.contains(&id) && explore(id) && self.ir.decls.contains_key(&id) {
                 children.insert(id);
                 if let Some(contained) = self.type_tree.get(&id) {
                     stack.extend(contained);
@@ -104,96 +98,54 @@ impl<'a> GenerateCtx<'a> {
         }
     }
 
-    /// For a type that refers to an ADT, return the name of that ADT.
-    pub fn type_to_rust_name(&self, ty: &Ty) -> Option<&str> {
-        let index_ty = ty.as_adt()?.id;
-        self.crate_data.item_name(index_ty).short_str()
-    }
-
     /// Converts a type to the appropriate ocaml name. In case of generics, this provides appropriate
     /// parameters.
-    pub fn type_to_ocaml_name(&self, ty: &Ty) -> String {
-        match ty.kind() {
-            TyKind::Scalar(ScalarTy::Bool) => "bool".to_string(),
-            TyKind::Scalar(ScalarTy::Char) => "char_value".to_string(),
-            TyKind::Scalar(ScalarTy::Integer(IntegerTy::Signed(int_ty))) => match int_ty {
-                // Even though OCaml ints are only 63 bits, only scalars with their 128 bits should be able to become too large
-                IntTy::I128 => "big_int".to_string(),
-                _ => "int".to_string(),
-            },
-            TyKind::Scalar(ScalarTy::Integer(IntegerTy::Unsigned(uint_ty))) => match uint_ty {
-                // Even though OCaml ints are only 63 bits, only scalars with their 128 bits should be able to become too large
-                UIntTy::U128 => "big_int".to_string(),
-                _ => "int".to_string(),
-            },
-            TyKind::Scalar(ScalarTy::Float(_)) => "float_of_json".to_string(),
-            TyKind::Adt(tref) => {
-                let mut args = tref
-                    .generics
-                    .types
-                    .iter()
-                    .map(|ty| self.type_to_ocaml_name(ty))
-                    .map(|name| {
-                        if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                            format!("({name})")
-                        } else {
-                            name
-                        }
-                    })
-                    .collect_vec();
-                match tref.as_builtin() {
-                    None => {
-                        let mut base_ty =
-                            if let Some(tdecl) = self.crate_data.type_decls.get(tref.id) {
-                                self.type_to_ocaml_ident(tdecl)
-                            } else {
-                                let name = self.crate_data.item_name(tref.id);
-                                eprintln!(
-                                    "Warning: type {} missing from llbc",
-                                    name.debug_repr(self.crate_data)
-                                );
-                                name.short_str().unwrap().to_lowercase()
-                            };
-                        if base_ty == "vec" || base_ty == "thin_vec" {
-                            base_ty = "list".to_string();
-                        }
-                        if base_ty == "ustr" {
-                            base_ty = "string".to_string();
-                        }
-                        if base_ty == "non_max_u_16" {
-                            base_ty = "int".to_string();
-                        }
-                        // We hide this from OCaml
-                        if base_ty == "with_cached_type_info" {
-                            return args.remove(0);
-                        }
-                        if base_ty == "indexed_map" {
-                            let index_name = args.remove(0); // Remove the index generic param
-                            base_ty = format!("{index_name}_map");
-                        }
-                        if base_ty == "index_vec" {
-                            base_ty = "list".to_string();
-                            args.remove(0); // Remove the index generic param
-                        }
-                        if base_ty == "index_map" {
-                            // That's the `indexmap::IndexMap` case. Translate as a list of pairs.
-                            base_ty = "list".to_string();
-                            args = vec![format!("( {} * {} )", args[0], args[1])]
-                        }
-                        let args = match args.as_slice() {
-                            [] => String::new(),
-                            [arg] => format!("{arg} "),
-                            args => format!("({})", args.iter().join(",")),
-                        };
-                        format!("{args}{base_ty}")
-                    }
-                    Some(BuiltinAdt::Box) => args[0].clone(),
-                    Some(BuiltinAdt::Tuple) => args.iter().join("*"),
-                    _ => unimplemented!("{ty:?}"),
-                }
+    pub fn type_to_ocaml_name(&self, ty: &ir::Ty) -> String {
+        // The name of a type argument.
+        let arg = |ty: &ir::Ty| {
+            let name = self.type_to_ocaml_name(ty);
+            if name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                name
+            } else {
+                format!("({name})")
             }
-            TyKind::TypeVar(DeBruijnVar::Free(id) | DeBruijnVar::Bound(_, id)) => format!("'a{id}"),
-            _ => unimplemented!("{ty:?}"),
+        };
+        let app = |base: &str, args: &[&ir::Ty]| match args {
+            [] => base.to_string(),
+            [ty] => format!("{} {base}", arg(ty)),
+            args => format!("({}) {base}", args.iter().map(|ty| arg(ty)).join(",")),
+        };
+        match ty {
+            ir::Ty::Scalar(ScalarTy::Bool) => "bool".to_string(),
+            ir::Ty::Scalar(ScalarTy::Char) => "char_value".to_string(),
+            // Even though OCaml ints are only 63 bits, only scalars with their 128 bits should be
+            // able to become too large.
+            ir::Ty::Scalar(ScalarTy::Integer(
+                IntegerTy::Signed(IntTy::I128) | IntegerTy::Unsigned(UIntTy::U128),
+            )) => "big_int".to_string(),
+            ir::Ty::Scalar(ScalarTy::Integer(_)) => "int".to_string(),
+            ir::Ty::Scalar(ScalarTy::Float(_)) => "float".to_string(),
+            ir::Ty::String => "string".to_string(),
+            ir::Ty::Var(i) => format!("'a{i}"),
+            ir::Ty::Tuple(tys) => tys.iter().map(arg).join("*"),
+            ir::Ty::List(ty) => app("list", &[ty]),
+            ir::Ty::IndexMap(index, ty) => {
+                app(&format!("{}_map", self.type_to_ocaml_name(index)), &[ty])
+            }
+            ir::Ty::Pairs(key, value) => format!("({} * {}) list", arg(key), arg(value)),
+            ir::Ty::Adt(id, args) => {
+                let base = if let Some(tdecl) = self.crate_data.type_decls.get(*id) {
+                    self.type_to_ocaml_ident(tdecl)
+                } else {
+                    let name = self.crate_data.item_name(*id);
+                    eprintln!(
+                        "Warning: type {} missing from llbc",
+                        name.debug_repr(self.crate_data)
+                    );
+                    name.short_str().unwrap().to_lowercase()
+                };
+                app(&base, &args.iter().collect_vec())
+            }
         }
     }
 

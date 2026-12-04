@@ -356,8 +356,13 @@ and const_projection_elem =
           - [in_bounds]
           - [pointee_is_sized] *)
 
-(** A constant expression. *)
-and constant_expr = { kind : constant_expr_kind; ty : ty }
+(** A constant expression.
+
+    This type is hash-consed, [ConstantExprContents] contains the actual data.
+*)
+and constant_expr = constant_expr_contents
+
+and constant_expr_contents = { kind : constant_expr_kind; ty : ty }
 
 and constant_expr_kind =
   | CBool of bool  (** Boolean value. *)
@@ -643,11 +648,6 @@ and global_provenance =
           other words, the bytes of a full [TypeId] are
           [Provenance(TypeId(ty), 0, 0..16)]. *)
 
-(** Hash-consed data structure: a reference-counted wrapper that guarantees that
-    two equal value will be stored at the same address. This makes it possible
-    to use the pointer address as a hash value. *)
-and 'a0 hash_consed = 'a0 (* Not actually hash-consed on the OCaml side *)
-
 (** The nature of locations where a given lifetime parameter is used. If this
     lifetime ever flows to be used as the lifetime of a mutable reference
     [&'a mut] then we consider it mutable. *)
@@ -772,7 +772,7 @@ and trait_param = {
 (** A proof of a trait predicate.
 
     This type is hash-consed, [TraitRefContents] contains the actual data. *)
-and trait_ref = trait_ref_contents hash_consed
+and trait_ref = trait_ref_contents
 
 and trait_ref_contents = {
   kind : trait_ref_kind;
@@ -903,7 +903,7 @@ and trait_type_constraint = {
 (** A type.
 
     This is an interned value; see [TyKind] for the actual contents. *)
-and ty = ty_kind hash_consed
+and ty = ty_kind
 
 (** A type.
 
@@ -1156,7 +1156,7 @@ and implements_marker_traits = {
 (** Represents whether a type or variant is inhabited. Like rustc's
     [InhabitedPredicate], this can depend on generic parameters and constant
     values. *)
-and inhabited_predicate = inhabited_predicate_kind hash_consed
+and inhabited_predicate = inhabited_predicate_kind
 
 and inhabited_predicate_kind =
   | InhabitedPredicateTrue
@@ -1548,13 +1548,13 @@ and layout = {
 
 (** Layout information given by the metadata of an unsized type. *)
 and metadata_value =
-  | DynSize
+  | LayoutValueDynSize
       (** For a DST with [dyn Trait] metadata, this refers to the size found in
           the metadata. *)
-  | DynAlign
+  | LayoutValueDynAlign
       (** For a DST with [dyn Trait] metadata, this refers to the alignment
           found in the metadata. *)
-  | SliceLength
+  | LayoutValueSliceLength
       (** For a DST with slice metadata, this refers to the length found in the
           metadata. *)
 
@@ -1687,7 +1687,7 @@ and size = {
 }
 
 (** An expression that represents a size in bytes. *)
-and size_expr = size_expr_kind hash_consed
+and size_expr = size_expr_kind
 
 and size_expr_kind =
   | SizeExprConstant of constant_expr

@@ -203,7 +203,7 @@ and assertion_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* check_kind =
        option_of_postcard builtin_assert_kind_of_postcard ctx st
      in
-     let* call = box_of_postcard call_of_postcard ctx st in
+     let* call = call_of_postcard ctx st in
      Ok ({ cond; expected; check_kind; call } : assertion))
 
 and assoc_const_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -404,7 +404,7 @@ and byte_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = u8_of_postcard ctx st in
          Ok (Value _0)
      | 2 ->
-         let* _0 = box_of_postcard pointer_fragment_of_postcard ctx st in
+         let* _0 = pointer_fragment_of_postcard ctx st in
          Ok (Provenance _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
@@ -507,13 +507,14 @@ and constant_expr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (constant_expr, string) result =
   combine_error_msgs st __FUNCTION__
     (dedup_val_of_postcard ctx.constant_expr_dedup_tbl
-       (fun ctx st ->
-         let* contents =
-           pair_of_postcard constant_expr_kind_of_postcard ty_of_postcard ctx st
-         in
-         let kind, ty = contents in
-         Ok ({ kind; ty } : constant_expr))
-       ctx st)
+       constant_expr_contents_of_postcard ctx st)
+
+and constant_expr_contents_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (constant_expr_contents, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* kind = constant_expr_kind_of_postcard ctx st in
+     let* ty = ty_of_postcard ctx st in
+     Ok ({ kind; ty } : constant_expr_contents))
 
 and constant_expr_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (constant_expr_kind, string) result =
@@ -534,10 +535,7 @@ and constant_expr_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          Ok (CFloat _0)
      | 4 ->
          let* _0 = option_of_postcard variant_id_of_postcard ctx st in
-         let* _1 =
-           index_vec_of_postcard field_id_of_postcard constant_expr_of_postcard
-             ctx st
-         in
+         let* _1 = list_of_postcard constant_expr_of_postcard ctx st in
          Ok (CAdt (_0, _1))
      | 5 ->
          let* _0 = list_of_postcard constant_expr_of_postcard ctx st in
@@ -724,21 +722,6 @@ and field_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (field_id, string) result =
   combine_error_msgs st __FUNCTION__ (FieldId.id_of_postcard ctx st)
 
-and file_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
-    (file_id, string) result =
-  combine_error_msgs st __FUNCTION__
-    (let* file_id = FileId.id_of_postcard ctx st in
-     try Ok (FileTbl.find ctx.id_to_file_map file_id)
-     with Not_found ->
-       let valid_keys =
-         FileTbl.fold
-           (fun key _ acc -> FileId.to_string key :: acc)
-           ctx.id_to_file_map []
-       in
-       Error
-         ("unknown file id: " ^ FileId.to_string file_id ^ ". valid ids are: "
-         ^ String.concat ", " valid_keys))
-
 and float_type_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (float_type, string) result =
   combine_error_msgs st __FUNCTION__
@@ -767,7 +750,7 @@ and fn_operand_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = fn_ptr_of_postcard ctx st in
          Ok (FnOpRegular _0)
      | 1 ->
-         let* _0 = box_of_postcard operand_of_postcard ctx st in
+         let* _0 = operand_of_postcard ctx st in
          let* _1 = region_args_of_postcard ctx st in
          Ok (FnOpDynamic (_0, _1))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
@@ -775,8 +758,8 @@ and fn_operand_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and fn_ptr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (fn_ptr, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* kind = box_of_postcard fn_ptr_kind_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+    (let* kind = fn_ptr_kind_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      Ok ({ kind; generics } : fn_ptr))
 
 and fn_ptr_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -801,7 +784,7 @@ and fun_decl_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (fun_decl_ref, string) result =
   combine_error_msgs st __FUNCTION__
     (let* id = fun_decl_id_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      Ok ({ id; generics } : fun_decl_ref))
 
 and fun_sig_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -817,48 +800,28 @@ and fun_sig_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and generic_args_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (generic_args, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* regions =
-       index_vec_of_postcard region_id_of_postcard region_of_postcard ctx st
-     in
-     let* types =
-       index_vec_of_postcard type_var_id_of_postcard ty_of_postcard ctx st
-     in
-     let* const_generics =
-       index_vec_of_postcard const_generic_var_id_of_postcard
-         constant_expr_of_postcard ctx st
-     in
-     let* trait_refs =
-       index_vec_of_postcard trait_clause_id_of_postcard
-         poly_trait_ref_of_postcard ctx st
-     in
+    (let* regions = list_of_postcard region_of_postcard ctx st in
+     let* types = list_of_postcard ty_of_postcard ctx st in
+     let* const_generics = list_of_postcard constant_expr_of_postcard ctx st in
+     let* trait_refs = list_of_postcard poly_trait_ref_of_postcard ctx st in
      Ok ({ regions; types; const_generics; trait_refs } : generic_args))
 
 and generic_params_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (generic_params, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* regions =
-       index_vec_of_postcard region_id_of_postcard region_param_of_postcard ctx
-         st
-     in
-     let* types =
-       index_vec_of_postcard type_var_id_of_postcard type_param_of_postcard ctx
-         st
-     in
+    (let* regions = list_of_postcard region_param_of_postcard ctx st in
+     let* types = list_of_postcard type_param_of_postcard ctx st in
      let* const_generics =
-       index_vec_of_postcard const_generic_var_id_of_postcard
-         const_generic_param_of_postcard ctx st
+       list_of_postcard const_generic_param_of_postcard ctx st
      in
-     let* trait_clauses =
-       index_vec_of_postcard trait_clause_id_of_postcard trait_param_of_postcard
-         ctx st
-     in
+     let* trait_clauses = list_of_postcard trait_param_of_postcard ctx st in
      let* outlives =
        list_of_postcard
          (region_binder_of_postcard outlives_pred_of_postcard)
          ctx st
      in
      let* trait_type_constraints =
-       index_vec_of_postcard trait_type_constraint_id_of_postcard
+       list_of_postcard
          (region_binder_of_postcard trait_type_constraint_of_postcard)
          ctx st
      in
@@ -881,7 +844,7 @@ and global_decl_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (global_decl_ref, string) result =
   combine_error_msgs st __FUNCTION__
     (let* id = global_decl_id_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      Ok ({ id; generics } : global_decl_ref))
 
 and global_place_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -903,7 +866,7 @@ and global_place_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          let* _0 = constant_expr_of_postcard ctx st in
          Ok (GlobalPlaceValue _0)
      | 2 ->
-         let* _0 = box_of_postcard global_place_of_postcard ctx st in
+         let* _0 = global_place_of_postcard ctx st in
          let* _1 = const_projection_elem_of_postcard ctx st in
          Ok (GlobalPlaceProjection (_0, _1))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
@@ -925,35 +888,12 @@ and global_provenance_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          Ok (ProvTypeId _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
-and hash_consed_of_postcard :
-    'a0.
-    (of_postcard_ctx -> postcard_state -> ('a0, string) result) ->
-    of_postcard_ctx ->
-    postcard_state ->
-    ('a0 hash_consed, string) result =
- fun arg0_of_postcard ctx st ->
-  combine_error_msgs st __FUNCTION__
-    (Error "use `dedup_val_of_postcard` instead")
-
-and index_vec_of_postcard :
-    'a0 'a1.
-    (of_postcard_ctx -> postcard_state -> ('a0, string) result) ->
-    (of_postcard_ctx -> postcard_state -> ('a1, string) result) ->
-    of_postcard_ctx ->
-    postcard_state ->
-    ('a1 list, string) result =
- fun arg0_of_postcard arg1_of_postcard ctx st ->
-  combine_error_msgs st __FUNCTION__ (list_of_postcard arg1_of_postcard ctx st)
-
 and inline_asm_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (inline_asm, string) result =
   combine_error_msgs st __FUNCTION__
     (let* kind = asm_kind_of_postcard ctx st in
      let* template = list_of_postcard asm_template_piece_of_postcard ctx st in
-     let* operands =
-       index_vec_of_postcard asm_operand_id_of_postcard asm_operand_of_postcard
-         ctx st
-     in
+     let* operands = list_of_postcard asm_operand_of_postcard ctx st in
      let* options = asm_options_of_postcard ctx st in
      Ok ({ kind; template; operands; options } : inline_asm))
 
@@ -1086,7 +1026,7 @@ and place_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _1 = projection_elem_of_postcard ctx st in
          Ok (PlaceProjection (_0, _1))
      | 2 ->
-         let* _0 = box_of_postcard global_decl_ref_of_postcard ctx st in
+         let* _0 = global_decl_ref_of_postcard ctx st in
          Ok (PlaceGlobal _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
@@ -1139,16 +1079,16 @@ and projection_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          Ok (Field (_0, _1))
      | 2 -> Ok PtrMetadata
      | 3 ->
-         let* offset = box_of_postcard operand_of_postcard ctx st in
+         let* offset = operand_of_postcard ctx st in
          let* from_end = bool_of_postcard ctx st in
          Ok (ProjIndex (offset, from_end))
      | 4 ->
-         let* from = box_of_postcard operand_of_postcard ctx st in
-         let* to_ = box_of_postcard operand_of_postcard ctx st in
+         let* from = operand_of_postcard ctx st in
+         let* to_ = operand_of_postcard ctx st in
          let* from_end = bool_of_postcard ctx st in
          Ok (Subslice (from, to_, from_end))
      | 5 ->
-         let* bytes = box_of_postcard operand_of_postcard ctx st in
+         let* bytes = operand_of_postcard ctx st in
          let* in_bounds = bool_of_postcard ctx st in
          let* ty = ty_of_postcard ctx st in
          let* ty_is_sized = option_of_postcard trait_ref_of_postcard ctx st in
@@ -1185,9 +1125,7 @@ and region_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and region_args_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (region_args, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* regions =
-       index_vec_of_postcard region_id_of_postcard region_of_postcard ctx st
-     in
+    (let* regions = list_of_postcard region_of_postcard ctx st in
      Ok ({ regions } : region_args))
 
 and region_binder_of_postcard :
@@ -1198,10 +1136,7 @@ and region_binder_of_postcard :
     ('a0 region_binder, string) result =
  fun arg0_of_postcard ctx st ->
   combine_error_msgs st __FUNCTION__
-    (let* binder_regions =
-       index_vec_of_postcard region_id_of_postcard region_param_of_postcard ctx
-         st
-     in
+    (let* binder_regions = list_of_postcard region_param_of_postcard ctx st in
      let* outlives =
        list_of_postcard
          (region_binder_of_postcard outlives_pred_of_postcard)
@@ -1335,8 +1270,7 @@ and trait_assoc_ty_impl_of_postcard (ctx : of_postcard_ctx)
   combine_error_msgs st __FUNCTION__
     (let* value = ty_of_postcard ctx st in
      let* implied_trait_refs =
-       index_vec_of_postcard trait_clause_id_of_postcard
-         poly_trait_ref_of_postcard ctx st
+       list_of_postcard poly_trait_ref_of_postcard ctx st
      in
      Ok ({ value; implied_trait_refs } : trait_assoc_ty_impl))
 
@@ -1352,7 +1286,7 @@ and trait_decl_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (trait_decl_ref, string) result =
   combine_error_msgs st __FUNCTION__
     (let* id = trait_decl_id_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      Ok ({ id; generics } : trait_decl_ref))
 
 and trait_impl_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -1363,7 +1297,7 @@ and trait_impl_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (trait_impl_ref, string) result =
   combine_error_msgs st __FUNCTION__
     (let* id = trait_impl_id_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      Ok ({ id; generics } : trait_impl_ref))
 
 and trait_method_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -1382,8 +1316,8 @@ and trait_param_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and trait_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (trait_ref, string) result =
   combine_error_msgs st __FUNCTION__
-    (dedup_val_of_postcard ctx.tref_dedup_tbl trait_ref_contents_of_postcard ctx
-       st)
+    (dedup_val_of_postcard ctx.trait_ref_dedup_tbl
+       trait_ref_contents_of_postcard ctx st)
 
 and trait_ref_contents_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (trait_ref_contents, string) result =
@@ -1422,8 +1356,7 @@ and trait_ref_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 5 ->
          let* builtin_data = builtin_impl_data_of_postcard ctx st in
          let* parent_trait_refs =
-           index_vec_of_postcard trait_clause_id_of_postcard
-             poly_trait_ref_of_postcard ctx st
+           list_of_postcard poly_trait_ref_of_postcard ctx st
          in
          let* types =
            (fun ctx st ->
@@ -1525,7 +1458,7 @@ and type_decl_ref_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (type_decl_ref, string) result =
   combine_error_msgs st __FUNCTION__
     (let* id = type_decl_id_of_postcard ctx st in
-     let* generics = box_of_postcard generic_args_of_postcard ctx st in
+     let* generics = generic_args_of_postcard ctx st in
      let* builtin = option_of_postcard builtin_adt_of_postcard ctx st in
      Ok ({ id; generics; builtin } : type_decl_ref))
 
@@ -1596,7 +1529,7 @@ and unsizing_metadata_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          let* _0 = constant_expr_of_postcard ctx st in
          Ok (MetaLength _0)
      | 1 ->
-         let* _0 = box_of_postcard poly_trait_ref_of_postcard ctx st in
+         let* _0 = poly_trait_ref_of_postcard ctx st in
          let* _1 = constant_expr_of_postcard ctx st in
          Ok (MetaVTable (_0, _1))
      | 2 ->
@@ -1660,6 +1593,22 @@ and with_retag_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 0 -> Ok NoRetag
      | 1 -> Ok YesRetag
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+(* We replace the `FileId` with the corresponding file. *)
+and file_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (file_id, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* file_id = FileId.id_of_postcard ctx st in
+     try Ok (FileTbl.find ctx.id_to_file_map file_id)
+     with Not_found ->
+       let valid_keys =
+         FileTbl.fold
+           (fun key _ acc -> FileId.to_string key :: acc)
+           ctx.id_to_file_map []
+       in
+       Error
+         ("unknown file id: " ^ FileId.to_string file_id ^ ". valid ids are: "
+         ^ String.concat ", " valid_keys))
 
 module Ullbc = struct
   open UllbcAst
@@ -1736,10 +1685,7 @@ module Ullbc = struct
            Ok (Goto target)
        | 1 ->
            let* data = switch_data_of_postcard ctx st in
-           let* branches =
-             index_vec_of_postcard branch_id_of_postcard block_id_of_postcard
-               ctx st
-           in
+           let* branches = list_of_postcard block_id_of_postcard ctx st in
            Ok (Switch (data, branches))
        | 2 ->
            let* call = call_of_postcard ctx st in
@@ -1760,12 +1706,9 @@ module Ullbc = struct
            let* on_unwind = block_id_of_postcard ctx st in
            Ok (DropEmptyBox (place, target, on_unwind))
        | 5 ->
-           let* asm = box_of_postcard inline_asm_of_postcard ctx st in
+           let* asm = inline_asm_of_postcard ctx st in
            let* fallthrough = option_of_postcard block_id_of_postcard ctx st in
-           let* labels =
-             index_vec_of_postcard branch_id_of_postcard block_id_of_postcard
-               ctx st
-           in
+           let* labels = list_of_postcard block_id_of_postcard ctx st in
            let* on_unwind = block_id_of_postcard ctx st in
            Ok (InlineAsm (asm, fallthrough, labels, on_unwind))
        | 6 ->
@@ -1836,7 +1779,7 @@ module Llbc = struct
        match __tag with
        | 0 ->
            let* _0 = place_of_postcard ctx st in
-           let* _1 = box_of_postcard rvalue_of_postcard ctx st in
+           let* _1 = rvalue_of_postcard ctx st in
            Ok (Assign (_0, _1))
        | 1 ->
            let* _0 = place_of_postcard ctx st in
@@ -1852,49 +1795,40 @@ module Llbc = struct
            let* _0 = place_of_postcard ctx st in
            Ok (PlaceMention _0)
        | 5 ->
-           let* _0 = box_of_postcard borrowck_statement_of_postcard ctx st in
+           let* _0 = borrowck_statement_of_postcard ctx st in
            Ok (Borrowck _0)
        | 6 ->
-           let* place = box_of_postcard place_of_postcard ctx st in
+           let* place = place_of_postcard ctx st in
            let* fn_ptr = fn_ptr_of_postcard ctx st in
            let* kind = drop_kind_of_postcard ctx st in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (Drop (place, fn_ptr, kind, on_unwind))
        | 7 ->
            let* place = place_of_postcard ctx st in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (DropEmptyBox (place, on_unwind))
        | 8 ->
-           let* assert_ = box_of_postcard assertion_of_postcard ctx st in
+           let* assert_ = assertion_of_postcard ctx st in
            let* on_failure = abort_kind_of_postcard ctx st in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (Assert (assert_, on_failure, on_unwind))
        | 9 ->
-           let* asm = box_of_postcard inline_asm_of_postcard ctx st in
-           let* fallthrough =
-             option_of_postcard (box_of_postcard block_of_postcard) ctx st
-           in
-           let* labels =
-             box_of_postcard
-               (index_vec_of_postcard branch_id_of_postcard block_of_postcard)
-               ctx st
-           in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* asm = inline_asm_of_postcard ctx st in
+           let* fallthrough = option_of_postcard block_of_postcard ctx st in
+           let* labels = list_of_postcard block_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (InlineAsm (asm, fallthrough, labels, on_unwind))
        | 10 ->
-           let* call = box_of_postcard call_of_postcard ctx st in
-           let* dest = box_of_postcard place_of_postcard ctx st in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* call = call_of_postcard ctx st in
+           let* dest = place_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (Call (call, dest, on_unwind))
        | 11 ->
-           let* data = box_of_postcard switch_data_of_postcard ctx st in
-           let* branches =
-             index_vec_of_postcard branch_id_of_postcard block_of_postcard ctx
-               st
-           in
+           let* data = switch_data_of_postcard ctx st in
+           let* branches = list_of_postcard block_of_postcard ctx st in
            Ok (Switch (data, branches))
        | 12 ->
-           let* _0 = box_of_postcard block_of_postcard ctx st in
+           let* _0 = block_of_postcard ctx st in
            Ok (Loop _0)
        | 13 ->
            let* _0 = usize_of_postcard ctx st in
@@ -1903,8 +1837,8 @@ module Llbc = struct
            let* _0 = usize_of_postcard ctx st in
            Ok (Continue _0)
        | 15 ->
-           let* call = box_of_postcard call_of_postcard ctx st in
-           let* on_unwind = box_of_postcard block_of_postcard ctx st in
+           let* call = call_of_postcard ctx st in
+           let* on_unwind = block_of_postcard ctx st in
            Ok (Panic (call, on_unwind))
        | 16 ->
            let* _0 = unwind_terminate_reason_of_postcard ctx st in
@@ -1991,18 +1925,9 @@ and assoc_item_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and assoc_item_names_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (assoc_item_names, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* types =
-       index_vec_of_postcard assoc_type_id_of_postcard
-         trait_item_name_of_postcard ctx st
-     in
-     let* methods =
-       index_vec_of_postcard trait_method_id_of_postcard
-         trait_item_name_of_postcard ctx st
-     in
-     let* consts =
-       index_vec_of_postcard assoc_const_id_of_postcard
-         trait_item_name_of_postcard ctx st
-     in
+    (let* types = list_of_postcard trait_item_name_of_postcard ctx st in
+     let* methods = list_of_postcard trait_item_name_of_postcard ctx st in
+     let* consts = list_of_postcard trait_item_name_of_postcard ctx st in
      Ok ({ types; methods; consts } : assoc_item_names))
 
 and attr_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2154,8 +2079,7 @@ and body_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 0 ->
          let* _0 =
            gexpr_body_of_postcard
-             (index_vec_of_postcard Ullbc.block_id_of_postcard
-                Ullbc.block_of_postcard)
+             (list_of_postcard Ullbc.block_of_postcard)
              ctx st
          in
          Ok (UnstructuredBody _0)
@@ -2164,8 +2088,10 @@ and body_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          Ok (StructuredBody _0)
      | 2 ->
          let* _0 =
-           index_map_of_postcard string_of_postcard fun_decl_ref_of_postcard
-             int_of_postcard ctx st
+           list_of_postcard
+             (key_value_pair_of_postcard string_of_postcard
+                fun_decl_ref_of_postcard)
+             ctx st
          in
          Ok (TargetDispatchBody _0)
      | 3 ->
@@ -2354,7 +2280,7 @@ and discriminator_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
                 discriminator_of_postcard)
              ctx st
          in
-         let* fallback = box_of_postcard discriminator_of_postcard ctx st in
+         let* fallback = discriminator_of_postcard ctx st in
          Ok (Branch (offset, int_ty, children, fallback))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
@@ -2415,17 +2341,6 @@ and field_predecessor_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 1 -> Ok PredecessorTag
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
-and file_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
-    (file, string) result =
-  combine_error_msgs st __FUNCTION__
-    (let* id = FileId.id_of_postcard ctx st in
-     let* name = file_name_of_postcard ctx st in
-     let* crate_name = string_of_postcard ctx st in
-     let* contents = option_of_postcard string_of_postcard ctx st in
-     let file : file = { name; crate_name; contents } in
-     FileTbl.add ctx.id_to_file_map id file;
-     Ok file)
-
 and file_name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (file_name, string) result =
   combine_error_msgs st __FUNCTION__
@@ -2448,7 +2363,7 @@ and fun_decl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* def_id = fun_decl_id_of_postcard ctx st in
      let* item_meta = item_meta_of_postcard ctx st in
      let* generics = generic_params_of_postcard ctx st in
-     let* signature = box_of_postcard fun_sig_of_postcard ctx st in
+     let* signature = fun_sig_of_postcard ctx st in
      let* src = fun_source_of_postcard ctx st in
      let* body = body_of_postcard ctx st in
      Ok ({ def_id; item_meta; generics; signature; src; body } : fun_decl))
@@ -2599,7 +2514,7 @@ and impl_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* __tag = int_of_postcard ctx st in
      match __tag with
      | 0 ->
-         let* _0 = box_of_postcard (binder_of_postcard ty_of_postcard) ctx st in
+         let* _0 = binder_of_postcard ty_of_postcard ctx st in
          Ok (ImplElemTy _0)
      | 1 ->
          let* _0 = trait_impl_id_of_postcard ctx st in
@@ -2628,20 +2543,6 @@ and implements_marker_traits_of_postcard (ctx : of_postcard_ctx)
      Ok
        ({ is_sized; is_send; is_sync; is_freeze; is_unpin }
          : implements_marker_traits))
-
-and index_map_of_postcard :
-    'a0 'a1 'a2.
-    (of_postcard_ctx -> postcard_state -> ('a0, string) result) ->
-    (of_postcard_ctx -> postcard_state -> ('a1, string) result) ->
-    (of_postcard_ctx -> postcard_state -> ('a2, string) result) ->
-    of_postcard_ctx ->
-    postcard_state ->
-    (('a0 * 'a1) list, string) result =
- fun arg0_of_postcard arg1_of_postcard arg2_of_postcard ctx st ->
-  combine_error_msgs st __FUNCTION__
-    (list_of_postcard
-       (key_value_pair_of_postcard arg0_of_postcard arg1_of_postcard)
-       ctx st)
 
 and inhabited_predicate_of_postcard (ctx : of_postcard_ctx)
     (st : postcard_state) : (inhabited_predicate, string) result =
@@ -3012,9 +2913,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* discriminator = option_of_postcard discriminator_of_postcard ctx st in
      let* inhabited = inhabited_predicate_of_postcard ctx st in
      let* variant_layouts =
-       index_vec_of_postcard variant_id_of_postcard
-         (option_of_postcard variant_layout_of_postcard)
-         ctx st
+       list_of_postcard (option_of_postcard variant_layout_of_postcard) ctx st
      in
      let* union_chunks =
        option_of_postcard
@@ -3094,9 +2993,7 @@ and locals_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (locals, string) result =
   combine_error_msgs st __FUNCTION__
     (let* arg_count = usize_of_postcard ctx st in
-     let* locals =
-       index_vec_of_postcard local_id_of_postcard local_of_postcard ctx st
-     in
+     let* locals = list_of_postcard local_of_postcard ctx st in
      Ok ({ arg_count; locals } : locals))
 
 and maybe_assoc_item_id_of_postcard (ctx : of_postcard_ctx)
@@ -3118,9 +3015,9 @@ and metadata_value_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
   combine_error_msgs st __FUNCTION__
     (let* __tag = int_of_postcard ctx st in
      match __tag with
-     | 0 -> Ok DynSize
-     | 1 -> Ok DynAlign
-     | 2 -> Ok SliceLength
+     | 0 -> Ok LayoutValueDynSize
+     | 1 -> Ok LayoutValueDynAlign
+     | 2 -> Ok LayoutValueSliceLength
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -3249,9 +3146,7 @@ and path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = impl_elem_of_postcard ctx st in
          Ok (PeImpl _0)
      | 2 ->
-         let* _0 =
-           box_of_postcard (binder_of_postcard generic_args_of_postcard) ctx st
-         in
+         let* _0 = binder_of_postcard generic_args_of_postcard ctx st in
          Ok (PeInstantiated _0)
      | 3 ->
          let* _0 = string_of_postcard ctx st in
@@ -3406,8 +3301,9 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* is_little_endian = bool_of_postcard ctx st in
      let* c_enum_smallest_repr_ty = int_ty_of_postcard ctx st in
      let* primitive_alignments =
-       index_map_of_postcard scalar_type_of_postcard u64_of_postcard
-         int_of_postcard ctx st
+       list_of_postcard
+         (key_value_pair_of_postcard scalar_type_of_postcard u64_of_postcard)
+         ctx st
      in
      Ok
        ({
@@ -3429,7 +3325,8 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
 and target_layouts_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (target_layouts, string) result =
   combine_error_msgs st __FUNCTION__
-    (index_map_of_postcard string_of_postcard layout_of_postcard int_of_postcard
+    (list_of_postcard
+       (key_value_pair_of_postcard string_of_postcard layout_of_postcard)
        ctx st)
 
 and trait_assoc_const_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
@@ -3447,10 +3344,7 @@ and trait_assoc_ty_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* name = trait_item_name_of_postcard ctx st in
      let* attr_info = attr_info_of_postcard ctx st in
      let* default = option_of_postcard trait_assoc_ty_impl_of_postcard ctx st in
-     let* implied_clauses =
-       index_vec_of_postcard trait_clause_id_of_postcard trait_param_of_postcard
-         ctx st
-     in
+     let* implied_clauses = list_of_postcard trait_param_of_postcard ctx st in
      Ok ({ name; attr_info; default; implied_clauses } : trait_assoc_ty))
 
 and trait_decl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -3463,10 +3357,7 @@ and trait_decl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* is_auto = bool_of_postcard ctx st in
      let* impl_restriction = impl_restriction_of_postcard ctx st in
      let* generics = generic_params_of_postcard ctx st in
-     let* implied_clauses =
-       index_vec_of_postcard trait_clause_id_of_postcard trait_param_of_postcard
-         ctx st
-     in
+     let* implied_clauses = list_of_postcard trait_param_of_postcard ctx st in
      let* consts =
        (fun ctx st ->
          Result.map AssocConstId.map_of_indexed_list
@@ -3528,8 +3419,7 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* is_unsafe = bool_of_postcard ctx st in
      let* generics = generic_params_of_postcard ctx st in
      let* implied_trait_refs =
-       index_vec_of_postcard trait_clause_id_of_postcard
-         poly_trait_ref_of_postcard ctx st
+       list_of_postcard poly_trait_ref_of_postcard ctx st
      in
      let* consts =
        (fun ctx st ->
@@ -3601,16 +3491,16 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* crate_name = string_of_postcard ctx st in
      let* preset = option_of_postcard preset_of_postcard ctx st in
      let* target_information =
-       index_map_of_postcard string_of_postcard target_info_of_postcard
-         int_of_postcard ctx st
+       list_of_postcard
+         (key_value_pair_of_postcard string_of_postcard target_info_of_postcard)
+         ctx st
      in
      let* runtime_checks = runtime_checks_of_postcard ctx st in
-     let* files =
-       index_vec_of_postcard file_id_of_postcard file_of_postcard ctx st
-     in
+     let* files = list_of_postcard file_of_postcard ctx st in
      let* item_names =
-       index_map_of_postcard item_id_of_postcard name_of_postcard
-         int_of_postcard ctx st
+       list_of_postcard
+         (key_value_pair_of_postcard item_id_of_postcard name_of_postcard)
+         ctx st
      in
      let* assoc_item_names =
        (fun ctx st ->
@@ -3620,8 +3510,9 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      let* short_names =
-       index_map_of_postcard item_id_of_postcard name_of_postcard
-         int_of_postcard ctx st
+       list_of_postcard
+         (key_value_pair_of_postcard item_id_of_postcard name_of_postcard)
+         ctx st
      in
      let* type_decls =
        (fun ctx st ->
@@ -3694,14 +3585,14 @@ and type_decl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* kind = type_decl_kind_of_postcard ctx st in
      let* layout = target_layouts_of_postcard ctx st in
      let* monomorphic_layouts =
-       index_map_of_postcard generic_args_of_postcard target_layouts_of_postcard
-         int_of_postcard ctx st
+       list_of_postcard
+         (key_value_pair_of_postcard generic_args_of_postcard
+            target_layouts_of_postcard)
+         ctx st
      in
      let* ptr_metadata = ptr_metadata_of_postcard ctx st in
      let* marker_traits =
-       option_of_postcard
-         (box_of_postcard implements_marker_traits_of_postcard)
-         ctx st
+       option_of_postcard implements_marker_traits_of_postcard ctx st
      in
      Ok
        ({
@@ -3723,20 +3614,13 @@ and type_decl_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* __tag = int_of_postcard ctx st in
      match __tag with
      | 0 ->
-         let* _0 =
-           index_vec_of_postcard field_id_of_postcard field_of_postcard ctx st
-         in
+         let* _0 = list_of_postcard field_of_postcard ctx st in
          Ok (Struct _0)
      | 1 ->
-         let* _0 =
-           index_vec_of_postcard variant_id_of_postcard variant_of_postcard ctx
-             st
-         in
+         let* _0 = list_of_postcard variant_of_postcard ctx st in
          Ok (Enum _0)
      | 2 ->
-         let* _0 =
-           index_vec_of_postcard field_id_of_postcard field_of_postcard ctx st
-         in
+         let* _0 = list_of_postcard field_of_postcard ctx st in
          Ok (Union _0)
      | 3 -> Ok Opaque
      | 4 ->
@@ -3758,14 +3642,9 @@ and type_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          Ok (ClosureType info)
      | 2 ->
          let* dyn_predicate = dyn_predicate_of_postcard ctx st in
-         let* field_map =
-           index_vec_of_postcard field_id_of_postcard v_table_field_of_postcard
-             ctx st
-         in
+         let* field_map = list_of_postcard v_table_field_of_postcard ctx st in
          let* supertrait_map =
-           index_vec_of_postcard trait_clause_id_of_postcard
-             (option_of_postcard field_id_of_postcard)
-             ctx st
+           list_of_postcard (option_of_postcard field_id_of_postcard) ctx st
          in
          Ok (VTableType (dyn_predicate, field_map, supertrait_map))
      | 3 ->
@@ -3795,18 +3674,14 @@ and variant_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* span = span_of_postcard ctx st in
      let* attr_info = attr_info_of_postcard ctx st in
      let* variant_name = string_of_postcard ctx st in
-     let* fields =
-       index_vec_of_postcard field_id_of_postcard field_of_postcard ctx st
-     in
+     let* fields = list_of_postcard field_of_postcard ctx st in
      let* discriminant = integer_value_of_postcard ctx st in
      Ok ({ id; span; attr_info; variant_name; fields; discriminant } : variant))
 
 and variant_layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (variant_layout, string) result =
   combine_error_msgs st __FUNCTION__
-    (let* field_offsets =
-       index_vec_of_postcard field_id_of_postcard offset_expr_of_postcard ctx st
-     in
+    (let* field_offsets = list_of_postcard offset_expr_of_postcard ctx st in
      let* inhabited = inhabited_predicate_of_postcard ctx st in
      let* tagger =
        list_of_postcard
@@ -3814,3 +3689,15 @@ and variant_layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      Ok ({ field_offsets; inhabited; tagger } : variant_layout))
+
+(* We record the file in the table of files. *)
+and file_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (file, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* id = FileId.id_of_postcard ctx st in
+     let* name = file_name_of_postcard ctx st in
+     let* crate_name = string_of_postcard ctx st in
+     let* contents = option_of_postcard string_of_postcard ctx st in
+     let file : file = { name; crate_name; contents } in
+     FileTbl.add ctx.id_to_file_map id file;
+     Ok file)

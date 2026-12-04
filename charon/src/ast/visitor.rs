@@ -217,6 +217,7 @@ use derive_generic_visitor::*;
         Attribute,
         Body,
         ConstantExpr,
+        ConstantExprContents,
         ConstantExprKind,
         DeBruijnId,
         FileId,

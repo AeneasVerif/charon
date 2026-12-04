@@ -9,10 +9,19 @@ use std::vec::Vec;
 use crate::ast::*;
 
 /// A constant expression.
+///
+/// This type is hash-consed, `ConstantExprContents` contains the actual data.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 #[serde_state(state_implements = DedupSerializerState)] // Avoid corecursive impls due to perfect derive
-pub struct ConstantExpr(pub HashConsed<WithCachedTypeInfo<(ConstantExprKind, Ty)>>);
+pub struct ConstantExpr(pub HashConsed<WithCachedTypeInfo<ConstantExprContents>>);
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct ConstantExprContents {
+    pub kind: ConstantExprKind,
+    pub ty: Ty,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(EnumAsInner)]
@@ -276,15 +285,17 @@ macro_rules! static_constant {
 
 impl ConstantExpr {
     pub fn new(kind: ConstantExprKind, ty: Ty) -> Self {
-        Self(HashConsed::new(WithCachedTypeInfo::new((kind, ty))))
+        Self(HashConsed::new(WithCachedTypeInfo::new(
+            ConstantExprContents { kind, ty },
+        )))
     }
 
     pub fn kind(&self) -> &ConstantExprKind {
-        &self.0.inner().0
+        &self.0.inner().kind
     }
 
     pub fn ty(&self) -> &Ty {
-        &self.0.inner().1
+        &self.0.inner().ty
     }
 
     pub fn with_contents_mut<R>(
@@ -292,7 +303,7 @@ impl ConstantExpr {
         f: impl FnOnce(&mut ConstantExprKind, &mut Ty) -> R,
     ) -> R {
         self.0
-            .with_inner_mut(|contents| contents.with_value_mut(|(kind, ty)| f(kind, ty)))
+            .with_inner_mut(|contents| contents.with_value_mut(|c| f(&mut c.kind, &mut c.ty)))
     }
 
     pub fn mk_unit() -> Self {
@@ -352,7 +363,7 @@ impl ConstantExprKind {
 }
 
 impl std::ops::Deref for ConstantExpr {
-    type Target = WithCachedTypeInfo<(ConstantExprKind, Ty)>;
+    type Target = WithCachedTypeInfo<ConstantExprContents>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }

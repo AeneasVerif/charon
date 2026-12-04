@@ -156,10 +156,7 @@ and asm_operand_of_json (ctx : of_json_ctx) (js : json) :
 
 and asm_operand_id_of_json (ctx : of_json_ctx) (js : json) :
     (asm_operand_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> AsmOperandId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (AsmOperandId.id_of_json ctx js)
 
 and asm_options_of_json (ctx : of_json_ctx) (js : json) :
     (asm_options, string) result =
@@ -249,23 +246,17 @@ and assertion_of_json (ctx : of_json_ctx) (js : json) :
         let* check_kind =
           option_of_json builtin_assert_kind_of_json ctx check_kind
         in
-        let* call = box_of_json call_of_json ctx call in
+        let* call = call_of_json ctx call in
         Ok ({ cond; expected; check_kind; call } : assertion)
     | _ -> Error "")
 
 and assoc_const_id_of_json (ctx : of_json_ctx) (js : json) :
     (assoc_const_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> AssocConstId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (AssocConstId.id_of_json ctx js)
 
 and assoc_type_id_of_json (ctx : of_json_ctx) (js : json) :
     (assoc_type_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> AssocTypeId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (AssocTypeId.id_of_json ctx js)
 
 and binop_of_json (ctx : of_json_ctx) (js : json) : (binop, string) result =
   combine_error_msgs js __FUNCTION__
@@ -364,10 +355,7 @@ and borrowck_statement_of_json (ctx : of_json_ctx) (js : json) :
 
 and branch_id_of_json (ctx : of_json_ctx) (js : json) :
     (branch_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> BranchId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (BranchId.id_of_json ctx js)
 
 and builtin_adt_of_json (ctx : of_json_ctx) (js : json) :
     (builtin_adt, string) result =
@@ -457,7 +445,7 @@ and byte_of_json (ctx : of_json_ctx) (js : json) : (byte, string) result =
         let* _0 = int_of_json ctx _0 in
         Ok (Value _0)
     | `Assoc [ ("Provenance", _0) ] ->
-        let* _0 = box_of_json pointer_fragment_of_json ctx _0 in
+        let* _0 = pointer_fragment_of_json ctx _0 in
         Ok (Provenance _0)
     | _ -> Error "")
 
@@ -531,10 +519,7 @@ and const_generic_param_of_json (ctx : of_json_ctx) (js : json) :
 
 and const_generic_var_id_of_json (ctx : of_json_ctx) (js : json) :
     (const_generic_var_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> ConstGenericVarId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (ConstGenericVarId.id_of_json ctx js)
 
 and const_projection_elem_of_json (ctx : of_json_ctx) (js : json) :
     (const_projection_elem, string) result =
@@ -574,16 +559,17 @@ and const_projection_elem_of_json (ctx : of_json_ctx) (js : json) :
 and constant_expr_of_json (ctx : of_json_ctx) (js : json) :
     (constant_expr, string) result =
   combine_error_msgs js __FUNCTION__
+    (dedup_val_of_json ctx.constant_expr_dedup_tbl
+       constant_expr_contents_of_json ctx js)
+
+and constant_expr_contents_of_json (ctx : of_json_ctx) (js : json) :
+    (constant_expr_contents, string) result =
+  combine_error_msgs js __FUNCTION__
     (match js with
-    | json ->
-        dedup_val_of_json ctx.constant_expr_dedup_tbl
-          (fun ctx json ->
-            let* contents =
-              pair_of_json constant_expr_kind_of_json ty_of_json ctx json
-            in
-            let kind, ty = contents in
-            Ok ({ kind; ty } : constant_expr))
-          ctx json
+    | `Assoc [ ("kind", kind); ("ty", ty) ] ->
+        let* kind = constant_expr_kind_of_json ctx kind in
+        let* ty = ty_of_json ctx ty in
+        Ok ({ kind; ty } : constant_expr_contents)
     | _ -> Error "")
 
 and constant_expr_kind_of_json (ctx : of_json_ctx) (js : json) :
@@ -604,9 +590,7 @@ and constant_expr_kind_of_json (ctx : of_json_ctx) (js : json) :
         Ok (CFloat _0)
     | `Assoc [ ("Adt", `List [ _0; _1 ]) ] ->
         let* _0 = option_of_json variant_id_of_json ctx _0 in
-        let* _1 =
-          index_vec_of_json field_id_of_json constant_expr_of_json ctx _1
-        in
+        let* _1 = list_of_json constant_expr_of_json ctx _1 in
         Ok (CAdt (_0, _1))
     | `Assoc [ ("Array", _0) ] ->
         let* _0 = list_of_json constant_expr_of_json ctx _0 in
@@ -703,10 +687,7 @@ and constant_expr_kind_of_json (ctx : of_json_ctx) (js : json) :
 
 and de_bruijn_id_of_json (ctx : of_json_ctx) (js : json) :
     (de_bruijn_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> int_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (int_of_json ctx js)
 
 and de_bruijn_var_of_json :
     'a0.
@@ -802,19 +783,7 @@ and rustc_extern_abi_of_json (ctx : of_json_ctx) (js : json) :
 
 and field_id_of_json (ctx : of_json_ctx) (js : json) : (field_id, string) result
     =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> FieldId.id_of_json ctx x
-    | _ -> Error "")
-
-and file_id_of_json (ctx : of_json_ctx) (js : json) : (file_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        let* file_id = FileId.id_of_json ctx json in
-        let file = FileTbl.find ctx.id_to_file_map file_id in
-        Ok file
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (FieldId.id_of_json ctx js)
 
 and float_type_of_json (ctx : of_json_ctx) (js : json) :
     (float_type, string) result =
@@ -845,7 +814,7 @@ and fn_operand_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = fn_ptr_of_json ctx _0 in
         Ok (FnOpRegular _0)
     | `Assoc [ ("Dynamic", `List [ _0; _1 ]) ] ->
-        let* _0 = box_of_json operand_of_json ctx _0 in
+        let* _0 = operand_of_json ctx _0 in
         let* _1 = region_args_of_json ctx _1 in
         Ok (FnOpDynamic (_0, _1))
     | _ -> Error "")
@@ -854,8 +823,8 @@ and fn_ptr_of_json (ctx : of_json_ctx) (js : json) : (fn_ptr, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
     | `Assoc [ ("kind", kind); ("generics", generics) ] ->
-        let* kind = box_of_json fn_ptr_kind_of_json ctx kind in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* kind = fn_ptr_kind_of_json ctx kind in
+        let* generics = generic_args_of_json ctx generics in
         Ok ({ kind; generics } : fn_ptr)
     | _ -> Error "")
 
@@ -874,10 +843,7 @@ and fn_ptr_kind_of_json (ctx : of_json_ctx) (js : json) :
 
 and fun_decl_id_of_json (ctx : of_json_ctx) (js : json) :
     (fun_decl_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> FunDeclId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (FunDeclId.id_of_json ctx js)
 
 and fun_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (fun_decl_ref, string) result =
@@ -885,7 +851,7 @@ and fun_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `Assoc [ ("id", id); ("generics", generics) ] ->
         let* id = fun_decl_id_of_json ctx id in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* generics = generic_args_of_json ctx generics in
         Ok ({ id; generics } : fun_decl_ref)
     | _ -> Error "")
 
@@ -919,20 +885,12 @@ and generic_args_of_json (ctx : of_json_ctx) (js : json) :
           ("const_generics", const_generics);
           ("trait_refs", trait_refs);
         ] ->
-        let* regions =
-          index_vec_of_json region_id_of_json region_of_json ctx regions
-        in
-        let* types =
-          index_vec_of_json type_var_id_of_json ty_of_json ctx types
-        in
+        let* regions = list_of_json region_of_json ctx regions in
+        let* types = list_of_json ty_of_json ctx types in
         let* const_generics =
-          index_vec_of_json const_generic_var_id_of_json constant_expr_of_json
-            ctx const_generics
+          list_of_json constant_expr_of_json ctx const_generics
         in
-        let* trait_refs =
-          index_vec_of_json trait_clause_id_of_json poly_trait_ref_of_json ctx
-            trait_refs
-        in
+        let* trait_refs = list_of_json poly_trait_ref_of_json ctx trait_refs in
         Ok ({ regions; types; const_generics; trait_refs } : generic_args)
     | _ -> Error "")
 
@@ -949,19 +907,13 @@ and generic_params_of_json (ctx : of_json_ctx) (js : json) :
           ("outlives", outlives);
           ("trait_type_constraints", trait_type_constraints);
         ] ->
-        let* regions =
-          index_vec_of_json region_id_of_json region_param_of_json ctx regions
-        in
-        let* types =
-          index_vec_of_json type_var_id_of_json type_param_of_json ctx types
-        in
+        let* regions = list_of_json region_param_of_json ctx regions in
+        let* types = list_of_json type_param_of_json ctx types in
         let* const_generics =
-          index_vec_of_json const_generic_var_id_of_json
-            const_generic_param_of_json ctx const_generics
+          list_of_json const_generic_param_of_json ctx const_generics
         in
         let* trait_clauses =
-          index_vec_of_json trait_clause_id_of_json trait_param_of_json ctx
-            trait_clauses
+          list_of_json trait_param_of_json ctx trait_clauses
         in
         let* outlives =
           list_of_json
@@ -969,7 +921,7 @@ and generic_params_of_json (ctx : of_json_ctx) (js : json) :
             ctx outlives
         in
         let* trait_type_constraints =
-          index_vec_of_json trait_type_constraint_id_of_json
+          list_of_json
             (region_binder_of_json trait_type_constraint_of_json)
             ctx trait_type_constraints
         in
@@ -987,10 +939,7 @@ and generic_params_of_json (ctx : of_json_ctx) (js : json) :
 
 and global_decl_id_of_json (ctx : of_json_ctx) (js : json) :
     (global_decl_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> GlobalDeclId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (GlobalDeclId.id_of_json ctx js)
 
 and global_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (global_decl_ref, string) result =
@@ -998,7 +947,7 @@ and global_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `Assoc [ ("id", id); ("generics", generics) ] ->
         let* id = global_decl_id_of_json ctx id in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* generics = generic_args_of_json ctx generics in
         Ok ({ id; generics } : global_decl_ref)
     | _ -> Error "")
 
@@ -1023,7 +972,7 @@ and global_place_kind_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = constant_expr_of_json ctx _0 in
         Ok (GlobalPlaceValue _0)
     | `Assoc [ ("Projection", `List [ _0; _1 ]) ] ->
-        let* _0 = box_of_json global_place_of_json ctx _0 in
+        let* _0 = global_place_of_json ctx _0 in
         let* _1 = const_projection_elem_of_json ctx _1 in
         Ok (GlobalPlaceProjection (_0, _1))
     | _ -> Error "")
@@ -1044,31 +993,6 @@ and global_provenance_of_json (ctx : of_json_ctx) (js : json) :
         Ok (ProvTypeId _0)
     | _ -> Error "")
 
-and hash_consed_of_json :
-    'a0.
-    (of_json_ctx -> json -> ('a0, string) result) ->
-    of_json_ctx ->
-    json ->
-    ('a0 hash_consed, string) result =
- fun arg0_of_json ctx js ->
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | json -> Error "use `dedup_val_of_json` instead"
-    | _ -> Error "")
-
-and index_vec_of_json :
-    'a0 'a1.
-    (of_json_ctx -> json -> ('a0, string) result) ->
-    (of_json_ctx -> json -> ('a1, string) result) ->
-    of_json_ctx ->
-    json ->
-    ('a1 list, string) result =
- fun arg0_of_json arg1_of_json ctx js ->
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | json -> list_of_json arg1_of_json ctx json
-    | _ -> Error "")
-
 and inline_asm_of_json (ctx : of_json_ctx) (js : json) :
     (inline_asm, string) result =
   combine_error_msgs js __FUNCTION__
@@ -1082,10 +1006,7 @@ and inline_asm_of_json (ctx : of_json_ctx) (js : json) :
         ] ->
         let* kind = asm_kind_of_json ctx kind in
         let* template = list_of_json asm_template_piece_of_json ctx template in
-        let* operands =
-          index_vec_of_json asm_operand_id_of_json asm_operand_of_json ctx
-            operands
-        in
+        let* operands = list_of_json asm_operand_of_json ctx operands in
         let* options = asm_options_of_json ctx options in
         Ok ({ kind; template; operands; options } : inline_asm)
     | _ -> Error "")
@@ -1147,10 +1068,7 @@ and loc_of_json (ctx : of_json_ctx) (js : json) : (loc, string) result =
 
 and local_id_of_json (ctx : of_json_ctx) (js : json) : (local_id, string) result
     =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> LocalId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (LocalId.id_of_json ctx js)
 
 and nullop_of_json (ctx : of_json_ctx) (js : json) : (nullop, string) result =
   combine_error_msgs js __FUNCTION__
@@ -1218,7 +1136,7 @@ and place_kind_of_json (ctx : of_json_ctx) (js : json) :
         let* _1 = projection_elem_of_json ctx _1 in
         Ok (PlaceProjection (_0, _1))
     | `Assoc [ ("Global", _0) ] ->
-        let* _0 = box_of_json global_decl_ref_of_json ctx _0 in
+        let* _0 = global_decl_ref_of_json ctx _0 in
         Ok (PlaceGlobal _0)
     | _ -> Error "")
 
@@ -1248,9 +1166,7 @@ and pointer_fragment_of_json (ctx : of_json_ctx) (js : json) :
 and poly_trait_ref_of_json (ctx : of_json_ctx) (js : json) :
     (poly_trait_ref, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> region_binder_of_json trait_ref_of_json ctx x
-    | _ -> Error "")
+    (region_binder_of_json trait_ref_of_json ctx js)
 
 and predicate_origin_of_json (ctx : of_json_ctx) (js : json) :
     (predicate_origin, string) result =
@@ -1279,7 +1195,7 @@ and projection_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "PtrMetadata" -> Ok PtrMetadata
     | `Assoc
         [ ("Index", `Assoc [ ("offset", offset); ("from_end", from_end) ]) ] ->
-        let* offset = box_of_json operand_of_json ctx offset in
+        let* offset = operand_of_json ctx offset in
         let* from_end = bool_of_json ctx from_end in
         Ok (ProjIndex (offset, from_end))
     | `Assoc
@@ -1287,8 +1203,8 @@ and projection_elem_of_json (ctx : of_json_ctx) (js : json) :
           ( "Subslice",
             `Assoc [ ("from", from); ("to", to_); ("from_end", from_end) ] );
         ] ->
-        let* from = box_of_json operand_of_json ctx from in
-        let* to_ = box_of_json operand_of_json ctx to_ in
+        let* from = operand_of_json ctx from in
+        let* to_ = operand_of_json ctx to_ in
         let* from_end = bool_of_json ctx from_end in
         Ok (Subslice (from, to_, from_end))
     | `Assoc
@@ -1302,7 +1218,7 @@ and projection_elem_of_json (ctx : of_json_ctx) (js : json) :
                 ("ty_is_sized", ty_is_sized);
               ] );
         ] ->
-        let* bytes = box_of_json operand_of_json ctx bytes in
+        let* bytes = operand_of_json ctx bytes in
         let* in_bounds = bool_of_json ctx in_bounds in
         let* ty = ty_of_json ctx ty in
         let* ty_is_sized = option_of_json trait_ref_of_json ctx ty_is_sized in
@@ -1338,9 +1254,7 @@ and region_args_of_json (ctx : of_json_ctx) (js : json) :
   combine_error_msgs js __FUNCTION__
     (match js with
     | `Assoc [ ("regions", regions) ] ->
-        let* regions =
-          index_vec_of_json region_id_of_json region_of_json ctx regions
-        in
+        let* regions = list_of_json region_of_json ctx regions in
         Ok ({ regions } : region_args)
     | _ -> Error "")
 
@@ -1359,9 +1273,7 @@ and region_binder_of_json :
           ("outlives", outlives);
           ("skip_binder", skip_binder);
         ] ->
-        let* binder_regions =
-          index_vec_of_json region_id_of_json region_param_of_json ctx regions
-        in
+        let* binder_regions = list_of_json region_param_of_json ctx regions in
         let* outlives =
           list_of_json
             (region_binder_of_json outlives_pred_of_json)
@@ -1373,10 +1285,7 @@ and region_binder_of_json :
 
 and region_id_of_json (ctx : of_json_ctx) (js : json) :
     (region_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> RegionId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (RegionId.id_of_json ctx js)
 
 and region_param_of_json (ctx : of_json_ctx) (js : json) :
     (region_param, string) result =
@@ -1484,22 +1393,18 @@ and scalar_type_of_json (ctx : of_json_ctx) (js : json) :
 
 and span_of_json (ctx : of_json_ctx) (js : json) : (span, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        dedup_val_of_json ctx.span_dedup_tbl
-          (fun ctx json ->
-            match json with
-            | `Assoc
-                [ ("data", data); ("generated_from_span", generated_from_span) ]
-              ->
-                let* data = span_data_of_json ctx data in
-                let* generated_from_span =
-                  option_of_json span_data_of_json ctx generated_from_span
-                in
-                Ok ({ data; generated_from_span } : span)
-            | _ -> Error "")
-          ctx json
-    | _ -> Error "")
+    (dedup_val_of_json ctx.span_dedup_tbl
+       (fun ctx js ->
+         match js with
+         | `Assoc
+             [ ("data", data); ("generated_from_span", generated_from_span) ] ->
+             let* data = span_data_of_json ctx data in
+             let* generated_from_span =
+               option_of_json span_data_of_json ctx generated_from_span
+             in
+             Ok ({ data; generated_from_span } : span)
+         | _ -> Error "")
+       ctx js)
 
 and span_data_of_json (ctx : of_json_ctx) (js : json) :
     (span_data, string) result =
@@ -1551,25 +1456,18 @@ and trait_assoc_ty_impl_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("value", value); ("implied_trait_refs", implied_trait_refs) ] ->
         let* value = ty_of_json ctx value in
         let* implied_trait_refs =
-          index_vec_of_json trait_clause_id_of_json poly_trait_ref_of_json ctx
-            implied_trait_refs
+          list_of_json poly_trait_ref_of_json ctx implied_trait_refs
         in
         Ok ({ value; implied_trait_refs } : trait_assoc_ty_impl)
     | _ -> Error "")
 
 and trait_clause_id_of_json (ctx : of_json_ctx) (js : json) :
     (trait_clause_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TraitClauseId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TraitClauseId.id_of_json ctx js)
 
 and trait_decl_id_of_json (ctx : of_json_ctx) (js : json) :
     (trait_decl_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TraitDeclId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TraitDeclId.id_of_json ctx js)
 
 and trait_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (trait_decl_ref, string) result =
@@ -1577,16 +1475,13 @@ and trait_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `Assoc [ ("id", id); ("generics", generics) ] ->
         let* id = trait_decl_id_of_json ctx id in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* generics = generic_args_of_json ctx generics in
         Ok ({ id; generics } : trait_decl_ref)
     | _ -> Error "")
 
 and trait_impl_id_of_json (ctx : of_json_ctx) (js : json) :
     (trait_impl_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TraitImplId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TraitImplId.id_of_json ctx js)
 
 and trait_impl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (trait_impl_ref, string) result =
@@ -1594,16 +1489,13 @@ and trait_impl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `Assoc [ ("id", id); ("generics", generics) ] ->
         let* id = trait_impl_id_of_json ctx id in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* generics = generic_args_of_json ctx generics in
         Ok ({ id; generics } : trait_impl_ref)
     | _ -> Error "")
 
 and trait_method_id_of_json (ctx : of_json_ctx) (js : json) :
     (trait_method_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TraitMethodId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TraitMethodId.id_of_json ctx js)
 
 and trait_param_of_json (ctx : of_json_ctx) (js : json) :
     (trait_param, string) result =
@@ -1626,10 +1518,7 @@ and trait_param_of_json (ctx : of_json_ctx) (js : json) :
 and trait_ref_of_json (ctx : of_json_ctx) (js : json) :
     (trait_ref, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        dedup_val_of_json ctx.tref_dedup_tbl trait_ref_contents_of_json ctx json
-    | _ -> Error "")
+    (dedup_val_of_json ctx.trait_ref_dedup_tbl trait_ref_contents_of_json ctx js)
 
 and trait_ref_contents_of_json (ctx : of_json_ctx) (js : json) :
     (trait_ref_contents, string) result =
@@ -1689,14 +1578,13 @@ and trait_ref_kind_of_json (ctx : of_json_ctx) (js : json) :
         ] ->
         let* builtin_data = builtin_impl_data_of_json ctx builtin_data in
         let* parent_trait_refs =
-          index_vec_of_json trait_clause_id_of_json poly_trait_ref_of_json ctx
-            parent_trait_refs
+          list_of_json poly_trait_ref_of_json ctx parent_trait_refs
         in
         let* types =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map AssocTypeId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_type_id_of_json
-                 trait_assoc_ty_impl_of_json ctx json))
+                 trait_assoc_ty_impl_of_json ctx js))
             ctx types
         in
         let* vtable = option_of_json global_decl_ref_of_json ctx vtable in
@@ -1720,16 +1608,11 @@ and trait_type_constraint_of_json (ctx : of_json_ctx) (js : json) :
 
 and trait_type_constraint_id_of_json (ctx : of_json_ctx) (js : json) :
     (trait_type_constraint_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TraitTypeConstraintId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TraitTypeConstraintId.id_of_json ctx js)
 
 and ty_of_json (ctx : of_json_ctx) (js : json) : (ty, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | json -> dedup_val_of_json ctx.ty_dedup_tbl ty_kind_of_json ctx json
-    | _ -> Error "")
+    (dedup_val_of_json ctx.ty_dedup_tbl ty_kind_of_json ctx js)
 
 and ty_kind_of_json (ctx : of_json_ctx) (js : json) : (ty_kind, string) result =
   combine_error_msgs js __FUNCTION__
@@ -1790,10 +1673,7 @@ and ty_kind_of_json (ctx : of_json_ctx) (js : json) : (ty_kind, string) result =
 
 and type_decl_id_of_json (ctx : of_json_ctx) (js : json) :
     (type_decl_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TypeDeclId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TypeDeclId.id_of_json ctx js)
 
 and type_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (type_decl_ref, string) result =
@@ -1801,7 +1681,7 @@ and type_decl_ref_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `Assoc [ ("id", id); ("generics", generics); ("builtin", builtin) ] ->
         let* id = type_decl_id_of_json ctx id in
-        let* generics = box_of_json generic_args_of_json ctx generics in
+        let* generics = generic_args_of_json ctx generics in
         let* builtin = option_of_json builtin_adt_of_json ctx builtin in
         Ok ({ id; generics; builtin } : type_decl_ref)
     | _ -> Error "")
@@ -1833,10 +1713,7 @@ and type_pattern_of_json (ctx : of_json_ctx) (js : json) :
 
 and type_var_id_of_json (ctx : of_json_ctx) (js : json) :
     (type_var_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> TypeVarId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (TypeVarId.id_of_json ctx js)
 
 and u_int_ty_of_json (ctx : of_json_ctx) (js : json) : (u_int_ty, string) result
     =
@@ -1874,7 +1751,7 @@ and unsizing_metadata_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = constant_expr_of_json ctx _0 in
         Ok (MetaLength _0)
     | `Assoc [ ("VTable", `List [ _0; _1 ]) ] ->
-        let* _0 = box_of_json poly_trait_ref_of_json ctx _0 in
+        let* _0 = poly_trait_ref_of_json ctx _0 in
         let* _1 = constant_expr_of_json ctx _1 in
         Ok (MetaVTable (_0, _1))
     | `Assoc [ ("VTableUpcast", _0) ] ->
@@ -1925,10 +1802,7 @@ and variance_of_json (ctx : of_json_ctx) (js : json) : (variance, string) result
 
 and variant_id_of_json (ctx : of_json_ctx) (js : json) :
     (variant_id, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> VariantId.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (VariantId.id_of_json ctx js)
 
 and with_retag_of_json (ctx : of_json_ctx) (js : json) :
     (with_retag, string) result =
@@ -1937,6 +1811,13 @@ and with_retag_of_json (ctx : of_json_ctx) (js : json) :
     | `String "No" -> Ok NoRetag
     | `String "Yes" -> Ok YesRetag
     | _ -> Error "")
+
+(* We replace the `FileId` with the corresponding file. *)
+and file_id_of_json (ctx : of_json_ctx) (js : json) : (file_id, string) result =
+  combine_error_msgs js __FUNCTION__
+    (let* file_id = FileId.id_of_json ctx js in
+     let file = FileTbl.find ctx.id_to_file_map file_id in
+     Ok file)
 
 module Ullbc = struct
   open UllbcAst
@@ -1961,10 +1842,7 @@ module Ullbc = struct
 
   and block_id_of_json (ctx : of_json_ctx) (js : json) :
       (Generated_UllbcAst.block_id, string) result =
-    combine_error_msgs js __FUNCTION__
-      (match js with
-      | x -> BlockId.id_of_json ctx x
-      | _ -> Error "")
+    combine_error_msgs js __FUNCTION__ (BlockId.id_of_json ctx js)
 
   and statement_of_json (ctx : of_json_ctx) (js : json) :
       (Generated_UllbcAst.statement, string) result =
@@ -2043,9 +1921,7 @@ module Ullbc = struct
       | `Assoc [ ("Switch", `Assoc [ ("data", data); ("branches", branches) ]) ]
         ->
           let* data = switch_data_of_json ctx data in
-          let* branches =
-            index_vec_of_json branch_id_of_json block_id_of_json ctx branches
-          in
+          let* branches = list_of_json block_id_of_json ctx branches in
           Ok (Switch (data, branches))
       | `Assoc
           [
@@ -2104,11 +1980,9 @@ module Ullbc = struct
                   ("on_unwind", on_unwind);
                 ] );
           ] ->
-          let* asm = box_of_json inline_asm_of_json ctx asm in
+          let* asm = inline_asm_of_json ctx asm in
           let* fallthrough = option_of_json block_id_of_json ctx fallthrough in
-          let* labels =
-            index_vec_of_json branch_id_of_json block_id_of_json ctx labels
-          in
+          let* labels = list_of_json block_id_of_json ctx labels in
           let* on_unwind = block_id_of_json ctx on_unwind in
           Ok (InlineAsm (asm, fallthrough, labels, on_unwind))
       | `Assoc
@@ -2167,10 +2041,7 @@ module Llbc = struct
 
   and block_id_of_json (ctx : of_json_ctx) (js : json) :
       (Generated_LlbcAst.block_id, string) result =
-    combine_error_msgs js __FUNCTION__
-      (match js with
-      | x -> BlockId.id_of_json ctx x
-      | _ -> Error "")
+    combine_error_msgs js __FUNCTION__ (BlockId.id_of_json ctx js)
 
   and statement_of_json (ctx : of_json_ctx) (js : json) :
       (Generated_LlbcAst.statement, string) result =
@@ -2196,10 +2067,7 @@ module Llbc = struct
 
   and statement_id_of_json (ctx : of_json_ctx) (js : json) :
       (statement_id, string) result =
-    combine_error_msgs js __FUNCTION__
-      (match js with
-      | x -> StatementId.id_of_json ctx x
-      | _ -> Error "")
+    combine_error_msgs js __FUNCTION__ (StatementId.id_of_json ctx js)
 
   and statement_kind_of_json (ctx : of_json_ctx) (js : json) :
       (Generated_LlbcAst.statement_kind, string) result =
@@ -2207,7 +2075,7 @@ module Llbc = struct
       (match js with
       | `Assoc [ ("Assign", `List [ _0; _1 ]) ] ->
           let* _0 = place_of_json ctx _0 in
-          let* _1 = box_of_json rvalue_of_json ctx _1 in
+          let* _1 = rvalue_of_json ctx _1 in
           Ok (Assign (_0, _1))
       | `Assoc [ ("SetDiscriminant", `List [ _0; _1 ]) ] ->
           let* _0 = place_of_json ctx _0 in
@@ -2223,7 +2091,7 @@ module Llbc = struct
           let* _0 = place_of_json ctx _0 in
           Ok (PlaceMention _0)
       | `Assoc [ ("Borrowck", _0) ] ->
-          let* _0 = box_of_json borrowck_statement_of_json ctx _0 in
+          let* _0 = borrowck_statement_of_json ctx _0 in
           Ok (Borrowck _0)
       | `Assoc
           [
@@ -2236,10 +2104,10 @@ module Llbc = struct
                   ("on_unwind", on_unwind);
                 ] );
           ] ->
-          let* place = box_of_json place_of_json ctx place in
+          let* place = place_of_json ctx place in
           let* fn_ptr = fn_ptr_of_json ctx fn_ptr in
           let* kind = drop_kind_of_json ctx kind in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (Drop (place, fn_ptr, kind, on_unwind))
       | `Assoc
           [
@@ -2247,7 +2115,7 @@ module Llbc = struct
               `Assoc [ ("place", place); ("on_unwind", on_unwind) ] );
           ] ->
           let* place = place_of_json ctx place in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (DropEmptyBox (place, on_unwind))
       | `Assoc
           [
@@ -2259,9 +2127,9 @@ module Llbc = struct
                   ("on_unwind", on_unwind);
                 ] );
           ] ->
-          let* assert_ = box_of_json assertion_of_json ctx assert_ in
+          let* assert_ = assertion_of_json ctx assert_ in
           let* on_failure = abort_kind_of_json ctx on_failure in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (Assert (assert_, on_failure, on_unwind))
       | `Assoc
           [
@@ -2274,16 +2142,10 @@ module Llbc = struct
                   ("on_unwind", on_unwind);
                 ] );
           ] ->
-          let* asm = box_of_json inline_asm_of_json ctx asm in
-          let* fallthrough =
-            option_of_json (box_of_json block_of_json) ctx fallthrough
-          in
-          let* labels =
-            box_of_json
-              (index_vec_of_json branch_id_of_json block_of_json)
-              ctx labels
-          in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* asm = inline_asm_of_json ctx asm in
+          let* fallthrough = option_of_json block_of_json ctx fallthrough in
+          let* labels = list_of_json block_of_json ctx labels in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (InlineAsm (asm, fallthrough, labels, on_unwind))
       | `Assoc
           [
@@ -2291,19 +2153,17 @@ module Llbc = struct
               `Assoc
                 [ ("call", call); ("dest", dest); ("on_unwind", on_unwind) ] );
           ] ->
-          let* call = box_of_json call_of_json ctx call in
-          let* dest = box_of_json place_of_json ctx dest in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* call = call_of_json ctx call in
+          let* dest = place_of_json ctx dest in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (Call (call, dest, on_unwind))
       | `Assoc [ ("Switch", `Assoc [ ("data", data); ("branches", branches) ]) ]
         ->
-          let* data = box_of_json switch_data_of_json ctx data in
-          let* branches =
-            index_vec_of_json branch_id_of_json block_of_json ctx branches
-          in
+          let* data = switch_data_of_json ctx data in
+          let* branches = list_of_json block_of_json ctx branches in
           Ok (Switch (data, branches))
       | `Assoc [ ("Loop", _0) ] ->
-          let* _0 = box_of_json block_of_json ctx _0 in
+          let* _0 = block_of_json ctx _0 in
           Ok (Loop _0)
       | `Assoc [ ("Break", _0) ] ->
           let* _0 = int_of_json ctx _0 in
@@ -2313,8 +2173,8 @@ module Llbc = struct
           Ok (Continue _0)
       | `Assoc
           [ ("Panic", `Assoc [ ("call", call); ("on_unwind", on_unwind) ]) ] ->
-          let* call = box_of_json call_of_json ctx call in
-          let* on_unwind = box_of_json block_of_json ctx on_unwind in
+          let* call = call_of_json ctx call in
+          let* on_unwind = block_of_json ctx on_unwind in
           Ok (Panic (call, on_unwind))
       | `Assoc [ ("UnwindTerminate", `List [ _0; _1 ]) ] ->
           let* _0 = unwind_terminate_reason_of_json ctx _0 in
@@ -2400,18 +2260,9 @@ and assoc_item_names_of_json (ctx : of_json_ctx) (js : json) :
   combine_error_msgs js __FUNCTION__
     (match js with
     | `Assoc [ ("types", types); ("methods", methods); ("consts", consts) ] ->
-        let* types =
-          index_vec_of_json assoc_type_id_of_json trait_item_name_of_json ctx
-            types
-        in
-        let* methods =
-          index_vec_of_json trait_method_id_of_json trait_item_name_of_json ctx
-            methods
-        in
-        let* consts =
-          index_vec_of_json assoc_const_id_of_json trait_item_name_of_json ctx
-            consts
-        in
+        let* types = list_of_json trait_item_name_of_json ctx types in
+        let* methods = list_of_json trait_item_name_of_json ctx methods in
+        let* consts = list_of_json trait_item_name_of_json ctx consts in
         Ok ({ types; methods; consts } : assoc_item_names)
     | _ -> Error "")
 
@@ -2591,9 +2442,7 @@ and body_of_json (ctx : of_json_ctx) (js : json) : (body, string) result =
     (match js with
     | `Assoc [ ("Unstructured", _0) ] ->
         let* _0 =
-          gexpr_body_of_json
-            (index_vec_of_json Ullbc.block_id_of_json Ullbc.block_of_json)
-            ctx _0
+          gexpr_body_of_json (list_of_json Ullbc.block_of_json) ctx _0
         in
         Ok (UnstructuredBody _0)
     | `Assoc [ ("Structured", _0) ] ->
@@ -2601,8 +2450,9 @@ and body_of_json (ctx : of_json_ctx) (js : json) : (body, string) result =
         Ok (StructuredBody _0)
     | `Assoc [ ("TargetDispatch", _0) ] ->
         let* _0 =
-          index_map_of_json string_of_json fun_decl_ref_of_json int_of_json ctx
-            _0
+          list_of_json
+            (key_value_pair_of_json string_of_json fun_decl_ref_of_json)
+            ctx _0
         in
         Ok (TargetDispatchBody _0)
     | `Assoc
@@ -2782,10 +2632,7 @@ and rustc_deprecation_of_json (ctx : of_json_ctx) (js : json) :
 
 and disambiguator_of_json (ctx : of_json_ctx) (js : json) :
     (disambiguator, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> Disambiguator.id_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (Disambiguator.id_of_json ctx js)
 
 and discriminator_of_json (ctx : of_json_ctx) (js : json) :
     (discriminator, string) result =
@@ -2815,7 +2662,7 @@ and discriminator_of_json (ctx : of_json_ctx) (js : json) :
                discriminator_of_json)
             ctx children
         in
-        let* fallback = box_of_json discriminator_of_json ctx fallback in
+        let* fallback = discriminator_of_json ctx fallback in
         Ok (Branch (offset, int_ty, children, fallback))
     | _ -> Error "")
 
@@ -2885,28 +2732,6 @@ and field_predecessor_of_json (ctx : of_json_ctx) (js : json) :
     | `String "Tag" -> Ok PredecessorTag
     | _ -> Error "")
 
-and file_of_json (ctx : of_json_ctx) (js : json) : (file, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | json -> (
-        match json with
-        | `Assoc
-            [
-              ("id", id);
-              ("name", name);
-              ("crate_name", crate_name);
-              ("contents", contents);
-            ] ->
-            let* id = FileId.id_of_json ctx id in
-            let* name = file_name_of_json ctx name in
-            let* crate_name = string_of_json ctx crate_name in
-            let* contents = option_of_json string_of_json ctx contents in
-            let file : file = { name; crate_name; contents } in
-            FileTbl.add ctx.id_to_file_map id file;
-            Ok file
-        | _ -> Error "")
-    | _ -> Error "")
-
 and file_name_of_json (ctx : of_json_ctx) (js : json) :
     (file_name, string) result =
   combine_error_msgs js __FUNCTION__
@@ -2938,7 +2763,7 @@ and fun_decl_of_json (ctx : of_json_ctx) (js : json) : (fun_decl, string) result
         let* def_id = fun_decl_id_of_json ctx def_id in
         let* item_meta = item_meta_of_json ctx item_meta in
         let* generics = generic_params_of_json ctx generics in
-        let* signature = box_of_json fun_sig_of_json ctx signature in
+        let* signature = fun_sig_of_json ctx signature in
         let* src = fun_source_of_json ctx src in
         let* body = body_of_json ctx body in
         Ok ({ def_id; item_meta; generics; signature; src; body } : fun_decl)
@@ -3153,7 +2978,7 @@ and impl_elem_of_json (ctx : of_json_ctx) (js : json) :
   combine_error_msgs js __FUNCTION__
     (match js with
     | `Assoc [ ("Ty", _0) ] ->
-        let* _0 = box_of_json (binder_of_json ty_of_json) ctx _0 in
+        let* _0 = binder_of_json ty_of_json ctx _0 in
         Ok (ImplElemTy _0)
     | `Assoc [ ("Trait", _0) ] ->
         let* _0 = trait_impl_id_of_json ctx _0 in
@@ -3192,29 +3017,11 @@ and implements_marker_traits_of_json (ctx : of_json_ctx) (js : json) :
             : implements_marker_traits)
     | _ -> Error "")
 
-and index_map_of_json :
-    'a0 'a1 'a2.
-    (of_json_ctx -> json -> ('a0, string) result) ->
-    (of_json_ctx -> json -> ('a1, string) result) ->
-    (of_json_ctx -> json -> ('a2, string) result) ->
-    of_json_ctx ->
-    json ->
-    (('a0 * 'a1) list, string) result =
- fun arg0_of_json arg1_of_json arg2_of_json ctx js ->
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        list_of_json (key_value_pair_of_json arg0_of_json arg1_of_json) ctx json
-    | _ -> Error "")
-
 and inhabited_predicate_of_json (ctx : of_json_ctx) (js : json) :
     (inhabited_predicate, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        dedup_val_of_json ctx.inhabited_predicate_dedup_tbl
-          inhabited_predicate_kind_of_json ctx json
-    | _ -> Error "")
+    (dedup_val_of_json ctx.inhabited_predicate_dedup_tbl
+       inhabited_predicate_kind_of_json ctx js)
 
 and inhabited_predicate_kind_of_json (ctx : of_json_ctx) (js : json) :
     (inhabited_predicate_kind, string) result =
@@ -3616,7 +3423,7 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
         in
         let* inhabited = inhabited_predicate_of_json ctx inhabited in
         let* variant_layouts =
-          index_vec_of_json variant_id_of_json
+          list_of_json
             (option_of_json variant_layout_of_json)
             ctx variant_layouts
         in
@@ -3709,9 +3516,7 @@ and locals_of_json (ctx : of_json_ctx) (js : json) : (locals, string) result =
     (match js with
     | `Assoc [ ("arg_count", arg_count); ("locals", locals) ] ->
         let* arg_count = int_of_json ctx arg_count in
-        let* locals =
-          index_vec_of_json local_id_of_json local_of_json ctx locals
-        in
+        let* locals = list_of_json local_of_json ctx locals in
         Ok ({ arg_count; locals } : locals)
     | _ -> Error "")
 
@@ -3732,16 +3537,13 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     (metadata_value, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
-    | `String "DynSize" -> Ok DynSize
-    | `String "DynAlign" -> Ok DynAlign
-    | `String "SliceLength" -> Ok SliceLength
+    | `String "DynSize" -> Ok LayoutValueDynSize
+    | `String "DynAlign" -> Ok LayoutValueDynAlign
+    | `String "SliceLength" -> Ok LayoutValueSliceLength
     | _ -> Error "")
 
 and name_of_json (ctx : of_json_ctx) (js : json) : (name, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> list_of_json path_elem_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (list_of_json path_elem_of_json ctx js)
 
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
     (offset_expr, string) result =
@@ -3864,7 +3666,7 @@ and path_elem_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = impl_elem_of_json ctx _0 in
         Ok (PeImpl _0)
     | `Assoc [ ("Instantiated", _0) ] ->
-        let* _0 = box_of_json (binder_of_json generic_args_of_json) ctx _0 in
+        let* _0 = binder_of_json generic_args_of_json ctx _0 in
         Ok (PeInstantiated _0)
     | `Assoc [ ("Target", _0) ] ->
         let* _0 = string_of_json ctx _0 in
@@ -3983,11 +3785,7 @@ and size_of_json (ctx : of_json_ctx) (js : json) : (size, string) result =
 and size_expr_of_json (ctx : of_json_ctx) (js : json) :
     (size_expr, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | json ->
-        dedup_val_of_json ctx.size_expr_dedup_tbl size_expr_kind_of_json ctx
-          json
-    | _ -> Error "")
+    (dedup_val_of_json ctx.size_expr_dedup_tbl size_expr_kind_of_json ctx js)
 
 and size_expr_kind_of_json (ctx : of_json_ctx) (js : json) :
     (size_expr_kind, string) result =
@@ -4069,8 +3867,9 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
           int_ty_of_json ctx c_enum_smallest_repr_ty
         in
         let* primitive_alignments =
-          index_map_of_json scalar_type_of_json int_of_json int_of_json ctx
-            primitive_alignments
+          list_of_json
+            (key_value_pair_of_json scalar_type_of_json int_of_json)
+            ctx primitive_alignments
         in
         Ok
           ({
@@ -4093,9 +3892,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
 and target_layouts_of_json (ctx : of_json_ctx) (js : json) :
     (target_layouts, string) result =
   combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> index_map_of_json string_of_json layout_of_json int_of_json ctx x
-    | _ -> Error "")
+    (list_of_json (key_value_pair_of_json string_of_json layout_of_json) ctx js)
 
 and trait_assoc_const_of_json (ctx : of_json_ctx) (js : json) :
     (trait_assoc_const, string) result =
@@ -4130,8 +3927,7 @@ and trait_assoc_ty_of_json (ctx : of_json_ctx) (js : json) :
         let* attr_info = attr_info_of_json ctx attr_info in
         let* default = option_of_json trait_assoc_ty_impl_of_json ctx default in
         let* implied_clauses =
-          index_vec_of_json trait_clause_id_of_json trait_param_of_json ctx
-            implied_clauses
+          list_of_json trait_param_of_json ctx implied_clauses
         in
         Ok ({ name; attr_info; default; implied_clauses } : trait_assoc_ty)
     | _ -> Error "")
@@ -4163,30 +3959,29 @@ and trait_decl_of_json (ctx : of_json_ctx) (js : json) :
         let* impl_restriction = impl_restriction_of_json ctx impl_restriction in
         let* generics = generic_params_of_json ctx generics in
         let* implied_clauses =
-          index_vec_of_json trait_clause_id_of_json trait_param_of_json ctx
-            implied_clauses
+          list_of_json trait_param_of_json ctx implied_clauses
         in
         let* consts =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map AssocConstId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_const_id_of_json
-                 trait_assoc_const_of_json ctx json))
+                 trait_assoc_const_of_json ctx js))
             ctx consts
         in
         let* types =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map AssocTypeId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_type_id_of_json
                  (binder_of_json trait_assoc_ty_of_json)
-                 ctx json))
+                 ctx js))
             ctx types
         in
         let* methods =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TraitMethodId.map_of_indexed_list
               (opt_indexed_map_of_json trait_method_id_of_json
                  (binder_of_json trait_method_of_json)
-                 ctx json))
+                 ctx js))
             ctx methods
         in
         let* vtable = option_of_json type_decl_ref_of_json ctx vtable in
@@ -4243,30 +4038,29 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
         let* is_unsafe = bool_of_json ctx is_unsafe in
         let* generics = generic_params_of_json ctx generics in
         let* implied_trait_refs =
-          index_vec_of_json trait_clause_id_of_json poly_trait_ref_of_json ctx
-            implied_trait_refs
+          list_of_json poly_trait_ref_of_json ctx implied_trait_refs
         in
         let* consts =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map AssocConstId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_const_id_of_json
-                 global_decl_ref_of_json ctx json))
+                 global_decl_ref_of_json ctx js))
             ctx consts
         in
         let* types =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map AssocTypeId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_type_id_of_json
                  (binder_of_json trait_assoc_ty_impl_of_json)
-                 ctx json))
+                 ctx js))
             ctx types
         in
         let* methods =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TraitMethodId.map_of_indexed_list
               (opt_indexed_map_of_json trait_method_id_of_json
                  (binder_of_json fun_decl_ref_of_json)
-                 ctx json))
+                 ctx js))
             ctx methods
         in
         let* vtable = v_table_decl_of_json ctx vtable in
@@ -4299,10 +4093,7 @@ and trait_impl_source_of_json (ctx : of_json_ctx) (js : json) :
 
 and trait_item_name_of_json (ctx : of_json_ctx) (js : json) :
     (trait_item_name, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | x -> string_of_json ctx x
-    | _ -> Error "")
+  combine_error_msgs js __FUNCTION__ (string_of_json ctx js)
 
 and trait_method_of_json (ctx : of_json_ctx) (js : json) :
     (trait_method, string) result =
@@ -4347,59 +4138,62 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* crate_name = string_of_json ctx crate_name in
         let* preset = option_of_json preset_of_json ctx preset in
         let* target_information =
-          index_map_of_json string_of_json target_info_of_json int_of_json ctx
-            target_information
+          list_of_json
+            (key_value_pair_of_json string_of_json target_info_of_json)
+            ctx target_information
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
-        let* files = index_vec_of_json file_id_of_json file_of_json ctx files in
+        let* files = list_of_json file_of_json ctx files in
         let* item_names =
-          index_map_of_json item_id_of_json name_of_json int_of_json ctx
-            item_names
+          list_of_json
+            (key_value_pair_of_json item_id_of_json name_of_json)
+            ctx item_names
         in
         let* assoc_item_names =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
               (opt_indexed_map_of_json trait_decl_id_of_json
-                 assoc_item_names_of_json ctx json))
+                 assoc_item_names_of_json ctx js))
             ctx assoc_item_names
         in
         let* short_names =
-          index_map_of_json item_id_of_json name_of_json int_of_json ctx
-            short_names
+          list_of_json
+            (key_value_pair_of_json item_id_of_json name_of_json)
+            ctx short_names
         in
         let* type_decls =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TypeDeclId.map_of_indexed_list
               (opt_indexed_map_of_json type_decl_id_of_json type_decl_of_json
-                 ctx json))
+                 ctx js))
             ctx type_decls
         in
         let* fun_decls =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map FunDeclId.map_of_indexed_list
               (opt_indexed_map_of_json fun_decl_id_of_json fun_decl_of_json ctx
-                 json))
+                 js))
             ctx fun_decls
         in
         let* global_decls =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map GlobalDeclId.map_of_indexed_list
               (opt_indexed_map_of_json global_decl_id_of_json
-                 global_decl_of_json ctx json))
+                 global_decl_of_json ctx js))
             ctx global_decls
         in
         let* trait_decls =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
               (opt_indexed_map_of_json trait_decl_id_of_json trait_decl_of_json
-                 ctx json))
+                 ctx js))
             ctx trait_decls
         in
         let* trait_impls =
-          (fun ctx json ->
+          (fun ctx js ->
             Result.map TraitImplId.map_of_indexed_list
               (opt_indexed_map_of_json trait_impl_id_of_json trait_impl_of_json
-                 ctx json))
+                 ctx js))
             ctx trait_impls
         in
         let* entry_point =
@@ -4454,14 +4248,13 @@ and type_decl_of_json (ctx : of_json_ctx) (js : json) :
         let* kind = type_decl_kind_of_json ctx kind in
         let* layout = target_layouts_of_json ctx layout in
         let* monomorphic_layouts =
-          index_map_of_json generic_args_of_json target_layouts_of_json
-            int_of_json ctx monomorphic_layouts
+          list_of_json
+            (key_value_pair_of_json generic_args_of_json target_layouts_of_json)
+            ctx monomorphic_layouts
         in
         let* ptr_metadata = ptr_metadata_of_json ctx ptr_metadata in
         let* marker_traits =
-          option_of_json
-            (box_of_json implements_marker_traits_of_json)
-            ctx marker_traits
+          option_of_json implements_marker_traits_of_json ctx marker_traits
         in
         Ok
           ({
@@ -4483,13 +4276,13 @@ and type_decl_kind_of_json (ctx : of_json_ctx) (js : json) :
   combine_error_msgs js __FUNCTION__
     (match js with
     | `Assoc [ ("Struct", _0) ] ->
-        let* _0 = index_vec_of_json field_id_of_json field_of_json ctx _0 in
+        let* _0 = list_of_json field_of_json ctx _0 in
         Ok (Struct _0)
     | `Assoc [ ("Enum", _0) ] ->
-        let* _0 = index_vec_of_json variant_id_of_json variant_of_json ctx _0 in
+        let* _0 = list_of_json variant_of_json ctx _0 in
         Ok (Enum _0)
     | `Assoc [ ("Union", _0) ] ->
-        let* _0 = index_vec_of_json field_id_of_json field_of_json ctx _0 in
+        let* _0 = list_of_json field_of_json ctx _0 in
         Ok (Union _0)
     | `String "Opaque" -> Ok Opaque
     | `Assoc [ ("Alias", _0) ] ->
@@ -4519,13 +4312,9 @@ and type_source_of_json (ctx : of_json_ctx) (js : json) :
               ] );
         ] ->
         let* dyn_predicate = dyn_predicate_of_json ctx dyn_predicate in
-        let* field_map =
-          index_vec_of_json field_id_of_json v_table_field_of_json ctx field_map
-        in
+        let* field_map = list_of_json v_table_field_of_json ctx field_map in
         let* supertrait_map =
-          index_vec_of_json trait_clause_id_of_json
-            (option_of_json field_id_of_json)
-            ctx supertrait_map
+          list_of_json (option_of_json field_id_of_json) ctx supertrait_map
         in
         Ok (VTableType (dyn_predicate, field_map, supertrait_map))
     | `Assoc [ ("Builtin", _0) ] ->
@@ -4563,9 +4352,7 @@ and variant_of_json (ctx : of_json_ctx) (js : json) : (variant, string) result =
         let* span = span_of_json ctx span in
         let* attr_info = attr_info_of_json ctx attr_info in
         let* variant_name = string_of_json ctx name in
-        let* fields =
-          index_vec_of_json field_id_of_json field_of_json ctx fields
-        in
+        let* fields = list_of_json field_of_json ctx fields in
         let* discriminant = integer_value_of_json ctx discriminant in
         Ok
           ({ id; span; attr_info; variant_name; fields; discriminant }
@@ -4583,8 +4370,7 @@ and variant_layout_of_json (ctx : of_json_ctx) (js : json) :
           ("tagger", tagger);
         ] ->
         let* field_offsets =
-          index_vec_of_json field_id_of_json offset_expr_of_json ctx
-            field_offsets
+          list_of_json offset_expr_of_json ctx field_offsets
         in
         let* inhabited = inhabited_predicate_of_json ctx inhabited in
         let* tagger =
@@ -4593,4 +4379,24 @@ and variant_layout_of_json (ctx : of_json_ctx) (js : json) :
             ctx tagger
         in
         Ok ({ field_offsets; inhabited; tagger } : variant_layout)
+    | _ -> Error "")
+
+(* We record the file in the table of files. *)
+and file_of_json (ctx : of_json_ctx) (js : json) : (file, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc
+        [
+          ("id", id);
+          ("name", name);
+          ("crate_name", crate_name);
+          ("contents", contents);
+        ] ->
+        let* id = FileId.id_of_json ctx id in
+        let* name = file_name_of_json ctx name in
+        let* crate_name = string_of_json ctx crate_name in
+        let* contents = option_of_json string_of_json ctx contents in
+        let file : file = { name; crate_name; contents } in
+        FileTbl.add ctx.id_to_file_map id file;
+        Ok file
     | _ -> Error "")
