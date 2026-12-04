@@ -446,9 +446,11 @@ impl<'tcx> TranslateCtx<'tcx> {
         use front::DerivedItemKind::*;
         let mut name = if let Some(parent) = src.naming_parent(&self.frontend_state) {
             self.name_for_item(&parent)?
-        } else if src.def_id().as_derived() == Some(&CloneImpl)
-            && let Some(front::SyntheticItem::Tuple(_)) =
-                src.def_id().derived_base().as_synthetic(&self.frontend_state)
+        } else if src.def_id().as_derived() == Some(&ShimImpl(front::ShimTrait::Clone))
+            && let Some(front::SyntheticItem::Tuple(_)) = src
+                .def_id()
+                .derived_base()
+                .as_synthetic(&self.frontend_state)
         {
             // we put our made up tuple `Clone` impls in `core::clone` for consistency.
             let clone_trait = self.tcx.lang_items().clone_trait().unwrap();
@@ -461,7 +463,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             // These items keep the base name.
             None | Some(Initializer) => {}
 
-            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | CloneImpl)) => {
+            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_))) => {
                 if let FnImpl(_) = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`
                 }
