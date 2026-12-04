@@ -92,6 +92,22 @@ end
 
 (* __REPLACE3__ *)
 
+(* Names are hash-consed one path element at a time; we turn them back into lists. *)
+and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (name, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let name_node_of_postcard ctx st =
+       let* parent = name_of_postcard ctx st in
+       let* elem = path_elem_of_postcard ctx st in
+       Ok (parent @ [ elem ])
+     in
+     let* name =
+       option_of_postcard
+         (dedup_val_of_postcard ctx.name_dedup_tbl name_node_of_postcard)
+         ctx st
+     in
+     Ok (Option.value name ~default:[]))
+
 (* We record the file in the table of files. *)
 and file_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (file, string) result =

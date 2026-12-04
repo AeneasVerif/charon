@@ -166,8 +166,8 @@ impl ZipAst for ItemComparer<'_> {
     fn visit_name(&mut self, left: &Name, right: &Name) -> ControlFlow<Self::Break> {
         let without_target = |elem: &&PathElem| !matches!(elem, PathElem::Target(_));
         self.compare_iters(
-            left.name.iter().filter(without_target),
-            right.name.iter().filter(without_target),
+            left.elems().filter(without_target),
+            right.elems().filter(without_target),
         )
     }
 
@@ -358,7 +358,7 @@ impl TargetGroup {
 
         let mut item_meta = canonical.item_meta.clone();
         // Remove the target suffix (and do a little sanity check).
-        item_meta.name.name.pop().unwrap().as_target().unwrap();
+        item_meta.name.pop().unwrap().as_target().unwrap();
 
         FunDecl {
             def_id,
@@ -464,7 +464,7 @@ impl<'a> ItemDeduplicator<'a> {
 
         // Remove the target suffix (and do a little sanity check).
         let mut name = self.krate.item_names.get(&canonical).cloned().unwrap();
-        name.name.pop().unwrap().as_target().unwrap();
+        name.pop().unwrap().as_target().unwrap();
         if let Some(mut canonical_item) = self.krate.get_item_mut(canonical) {
             canonical_item.item_meta().name = name.clone();
         }

@@ -6,8 +6,9 @@ use charon_lib::ast::*;
 use itertools::Itertools;
 
 /// Types whose decoders are hand-written in the templates: we replace a `FileId` with the
-/// corresponding file, and record each `File` in the table of files.
-const MANUAL_DECODERS: &[&str] = &["FileId", "File"];
+/// corresponding file, record each `File` in the table of files, and turn the hash-consed linked
+/// list of a `Name` back into a list.
+const MANUAL_DECODERS: &[&str] = &["FileId", "File", "Name", "NameNode"];
 
 /// A serialization format.
 pub trait Wire {

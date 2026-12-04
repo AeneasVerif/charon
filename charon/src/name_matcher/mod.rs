@@ -69,7 +69,8 @@ impl Pattern {
         name: &Name,
         args: Option<&GenericArgs>,
     ) -> bool {
-        let mut scrutinee_elems = name.name.as_slice();
+        let elems: Vec<_> = name.elems().collect();
+        let mut scrutinee_elems = elems.as_slice();
         let instantiated_args: Option<GenericArgs>;
         let mut args: Option<&GenericArgs> = args;
         if let [prefix @ .., PathElem::Instantiated(instantiation)] = scrutinee_elems {
@@ -129,7 +130,7 @@ impl Pattern {
         for (i, pat) in self.elems.iter().enumerate() {
             let is_last = same_length && i + 1 == self.elems.len();
             let args = if is_last { args } else { None };
-            if !pat.matches_with_generics(ctx, &scrutinee_elems[i], args) {
+            if !pat.matches_with_generics(ctx, scrutinee_elems[i], args) {
                 return false;
             }
         }

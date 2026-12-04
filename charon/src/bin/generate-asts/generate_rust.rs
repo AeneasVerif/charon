@@ -194,7 +194,7 @@ impl RustcDatatypes {
         crate_data: &TranslatedCrate,
     ) -> Result<SeqHashMap<TypeDeclId, RustcDatatype>> {
         fn name_matches_path(name: &Name, path: &str) -> bool {
-            let mut elems = name.name.iter();
+            let mut elems = name.elems();
             let mut parts = path.split("::");
             loop {
                 match (elems.next(), parts.next()) {
