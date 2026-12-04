@@ -1,0 +1,96 @@
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/layout.rs:7:1
+   |
+ 7 | / fn mk(x: u8, y: u64) -> impl Coroutine<Yield = (), Return = ()> {
+ 8 | |     #[coroutine]
+ 9 | |     move || {
+...  |
+27 | | }
+   | |_^
+
+error: Coroutines are not supported
+  --> tests/ui/coroutines/layout.rs:9:5
+   |
+ 9 | /     move || {
+10 | |         // saved across all yields: goes in the prefix next to upvars/tag
+11 | |         let a = 0u32;
+12 | |         yield;
+...  |
+25 | |         drop(c);
+26 | |     }
+   | |_____^
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> tests/ui/coroutines/layout.rs:17:13
+   |
+17 |             drop(b);
+   |             ^^^^^-^
+   |                  |
+   |                  argument has type `u16`
+   |
+   = note: `#[warn(dropping_copy_types)]` on by default
+help: use `let _ = ...` to ignore the expression or result
+   |
+17 -             drop(b);
+17 +             let _ = b;
+   |
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> tests/ui/coroutines/layout.rs:22:9
+   |
+22 |         drop(x);
+   |         ^^^^^-^
+   |              |
+   |              argument has type `u8`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+22 -         drop(x);
+22 +         let _ = x;
+   |
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> tests/ui/coroutines/layout.rs:23:9
+   |
+23 |         drop(y);
+   |         ^^^^^-^
+   |              |
+   |              argument has type `u64`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+23 -         drop(y);
+23 +         let _ = y;
+   |
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> tests/ui/coroutines/layout.rs:24:9
+   |
+24 |         drop(a);
+   |         ^^^^^-^
+   |              |
+   |              argument has type `u32`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+24 -         drop(a);
+24 +         let _ = a;
+   |
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> tests/ui/coroutines/layout.rs:25:9
+   |
+25 |         drop(c);
+   |         ^^^^^-^
+   |              |
+   |              argument has type `u64`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+25 -         drop(c);
+25 +         let _ = c;
+   |
+
+warning: 5 warnings emitted
+
+ERROR Charon failed to translate this code (2 errors)

@@ -1,0 +1,250 @@
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:9:1
+   |
+ 9 | / fn wrap<T>(x: T) -> impl Coroutine<Yield = (), Return = T> {
+10 | |     #[coroutine]
+11 | |     move || {
+12 | |         yield;
+...  |
+15 | | }
+   | |_^
+
+error: Coroutines are not supported
+  --> tests/ui/coroutines/generic.rs:11:5
+   |
+11 | /     move || {
+12 | |         yield;
+13 | |         x
+14 | |     }
+   | |_____^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:18:9
+   |
+18 |     let mut c = wrap(());
+   |         ^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: Error during trait resolution: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:19:13
+   |
+19 |     let _ = Pin::new(&mut c).resume(());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: Coroutine types are not supported yet
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: Error during trait resolution: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
+  --> tests/ui/coroutines/generic.rs:20:1
+   |
+20 | }
+   | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::marker::MetaSized>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> /rustc/library/core/src/ops/coroutine.rs:73:1
+
+note: the error occurred when translating `core::ops::coroutine::Coroutine::{impl core::ops::coroutine::Coroutine<R> for Self}`, which is (transitively) used at the following location(s):
+error: Error during trait resolution: Could not find a clause for `Binder { value: <R as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> /rustc/library/core/src/ops/coroutine.rs:73:1
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::Coroutine<R>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> /rustc/library/core/src/ops/coroutine.rs:73:1
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::Coroutine<R>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> /rustc/library/core/src/ops/coroutine.rs:73:1
+
+ERROR Charon failed to translate this code (42 errors)

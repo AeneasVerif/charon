@@ -1,0 +1,15 @@
+error: Coroutine types are not supported yet
+ --> tests/ui/coroutines/gen-block.rs:6:1
+  |
+6 | / fn gen_block() -> impl Iterator<Item = ()> {
+7 | |     gen { yield () }
+8 | | }
+  | |_^
+
+error: Coroutines are not supported
+ --> tests/ui/coroutines/gen-block.rs:7:5
+  |
+7 |     gen { yield () }
+  |     ^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)
