@@ -5,7 +5,7 @@
 //! bodies and store copies. This allows peacefully reading any MIR phase, without fear of stealing.
 //!
 //! To use, first override queries with [`override_providers`]. Then start reading the MIR phase you
-//! want with [`start_reading`]. Then, [`read_body`] does what it says on the tin! The
+//! want with [`start_reading`]. Then, [`read_body`]/[`read_promoted`] do what they say on the tin! The
 //! copies are freed when the guard that [`start_reading`] returns is dropped.
 //!
 //! Note that for now this only allows caching one MIR level at a time. [`read_body`] uses the level
@@ -22,7 +22,7 @@ use rustc_data_structures::steal::Steal;
 use rustc_hash::FxHashMap;
 use rustc_hir::def_id::LocalDefId;
 use rustc_interface::DEFAULT_QUERY_PROVIDERS;
-use rustc_middle::mir::Body;
+use rustc_middle::mir::{Body, Promoted};
 use rustc_middle::ty::{InstanceKind, TyCtxt};
 use rustc_middle::util::Providers;
 use std::mem::DropGuard;
@@ -42,12 +42,12 @@ pub enum MirLevel {
 struct Stolen {
     /// The level of the bodies we read.
     level: MirLevel,
-    /// The bodies at `level`.
-    bodies: FxHashMap<LocalDefId, Body<'static>>,
+    /// The bodies at `level` (and their promoted constants).
+    bodies: FxHashMap<(LocalDefId, Option<Promoted>), Body<'static>>,
 }
 
 impl Stolen {
-    fn insert<'tcx>(&mut self, key: LocalDefId, body: &Body<'tcx>) {
+    fn insert<'tcx>(&mut self, key: (LocalDefId, Option<Promoted>), body: &Body<'tcx>) {
         // SAFETY: see `Stolen`.
         let body = unsafe { std::mem::transmute::<Body<'tcx>, Body<'static>>(body.clone()) };
         self.bodies.insert(key, body);
@@ -106,19 +106,43 @@ pub fn read_body<'tcx>(tcx: TyCtxt<'tcx>, def: LocalDefId) -> Option<Body<'tcx>>
                 .clone()
         }),
         // Otherwise, read the body using the cache.
-        _ => read_stealable(def, stealable_mir(tcx, def, level)?),
+        _ => read_stealable(def, None, stealable_mir(tcx, def, level)?, |body| body),
+    }
+}
+
+/// The body of a promoted, at the level configured in [`start_reading`].
+pub fn read_promoted<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    def: LocalDefId,
+    promoted: Promoted,
+) -> Option<Body<'tcx>> {
+    let level = STOLEN.read().unwrap().as_ref()?.level;
+    match level {
+        // Rustc doesn't steal the promoted MIR of promoteds. Additionally, they have no optimized MIR.
+        MirLevel::Elaborated | MirLevel::Optimized => Some(tcx.promoted_mir(def)[promoted].clone()),
+        // Otherwise, read the body using the cache.
+        MirLevel::Built | MirLevel::Promoted => {
+            read_stealable(def, Some(promoted), tcx.mir_promoted(def).1, |promoteds| {
+                &promoteds[promoted]
+            })
+        }
     }
 }
 
 /// Our copy of the body `key` if rustc stole it, else the body that `project` finds in `steal`.
-fn read_stealable<'tcx>(id: LocalDefId, steal: &Steal<Body<'tcx>>) -> Option<Body<'tcx>> {
+fn read_stealable<'tcx, T>(
+    id: LocalDefId,
+    promoted: Option<Promoted>,
+    steal: &Steal<T>,
+    project: impl FnOnce(&T) -> &Body<'tcx>,
+) -> Option<Body<'tcx>> {
     // Hold the lock throughout, so that rustc can't steal the body in between.
     let stolen = STOLEN.read().unwrap();
-    if let Some(copy) = stolen.as_ref()?.bodies.get(&id) {
+    if let Some(copy) = stolen.as_ref()?.bodies.get(&(id, promoted)) {
         // SAFETY: see `Stolen`.
         return Some(unsafe { std::mem::transmute::<Body<'static>, Body<'tcx>>(copy.clone()) });
     }
-    (!steal.is_stolen()).then(|| steal.borrow().clone())
+    (!steal.is_stolen()).then(|| project(&steal.borrow()).clone())
 }
 
 /// Called by the providers that steal the body of `def` at `level`, before they steal it.
@@ -129,7 +153,21 @@ fn copy_body(tcx: TyCtxt<'_>, def: LocalDefId, level: MirLevel) {
         && stolen.level == level
         && !steal.is_stolen()
     {
-        stolen.insert(def, &steal.borrow());
+        stolen.insert((def, None), &steal.borrow());
+    }
+}
+
+/// Called by the providers that steal the promoted constants of `def`, before they steal them.
+fn copy_promoteds(tcx: TyCtxt<'_>, def: LocalDefId) {
+    // Run the query before taking the lock, as it may steal bodies.
+    let steal = tcx.mir_promoted(def).1;
+    if let Some(stolen) = &mut *STOLEN.write().unwrap()
+        && matches!(stolen.level, MirLevel::Built | MirLevel::Promoted)
+        && !steal.is_stolen()
+    {
+        for (promoted, body) in steal.borrow().iter_enumerated() {
+            stolen.insert((def, Some(promoted)), body);
+        }
     }
 }
 
@@ -159,5 +197,8 @@ pub fn override_providers(providers: &mut Providers) {
     copy_before!(|tcx, def| mir_for_ctfe -> copy_body(Elaborated)
         if matches!(tcx.hir_body_const_context(def), Some(Const { .. } | Static(_))));
     copy_before!(|tcx, def| optimized_mir -> copy_body(Elaborated)
+        if !tcx.is_constructor(def.to_def_id()));
+    // Promoted constants go from promoted to their final MIR, elaborated.
+    copy_before!(|tcx, def| promoted_mir -> copy_promoteds()
         if !tcx.is_constructor(def.to_def_id()));
 }

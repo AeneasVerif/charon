@@ -100,17 +100,15 @@ impl<'tcx> ReaderState<'tcx> {
 pub fn promoted_body<'tcx, R>(
     tcx: TyCtxt<'tcx>,
     def_id: DefId,
-    promoted: mir::Promoted,
+    promoted_id: mir::Promoted,
     f: impl FnOnce(&mir::Body<'tcx>) -> R,
 ) -> R {
-    // The promoteds of a local item are stolen once its MIR is optimized.
-    if let Some(local_def_id) = def_id.as_local() {
-        let (_, promoteds) = tcx.mir_promoted(local_def_id);
-        if !promoteds.is_stolen() {
-            return f(&promoteds.borrow()[promoted]);
-        }
+    if let Some(local_def_id) = def_id.as_local()
+        && let Some(body) = rustc_bodysnatcher::read_promoted(tcx, local_def_id, promoted_id)
+    {
+        return f(&body);
     }
-    f(&tcx.promoted_mir(def_id)[promoted])
+    f(&tcx.promoted_mir(def_id)[promoted_id])
 }
 
 impl<'tcx> ConstReader<'tcx> {
