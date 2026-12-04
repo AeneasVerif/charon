@@ -35,7 +35,6 @@ type crate = {
   preset : preset option;
   target_information : (string * target_info) list;
   runtime_checks : runtime_checks;
-  item_names : name AnyDeclIdHashMap.t;
   assoc_item_names : assoc_item_names TraitDeclId.Map.t;
   short_names : name AnyDeclIdHashMap.t;
   declarations : declaration_group list option;

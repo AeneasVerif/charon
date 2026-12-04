@@ -329,24 +329,28 @@ impl TransformPass for Transform {
         }
 
         // Names contain copies of the trait impl headers, which also need to be updated.
-        let mut item_names = mem::take(&mut ctx.translated.item_names);
-        for name in item_names.values_mut() {
-            name.map_elems(|elem| {
-                if let PathElem::Impl(ImplElem::Trait { impl_trait, .. }) = elem {
-                    let impl_trait = &mut *impl_trait.0.as_mut();
-                    let mut visitor =
-                        OutlivesGatherer::new(&mut impl_trait.params, type_decls, trait_decls);
-                    visitor.visit(&mut impl_trait.skip_binder);
-                    visitor.finish();
-                }
-            });
+        let krate = &ctx.translated;
+        let names = krate
+            .all_item_names()
+            .map(|(id, name)| {
+                let mut name = name.clone();
+                name.map_elems(|elem| {
+                    if let PathElem::Impl(ImplElem::Trait { impl_trait, .. }) = elem {
+                        let impl_trait = &mut *impl_trait.0.as_mut();
+                        let mut visitor = OutlivesGatherer::new(
+                            &mut impl_trait.params,
+                            &krate.type_decls,
+                            &krate.trait_decls,
+                        );
+                        visitor.visit(&mut impl_trait.skip_binder);
+                        visitor.finish();
+                    }
+                });
+                (id, name)
+            })
+            .collect_vec();
+        for (id, name) in names {
+            *ctx.translated.item_name_mut(id).unwrap() = name;
         }
-        // We try to be a bit efficient and not recompute names again!
-        for mut item in ctx.translated.all_items_mut() {
-            if let Some(name) = item_names.get(&item.as_ref().id()) {
-                item.item_meta().name = name.clone();
-            }
-        }
-        ctx.translated.item_names = item_names;
     }
 }

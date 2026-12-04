@@ -625,10 +625,10 @@ impl Transform {
         .map(|(item, path)| (item, NamePattern::parse(path).unwrap(), Vec::new()));
 
         // Resolve the items
-        for (id, name) in &ctx.translated.item_names {
+        for (id, name) in ctx.translated.all_item_names() {
             for (_, pattern, found) in &mut matches {
                 if pattern.matches(&ctx.translated, name) {
-                    found.push(*id);
+                    found.push(id);
                 }
             }
         }

@@ -3520,11 +3520,6 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      in
      let* runtime_checks = runtime_checks_of_postcard ctx st in
      let* files = list_of_postcard file_of_postcard ctx st in
-     let* item_names =
-       list_of_postcard
-         (key_value_pair_of_postcard item_id_of_postcard name_of_postcard)
-         ctx st
-     in
      let* assoc_item_names =
        (fun ctx st ->
          Result.map TraitDeclId.map_of_indexed_list
@@ -3595,7 +3590,6 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           target_information;
           runtime_checks;
           files;
-          item_names;
           assoc_item_names;
           short_names;
           type_decls;

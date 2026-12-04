@@ -441,7 +441,7 @@ impl<'a> ItemDeduplicator<'a> {
                     let facade_id = self.krate.fun_decls.reserve_slot();
                     let facade_decl = group.build_facade_decl(facade_id, self.krate);
                     self.krate
-                        .set_new_item_slot(ItemId::Fun(facade_id), ItemByVal::Fun(facade_decl));
+                        .put_item_back(ItemId::Fun(facade_id), ItemByVal::Fun(facade_decl));
                     // Mark per-target functions as target-dependent.
                     for &id in group.ids.values() {
                         let fun_id = *id.as_fun().unwrap();
@@ -471,12 +471,8 @@ impl<'a> ItemDeduplicator<'a> {
         let canonical = group.canonical_id();
 
         // Remove the target suffix (and do a little sanity check).
-        let mut name = self.krate.item_names.get(&canonical).cloned().unwrap();
+        let name = self.krate.item_name_mut(canonical).unwrap();
         name.pop().unwrap().as_target().unwrap();
-        if let Some(mut canonical_item) = self.krate.get_item_mut(canonical) {
-            canonical_item.item_meta().name = name.clone();
-        }
-        self.krate.item_names.insert(canonical, name);
 
         // Merge per-target layouts into the canonical type.
         if let ItemId::Type(canonical_type_id) = canonical {

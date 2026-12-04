@@ -339,8 +339,7 @@ impl Ty {
         // retrieve the fields from the generics, since substitutions won't work
         // in case `--unbind-item-vars` is set.
         let is_instantiated = translated
-            .item_names
-            .get(&ItemId::Type(tref.id))
+            .get_item_name(tref.id)
             .map(|name| name.elems().any(|elem| elem.is_instantiated()))
             .unwrap_or(false);
         if !is_instantiated {

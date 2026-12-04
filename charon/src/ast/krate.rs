@@ -59,12 +59,6 @@ pub struct TranslatedCrate {
     #[serde_state(stateless)]
     pub files: IndexVec<FileId, File>,
 
-    /// The names of all registered items. Available so we can know the names even of items that
-    /// failed to translate.
-    /// Invariant: after translation, any existing `ItemId` must have an associated name, even
-    /// if the corresponding item wasn't translated.
-    #[serde(with = "SeqHashMapToArray::<ItemId, Name>")]
-    pub item_names: SeqHashMap<ItemId, Name>,
     /// The names of all the registered associated items. Available so we can know the names even
     /// of items that failed to translate.
     /// Invariant: after translation, any existing `AssocItemId` must have an associated name, even
@@ -184,6 +178,7 @@ pub struct ItemMap<I: Idx, T>(IndexMap<I, Result<T, NotTranslated>>);
 /// The kinds of items stored in an [`ItemMap`].
 pub trait HasItemMeta {
     fn item_meta(&self) -> &ItemMeta;
+    fn item_meta_mut(&mut self) -> &mut ItemMeta;
 }
 impl<I: Idx, T> Default for ItemMap<I, T> {
     fn default() -> Self {
@@ -191,7 +186,7 @@ impl<I: Idx, T> Default for ItemMap<I, T> {
     }
 }
 
-impl<I: Idx, T> ItemMap<I, T> {
+impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     /// Get the item with this id, if it was translated.
     pub fn get(&self, id: I) -> Option<&T> {
         self.0.get(id)?.as_ref().ok()
@@ -274,6 +269,27 @@ impl<I: Idx, T> ItemMap<I, T> {
     ) -> IndexMap<I, U> {
         self.0.map_ref_opt(|x| f(x.and_then(|x| x.as_ref().ok())))
     }
+
+    /// The name of the item with this id, whether it was translated or not.
+    pub fn name(&self, id: I) -> Option<&Name> {
+        match self.0.get(id)? {
+            Ok(item) => Some(&item.item_meta().name),
+            Err(not_translated) => Some(&not_translated.name),
+        }
+    }
+    pub fn name_mut(&mut self, id: I) -> Option<&mut Name> {
+        match self.0.get_mut(id)? {
+            Ok(item) => Some(&mut item.item_meta_mut().name),
+            Err(not_translated) => Some(&mut not_translated.name),
+        }
+    }
+    /// Iterate over the names of all the items, whether they were translated or not.
+    pub fn iter_names(&self) -> impl Iterator<Item = (I, &Name)> {
+        self.0.iter_indexed().map(|(id, entry)| match entry {
+            Ok(item) => (id, &item.item_meta().name),
+            Err(not_translated) => (id, &not_translated.name),
+        })
+    }
 }
 
 /// Gives access to all the slots, including empty ones and items that weren't translated.
@@ -284,14 +300,14 @@ impl<I: Idx, T> std::ops::Deref for ItemMap<I, T> {
     }
 }
 
-impl<'a, I: Idx, T> IntoIterator for &'a ItemMap<I, T> {
+impl<'a, I: Idx, T: HasItemMeta> IntoIterator for &'a ItemMap<I, T> {
     type Item = &'a T;
     type IntoIter = Box<dyn DoubleEndedIterator<Item = &'a T> + 'a>;
     fn into_iter(self) -> Self::IntoIter {
         Box::new(self.iter())
     }
 }
-impl<'a, I: Idx, T> IntoIterator for &'a mut ItemMap<I, T> {
+impl<'a, I: Idx, T: HasItemMeta> IntoIterator for &'a mut ItemMap<I, T> {
     type Item = &'a mut T;
     type IntoIter = Box<dyn DoubleEndedIterator<Item = &'a mut T> + 'a>;
     fn into_iter(self) -> Self::IntoIter {
@@ -331,9 +347,8 @@ where
 
 impl TranslatedCrate {
     pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
-        // `unwrap` is ok because we ensure to translate the item name as soon as we create a new
-        // item id.
-        self.item_names.get(&id.into()).unwrap()
+        // `unwrap` is ok because we record the item name as soon as we create a new item id.
+        self.get_item_name(id).unwrap()
     }
     pub fn assoc_item_name(
         &self,
@@ -355,13 +370,6 @@ impl TranslatedCrate {
             .unwrap_or_else(|| self.item_name(id))
     }
 
-    /// Insert a new item into a slot, and record its name in the name map.
-    pub fn set_new_item_slot(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
-        let item = item.into();
-        self.item_names
-            .insert(id, item.as_ref().item_meta().name.clone());
-        self.put_item_back(id, item);
-    }
     pub fn all_items_with_ids(&self) -> impl Iterator<Item = (ItemId, ItemRef<'_>)> {
         self.all_items().map(|item| (item.id(), item))
     }
@@ -483,10 +491,30 @@ macro_rules! mk_index_impls_and_fns {
                 fn item_meta(&self) -> &ItemMeta {
                     &self.item_meta
                 }
+                fn item_meta_mut(&mut self) -> &mut ItemMeta {
+                    &mut self.item_meta
+                }
             }
         )*
 
         impl TranslatedCrate {
+            /// The name of the item with this id, whether it was translated or not.
+            pub fn get_item_name(&self, id: impl Into<ItemId>) -> Option<&Name> {
+                match id.into() {
+                    $(ItemId::$variant(id) => self.$field.name(id),)*
+                }
+            }
+            pub fn item_name_mut(&mut self, id: ItemId) -> Option<&mut Name> {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.name_mut(id),)*
+                }
+            }
+            /// Iterate over the names of all the items, whether they were translated or not.
+            pub fn all_item_names(&self) -> impl Iterator<Item = (ItemId, &Name)> {
+                std::iter::empty()
+                    $(.chain(self.$field.iter_names().map(|(id, name)| (ItemId::$variant(id), name))))*
+            }
+
             pub fn get_item(&self, id: impl Into<ItemId>) -> Option<ItemRef<'_>> {
                 match id.into() {
                     $(ItemId::$variant(id) => self.$field.get(id).map(ItemRef::$variant),)*
@@ -503,7 +531,6 @@ macro_rules! mk_index_impls_and_fns {
             /// See also [`TranslatedCrate::remove_item_temporarily`].
             pub fn remove_item(&mut self, id: ItemId) -> Option<ItemByVal> {
                 self.short_names.swap_remove(&id);
-                self.item_names.swap_remove(&id);
                 match id {
                     $(ItemId::$variant(id) => self.$field.remove_entry(id)?.ok().map(ItemByVal::$variant),)*
                 }

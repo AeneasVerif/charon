@@ -73,16 +73,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
-            .and_then(|id| self.translated.item_names.get(&id))
+            .and_then(|id| self.translated.get_item_name(id))
         {
             Some(name) => name.clone(),
-            None => {
-                let name = self.translate_name(item_src)?;
-                if let Some(trans_id) = trans_id.as_item() {
-                    self.translated.item_names.insert(trans_id, name.clone());
-                }
-                name
-            }
+            None => self.translate_name(item_src)?,
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.

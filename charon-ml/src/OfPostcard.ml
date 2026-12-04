@@ -33,7 +33,6 @@ let crate_of_postcard_file (file : string) : (GAst.crate, string) result =
          preset = crate.preset;
          target_information = crate.target_information;
          runtime_checks = crate.runtime_checks;
-         item_names = Meta.AnyDeclIdHashMap.of_list crate.item_names;
          assoc_item_names = crate.assoc_item_names;
          short_names = Meta.AnyDeclIdHashMap.of_list crate.short_names;
          declarations = crate.ordered_decls;

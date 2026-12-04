@@ -4160,7 +4160,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("target_information", target_information);
           ("runtime_checks", runtime_checks);
           ("files", files);
-          ("item_names", item_names);
           ("assoc_item_names", assoc_item_names);
           ("short_names", short_names);
           ("type_decls", type_decls);
@@ -4180,11 +4179,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
         let* files = list_of_json file_of_json ctx files in
-        let* item_names =
-          list_of_json
-            (key_value_pair_of_json item_id_of_json name_of_json)
-            ctx item_names
-        in
         let* assoc_item_names =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
@@ -4252,7 +4246,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              target_information;
              runtime_checks;
              files;
-             item_names;
              assoc_item_names;
              short_names;
              type_decls;
