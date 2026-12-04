@@ -248,15 +248,18 @@ impl Name {
 
     /// Modify each path element of this name.
     pub fn map_elems(&mut self, mut f: impl FnMut(&mut PathElem)) {
-        *self = self
-            .elems()
-            .into_iter()
-            .cloned()
-            .map(|mut elem| {
-                f(&mut elem);
-                elem
-            })
-            .collect();
+        // Doing it this way avoids re-interning :D
+        // This is desirable as visitors use this.
+        fn go(name: &mut Name, f: &mut dyn FnMut(&mut PathElem)) {
+            if let Some(node) = &mut name.0 {
+                let mut node = node.as_mut();
+                // Iterate through the parent first so that if mutating A::B to A'::B',
+                // we don't also intern A::B'.
+                go(&mut node.parent, f);
+                f(&mut node.elem);
+            }
+        }
+        go(self, &mut f)
     }
 
     /// Strip the trailing `PathElem::Target` from a name, if any.
