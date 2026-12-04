@@ -6,6 +6,7 @@ use crate::frontend::prelude::*;
 use charon_lib::ast::HashConsed;
 
 use itertools::Itertools;
+use rustc_hash::FxHashSet as HashSet;
 pub use rustc_middle::mir::Promoted as PromotedId;
 pub use rustc_middle::mir::interpret::AllocId as RAllocId;
 use rustc_middle::ty::CallerBoundsIterator;
@@ -291,6 +292,25 @@ impl rustc_trait_elaboration::ItemId for DefId {
     ) -> ItemPredicates<'tcx, Self> {
         let tcx = s.base().tcx;
         match &self.base {
+            // We give extra clauses to type aliases so that we can resolve the trait refs they mention.
+            DefIdBase::Real(def_id)
+                if self.kind == DefKind::TyAlias && direction == PredicateDirection::Required =>
+            {
+                let predicates: ItemPredicates<'tcx, Self> =
+                    ItemPredicates::defined_on(tcx, s, *def_id, direction);
+                ItemPredicates::new(
+                    self.clone(),
+                    direction,
+                    predicates
+                        .iter()
+                        .map(|pred| (pred.clause, pred.span))
+                        .chain(
+                            self.extra_ty_alias_clauses(s)
+                                .into_iter()
+                                .map(|clause| (clause, tcx.def_span(*def_id))),
+                        ),
+                )
+            }
             DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
             DefIdBase::DerivedItem(base, DerivedItemKind::TraitAliasImpl) => {
                 // The blanket impl requires exactly the predicates the alias promises.
@@ -844,9 +864,51 @@ impl DefId {
         }
     }
 
+    /// Additional clauses we add to type aliases to make them well-formed.
+    fn extra_ty_alias_clauses<'tcx>(&self, s: &impl BaseState<'tcx>) -> Vec<ty::Clause<'tcx>> {
+        let DefIdBase::Real(def_id) = self.base else {
+            unreachable!()
+        };
+        let tcx = s.base().tcx;
+        s.with_item_cache(self, |cache| {
+            cache
+                .alias_clauses
+                .get_or_insert_with(|| {
+                    let alias_ty = tcx
+                        .type_of(def_id)
+                        .instantiate_identity()
+                        .skip_normalization();
+                    let mut clauses = type_alias_trait_clauses(tcx, alias_ty);
+                    let existing: HashSet<_> = tcx
+                        .param_env(def_id)
+                        .caller_bounds()
+                        .all_clauses_interned(tcx)
+                        .iter()
+                        .map(|clause| tcx.anonymize_bound_vars(clause.kind()))
+                        .collect();
+                    clauses.retain(|clause| {
+                        !existing.contains(&tcx.anonymize_bound_vars(clause.kind()))
+                    });
+                    clauses
+                })
+                .clone()
+        })
+    }
+
     pub fn param_env<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::ParamEnv<'tcx> {
         let tcx = s.base().tcx;
         match &self.base {
+            DefIdBase::Real(def_id) if self.kind == DefKind::TyAlias => {
+                let param_env = tcx.param_env(*def_id);
+                param_env_from_clauses(
+                    tcx,
+                    param_env
+                        .caller_bounds()
+                        .all_clauses_interned(tcx)
+                        .iter()
+                        .chain(self.extra_ty_alias_clauses(s)),
+                )
+            }
             DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
                 if self.can_have_generics(s) {
                     tcx.param_env(*def_id)

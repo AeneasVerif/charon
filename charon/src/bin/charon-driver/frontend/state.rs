@@ -110,6 +110,8 @@ mod base {
             HashMap<ty::PolyTraitRef<'tcx>, crate::frontend::traits::TraitProof<'tcx>>,
         /// Generics for this item, if it is virtual.
         pub virtual_generics: Option<rustc_trait_elaboration::GenericParams<'tcx, DefId>>,
+        /// Trait clauses required to make this type alias well-formed.
+        pub alias_clauses: Option<Vec<ty::Clause<'tcx>>>,
     }
 
     #[derive(Clone)]

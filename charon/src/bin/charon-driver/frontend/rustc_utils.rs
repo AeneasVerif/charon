@@ -11,6 +11,84 @@ use rustc_span::kw;
 
 use crate::frontend::prelude::*;
 
+/// Collects the trait clauses needed to make a type alias well-formed, as Rust itself does not
+/// require type aliases to declare the clauses they use.
+pub fn type_alias_trait_clauses<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    alias_ty: ty::Ty<'tcx>,
+) -> Vec<ty::Clause<'tcx>> {
+    use ty::{TypeSuperVisitable, TypeVisitable, Upcast};
+
+    struct Collector<'tcx> {
+        tcx: ty::TyCtxt<'tcx>,
+        clauses: Vec<ty::Clause<'tcx>>,
+        seen: HashSet<ty::Clause<'tcx>>,
+        visited: HashSet<ty::Ty<'tcx>>,
+    }
+
+    impl<'tcx> Collector<'tcx> {
+        fn collect(&mut self, clause: ty::TraitClause<'tcx>) {
+            // Make a `for<...>` clause that binds all the regions that escape the clause.
+            let mut regions = HashMap::default();
+            let mut bound_vars = Vec::new();
+            let clause = ty::fold_regions(self.tcx, clause, |region, depth| {
+                let ty::ReBound(ty::BoundVarIndexKind::Bound(db), mut br) = region.kind() else {
+                    return region;
+                };
+                br.var = *regions
+                    .entry((db.shifted_out(depth.as_u32()), br))
+                    .or_insert_with(|| {
+                        let var = ty::BoundVar::from_usize(bound_vars.len());
+                        bound_vars.push(ty::BoundVariableKind::Region(br.kind));
+                        var
+                    });
+                ty::Region::new_bound(self.tcx, depth, br)
+            });
+            let clause =
+                ty::Binder::bind_with_vars(clause, self.tcx.mk_bound_variable_kinds(&bound_vars));
+            let key = self.tcx.anonymize_bound_vars(clause).upcast(self.tcx);
+            if self.seen.insert(key) {
+                self.clauses.push(clause.upcast(self.tcx));
+            }
+        }
+    }
+
+    impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for Collector<'tcx> {
+        fn visit_ty(&mut self, ty: ty::Ty<'tcx>) {
+            if !self.visited.insert(ty) {
+                return;
+            }
+            ty.super_visit_with(self);
+            let (def_id, args) = match ty.kind() {
+                ty::Adt(adt, args) => (adt.did(), *args),
+                ty::Alias(_, alias) if matches!(alias.kind, ty::AliasTyKind::Projection { .. }) => {
+                    self.collect(ty::TraitClause {
+                        trait_ref: alias.trait_ref(self.tcx),
+                        polarity: ty::ClausePolarity::Positive,
+                    });
+                    (alias_ty_kind_def_id(alias.kind), alias.args)
+                }
+                _ => return,
+            };
+            // ADTs and associated types can have their own required trait clauses.
+            for (clause, _) in self.tcx.clauses_of(def_id).instantiate_own(self.tcx, args) {
+                if let Some(clause) = clause.skip_normalization().as_trait_clause() {
+                    self.collect(clause.skip_binder());
+                }
+            }
+        }
+    }
+
+    let mut collector = Collector {
+        tcx,
+        clauses: Vec::new(),
+        seen: HashSet::default(),
+        visited: HashSet::default(),
+    };
+    alias_ty.visit_with(&mut collector);
+    collector.clauses
+}
+
 /// The data of a user annotation, bound in an existentially-quantified binder.
 pub type UserAnnotation<'tcx> = ty::Binder<'tcx, UserAnnotationData<'tcx>>;
 /// The data of a user annotation: for each used projection we get the type of the corresponding

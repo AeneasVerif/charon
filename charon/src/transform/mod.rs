@@ -13,7 +13,6 @@ pub mod finish_translation {
 /// Passes that compute extra info to be stored in the crate.
 pub mod add_missing_info {
     pub mod add_implied_outlives;
-    pub mod add_missing_alias_clauses;
     pub mod compute_layout_guarantees;
     pub mod compute_short_names;
     pub mod detect_drop_flags;
@@ -134,9 +133,6 @@ pub fn run_transformation_passes(options: &CliOpts, ctx: &mut TransformCtx) {
         global(&simplify_output::lift_associated_item_clauses::Transform),
         // Infer some erased higher-ranked clause arguments.
         global(&add_missing_info::infer_higher_ranked_args::Transform),
-        // Type aliases may use associated types without declaring the corresponding trait
-        // such missing trait clauses.
-        global(&add_missing_info::add_missing_alias_clauses::Transform),
         // Make explicit the outlives predicates implied by type well-formedness.
         global(&add_missing_info::add_implied_outlives::Transform),
     ]);

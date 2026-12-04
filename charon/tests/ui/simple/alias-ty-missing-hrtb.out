@@ -16,6 +16,14 @@ pub trait Sized<Self>
 
 struct () {}
 
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+  _0: A,
+  _1: B,
+}
+
 // Full name: test_crate::HasLifetimeAssoc
 pub trait HasLifetimeAssoc<'a, Self>
 {
@@ -60,6 +68,55 @@ pub type MixedFnAlias<'outer, B>
 where
     TraitClause0: (B: Sized),
     TraitClause1: for<'late> (B: HasMixedLifetimeAssoc<'outer, 'late>), = fn<'late>(TraitClause1<'late>::Assoc)
+
+// Full name: test_crate::RepeatedFnAlias
+pub type RepeatedFnAlias<B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: for<'a> (B: HasLifetimeAssoc<'a>), = (fn<'a>(TraitClause1<'a>::Assoc), fn<'b>(TraitClause1<'b>::Assoc))
+
+// Full name: test_crate::BoundedFnAlias
+pub type BoundedFnAlias<B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: for<'a> (B: HasLifetimeAssoc<'a>), = fn<'b>(TraitClause1<'b>::Assoc)
+
+// Full name: test_crate::HasAssoc
+pub trait HasAssoc<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::NestedProjection
+pub type NestedProjection<B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (B: HasAssoc),
+    TraitClause2: (TraitClause1::Assoc: HasAssoc), = TraitClause2::Assoc
+
+// Full name: test_crate::BoundWithinTrait
+pub type BoundWithinTrait<B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: for<'a> (fn<'b>(&'a B, &'b B): HasAssoc), = fn<'a>(TraitClause1<'a>::Assoc)
+
+// Full name: test_crate::NeedsAssoc
+pub struct NeedsAssoc<'a, B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (B: HasLifetimeAssoc<'a>),
+{
+  _0: TraitClause1::Assoc,
+}
+
+// Full name: test_crate::AdtFnAlias
+pub type AdtFnAlias<B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: for<'a> (B: HasLifetimeAssoc<'a>), = fn<'a>(NeedsAssoc<'a, B>[TraitClause0, TraitClause1<'a>])
 
 
 

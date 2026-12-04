@@ -34,10 +34,6 @@ pub trait Clone<Self>
     non-dyn-compatible
 }
 
-// Full name: alloc::alloc::Global
-#[lang_item(GlobalAlloc)]
-pub struct Global {}
-
 // Full name: alloc::borrow::ToOwned
 #[diagnostic_item("ToOwned")]
 pub trait ToOwned<Self>
@@ -63,56 +59,6 @@ where
   Owned { _0: TraitClause1::Owned },
 }
 
-// Full name: alloc::vec::Vec
-#[diagnostic_item("Vec")]
-pub opaque type Vec<T>
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (type_error("removed allocator parameter"): Sized),
-
-// Full name: alloc::slice::{impl Borrow<[T]> for Vec<T>[TraitClause0, TraitClause1]}::borrow
-pub fn borrow<'_0, T, A>(_1: &'_0 Vec<T>[TraitClause0, TraitClause1]) -> &'_0 [T]
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (A: Sized),
-    Outlives0: (T: '_0),
-    Outlives1: (A: '_0),
-= <opaque>
-
-// Full name: alloc::slice::{impl Borrow<[T]> for Vec<T>[TraitClause0, TraitClause1]}
-impl<T, A> "impl_Borrow_slice_for_Vec" Borrow<[T]> for Vec<T>[TraitClause0, TraitClause1]
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (A: Sized),
-{
-    proof ImpliedClause0: (Vec<T>[TraitClause0, TraitClause1]: MetaSized) = {built_in impl MetaSized for Vec<T>[TraitClause0, TraitClause1]}
-    proof ImpliedClause1: ([T]: MetaSized) = {built_in impl MetaSized for [T]}
-    fn borrow<'_0_1> = borrow<'_0_1, T, A>[TraitClause0, TraitClause1]
-    vtable: lazy
-}
-
-// Full name: alloc::slice::{impl ToOwned for [T]}::to_owned
-pub fn to_owned<'_0, T>(_1: &'_0 [T]) -> Vec<T>[TraitClause0, {built_in impl Sized for Global}]
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (T: Clone),
-    Outlives0: (T: '_0),
-= <opaque>
-
-// Full name: alloc::slice::{impl ToOwned for [T]}
-impl<T> "impl_ToOwned_for_slice" ToOwned for [T]
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (T: Clone),
-{
-    proof ImpliedClause0: ([T]: MetaSized) = {built_in impl MetaSized for [T]}
-    proof ImpliedClause1: (Vec<T>[TraitClause0, {built_in impl Sized for Global}]: Sized) = {built_in impl Sized for Vec<T>[TraitClause0, {built_in impl Sized for Global}]}
-    proof ImpliedClause2: (Vec<T>[TraitClause0, {built_in impl Sized for Global}]: Borrow<[T]>) = impl_Borrow_slice_for_Vec<T, Global>[TraitClause0, {built_in impl Sized for Global}]
-    type Owned = Vec<T>[TraitClause0, {built_in impl Sized for Global}]
-    fn to_owned<'_0_1> = to_owned<'_0_1, T>[TraitClause0, TraitClause1]
-    non-dyn-compatible
-}
-
 // Full name: test_crate::Usize
 pub type Usize = usize
 
@@ -125,13 +71,16 @@ where
 pub type Generic2<'a, T>
 where
     TraitClause0: (T: Sized),
-    TraitClause1: (T: Clone), = Cow<'a, [T]>[{built_in impl MetaSized for [T]}, impl_ToOwned_for_slice<T>[TraitClause0, TraitClause1]]
+    TraitClause1: (T: Clone),
+    TraitClause2: ([T]: MetaSized),
+    TraitClause3: ([T]: ToOwned), = Cow<'a, [T]>[TraitClause2, TraitClause3]
 
 // Full name: test_crate::GenericWithoutBound
 pub type GenericWithoutBound<'a, T>
 where
     TraitClause0: (T: Sized),
-    TraitClause1: ([T]: ToOwned), = Cow<'a, [T]>[{built_in impl MetaSized for [T]}, TraitClause1]
+    TraitClause1: ([T]: MetaSized),
+    TraitClause2: ([T]: ToOwned), = Cow<'a, [T]>[TraitClause1, TraitClause2]
 
 
 

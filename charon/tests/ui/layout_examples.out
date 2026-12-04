@@ -1142,7 +1142,10 @@ enum MaxBitsDiscr {
 //     repr(Rust, discriminant u128),
 
 // Full name: test_crate::SingleVariantButNonZero
-type SingleVariantButNonZero = Result<!, ()>[{built_in impl Sized for !}, {built_in impl Sized for ()}]
+type SingleVariantButNonZero
+where
+    TraitClause0: (!: Sized),
+    TraitClause1: ((): Sized), = Result<!, ()>[{built_in impl Sized for !}, {built_in impl Sized for ()}]
 // layout:
 //     size: 0usize (guaranteed: size_of::<Result<!, ()>[{built_in impl Sized for !}, {built_in impl Sized for ()}]>()),
 //     align: 1usize (guaranteed: align_of::<Result<!, ()>[{built_in impl Sized for !}, {built_in impl Sized for ()}]>()),
