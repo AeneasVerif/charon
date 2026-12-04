@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--opaque crate::opaque
 
 trait Super {

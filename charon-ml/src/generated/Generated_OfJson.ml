@@ -1760,7 +1760,7 @@ and unsizing_metadata_of_json (ctx : of_json_ctx) (js : json) :
         let* _1 = constant_expr_of_json ctx _1 in
         Ok (MetaVTable (_0, _1))
     | `Assoc [ ("VTableUpcast", _0) ] ->
-        let* _0 = list_of_json field_id_of_json ctx _0 in
+        let* _0 = option_of_json (list_of_json field_id_of_json) ctx _0 in
         Ok (MetaVTableUpcast _0)
     | `Assoc [ ("UnsizeClause", _0) ] ->
         let* _0 = trait_ref_of_json ctx _0 in

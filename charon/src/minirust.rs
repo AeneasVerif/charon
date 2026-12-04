@@ -994,7 +994,8 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
                 ));
             }
             UnOp::Cast(CastKind::Unsize(target_ty, UnsizingMetadata::VTableUpcast(path), _)) => {
-                if !path.is_empty() {
+                let keeps_vtable = path.as_ref().is_some_and(|path| path.is_empty());
+                if !keeps_vtable {
                     raise!(span, "MiniRust does not support supertrait vtable upcasts")
                 }
                 return Ok(mb::transmute(operand_value, self.ty(span, target_ty)?));

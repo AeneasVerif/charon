@@ -1,13 +1,63 @@
+# Final LLBC before serialization:
 
-thread 'rustc' panicked at src/bin/charon-driver/translate/translate_bodies.rs:357:67:
-called `Option::unwrap()` on a `None` value
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: Thread panicked when extracting body.
-  --> tests/ui/dyn/upcast-opaque-vtable.rs:10:1
-   |
-10 | / fn upcast(x: &dyn opaque::Sub) -> &dyn Super {
-11 | |     x
-12 | | }
-   | |_^
+opaque type core::marker::MetaSized::{vtable}
 
-ERROR Charon failed to translate this code (1 errors)
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+struct () {}
+
+// Full name: test_crate::Super
+trait Super<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Super::{vtable}
+}
+
+struct test_crate::Super::{vtable} {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)),
+    method_method: fn<'_0_1>(&'_0_1 (dyn Super)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+opaque type test_crate::opaque::Sub::{vtable}
+
+// Full name: test_crate::opaque::Sub
+pub trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super)
+    vtable: test_crate::opaque::Sub::{vtable}
+}
+
+// Full name: test_crate::upcast
+fn upcast<'_0>(x: &'_0 (dyn Sub + '_0)) -> &'_0 (dyn Super + '_0)
+{
+    let mut _0: &'3 (dyn Super + '4); // return
+    let x: &'8 (dyn Sub + '9); // arg #1
+    let mut _2: &'10 (dyn Super + '11); // anonymous local
+    let _3: &'12 (dyn Super + '13); // anonymous local
+    let mut _4: &'14 (dyn Sub + '15); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x) with_metadata(read x.metadata)
+    _3 = unsize_cast<&'17 (dyn Super + '18),  at <unknown>>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'20 (dyn Super + '21),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+
