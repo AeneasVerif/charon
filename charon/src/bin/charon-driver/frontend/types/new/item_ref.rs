@@ -321,7 +321,7 @@ impl<'tcx> ItemRef<'tcx> {
             .unwrap()
             .def_id;
         self.make_derived(s, DerivedItemKind::FnImpl(kind))
-            .make_derived(s, DerivedItemKind::BuiltinMethodImpl(method.sinto(s)))
+            .make_derived(s, DerivedItemKind::BuiltinAssocItemImpl(method.sinto(s)))
     }
 
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).

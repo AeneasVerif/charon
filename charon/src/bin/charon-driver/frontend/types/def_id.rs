@@ -128,9 +128,9 @@ pub enum DerivedItemKind {
     /// The ficticions `drop_glue` method we add to the `Destruct` trait. The `DefId` is that of
     /// the trait.
     DropGlueMethodDef,
-    /// A method of one of our built-in impls. The base `DefId` is that of the impl, and the
-    /// argument `DefId` is that of the method declaration.
-    BuiltinMethodImpl(DefId),
+    /// An associated item of one of our built-in impls. The base `DefId` is that of the impl, and
+    /// the argument `DefId` is that of the item declaration.
+    BuiltinAssocItemImpl(DefId),
     /// A fictitious `impl Destruct for Type` whose `drop_glue` method contains the drop glue code
     /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
     /// that of the ADT or closure.
@@ -138,9 +138,6 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
-    /// The `Output` associated type of an `FnImpl(FnOnce)` derived item. The `DefId` is that of
-    /// the closure etc.
-    FnOnceOutputImpl,
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -172,10 +169,8 @@ impl DerivedItemKind {
                 mutability: Mutability::Not,
                 nested: false,
             },
-            DerivedItemKind::DropGlueMethodDef | DerivedItemKind::BuiltinMethodImpl(_) => {
-                DefKind::AssocFn
-            }
-            DerivedItemKind::FnOnceOutputImpl => DefKind::AssocTy,
+            DerivedItemKind::DropGlueMethodDef => DefKind::AssocFn,
+            DerivedItemKind::BuiltinAssocItemImpl(decl) => decl.kind.clone(),
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
@@ -436,16 +431,12 @@ impl rustc_trait_elaboration::ItemId for DefId {
         impl_generics: ty::GenericArgs<'tcx>,
     ) -> Option<(Self, ty::GenericArgs<'tcx>, bool)> {
         let tcx = s.base().tcx;
-        if let DefIdBase::DerivedItem(base, kind) = &trait_impl.base {
+        if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             let item = match (kind, &self.kind) {
-                (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn) => {
-                    trait_impl
-                        .clone()
-                        .make_derived(DerivedItemKind::BuiltinMethodImpl(self.clone()))
-                }
-                (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {
-                    base.clone().make_derived(DerivedItemKind::FnOnceOutputImpl)
-                }
+                (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn)
+                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => trait_impl
+                    .clone()
+                    .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone())),
                 _ => return None,
             };
             // These items don't have early params of their own.
@@ -718,19 +709,12 @@ impl DefId {
         match self.as_derived() {
             Some(
                 DerivedItemKind::DropGlueMethodDef
-                | DerivedItemKind::BuiltinMethodImpl(_)
+                | DerivedItemKind::BuiltinAssocItemImpl(_)
                 | DerivedItemKind::VTableDropShim,
             ) => {
                 return Some(self.peel_derived().clone());
             }
             Some(DerivedItemKind::VTableMethodShim) => return self.peel_derived().typing_parent(s),
-            Some(DerivedItemKind::FnOnceOutputImpl) => {
-                return Some(
-                    self.peel_derived()
-                        .clone()
-                        .make_derived(DerivedItemKind::FnImpl(ClosureKind::FnOnce)),
-                );
-            }
             _ => {}
         }
         // The other derived items inherit the generic context of their base.
@@ -923,17 +907,21 @@ impl DefId {
                 });
                 ty::EarlyBinder::bind(tcx, ty)
             }
-            DefIdBase::DerivedItem(_, DerivedItemKind::FnOnceOutputImpl) => {
-                let parent = self.typing_parent(s).unwrap();
+            DefIdBase::DerivedItem(parent, DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == DefKind::AssocTy =>
+            {
                 let trait_ref = parent
                     .impl_trait_ref(s)
                     .instantiate_identity()
                     .skip_normalization();
-                let decl_def_id =
-                    tcx.require_lang_item(rustc_attr_ir::LangItem::FnOnceOutput, DUMMY_SP);
                 ty::EarlyBinder::bind(
                     tcx,
-                    ty::Ty::new_projection(tcx, ty::IsRigid::No, decl_def_id, trait_ref.args),
+                    ty::Ty::new_projection(
+                        tcx,
+                        ty::IsRigid::No,
+                        decl.real_rust_def_id(),
+                        trait_ref.args,
+                    ),
                 )
             }
             DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),

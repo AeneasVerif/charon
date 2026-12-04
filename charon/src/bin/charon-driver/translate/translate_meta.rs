@@ -444,15 +444,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                 name.name
                     .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
             }
-            Some(FnOnceOutputImpl) => name
-                .name
-                .push(PathElem::Ident("Output".into(), Disambiguator::ZERO)),
-            Some(BuiltinMethodImpl(method)) => {
-                let elem = if method.as_derived() == Some(&DropGlueMethodDef) {
+            Some(BuiltinAssocItemImpl(item)) => {
+                let elem = if item.as_derived() == Some(&DropGlueMethodDef) {
                     PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
                 } else {
-                    let span = self.def_span(method);
-                    self.path_elem_for_def(span, &TransItemSource::polymorphic(method))?
+                    let span = self.def_span(item);
+                    self.path_elem_for_def(span, &TransItemSource::polymorphic(item))?
                         .unwrap()
                 };
                 name.name.push(elem);
@@ -617,14 +614,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                 .to_string());
         }
 
-        let associated_item = match target_def.kind() {
-            front::FullDefKind::AssocFn(f) => Some(f.associated_item()),
-            front::FullDefKind::AssocConst(c) => Some(c.associated_item()),
-            front::FullDefKind::AssocTy(t) => Some(t.associated_item()),
-            _ => None,
-        };
         if let ContractTarget::Path(_) = target
-            && let Some(associated_item) = associated_item
+            && let Some(associated_item) = target_def.associated_item()
             && let front::AssocItemContainer::TraitContainer { trait_ref } =
                 &associated_item.container
         {

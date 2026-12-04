@@ -633,7 +633,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_vtable_shim_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
             self.translate_vtable_drop_shim_body(span, def, &signature)?
-        } else if let Some(DerivedItemKind::BuiltinMethodImpl(_)) = def.def_id().as_derived() {
+        } else if let Some(DerivedItemKind::BuiltinAssocItemImpl(_)) = def.def_id().as_derived() {
             match def.def_id().peel_derived().as_derived() {
                 Some(DerivedItemKind::FnImpl(kind)) => {
                     let kind = super::translate_closures::translate_closure_kind(kind);

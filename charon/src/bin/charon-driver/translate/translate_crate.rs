@@ -124,9 +124,8 @@ impl<'tcx> TransItemSource<'tcx> {
         let derived = self.def_id().as_derived()?;
         let mut item = self.item.peel_derived(s);
         match derived {
-            front::DerivedItemKind::BuiltinMethodImpl(_)
-            | front::DerivedItemKind::DropGlueMethodDef
-            | front::DerivedItemKind::FnOnceOutputImpl => {
+            front::DerivedItemKind::BuiltinAssocItemImpl(_)
+            | front::DerivedItemKind::DropGlueMethodDef => {
                 let parent = self.def_id().typing_parent(s)?;
                 // These items have no early params of their own so we can keep the args and refer
                 // to their parent.
@@ -150,7 +149,8 @@ impl<'tcx> TransItemSource<'tcx> {
             )
             || (matches!(
                 self.def_id().as_derived(),
-                Some(front::DerivedItemKind::BuiltinMethodImpl(_))
+                Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl))
+                    if decl.kind == front::DefKind::AssocFn
             ) && matches!(
                 self.def_id().peel_derived().as_derived(),
                 Some(front::DerivedItemKind::FnImpl(_))
@@ -594,12 +594,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
 
         let item_def = self.poly_frontend_def(item_def_id)?;
-        let assoc = match item_def.kind() {
-            front::FullDefKind::AssocTy(t) => t.associated_item(),
-            front::FullDefKind::AssocConst(c) => c.associated_item(),
-            front::FullDefKind::AssocFn(f) => f.associated_item(),
-            _ => panic!("Unexpected def for associated item: {item_def:?}"),
-        };
+        let assoc = item_def
+            .associated_item()
+            .expect("expected an associated item");
         let decl_def_id = assoc.implemented_trait_item_id();
 
         if decl_def_id != item_def_id

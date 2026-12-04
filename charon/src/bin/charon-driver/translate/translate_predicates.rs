@@ -92,8 +92,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let method_def_id = destruct_def_id
                     .clone()
                     .make_derived(front::DerivedItemKind::DropGlueMethodDef);
-                let method_item = impl_item
-                    .make_derived(s, front::DerivedItemKind::BuiltinMethodImpl(method_def_id));
+                let method_item = impl_item.make_derived(
+                    s,
+                    front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
+                );
                 Some((impl_item, method_item))
             }
             front::BuiltinTraitData::Other(lang_item) => {

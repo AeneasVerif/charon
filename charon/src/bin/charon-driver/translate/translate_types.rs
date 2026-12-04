@@ -526,14 +526,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         item: &front::ItemRef<'tcx>,
     ) -> Result<Vec<Region>, Error> {
+        let has_own_context = match item.def_id.as_derived() {
+            Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl)) => {
+                decl.kind == front::DefKind::AssocFn
+            }
+            Some(front::DerivedItemKind::VTableDropShim) => true,
+            _ => false,
+        };
         // Other derived items inherit the typing environment of the underlying item.
-        if let Some(kind) = item.def_id.as_derived()
-            && !matches!(
-                kind,
-                front::DerivedItemKind::BuiltinMethodImpl(_)
-                    | front::DerivedItemKind::VTableDropShim
-            )
-        {
+        if item.def_id.as_derived().is_some() && !has_own_context {
             return self
                 .recover_extra_early_regions(span, &item.peel_derived(self.frontend_state()));
         }
@@ -545,13 +546,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 item.def_id.kind,
                 front::DefKind::AnonConst | front::DefKind::PromotedConst
             )
-            && !matches!(
-                item.def_id.as_derived(),
-                Some(
-                    front::DerivedItemKind::BuiltinMethodImpl(_)
-                        | front::DerivedItemKind::VTableDropShim
-                )
-            )
+            && !has_own_context
         {
             return Ok(vec![]);
         }
