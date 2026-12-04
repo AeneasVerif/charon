@@ -1,6 +1,6 @@
 use itertools::Itertools;
 use rustc_middle::ty;
-use rustc_trait_elaboration::ItemId;
+use rustc_trait_elaboration::{ItemId, erase_free_regions};
 
 use super::translate_ctx::*;
 use crate::frontend::{self as front, UnderOwnerState, Visibility};
@@ -850,6 +850,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             .def_id
             .type_of(frontend_state)
             .instantiate(tcx, item.rustc_args(frontend_state));
+        // Lifetimes don't affect layouts. We must erase them because `layout_of` ICEs on escaping
+        // bound regions, which we get e.g. from late-bound regions in signatures like
+        // `fn f(&self) -> Option<&dyn Trait>`.
+        let ty = erase_free_regions(tcx, ty);
         let ty = front::normalize(tcx, ty_env, ty);
         let pseudo_input = ty_env.as_query_input(ty);
         let ptr_size = self.translated.the_target_information().target_pointer_size;
