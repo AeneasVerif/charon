@@ -348,7 +348,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 }
 
                 let mut field_path = thin_vec::ThinVec::new();
-                for &(trait_id, clause_id) in &clause_path {
+                for &(trait_id, clause_id) in clause_path.iter().rev() {
                     if let Ok(ItemRef::TraitDecl(tdecl)) = self.get_or_translate(trait_id.into())
                         && let vtable_decl_id = tdecl.vtable.as_ref().unwrap().id
                         && let Ok(ItemRef::Type(vtable_decl)) =
@@ -799,7 +799,7 @@ impl BodyTransformCtx for BlockTransCtx<'_, '_, '_, '_> {
 }
 
 impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
-    fn missing_ptr_metadata() -> Operand {
+    pub(crate) fn missing_ptr_metadata() -> Operand {
         Operand::Const(ConstantExpr::new(
             ConstantExprKind::Opaque("Missing metadata".to_string()),
             Ty::mk_unit(),
@@ -2016,7 +2016,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         &mut self,
         span: Span,
         func: &mir::Operand<'tcx>,
-        args: &[front::Spanned<mir::Operand<'tcx>>],
+        rustc_args: &[front::Spanned<mir::Operand<'tcx>>],
         destination: &mir::Place<'tcx>,
         target: &Option<mir::BasicBlock>,
         unwind: &mir::UnwindAction,
@@ -2030,7 +2030,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         let on_unwind = self.translate_unwind_action(span, unwind)?;
         // Translate the function operand.
         let op = self.translate_operand(span, func)?;
-        let fn_operand = match op.ty().kind() {
+        let mut fn_operand = match op.ty().kind() {
             // The type of the value is one of the singleton types that corresponds to each
             // function, so we statically know which function is getting called.
             TyKind::FnDef(fn_ptr) => {
@@ -2052,7 +2052,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 op.ty().with_ctx(&self.into_fmt())
             ),
         };
-        let args = self.translate_arguments(span, args)?;
+        let mut args = self.translate_arguments(span, rustc_args)?;
+        self.upcast_virtual_call_receiver(span, op_ty, rustc_args, &mut fn_operand, &mut args)?;
 
         let safety = match op_ty.kind() {
             ty::TyKind::FnDef(def_id, generics) => 'safety_fndef: {
@@ -2135,9 +2136,10 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         target: &mir::BasicBlock,
         unwind: &mir::UnwindAction,
     ) -> Result<TerminatorKind, Error> {
-        let place_ty = place.ty(self.local_decls, self.tcx).ty;
+        let mut place_ty = place.ty(self.local_decls, self.tcx).ty;
+        let mut place = self.translate_place(span, place)?;
+        self.upcast_dyn_drop(span, &mut place_ty, &mut place)?;
         let fn_ptr = self.translate_drop_glue_method_call(span, place_ty)?;
-        let place = self.translate_place(span, place)?;
         let target = self.translate_basic_block_id(*target);
         let on_unwind = self.translate_unwind_action(span, unwind)?;
 

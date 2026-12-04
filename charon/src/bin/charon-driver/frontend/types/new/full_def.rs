@@ -1074,7 +1074,8 @@ impl<'tcx> TraitImpl<'tcx> {
         let s = &s.with_frontend_owner(&self.this.def_id);
         // The environment may lack the predicates needed to prove the trait holds; translating the
         // `dyn Trait` type would then report errors, so we check first.
-        if self.this.def_id.as_derived().is_some()
+        if let Some(kind) = self.this.def_id.as_derived()
+            && *kind != DerivedItemKind::MarkerImpl
             && solve_trait(s, ty::Binder::dummy(self.rustc_trait_ref))
                 .kind
                 .is_error()
@@ -1540,7 +1541,7 @@ fn gen_vtable_sig<'tcx>(
 
 /// The signature of `method_decl` as stored in a vtable, i.e. with its `Self` type replaced by
 /// the given `dyn Trait<..>` type.
-fn vtable_sig_with_dyn_self<'tcx>(
+pub fn vtable_sig_with_dyn_self<'tcx>(
     s: &impl UnderOwnerState<'tcx>,
     method_decl: &AssocFn<'tcx>,
     dyn_self: ty::Ty<'tcx>,

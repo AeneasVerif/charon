@@ -1,0 +1,298 @@
+# Final LLBC before serialization:
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::marker::Send
+#[lang_item(Send)]
+#[diagnostic_item("Send")]
+pub unsafe auto trait Send<Self>
+{
+    proof ImpliedClause0: (Self: Destruct)
+    vtable: core::marker::Send::{vtable}
+}
+
+// Full name: core::ptr::drop_glue
+#[lang_item(DropGlue)]
+unsafe fn drop_glue<'_0, T>(_1: &'_0 mut T)
+where
+    TraitClause0: (T: Destruct),
+    TraitClause1: (T: Destruct),
+    Outlives0: (T: '_0),
+{
+    let mut ret: (); // return
+    let mut _1: &'_0 mut T; // arg #1
+    let mut drop_arg: &'_ mut T; // local
+    let mut drop_ret: (); // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(drop_arg)
+    drop_arg = &mut (*_1)
+    storage_live(drop_ret)
+    drop_ret = TraitClause0::drop_glue<'0>(move drop_arg)
+    ↳⚡ storage_dead(_1)
+        storage_dead(drop_ret)
+        storage_dead(drop_arg)
+        unwind_continue
+    storage_dead(_1)
+    storage_dead(drop_ret)
+    storage_dead(drop_arg)
+    return
+}
+
+// Full name: core::ptr::drop_in_place
+#[diagnostic_item("ptr_drop_in_place")]
+pub unsafe fn drop_in_place<T>(to_drop: *mut T)
+where
+    TraitClause0: (T: Destruct),
+    TraitClause1: (T: Destruct),
+{
+    let mut _0: (); // return
+    let to_drop: *mut T; // arg #1
+    let mut _2: &'1 mut T; // anonymous local
+    let mut _3: &'2 mut T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &mut (*to_drop)
+    _2 = &two-phase-mut (*_3)
+    _0 = drop_glue<'6, T>[TraitClause0, TraitClause0](move _2)
+    ↳⚡ storage_dead(to_drop)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(to_drop)
+    return
+}
+
+// Full name: test_crate::Super
+trait Super<Self>
+{
+    proof ImpliedClause0: (Self: Destruct)
+    vtable: test_crate::Super::{vtable}
+}
+
+struct test_crate::Super::{vtable} {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)),
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: Super)
+    proof ImpliedClause1: (Self: Destruct)
+    vtable: test_crate::Sub::{vtable}
+}
+
+struct test_crate::Sub::{vtable} {
+  size: usize,
+  align: usize,
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
+  super_trait_0: &'static test_crate::Super::{vtable},
+}
+
+// Full name: test_crate::A
+struct A {
+  _0: (dyn Super + Send + 'static),
+}
+
+// Full name: test_crate::A::{impl Destruct for A}::drop_glue
+unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
+{
+    let mut _0: (); // return
+    let _1: &'1 mut A; // arg #1
+    let mut _2: *mut (dyn Super + Send + '3); // anonymous local
+    let mut _3: *mut (dyn Super + '6); // anonymous local
+    let mut drop_arg: &'_ mut (dyn Super + '6); // local
+    let mut drop_ret: (); // local
+    let mut _6: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = &raw mut (*_1)._0 with_metadata(read _1.metadata)
+    _3 = unsize_cast<*mut (dyn Super + '6),  at []>(move _2)
+    storage_live(drop_arg)
+    drop_arg = &mut (*_3) with_metadata(read _3.metadata)
+    storage_live(drop_ret)
+    storage_live(_6)
+    _6 = vtable_lookup<drop>(read drop_arg.metadata)
+    drop_ret = (read _6)<'9>(move drop_arg)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        storage_dead(_6)
+        storage_dead(drop_ret)
+        storage_dead(drop_arg)
+        unwind_continue
+    _0 = ()
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    storage_dead(_6)
+    storage_dead(drop_ret)
+    storage_dead(drop_arg)
+    return
+}
+
+// Full name: test_crate::A::{impl Destruct for A}
+impl "impl_Destruct_for_A" Destruct for A {
+    fn drop_glue<'_0_1> = impl_Destruct_for_A::drop_glue<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::B
+struct B {
+  _0: (dyn Sub + Send + 'static),
+}
+
+// Full name: test_crate::B::{impl Destruct for B}::drop_glue
+unsafe fn impl_Destruct_for_B::drop_glue<'_0>(_1: &'_0 mut B)
+{
+    let mut _0: (); // return
+    let _1: &'1 mut B; // arg #1
+    let mut _2: *mut (dyn Sub + Send + '3); // anonymous local
+    let mut _3: *mut (dyn Sub + '6); // anonymous local
+    let mut drop_arg: &'_ mut (dyn Sub + '6); // local
+    let mut drop_ret: (); // local
+    let mut _6: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = &raw mut (*_1)._0 with_metadata(read _1.metadata)
+    _3 = unsize_cast<*mut (dyn Sub + '6),  at []>(move _2)
+    storage_live(drop_arg)
+    drop_arg = &mut (*_3) with_metadata(read _3.metadata)
+    storage_live(drop_ret)
+    storage_live(_6)
+    _6 = vtable_lookup<drop>(read drop_arg.metadata)
+    drop_ret = (read _6)<'9>(move drop_arg)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        storage_dead(_6)
+        storage_dead(drop_ret)
+        storage_dead(drop_arg)
+        unwind_continue
+    _0 = ()
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    storage_dead(_6)
+    storage_dead(drop_ret)
+    storage_dead(drop_arg)
+    return
+}
+
+// Full name: test_crate::B::{impl Destruct for B}
+impl "impl_Destruct_for_B" Destruct for B {
+    fn drop_glue<'_0_1> = impl_Destruct_for_B::drop_glue<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::C
+struct C {
+  _0: (dyn Sub + 'static),
+}
+
+// Full name: test_crate::C::{impl Destruct for C}::drop_glue
+unsafe fn impl_Destruct_for_C::drop_glue<'_0>(_1: &'_0 mut C)
+{
+    let mut _0: (); // return
+    let _1: &'1 mut C; // arg #1
+    let mut drop_arg: &'_ mut (dyn Sub + '3); // local
+    let mut drop_ret: (); // local
+    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
+
+    storage_live(_0)
+    storage_live(drop_arg)
+    drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
+    storage_live(drop_ret)
+    storage_live(_4)
+    _4 = vtable_lookup<drop>(read drop_arg.metadata)
+    drop_ret = (read _4)<'6>(move drop_arg)
+    ↳⚡ storage_dead(_1)
+        storage_dead(_4)
+        storage_dead(drop_ret)
+        storage_dead(drop_arg)
+        unwind_continue
+    _0 = ()
+    storage_dead(_1)
+    storage_dead(_4)
+    storage_dead(drop_ret)
+    storage_dead(drop_arg)
+    return
+}
+
+// Full name: test_crate::C::{impl Destruct for C}
+impl "impl_Destruct_for_C" Destruct for C {
+    fn drop_glue<'_0_1> = impl_Destruct_for_C::drop_glue<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::f
+unsafe fn f(a: *mut A, b: *mut B, c: *mut C)
+{
+    let mut _0: (); // return
+    let a: *mut A; // arg #1
+    let b: *mut B; // arg #2
+    let c: *mut C; // arg #3
+    let _4: (); // anonymous local
+    let mut _5: *mut A; // anonymous local
+    let _6: (); // anonymous local
+    let mut _7: *mut B; // anonymous local
+    let _8: (); // anonymous local
+    let mut _9: *mut C; // anonymous local
+
+    storage_live(_0)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = copy a
+    _4 = drop_in_place<A>[impl_Destruct_for_A, impl_Destruct_for_A](move _5)
+    ↳⚡ storage_dead(c)
+        storage_dead(b)
+        storage_dead(a)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = copy b
+    _6 = drop_in_place<B>[impl_Destruct_for_B, impl_Destruct_for_B](move _7)
+    ↳⚡ storage_dead(c)
+        storage_dead(b)
+        storage_dead(a)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    storage_live(_8)
+    storage_live(_9)
+    _9 = copy c
+    _8 = drop_in_place<C>[impl_Destruct_for_C, impl_Destruct_for_C](move _9)
+    ↳⚡ storage_dead(c)
+        storage_dead(b)
+        storage_dead(a)
+        unwind_continue
+    storage_dead(_9)
+    storage_dead(_8)
+    _0 = ()
+    storage_dead(c)
+    storage_dead(b)
+    storage_dead(a)
+    return
+}
+
+
+

@@ -120,17 +120,17 @@ trait Join<Self, T>
     proof ImpliedClause2: (Self: Right<T>)
     proof ImpliedClause3: (T: Sized)
     fn join_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Join::{vtable}<T, Self::ImpliedClause1::Left, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause2::Right, Self::ImpliedClause1::ImpliedClause1::Internal>
+    vtable: test_crate::Join::{vtable}<T, Self::ImpliedClause1::Left, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause2::Right>
 }
 
-struct test_crate::Join::{vtable}<T, Ty0, Ty1, Ty2, Ty3> {
+struct test_crate::Join::{vtable}<T, Ty0, Ty1, Ty2> {
   size: usize,
   align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::ImpliedClause1::Internal = Ty1, ImpliedClause1::Left = Ty2, ImpliedClause2::Right = Ty3>)),
-  method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty1, ImpliedClause1::ImpliedClause1::Internal = Ty1, ImpliedClause1::Left = Ty2, ImpliedClause2::Right = Ty3>)) -> (Ty2, Ty3),
+  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)),
+  method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)) -> (Ty1, Ty2),
   super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Left::{vtable}<Ty2, Ty1>,
-  super_trait_2: &'static test_crate::Right::{vtable}<T, Ty3, Ty1>,
+  super_trait_1: &'static test_crate::Left::{vtable}<Ty1, Ty0>,
+  super_trait_2: &'static test_crate::Right::{vtable}<T, Ty2, Ty0>,
 }
 
 // Full name: test_crate::{impl Super<i32> for i32}::super_method
@@ -487,10 +487,10 @@ fn join_method<'_0>(self: &'_0 i32) -> (i32, i32)
 }
 
 // Full name: test_crate::{impl Join<i32> for i32}::join_method::{vtable_method}
-fn impl_Join_i32_for_i32::join_method::{vtable_method}<'_0>(_1: &'_0 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32)
+fn impl_Join_i32_for_i32::join_method::{vtable_method}<'_0>(_1: &'_0 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32)
 {
     let mut _0: (i32, i32); // return
-    let mut _1: &'_0 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '0); // arg #1
+    let mut _1: &'_0 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '0); // arg #1
     let mut _2: &'_0 i32; // anonymous local
 
     storage_live(_0)
@@ -506,10 +506,10 @@ fn impl_Join_i32_for_i32::join_method::{vtable_method}<'_0>(_1: &'_0 (dyn Join<i
 }
 
 // Full name: test_crate::{impl Join<i32> for i32}::{vtable_drop_shim}
-unsafe fn impl_Join_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>))
+unsafe fn impl_Join_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '0); // arg #1
+    let mut dyn_self: &'_0 mut (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '0); // arg #1
     let mut target_self: &'_0 mut i32; // local
 
     storage_live(ret)
@@ -522,7 +522,7 @@ unsafe fn impl_Join_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
 }
 
 // Full name: test_crate::{impl Join<i32> for i32}::{vtable}
-vtable impl_Join_i32_for_i32::{vtable}: test_crate::Join::{vtable}<i32, i32, i32, i32, i32> = test_crate::Join::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Join_i32_for_i32::{vtable_drop_shim}<'_>), method_join_method: fnptr(impl_Join_i32_for_i32::join_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Left_for_i32::{vtable}, super_trait_2: &impl_Right_i32_for_i32::{vtable} }
+vtable impl_Join_i32_for_i32::{vtable}: test_crate::Join::{vtable}<i32, i32, i32, i32> = test_crate::Join::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Join_i32_for_i32::{vtable_drop_shim}<'_>), method_join_method: fnptr(impl_Join_i32_for_i32::join_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Left_for_i32::{vtable}, super_trait_2: &impl_Right_i32_for_i32::{vtable} }
 
 // Full name: test_crate::{impl Join<i32> for i32}
 impl "impl_Join_i32_for_i32" Join<i32> for i32 {
@@ -546,7 +546,7 @@ fn main()
     let mut _4: (i32, i32); // anonymous local
     let mut _5: &'12 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '13); // anonymous local
     let mut _6: &'14 i32; // anonymous local
-    let mut _7: fn<'_0_1>(&'_0_1 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32); // anonymous local
+    let mut _7: fn<'_0_1>(&'_0_1 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32); // anonymous local
     let mut _8: &'15 i32; // anonymous local
     let mut _9: &'26 i32; // anonymous local
     let mut _10: i32; // anonymous local

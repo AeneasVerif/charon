@@ -1,13 +1,15 @@
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
+use rustc_middle::{mir, ty};
 use rustc_span::kw;
 use std::mem;
 
 use super::{
-    translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
-    translate_generics::BindingLevel,
+    translate_bodies::BlockTransCtx, translate_closures::recognize_fn_trait_impl_proof,
+    translate_ctx::*, translate_generics::BindingLevel,
 };
 use crate::frontend as front;
+use crate::frontend::{SInto, UnderOwnerState};
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::FmtWithCtx;
 use charon_lib::ullbc_ast::*;
@@ -195,8 +197,6 @@ pub struct VTableData<'tcx> {
 /// Generate the vtable struct.
 impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// Query whether a trait is dyn compatible.
-    /// TODO(dyn): for now we return `false` if the trait has any associated types, as we don't
-    /// handle associated types in vtables.
     pub fn trait_is_dyn_compatible(&mut self, def_id: &front::DefId) -> bool {
         matches!(
             def_id.kind,
@@ -733,6 +733,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let self_ty =
             self.translate_ty(span, implemented_trait.generic_args[0].as_type().unwrap())?;
+        let Some(dyn_self) = timpl.dyn_self(self.frontend_state()) else {
+            raise_error!(self, span, "non-dyn-compatible vtable")
+        };
+        let TyKind::DynTrait(dyn_ty) = self.translate_ty(span, &dyn_self)?.kind().clone() else {
+            panic!("incorrect `dyn_self`")
+        };
         let trait_ref = self.translate_trait_decl_ref(span, implemented_trait)?;
         let impl_ref = if self.monomorphize() {
             None
@@ -741,6 +747,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         Ok(GlobalSource::VTableInstance {
             self_ty,
+            dyn_ty,
             trait_ref,
             impl_ref,
         })
@@ -1104,5 +1111,167 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         builder.insert_drop(drop_arg, fn_ptr);
 
         Ok(Body::Unstructured(builder.build()))
+    }
+}
+
+impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
+    /// Virtual calls allow calling methods of super traits. Our vtable shims for these
+    /// methods expect a `&dyn Super`, but the call is done with `&dyn Sub`; we thus need
+    /// to introduce an unsizing for the types to match. This also applies for auto-traits:
+    /// if we have `&dyn Super + Auto`, we need an unsizing to get `&dyn Super`.
+    ///
+    /// Desugaring trait object calls is done in `transform_dyn_trait_calls`, however when
+    /// monomorphising we lose information such as associated types, so the upcast done
+    /// here can't be reproduced outside the driver.
+    ///
+    /// ```text
+    /// // x: &dyn Sub, calling `Super::method`
+    /// r := call <dyn Sub as Super>::method(move x)
+    /// // becomes
+    /// x' := unsize_cast<&dyn Super, upcast at [super_trait_0]>(move x)
+    /// r := call <dyn Super as Super>::method(move x')
+    /// ```
+    // TODO(dyn): remove this and handle it in `transform_dyn_trait_calls` once we
+    // figure out trait objects in mono mode.
+    pub(crate) fn upcast_virtual_call_receiver(
+        &mut self,
+        span: Span,
+        fn_ty: ty::Ty<'tcx>,
+        mir_args: &[front::Spanned<mir::Operand<'tcx>>],
+        fn_operand: &mut FnOperand,
+        args: &mut [Operand],
+    ) -> Result<(), Error> {
+        let tcx = self.tcx;
+        let typing_env = self.frontend_state.typing_env();
+        // Check whether this is a virtual call
+        if let ty::TyKind::FnDef(def_id, generics) = *fn_ty.kind()
+            && let generics = generics.skip_binder()
+            && let Ok(Some(instance)) = ty::Instance::try_resolve(tcx, typing_env, def_id, generics)
+            && let ty::InstanceKind::Virtual(..) = instance.def
+            // And whether the trait object already matches, in which case there's nothing to do
+            && let ty::Dynamic(preds, _) = generics.type_at(0).kind()
+            && let trait_id = tcx.parent(def_id)
+            && (preds.principal_def_id() != Some(trait_id) || preds.auto_traits().next().is_some())
+        {
+            // get the `&dyn Super`
+            let trait_ref = ty::TraitRef::from_assoc(tcx, trait_id, generics);
+            let dyn_self = front::dyn_self_ty(tcx, typing_env, trait_ref).unwrap();
+
+            // unsize and update the first argument
+            let method_decl: front::DefId = def_id.sinto(&self.frontend_state);
+            let method_decl = self.poly_frontend_def(&method_decl)?;
+            let method_decl = method_decl.kind().as_assoc_fn().unwrap();
+            let shim_sig =
+                front::vtable_sig_with_dyn_self(&self.frontend_state, method_decl, dyn_self);
+            let shim_receiver = tcx.instantiate_bound_regions_with_erased(shim_sig).inputs()[0];
+            let receiver_ty = mir_args[0].node.ty(self.local_decls, tcx);
+            let upcast = self.unsize_cast(span, args[0].clone(), receiver_ty, shim_receiver)?;
+            args[0] = Operand::Move(upcast);
+
+            // update the function
+            let generics =
+                tcx.mk_args_from_iter([dyn_self.into()].into_iter().chain(generics.iter().skip(1)));
+            let item = front::ItemRef::translate(self.frontend_state_with_id(), def_id, generics);
+            *fn_operand = FnOperand::Regular(self.translate_fn_ptr(span, &item)?);
+        }
+        Ok(())
+    }
+
+    /// Like for methods, the drop shim we generate for vtables expects a `dyn Trait`.
+    /// This shim also gets called when dropping `dyn Trait + Auto`, but the types then
+    /// don't match. This function introduces an unsize in that case.
+    ///
+    /// ```text
+    /// // x: &mut Trait + Auto
+    /// drop(move x)
+    /// // becomes
+    /// x' := unsize_cast<&dyn Trait, upcast at []>(move x)
+    /// drop(move x')
+    /// ```
+    // TODO(dyn): this could already go in `transform_dyn_trait_calls` but I'm keeping it
+    // here for consistency with `upcast_virtual_call_receiver`. Move both when possible.
+    pub(crate) fn upcast_dyn_drop(
+        &mut self,
+        span: Span,
+        place_ty: &mut ty::Ty<'tcx>,
+        place: &mut Place,
+    ) -> Result<(), Error> {
+        if let ty::Dynamic(preds, _) = place_ty.kind()
+            && let Some(principal) = preds.principal()
+            && preds.auto_traits().next().is_some()
+        {
+            let tcx = self.tcx;
+            let trait_ref = tcx
+                .instantiate_bound_regions_with_erased(principal)
+                .with_self_ty(tcx, *place_ty);
+            let dyn_self = front::dyn_self_ty(tcx, self.frontend_state.typing_env(), trait_ref)
+                .expect("the principal trait of a `dyn` must be dyn-compatible");
+            let ptr_ty = ty::Ty::new_mut_ptr(tcx, dyn_self);
+            *place = self.unsize_cast(span, Operand::Move(place.clone()), *place_ty, ptr_ty)?;
+            *place_ty = dyn_self;
+        }
+        Ok(())
+    }
+
+    /// Emits `unsize_cast<tgt_ty>(op)`, where `op` has type `src_ty`, and returns the place holding
+    /// the result.
+    /// If `src_ty` is a bare `dyn Trait` (for by-value receivers and drops), we create a `*mut` pointer
+    /// to `op` and unsize that instead. We then expect `tgt_ty` to already be behind a `*mut` pointer.
+    fn unsize_cast(
+        &mut self,
+        span: Span,
+        mut op: Operand,
+        mut src_ty: ty::Ty<'tcx>,
+        tgt_ty: ty::Ty<'tcx>,
+    ) -> Result<Place, Error> {
+        let is_dyn_place = src_ty.is_trait();
+        // we have `unsize<tgt_ty>((move x): dyn Foo)`, so we go through a mut ptr:
+        // `ptr: *mut dyn Foo = &raw mut x; unsize<*mut tgt_ty>(move ptr)`
+        // This mut ptr gets dereferenced at the end.
+        if is_dyn_place {
+            let Operand::Move(mut place) = op else {
+                raise_error!(self, span, "unexpected unsized `dyn` operand")
+            };
+            // rustc sometimes moves an unsized receiver into an unsized local first,
+            // so we look for the original place (like we do in `transform_dyn_trait_calls`)
+            // TODO(dyn): maybe it'd be worth it to just eliminate these moves in translation?
+            // or really, upstream a fix to remove these, since feature(unsized_locals) is gone!
+            if let PlaceKind::Local(local) = place.kind
+                && let Some(last) = self.statements.last()
+                && let StatementKind::Assign(dest, Rvalue::Use(Operand::Move(src), _)) = &last.kind
+                && dest.local_id() == Some(local)
+            {
+                place = src.clone();
+                self.statements.pop();
+            }
+            let ptr = self.locals.new_var(
+                None,
+                TyKind::RawPtr(place.ty().clone(), RefKind::Mut).into_ty(),
+            );
+            let rvalue = Rvalue::RawPtr {
+                place,
+                kind: RefKind::Mut,
+                ptr_metadata: Self::missing_ptr_metadata(),
+            };
+            self.statements.push(Statement::new(
+                span,
+                StatementKind::Assign(ptr.clone(), rvalue),
+            ));
+            op = Operand::Move(ptr);
+            src_ty = ty::Ty::new_mut_ptr(self.tcx, src_ty);
+            assert!(tgt_ty.is_mutable_ptr(), "unsized val to non-*mut ptr");
+        }
+        let (path, meta) = front::compute_unsizing_metadata(&self.frontend_state, src_ty, tgt_ty);
+        let meta = self.translate_unsizing_metadata(span, &meta)?;
+        let path = self.translate_metadata_path(&path);
+        let tgt_ty = self.translate_rustc_ty(span, &tgt_ty)?;
+        let upcast = self.locals.new_var(None, tgt_ty.clone());
+        let rvalue = Rvalue::UnaryOp(UnOp::Cast(CastKind::Unsize(tgt_ty, meta, path)), op);
+        self.statements.push(Statement::new(
+            span,
+            StatementKind::Assign(upcast.clone(), rvalue),
+        ));
+        // finally, if we introduced a mut ptr indirection, dereference it.
+        Ok(if is_dyn_place { upcast.deref() } else { upcast })
     }
 }
