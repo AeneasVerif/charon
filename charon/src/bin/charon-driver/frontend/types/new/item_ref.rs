@@ -300,6 +300,30 @@ impl<'tcx> ItemRef<'tcx> {
         self.with_def_id(s, &self.def_id.clone().make_derived(kind))
     }
 
+    /// Refer to the derived item which is the `call_*` method of the derived `Fn*` impl.
+    pub fn make_derived_fn_call_method<S: UnderOwnerState<'tcx>>(
+        &self,
+        s: &S,
+        kind: ClosureKind,
+    ) -> Self {
+        use rustc_attr_ir::LangItem;
+        let lang_item = match kind {
+            ClosureKind::Fn => LangItem::Fn,
+            ClosureKind::FnMut => LangItem::FnMut,
+            ClosureKind::FnOnce => LangItem::FnOnce,
+        };
+        let tcx = s.base().tcx;
+        let trait_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
+        let method = tcx
+            .associated_items(trait_id)
+            .in_definition_order()
+            .find(|item| item.is_fn())
+            .unwrap()
+            .def_id;
+        self.make_derived(s, DerivedItemKind::FnImpl(kind))
+            .make_derived(s, DerivedItemKind::BuiltinMethodImpl(method.sinto(s)))
+    }
+
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
         let parent = self.def_id.typing_parent(s)?;

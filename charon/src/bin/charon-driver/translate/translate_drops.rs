@@ -42,7 +42,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
-        let base = def.this().peel_derived(self.frontend_state());
+        let base = def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
         let (front::FullDefKind::Adt(_) | front::FullDefKind::Closure(_)) = def.kind() else {
             return Ok(Body::Missing);

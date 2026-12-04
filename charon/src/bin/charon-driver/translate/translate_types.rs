@@ -530,8 +530,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         if let Some(kind) = item.def_id.as_derived()
             && !matches!(
                 kind,
-                front::DerivedItemKind::FnCallMethodImpl(_)
-                    | front::DerivedItemKind::DropGlueMethodImpl
+                front::DerivedItemKind::BuiltinMethodImpl(_)
                     | front::DerivedItemKind::VTableDropShim
             )
         {
@@ -549,8 +548,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             && !matches!(
                 item.def_id.as_derived(),
                 Some(
-                    front::DerivedItemKind::FnCallMethodImpl(_)
-                        | front::DerivedItemKind::DropGlueMethodImpl
+                    front::DerivedItemKind::BuiltinMethodImpl(_)
                         | front::DerivedItemKind::VTableDropShim
                 )
             )

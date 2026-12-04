@@ -124,9 +124,8 @@ impl<'tcx> TransItemSource<'tcx> {
         let derived = self.def_id().as_derived()?;
         let mut item = self.item.peel_derived(s);
         match derived {
-            front::DerivedItemKind::DropGlueMethodImpl
+            front::DerivedItemKind::BuiltinMethodImpl(_)
             | front::DerivedItemKind::DropGlueMethodDef
-            | front::DerivedItemKind::FnCallMethodImpl(_)
             | front::DerivedItemKind::FnOnceOutputImpl => {
                 let parent = self.def_id().typing_parent(s)?;
                 // These items have no early params of their own so we can keep the args and refer
@@ -149,11 +148,13 @@ impl<'tcx> TransItemSource<'tcx> {
                 self.def_id().base,
                 front::DefIdBase::DerivedItem(_, front::DerivedItemKind::Initializer)
             )
-            || (self.kind().is_fun_decl()
-                && matches!(
-                    self.def_id().as_derived(),
-                    Some(front::DerivedItemKind::FnCallMethodImpl(_))
-                ))
+            || (matches!(
+                self.def_id().as_derived(),
+                Some(front::DerivedItemKind::BuiltinMethodImpl(_))
+            ) && matches!(
+                self.def_id().peel_derived().as_derived(),
+                Some(front::DerivedItemKind::FnImpl(_))
+            ))
     }
 
     /// Return the frontend `FullDef` for this item.

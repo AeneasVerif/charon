@@ -128,19 +128,16 @@ pub enum DerivedItemKind {
     /// The ficticions `drop_glue` method we add to the `Destruct` trait. The `DefId` is that of
     /// the trait.
     DropGlueMethodDef,
+    /// A method of one of our built-in impls. The base `DefId` is that of the impl, and the
+    /// argument `DefId` is that of the method declaration.
+    BuiltinMethodImpl(DefId),
     /// A fictitious `impl Destruct for Type` whose `drop_glue` method contains the drop glue code
     /// for `Type`: it calls `Drop::drop` for the type and then drops its fields. The `DefId` is
     /// that of the ADT or closure.
     DestructImpl,
-    /// The `drop_glue` method of the fictitious `impl Destruct for Type` we generate. The `DefId`
-    /// is that of the ADT or closure.
-    DropGlueMethodImpl,
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
-    /// The `call_*` method of the `FnImpl` impl. The `DefId` is that of the closure or synthetic
-    /// `FnPtr` `DefId`.
-    FnCallMethodImpl(ClosureKind),
     /// The `Output` associated type of an `FnImpl(FnOnce)` derived item. The `DefId` is that of
     /// the closure etc.
     FnOnceOutputImpl,
@@ -175,9 +172,9 @@ impl DerivedItemKind {
                 mutability: Mutability::Not,
                 nested: false,
             },
-            DerivedItemKind::DropGlueMethodDef
-            | DerivedItemKind::DropGlueMethodImpl
-            | DerivedItemKind::FnCallMethodImpl(_) => DefKind::AssocFn,
+            DerivedItemKind::DropGlueMethodDef | DerivedItemKind::BuiltinMethodImpl(_) => {
+                DefKind::AssocFn
+            }
             DerivedItemKind::FnOnceOutputImpl => DefKind::AssocTy,
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
@@ -440,23 +437,19 @@ impl rustc_trait_elaboration::ItemId for DefId {
     ) -> Option<(Self, ty::GenericArgs<'tcx>, bool)> {
         let tcx = s.base().tcx;
         if let DefIdBase::DerivedItem(base, kind) = &trait_impl.base {
-            let derived_kind = match kind {
-                DerivedItemKind::FnImpl(kind) => match self.kind {
-                    DefKind::AssocFn => DerivedItemKind::FnCallMethodImpl(kind.clone()),
-                    DefKind::AssocTy if *kind == ClosureKind::FnOnce => {
-                        DerivedItemKind::FnOnceOutputImpl
-                    }
-                    _ => return None,
-                },
-                DerivedItemKind::DestructImpl
-                    if self.as_derived() == Some(&DerivedItemKind::DropGlueMethodDef) =>
-                {
-                    DerivedItemKind::DropGlueMethodImpl
+            let item = match (kind, &self.kind) {
+                (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn) => {
+                    trait_impl
+                        .clone()
+                        .make_derived(DerivedItemKind::BuiltinMethodImpl(self.clone()))
+                }
+                (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {
+                    base.clone().make_derived(DerivedItemKind::FnOnceOutputImpl)
                 }
                 _ => return None,
             };
             // These items don't have early params of their own.
-            return Some((base.clone().make_derived(derived_kind), impl_generics, true));
+            return Some((item, impl_generics, true));
         }
         match self.base {
             DefIdBase::Real(def_id) => {
@@ -723,7 +716,11 @@ impl DefId {
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match self.as_derived() {
-            Some(DerivedItemKind::DropGlueMethodDef | DerivedItemKind::VTableDropShim) => {
+            Some(
+                DerivedItemKind::DropGlueMethodDef
+                | DerivedItemKind::BuiltinMethodImpl(_)
+                | DerivedItemKind::VTableDropShim,
+            ) => {
                 return Some(self.peel_derived().clone());
             }
             Some(DerivedItemKind::VTableMethodShim) => return self.peel_derived().typing_parent(s),
@@ -732,20 +729,6 @@ impl DefId {
                     self.peel_derived()
                         .clone()
                         .make_derived(DerivedItemKind::FnImpl(ClosureKind::FnOnce)),
-                );
-            }
-            Some(DerivedItemKind::FnCallMethodImpl(kind)) => {
-                return Some(
-                    self.peel_derived()
-                        .clone()
-                        .make_derived(DerivedItemKind::FnImpl(kind.clone())),
-                );
-            }
-            Some(&DerivedItemKind::DropGlueMethodImpl) => {
-                return Some(
-                    self.peel_derived()
-                        .clone()
-                        .make_derived(DerivedItemKind::DestructImpl),
                 );
             }
             _ => {}

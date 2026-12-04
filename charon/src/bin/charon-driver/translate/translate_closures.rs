@@ -284,10 +284,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let closure = def.kind().as_closure().unwrap();
         let kind = translate_closure_kind(closure.kind());
 
-        let method_item = def.this().make_derived(
-            self.frontend_state_with_id(),
-            front::DerivedItemKind::FnCallMethodImpl(kind.into()),
-        );
+        let method_item = def
+            .this()
+            .make_derived_fn_call_method(self.frontend_state_with_id(), kind.into());
         let closure_body = self.translate_item(span, &method_item)?;
 
         let fn_once_impl = self.translate_closure_bound_impl_ref(span, def, FnOnce)?;
@@ -361,7 +360,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        let base = def.this().peel_derived(self.frontend_state());
+        let base = def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(def).unwrap();
         match callable.kind() {
@@ -490,10 +489,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   self.call(reborrow, args)
             // }
             (FnMut, Fn) => {
-                let method_item = closure.make_derived(
-                    self.frontend_state_with_id(),
-                    front::DerivedItemKind::FnCallMethodImpl(source_kind.into()),
-                );
+                let method_item = closure
+                    .make_derived_fn_call_method(self.frontend_state_with_id(), source_kind.into());
                 let fun_id: FunDeclId = self.register_item(span, &method_item);
                 let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
                 // TODO: make a trait call to avoid needing to concatenate things ourselves.
@@ -582,10 +579,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         //   let args = (arg0, ..., argN);
         //   closure.call(args)
         // }
-        let method_item = closure_item.make_derived(
-            self.frontend_state_with_id(),
-            front::DerivedItemKind::FnCallMethodImpl(front::ClosureKind::FnOnce),
-        );
+        let method_item = closure_item
+            .make_derived_fn_call_method(self.frontend_state_with_id(), front::ClosureKind::FnOnce);
         let fun_id: FunDeclId = self.register_item(span, &method_item);
         let impl_ref =
             self.translate_callable_impl_ref(span, &closure_item, ClosureKind::FnOnce)?;

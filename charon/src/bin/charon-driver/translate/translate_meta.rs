@@ -447,16 +447,18 @@ impl<'tcx> TranslateCtx<'tcx> {
             Some(FnOnceOutputImpl) => name
                 .name
                 .push(PathElem::Ident("Output".into(), Disambiguator::ZERO)),
-            Some(FnCallMethodImpl(kind)) => {
-                let kind = super::translate_closures::translate_closure_kind(kind);
-                name.name.push(PathElem::Ident(
-                    kind.method_name().into(),
-                    Disambiguator::ZERO,
-                ));
+            Some(BuiltinMethodImpl(method)) => {
+                let elem = if method.as_derived() == Some(&DropGlueMethodDef) {
+                    PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
+                } else {
+                    let span = self.def_span(method);
+                    self.path_elem_for_def(span, &TransItemSource::polymorphic(method))?
+                        .unwrap()
+                };
+                name.name.push(elem);
             }
             Some(kind) => {
                 let elem = match kind {
-                    DropGlueMethodImpl => BuiltinPathElem::DropGlue,
                     ClosureAsFnCast => BuiltinPathElem::ClosureAsFn,
                     VTableDef | VTableImpl => BuiltinPathElem::VTable,
                     VTableMethodShim => BuiltinPathElem::VTableMethod,
@@ -636,9 +638,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         } else {
             let target_item = match target_def.kind() {
                 // Point at the method that contains the closure code.
-                front::FullDefKind::Closure(c) => &target_def.this().make_derived(
+                front::FullDefKind::Closure(c) => &target_def.this().make_derived_fn_call_method(
                     &self.frontend_state.with_frontend_owner(&target_def_id),
-                    front::DerivedItemKind::FnCallMethodImpl(c.kind().clone()),
+                    c.kind().clone(),
                 ),
                 _ => target_def.this(),
             };
