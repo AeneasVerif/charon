@@ -391,6 +391,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             &["--lib".to_owned()],
             Success,
         ),
+        mktest("cdylib-dep", root.join("cdylib-dep"), &[], &[], Success),
     ];
 
     let args = libtest_mimic::Arguments::from_args();
