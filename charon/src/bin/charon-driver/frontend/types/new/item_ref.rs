@@ -272,6 +272,16 @@ impl<'tcx> ItemRef<'tcx> {
         self.rustc_args
     }
 
+    /// Whether the where clauses of the item, instantiated with these args, cannot hold.
+    pub fn has_impossible_clauses<S: BaseState<'tcx>>(&self, s: &S) -> bool {
+        let def_id = self.def_id.derived_base();
+        def_id.as_real_def_id().is_some_and(|rust_def_id| {
+            let tcx = s.base().tcx;
+            def_id.can_have_generics(s)
+                && tcx.instantiate_and_check_impossible_clauses((rust_def_id, self.rustc_args))
+        })
+    }
+
     /// Mutate the `DefId`, keeping the same generic args.
     pub fn mutate_def_id<S: BaseState<'tcx>>(&self, s: &S, f: impl FnOnce(&mut DefId)) -> Self {
         let mut contents = self.contents().clone();

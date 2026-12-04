@@ -48,10 +48,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(Body::Missing);
         };
 
-        let body = def
-            .this()
-            .derived_base(self.frontend_state())
-            .drop_glue_shim(self.frontend_state());
+        let body = def.drop_glue_shim(self.frontend_state());
         Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
     }
 

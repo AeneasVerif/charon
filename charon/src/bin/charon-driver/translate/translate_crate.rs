@@ -432,12 +432,16 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
         let item_src = if self.options.monomorphize_with_frontend {
             let s = self.frontend_state.with_frontend_owner(def_id);
-            if !def_id.has_generics(&s) {
+            if !def_id.has_generics(&s)
+                && let item = front::ItemRef::identity(&s, def_id.clone())
+                // Monomorphic items resolve traits in the empty environment, which is only valid
+                // if their clauses hold.
+                && !item.has_impossible_clauses(&s)
+            {
                 // Monomorphize this item and the items it depends on.
-                let item = front::ItemRef::identity(&s, def_id.clone());
                 TransItemSource::monomorphic(&item)
             } else {
-                // Skip polymorphic items.
+                // Skip polymorphic items and items with impossible clauses.
                 return None;
             }
         } else {
@@ -556,7 +560,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             .translated
             .assoc_item_names
             .get_or_insert_with(trait_id, Default::default);
-        for item in t.items(&self.frontend_state) {
+        for item in t.items(&trait_def.owner_state(&self.frontend_state)) {
             let name = TraitItemName(
                 item.name
                     .as_ref()
