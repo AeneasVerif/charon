@@ -227,6 +227,9 @@ pub enum DerivedItemKind {
     FnImpl(ClosureKind),
     /// A built-in impl whose only generated method is a rustc shim.
     ShimImpl(ShimTrait),
+    /// The impl of `Coroutine`, `Future`, `Iterator` or `AsyncIterator` for a coroutine.
+    /// The `DefId` is that of the coroutine.
+    CoroutineImpl,
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -274,7 +277,8 @@ impl DerivedItemKind {
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
-            | DerivedItemKind::ShimImpl(_) => DefKind::TraitImpl,
+            | DerivedItemKind::ShimImpl(_)
+            | DerivedItemKind::CoroutineImpl => DefKind::TraitImpl,
         }
     }
 }
@@ -596,6 +600,12 @@ impl rustc_trait_elaboration::ItemId for DefId {
                 }
                 (DerivedItemKind::ShimImpl(shim), DefKind::Fn(FnKind::Assoc))
                     if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
+                (DerivedItemKind::CoroutineImpl, DefKind::Ty(TyDefKind::Assoc)) => {}
+                (DerivedItemKind::CoroutineImpl, DefKind::Fn(FnKind::Assoc))
+                    if let Some(kind) =
+                        tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
+                        && tcx.lang_items().get(coroutine_lang_items(kind).1)
+                            == self.as_real_def_id() => {}
                 _ => return None,
             };
             let item = trait_impl

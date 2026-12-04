@@ -1,4 +1,3 @@
-//@ known-failure
 //@ revisions=poly,mono
 //@ charon-args=--mir elaborated --reconstruct-matches
 //@[mono] charon-args=--monomorphize

@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--mir elaborated
 //@ rustc-args=--edition=2024
 #![feature(async_iterator, gen_blocks)]

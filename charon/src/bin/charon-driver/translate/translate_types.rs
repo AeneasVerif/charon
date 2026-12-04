@@ -341,8 +341,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             front::TyKind::Infer(_) => {
                 raise_error!(self, span, "Unsupported type: infer type")
             }
-            front::TyKind::Coroutine(..) => {
-                raise_error!(self, span, "Coroutine types are not supported yet")
+            front::TyKind::Coroutine(coroutine) => {
+                TyKind::Adt(self.translate_type_decl_ref(span, &coroutine.item)?)
             }
             front::TyKind::Bound(_) => {
                 raise_error!(self, span, "Unexpected type kind: bound")
@@ -850,6 +850,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // `fn f(&self) -> Option<&dyn Trait>`.
         let ty = erase_free_regions(tcx, ty);
         let ty = front::normalize(tcx, ty_env, ty);
+        // Change the typing mode, to ensure coroutines get layouts. This shouldn't affect other types.
+        let ty_env = ty::TypingEnv::new(ty_env.param_env, ty::TypingMode::Codegen);
         let pseudo_input = ty_env.as_query_input(ty);
         let ptr_size = self.translated.the_target_information().target_pointer_size;
 
@@ -950,6 +952,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         r_abi::TagEncoding::Direct => {
                             let value = if uninhabited {
                                 None
+                            } else if ty.is_coroutine() {
+                                // `tag_for_variant` only supports enums.
+                                let discr = ty.discriminant_for_variant(tcx, id).unwrap();
+                                Some(tag_from_bits(discr.val))
                             } else {
                                 let tag = tcx
                                     .tag_for_variant(ty_env.as_query_input((ty, id)))
@@ -1005,9 +1011,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         vec![]
                     };
 
-                    let field_offsets = variant_layout
-                        .field_offsets
+                    // We include coroutine upvars in all variants
+                    let upvar_offsets = if ty.is_coroutine() {
+                        &offsets.raw[..tag_field.index()]
+                    } else {
+                        &[]
+                    };
+                    let field_offsets = upvar_offsets
                         .iter()
+                        .chain(&variant_layout.field_offsets)
                         .map(|o| OffsetExpr::new(o.bytes()))
                         .collect();
                     variant_layouts[variant_id] = Some(VariantLayout {

@@ -1,13 +1,19 @@
-error: Coroutine types are not supported yet
+error: Coroutines are only supported with `--mir elaborated|optimized`
  --> tests/ui/simple/coroutine.rs:2:1
   |
 2 | pub async fn f() {}
   | ^^^^^^^^^^^^^^^^^^^
 
-error: Coroutines are not supported
+error: Unsupported coroutine drop
+ --> tests/ui/simple/coroutine.rs:2:1
+  |
+2 | pub async fn f() {}
+  | ^^^^^^^^^^^^^^^^^^^
+
+error: Item `test_crate::f::{closure#0}::DestructImpl::BuiltinAssocItemImpl(core::marker::Destruct::DropGlueMethodDef)` caused errors; ignoring.
  --> tests/ui/simple/coroutine.rs:2:18
   |
 2 | pub async fn f() {}
   |                  ^^
 
-ERROR Charon failed to translate this code (2 errors)
+ERROR Charon failed to translate this code (3 errors)

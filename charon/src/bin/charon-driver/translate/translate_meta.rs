@@ -10,6 +10,7 @@ use std::{
     sync::LazyLock,
 };
 
+use super::translate_coroutines::translate_coroutine_kind;
 use super::translate_crate::RustcItem;
 use super::translate_ctx::*;
 use crate::frontend as front;
@@ -332,7 +333,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             // we should be able to extract closures in local let-bindings
             // (i.e., we shouldn't have to introduce top-level let-bindings).
             DefPathItem::Closure => {
-                Some(PathElem::Builtin(BuiltinPathElem::Closure, disambiguator))
+                let elem = match self
+                    .tcx
+                    .coroutine_kind(def_id.derived_base().real_rust_def_id())
+                {
+                    Some(kind) => BuiltinPathElem::Coroutine(translate_coroutine_kind(kind)),
+                    None => BuiltinPathElem::Closure,
+                };
+                Some(PathElem::Builtin(elem, disambiguator))
             }
             // Do nothing, functions in `extern` blocks are in the same namespace as the
             // block.
@@ -463,9 +471,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             // These items keep the base name.
             None | Some(Initializer) => {}
 
-            Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_))) => {
-                if let FnImpl(_) = kind {
-                    let _ = name.name.pop(); // Pop the `{closure}`
+            Some(
+                kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)
+                | CoroutineImpl),
+            ) => {
+                if let FnImpl(_) | CoroutineImpl = kind {
+                    let _ = name.name.pop(); // Pop the `{closure}`/`{async}`/etc
                 }
                 let span = self.def_span(src.def_id());
                 let impl_elem = self.trait_impl_elem(span, src)?;

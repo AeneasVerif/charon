@@ -1,25 +1,37 @@
-error: Coroutine types are not supported yet
+error: Coroutines are only supported with `--mir elaborated|optimized`
  --> tests/ui/regressions/unicode-span-columns.rs:5:37
   |
 5 | fn foo() { let _ = "ééééé"; let _ = async {}; }
   |                                     ^^^^^^^^
 
-error: Coroutines are not supported
+error: Coroutines are only supported with `--mir elaborated|optimized`
+ --> tests/ui/regressions/unicode-span-columns.rs:6:36
+  |
+6 | fn bar() {    let _ = "🦀🦀🦀🦀"; let _ = async {}; }
+  |                                           ^^^^^^^^
+
+error: Unsupported coroutine drop
  --> tests/ui/regressions/unicode-span-columns.rs:5:37
   |
 5 | fn foo() { let _ = "ééééé"; let _ = async {}; }
   |                                     ^^^^^^^^
 
-error: Coroutine types are not supported yet
+error: Item `test_crate::foo::{closure#0}::DestructImpl::BuiltinAssocItemImpl(core::marker::Destruct::DropGlueMethodDef)` caused errors; ignoring.
+ --> tests/ui/regressions/unicode-span-columns.rs:5:37
+  |
+5 | fn foo() { let _ = "ééééé"; let _ = async {}; }
+  |                                     ^^^^^
+
+error: Unsupported coroutine drop
  --> tests/ui/regressions/unicode-span-columns.rs:6:36
   |
 6 | fn bar() {    let _ = "🦀🦀🦀🦀"; let _ = async {}; }
   |                                           ^^^^^^^^
 
-error: Coroutines are not supported
+error: Item `test_crate::bar::{closure#0}::DestructImpl::BuiltinAssocItemImpl(core::marker::Destruct::DropGlueMethodDef)` caused errors; ignoring.
  --> tests/ui/regressions/unicode-span-columns.rs:6:36
   |
 6 | fn bar() {    let _ = "🦀🦀🦀🦀"; let _ = async {}; }
-  |                                           ^^^^^^^^
+  |                                           ^^^^^
 
-ERROR Charon failed to translate this code (4 errors)
+ERROR Charon failed to translate this code (6 errors)

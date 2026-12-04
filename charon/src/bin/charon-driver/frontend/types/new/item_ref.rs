@@ -347,6 +347,16 @@ impl<'tcx> ItemRef<'tcx> {
             .make_derived(s, DerivedItemKind::BuiltinAssocItemImpl(method.sinto(s)))
     }
 
+    /// Refer to the derived item which is the resume method of the derived impl of a coroutine.
+    pub fn make_derived_coroutine_resume_method<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Self {
+        let tcx = s.base().tcx;
+        let kind = tcx.coroutine_kind(self.def_id.real_rust_def_id()).unwrap();
+        let (_, method_lang_item) = coroutine_lang_items(kind);
+        let method = tcx.require_lang_item(method_lang_item, rustc_span::DUMMY_SP);
+        self.make_derived(s, DerivedItemKind::CoroutineImpl)
+            .make_derived(s, DerivedItemKind::BuiltinAssocItemImpl(method.sinto(s)))
+    }
+
     /// The parent of this item if the item inherits the typing context from its parent (e.g. closures and methods).
     pub fn typing_parent<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Option<ItemRef<'tcx>> {
         let parent = self.def_id.typing_parent(s)?;

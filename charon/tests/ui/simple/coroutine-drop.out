@@ -1,37 +1,19 @@
-error: Coroutine types are not supported yet
+error: Coroutines are only supported with `--mir elaborated|optimized`
  --> tests/ui/simple/coroutine-drop.rs:4:1
   |
 4 | async fn future() {}
   | ^^^^^^^^^^^^^^^^^^^^
 
-error: Coroutines are not supported
+error: Unsupported coroutine drop
+ --> tests/ui/simple/coroutine-drop.rs:4:1
+  |
+4 | async fn future() {}
+  | ^^^^^^^^^^^^^^^^^^^^
+
+error: Item `test_crate::future::{closure#0}::DestructImpl::BuiltinAssocItemImpl(core::marker::Destruct::DropGlueMethodDef)` caused errors; ignoring.
  --> tests/ui/simple/coroutine-drop.rs:4:19
   |
 4 | async fn future() {}
   |                   ^^
 
-error: Coroutine types are not supported yet
- --> tests/ui/simple/coroutine-drop.rs:7:9
-  |
-7 |     let _future = future();
-  |         ^^^^^^^
-
-error: Coroutine types are not supported yet
- --> tests/ui/simple/coroutine-drop.rs:8:1
-  |
-8 | }
-  | ^
-
-error: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
- --> tests/ui/simple/coroutine-drop.rs:8:1
-  |
-8 | }
-  | ^
-
-error: Error during trait resolution: found a built-in trait impl we did not recognize: core::marker::Destruct (lang_item=Some("destruct"))
- --> tests/ui/simple/coroutine-drop.rs:8:1
-  |
-8 | }
-  | ^
-
-ERROR Charon failed to translate this code (6 errors)
+ERROR Charon failed to translate this code (3 errors)
