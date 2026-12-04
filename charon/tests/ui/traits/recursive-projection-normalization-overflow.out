@@ -1,18 +1,121 @@
-error[E0275]: overflow evaluating the requirement `<S as FilterDsl<P>>::Output == _`
+# Final LLBC before serialization:
 
-error: The frontend panicked when translating `test_crate::Filter`.
-  --> tests/ui/traits/recursive-projection-normalization-overflow.rs:20:1
-   |
-20 | type Filter<S, P> = <S as FilterDsl<P>>::Output;
-   | ^^^^^^^^^^^^^^^^^
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-error: Item `test_crate::Filter` caused errors; ignoring.
-  --> tests/ui/traits/recursive-projection-normalization-overflow.rs:20:1
-   |
-20 | type Filter<S, P> = <S as FilterDsl<P>>::Output;
-   | ^^^^^^^^^^^^^^^^^
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: aborting due to 1 previous error
+struct () {}
 
-For more information about this error, try `rustc --explain E0275`.
-ERROR Code failed to compile
+// Full name: test_crate::Query
+trait Query<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Query::{vtable}
+}
+
+// Full name: test_crate::AsQuery
+trait AsQuery<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Query: Sized)
+    proof ImpliedClause2: (Self::Query: Query)
+    type Query
+    vtable: test_crate::AsQuery::{vtable}<Self::Query>
+}
+
+// Full name: test_crate::{impl AsQuery for T}
+impl<T> "impl_AsQuery_for_T" AsQuery for T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Query),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    proof ImpliedClause1: (T: Sized) = TraitClause0
+    proof ImpliedClause2: (T: Query) = TraitClause1
+    type Query = T
+    vtable: lazy
+}
+
+// Full name: test_crate::Table
+trait Table<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: AsQuery)
+    vtable: test_crate::Table::{vtable}<Self::ImpliedClause1::Query>
+}
+
+// Full name: test_crate::FilterDsl
+trait FilterDsl<Self, P>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (P: Sized)
+    proof ImpliedClause2: (Self::Output: Sized)
+    type Output
+    vtable: test_crate::FilterDsl::{vtable}<P, Self::Output>
+}
+
+// Full name: test_crate::Filter
+type Filter<S, P>
+where
+    TraitClause0: (S: Sized),
+    TraitClause1: (P: Sized),
+    TraitClause2: (S: FilterDsl<P>), = TraitClause2::Output
+
+// Full name: test_crate::{impl FilterDsl<P> for T}
+impl<T, P> "impl_FilterDsl_for_T" FilterDsl<P> for T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (P: Sized),
+    TraitClause2: (T: Table),
+    TraitClause3: (TraitClause2::ImpliedClause1::Query: FilterDsl<P>),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    proof ImpliedClause1: (P: Sized) = TraitClause1
+    proof ImpliedClause2: (TraitClause3::Output: Sized) = TraitClause3::ImpliedClause2
+    type Output = TraitClause3::Output
+    vtable: lazy
+}
+
+// Full name: test_crate::ConcreteQuery
+struct ConcreteQuery {}
+
+// Full name: test_crate::{impl Query for ConcreteQuery}
+impl "impl_Query_for_ConcreteQuery" Query for ConcreteQuery {
+    proof ImpliedClause0: (ConcreteQuery: MetaSized) = {built_in impl MetaSized for ConcreteQuery}
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl FilterDsl<P> for ConcreteQuery}
+impl<P> "impl_FilterDsl_for_ConcreteQuery" FilterDsl<P> for ConcreteQuery
+where
+    TraitClause0: (P: Sized),
+{
+    proof ImpliedClause0: (ConcreteQuery: MetaSized) = {built_in impl MetaSized for ConcreteQuery}
+    proof ImpliedClause1: (P: Sized) = TraitClause0
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    type Output = ()
+    vtable: lazy
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+
+

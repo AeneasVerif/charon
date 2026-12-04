@@ -1,4 +1,3 @@
-//@ known-failure
 //@ rustc-args=-Znext-solver=coherence
 
 trait Query {}
