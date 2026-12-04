@@ -528,7 +528,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     ) -> Result<Vec<Region>, Error> {
         let has_own_context = match item.def_id.as_derived() {
             Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl)) => {
-                decl.kind == front::DefKind::AssocFn
+                decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
             }
             Some(front::DerivedItemKind::VTableDropShim) => true,
             _ => false,
@@ -544,7 +544,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         if !item.def_id.is_typeck_child(self.frontend_state())
             && !matches!(
                 item.def_id.kind,
-                front::DefKind::AnonConst | front::DefKind::PromotedConst
+                front::DefKind::Const(
+                    front::ConstKind::AnonConst | front::ConstKind::PromotedConst
+                )
             )
             && !has_own_context
         {

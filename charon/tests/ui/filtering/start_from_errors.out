@@ -12,7 +12,7 @@ error: failed to resolve item path `module2`: path `module2` does not correspond
 28 | }
    |  ^
 
-error: Cannot register item `core::ops::deref::Deref::Target` with kind `AssocTy`
+error: Cannot register item `core::ops::deref::Deref::Target` with kind `Ty(Assoc)`
  --> /rustc/library/core/src/ops/deref.rs:144:5
 
 error: failed to resolve item path `{impl crate::Type}`: `--start-from` does not support inherent impls
