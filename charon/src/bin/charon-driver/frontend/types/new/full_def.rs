@@ -36,6 +36,8 @@ impl ShimTrait {
     pub fn lang_item(self) -> LangItem {
         match self {
             ShimTrait::Clone => LangItem::Clone,
+            ShimTrait::FnAddr => LangItem::FnAddrTrait,
+            ShimTrait::FnPtr => LangItem::FnPtrTrait,
         }
     }
 
@@ -43,6 +45,8 @@ impl ShimTrait {
     pub fn method_lang_item(self) -> LangItem {
         match self {
             ShimTrait::Clone => LangItem::CloneFn,
+            ShimTrait::FnAddr => LangItem::FnAddrAsPtr,
+            ShimTrait::FnPtr => LangItem::FnPtrFromPtr,
         }
     }
 }

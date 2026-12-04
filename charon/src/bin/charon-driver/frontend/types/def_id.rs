@@ -164,6 +164,12 @@ pub enum ShimTrait {
     /// The `Clone` impl that rustc provides for closures, tuples, function items and function
     /// pointers. The `DefId` is that of the closure, function, or synthetic `Tuple`/`FnPtr` `DefId`.
     Clone,
+    /// The `FnAddr` impl that rustc provides for function items and function pointers. The
+    /// `DefId` is that of the function or synthetic `FnPtr` `DefId`.
+    FnAddr,
+    /// The `FnPtr` impl that rustc provides for function pointers. The `DefId` is the synthetic
+    /// `FnPtr` `DefId`.
+    FnPtr,
 }
 
 impl DerivedItemKind {

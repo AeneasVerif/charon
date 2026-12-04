@@ -99,7 +99,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 );
                 Some((impl_item, method_item))
             }
-            front::BuiltinTraitData::Other(Clone) => {
+            front::BuiltinTraitData::Other(lang_item @ (Clone | FnAddrTrait | FnPtrTrait)) => {
+                let shim = match lang_item {
+                    Clone => front::ShimTrait::Clone,
+                    FnAddrTrait => front::ShimTrait::FnAddr,
+                    FnPtrTrait => front::ShimTrait::FnPtr,
+                    _ => unreachable!(),
+                };
                 let ty = trait_proof
                     .pred
                     .frontend_skip_binder_ref()
@@ -114,7 +120,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     // support those for now.
                     _ => ty.callable_item()?.erase(s),
                 };
-                let shim = front::ShimTrait::Clone;
                 let impl_item = item.make_derived(s, front::DerivedItemKind::ShimImpl(shim));
                 let method_def_id = (self.tcx)
                     .require_lang_item(shim.method_lang_item(), rustc_span::DUMMY_SP)
