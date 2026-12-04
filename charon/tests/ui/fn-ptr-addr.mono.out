@@ -53,16 +53,26 @@ pub unsafe trait FnAddr<Self>
 
 struct () {}
 
-// Full name: {impl Clone for fn()}
-impl Clone for fn() {
-    proof ImpliedClause0: (fn(): Sized) = {built_in impl Sized for fn()}
-    non-dyn-compatible
-}
-
 // Full name: core::ptr::non_null::NonNull::<Code>
 #[rustc_nonnull_optimization_guaranteed]
 #[lang_item(NonNull)]
 pub opaque type NonNull::<Code>
+
+// Full name: {impl FnAddr for fn()}::as_ptr::<()>
+fn {impl FnAddr for fn()}::as_ptr::<()>(_1: fn()) -> NonNull::<Code>
+{
+    let mut _0: NonNull::<Code>; // return
+    let _1: fn(); // arg #1
+    let mut _2: *const (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = cast<*const ()>(move _1)
+    _0 = transmute<NonNull::<Code>>(move _2)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
 
 pub fn core::ptr::non_null::{NonNull::<Code>}::addr::<Code>(_1: NonNull::<Code>) -> NonZero::<usize>
 = <opaque>
@@ -81,7 +91,7 @@ pub fn core::ops::function::FnAddr::addr::<fn()>(self: fn()) -> usize
     storage_live(_3)
     storage_live(_4)
     _4 = copy self
-    _3 = {built_in impl FnAddr for fn()}::as_ptr(move _4)
+    _3 = {impl FnAddr for fn()}::as_ptr::<()>(move _4)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_4)
@@ -107,10 +117,24 @@ fn foo()
     return
 }
 
-// Full name: test_crate::foo::{impl Clone for foo}
-impl Clone for foo {
-    proof ImpliedClause0: (foo: Sized) = {built_in impl Sized for foo}
-    non-dyn-compatible
+// Full name: test_crate::foo::{impl FnAddr for foo}::as_ptr
+fn {impl FnAddr for foo}::as_ptr(_1: foo) -> NonNull::<Code>
+{
+    let mut _0: NonNull::<Code>; // return
+    let _1: foo; // arg #1
+    let mut _2: fn(); // anonymous local
+    let mut _3: *const (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = fn_def_to_fn_ptr(move _1)
+    _3 = cast<*const ()>(move _2)
+    _0 = transmute<NonNull::<Code>>(move _3)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 #[lang_item(FnAddrAddrFn)]
@@ -127,7 +151,7 @@ pub fn core::ops::function::FnAddr::addr::<foo>(self: foo) -> usize
     storage_live(_3)
     storage_live(_4)
     _4 = copy self
-    _3 = {built_in impl FnAddr for foo}::as_ptr(move _4)
+    _3 = {impl FnAddr for foo}::as_ptr(move _4)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_4)
