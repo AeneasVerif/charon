@@ -62,7 +62,7 @@ impl File {
 pub struct Loc {
     /// The (1-based) line number.
     pub line: u32,
-    /// The (0-based) column offset.
+    /// The (0-based) column offset, in chars (not bytes nor display width).
     pub col: u32,
 }
 
@@ -397,7 +397,14 @@ impl Loc {
     }
 
     pub fn to_byte(self, source: &str) -> usize {
-        line_to_start_byte(source, self.line as usize) + self.col as usize
+        let line_start = line_to_start_byte(source, self.line as usize);
+        let rest = &source[line_start..];
+        let col_bytes = rest
+            .char_indices()
+            .nth(self.col as usize)
+            .map(|(idx, _)| idx)
+            .unwrap_or(rest.len());
+        line_start + col_bytes
     }
 }
 

@@ -160,10 +160,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
 
         let convert_loc = |pos: rustc_span::BytePos| -> Loc {
-            let (line, _col, col_display) = source_file.lookup_file_pos_with_col_display(pos);
+            let (line, col, _col_display) = source_file.lookup_file_pos_with_col_display(pos);
             Loc {
                 line: line as u32,
-                col: col_display as u32,
+                col: col.0 as u32,
             }
         };
         let beg = convert_loc(span.lo());
