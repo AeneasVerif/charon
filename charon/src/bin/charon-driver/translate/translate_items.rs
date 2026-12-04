@@ -419,7 +419,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .collect(),
         );
         let ptr_metadata = self.translate_ptr_metadata(span, def.this())?;
-        let marker_traits = self.outermost_generics().is_empty().then(|| {
+        // We compute the marker traits. We can not compute markers when the type
+        // is generic (because the answer might depend on the markers of the parameters),
+        // but when the only generics are lifetimes we can, since lifetimes do not affect
+        // the marker traits.
+        let marker_traits = (!def.this().mentions_non_lt_param).then(|| {
             let ty = def.type_of(&self.frontend_state).unwrap();
             let tcx = self.frontend_state.base().tcx;
             let typing_env = self.frontend_state.typing_env();

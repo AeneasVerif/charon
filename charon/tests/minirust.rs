@@ -26,6 +26,7 @@ const FAILURES: &[(&str, &[&str])] = &[
         "unable to translate caller_location to MiniRust",
         &[
             "pass/catch_unwind.rs",
+            "pass/closure_iterator_combinator.rs",
             "pass/ops.rs",
             "pass/ptr.rs",
             "pass/slice.rs",
@@ -46,10 +47,6 @@ const FAILURES: &[(&str, &[&str])] = &[
         &["panic/catch_unwind_abort.rs", "panic/struct_abort.rs"],
     ),
     // Unexpected translation bugs
-    (
-        "missing marker-trait information for this type",
-        &["pass/closure.rs", "pass/closure_iterator_combinator.rs"],
-    ),
     ("has overflowed its stack", &["pass/static.rs"]),
     // Unexpected runtime bugs
     (
