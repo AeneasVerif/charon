@@ -88,11 +88,11 @@ fn main()
     let _10: &'6 u8; // anonymous local
     let mut _11: &'7 u8; // anonymous local
     let mut _12: &'8 u8; // anonymous local
-    let mut _13: &'12 u8; // anonymous local
-    let mut _14: &'19 u8; // anonymous local
-    let mut _15: &'24 u8; // anonymous local
+    let mut _13: &'13 u8; // anonymous local
+    let mut _14: &'21 u8; // anonymous local
+    let mut _15: &'26 u8; // anonymous local
     let mut _16: u8; // anonymous local
-    let mut _17: &'25 u8; // anonymous local
+    let mut _17: &'27 u8; // anonymous local
     let mut _18: u8; // anonymous local
 
     storage_live(_13)
@@ -115,7 +115,7 @@ fn main()
     _12 = move _13
     _5 = &(*_12)
     _4 = &(*_5)
-    _2 = call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'16>(move _3, move _4)
+    _2 = call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'17>(move _3, move _4)
     ↳⚡ storage_dead(_12)
         storage_dead(_11)
         storage_dead(_18)
@@ -136,7 +136,7 @@ fn main()
     storage_dead(_5)
     storage_dead(_2)
     storage_live(g)
-    g = fn_def_to_fn_ptr(const id<'18>)
+    g = fn_def_to_fn_ptr(const id<'19>)
     fake_read(g)
     storage_live(_7)
     storage_live(_8)
@@ -146,7 +146,7 @@ fn main()
     _11 = move _14
     _10 = &(*_11)
     _9 = &(*_10)
-    _7 = call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'23>(move _8, move _9)
+    _7 = call::<fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8><'25>(move _8, move _9)
     ↳⚡ storage_dead(_12)
         storage_dead(_11)
         storage_dead(_18)

@@ -222,7 +222,7 @@ pub fn function_values(value: &'static u32)
     storage_dead(_4)
     storage_dead(_3)
     storage_live(f_6)
-    f_6 = const bar<&'49 u32>[{built_in impl Sized for &'51 u32}]
+    f_6 = const bar<&'44 u32>[{built_in impl Sized for &'46 u32}]
     storage_live(_7)
     storage_live(_8)
     _8 = copy f_6
@@ -235,7 +235,7 @@ pub fn function_values(value: &'static u32)
     storage_dead(_8)
     storage_dead(_7)
     storage_live(f_10)
-    f_10 = fn_def_to_fn_ptr(const bar<&'146 u32>[{built_in impl Sized for &'148 u32}])
+    f_10 = fn_def_to_fn_ptr(const bar<&'112 u32>[{built_in impl Sized for &'114 u32}])
     storage_live(_11)
     storage_live(_12)
     _12 = copy f_10
