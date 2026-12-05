@@ -1252,8 +1252,8 @@ impl<'tcx> AssocFn<'tcx> {
         let tcx = s.base().tcx;
         let method = implemented_trait_item.def_id.as_real_def_id()?;
         let args = implemented_trait_item.rustc_args(s);
-        // The environment may lack the predicates needed to normalize `args`,
-        // in which case `Instance::try_resolve` would ICE.
+        // `Instance::try_resolve` is not meant for polymorphic contexts: it may ICE on an
+        // unnormalizable type. We exit early on unnormalizable types instead.
         let args = tcx
             .try_normalize_erasing_regions(s.typing_env(), ty::Unnormalized::new_wip(args))
             .ok()?;
