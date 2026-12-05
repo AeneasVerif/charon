@@ -544,51 +544,6 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                 TraitProofKind::Dyn(self.resolve_dyn_trait(state, tref))
             }
             Ok(ImplSource::Builtin(_, _)) => 'proof_kind: {
-                // Resolve the predicates implied by the trait.
-                let trait_proofs = self.resolve_item_implied_predicates(
-                    state,
-                    Id::from_rust_def_id(state, trait_def_id),
-                    erase_binder(tcx, tref).args,
-                );
-                let types = tcx
-                    .associated_items(trait_def_id)
-                    .in_definition_order()
-                    .filter(|assoc| matches!(assoc.kind, AssocKind::Type { .. }))
-                    .filter_map(|assoc| {
-                        let ty = Ty::new_projection(
-                            tcx,
-                            ty::IsRigid::No,
-                            assoc.def_id,
-                            erased_tref.skip_binder().args,
-                        );
-                        let ty = crate::erase_and_norm(tcx, self.typing_env, Unnormalized::new(ty));
-                        if let TyKind::Alias(_is_rigid, alias_ty) = ty.kind()
-                            && match alias_ty.kind {
-                                ty::AliasTyKind::Projection { def_id }
-                                | ty::AliasTyKind::Inherent { def_id }
-                                | ty::AliasTyKind::Opaque { def_id }
-                                | ty::AliasTyKind::Free { def_id } => def_id == assoc.def_id,
-                            }
-                        {
-                            // Couldn't normalize the type to anything different than itself;
-                            // this must be a built-in associated type such as
-                            // `DiscriminantKind::Discriminant`.
-                            // We can't return the unnormalized associated type as that would
-                            // make the trait ref contain itself, which would make the frontend's
-                            // `sinto` infrastructure loop. That's ok because we can't provide
-                            // a value for this type other than the associate type alias
-                            // itself.
-                            return None;
-                        }
-                        let trait_proofs = self.resolve_item_implied_predicates(
-                            state,
-                            Id::from_rust_def_id(state, assoc.def_id),
-                            erased_tref.skip_binder().args,
-                        );
-                        Some((assoc.def_id, ty, trait_proofs))
-                    })
-                    .collect();
-
                 let trait_data = if trait_def_id == destruct_trait {
                     let ty = erased_tref.skip_binder().args[0].as_type().unwrap();
                     // Source of truth are `ty::needs_drop_components` and `tcx.needs_drop_raw`.
@@ -647,6 +602,51 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                         return error(msg);
                     }
                 };
+
+                // Resolve the predicates implied by the trait.
+                let trait_proofs = self.resolve_item_implied_predicates(
+                    state,
+                    Id::from_rust_def_id(state, trait_def_id),
+                    erase_binder(tcx, tref).args,
+                );
+                let types = tcx
+                    .associated_items(trait_def_id)
+                    .in_definition_order()
+                    .filter(|assoc| matches!(assoc.kind, AssocKind::Type { .. }))
+                    .filter_map(|assoc| {
+                        let ty = Ty::new_projection(
+                            tcx,
+                            ty::IsRigid::No,
+                            assoc.def_id,
+                            erased_tref.skip_binder().args,
+                        );
+                        let ty = crate::erase_and_norm(tcx, self.typing_env, Unnormalized::new(ty));
+                        if let TyKind::Alias(_is_rigid, alias_ty) = ty.kind()
+                            && match alias_ty.kind {
+                                ty::AliasTyKind::Projection { def_id }
+                                | ty::AliasTyKind::Inherent { def_id }
+                                | ty::AliasTyKind::Opaque { def_id }
+                                | ty::AliasTyKind::Free { def_id } => def_id == assoc.def_id,
+                            }
+                        {
+                            // Couldn't normalize the type to anything different than itself;
+                            // this must be a built-in associated type such as
+                            // `DiscriminantKind::Discriminant`.
+                            // We can't return the unnormalized associated type as that would
+                            // make the trait ref contain itself, which would make the frontend's
+                            // `sinto` infrastructure loop. That's ok because we can't provide
+                            // a value for this type other than the associate type alias
+                            // itself.
+                            return None;
+                        }
+                        let trait_proofs = self.resolve_item_implied_predicates(
+                            state,
+                            Id::from_rust_def_id(state, assoc.def_id),
+                            erased_tref.skip_binder().args,
+                        );
+                        Some((assoc.def_id, ty, trait_proofs))
+                    })
+                    .collect();
                 TraitProofKind::Builtin {
                     trait_data,
                     proofs: trait_proofs,
