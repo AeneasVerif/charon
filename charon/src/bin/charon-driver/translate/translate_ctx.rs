@@ -44,16 +44,13 @@ impl ItemOrModuleKind {
     pub fn from_def_kind(kind: &front::DefKind) -> Option<Self> {
         use front::DefKind::*;
         Some(match kind {
-            Enum | Struct | Union | TyAlias | ForeignTy | AssocTy | Closure | OpaqueTy => {
-                Self::Item(ItemKind::Type)
-            }
-            Fn | AssocFn | Ctor(_, front::CtorKind::Fn) => Self::Item(ItemKind::Fun),
-            Const | Static { .. } | AssocConst | AnonConst | PromotedConst => {
-                Self::Item(ItemKind::Global)
-            }
-            Trait | TraitAlias => Self::Item(ItemKind::TraitDecl),
-            Impl { of_trait: true } => Self::Item(ItemKind::TraitImpl),
-            Impl { of_trait: false } | Mod | ForeignMod => Self::Module,
+            Const(front::ConstKind::Ctor(_)) | Ty(front::TyDefKind::FnPtr) => return None,
+            Adt(_) | Ty(_) | Closure => Self::Item(ItemKind::Type),
+            Fn(_) => Self::Item(ItemKind::Fun),
+            Const(_) | Static { .. } => Self::Item(ItemKind::Global),
+            Trait => Self::Item(ItemKind::TraitDecl),
+            TraitImpl => Self::Item(ItemKind::TraitImpl),
+            InherentImpl | Mod { .. } => Self::Module,
             _ => return None,
         })
     }

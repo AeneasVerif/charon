@@ -690,17 +690,6 @@ impl<'tcx> ParamEnv<'tcx> {
     }
 }
 
-/// The kind of a constant item.
-#[derive(Debug, Clone)]
-pub enum ConstKind {
-    /// Top-level constant: `const CONST: usize = 42;`
-    TopLevel,
-    /// Anonymous constant, e.g. the `1 + 2` in `[u8; 1 + 2]`, or `const { 1 + 2 }`
-    AnonConst,
-    /// A promoted constant, e.g. the `1 + 2` in `&(1 + 2)`
-    PromotedConst,
-}
-
 /// Imbues [`rustc_hir::def::DefKind`] with a lot of extra information.
 #[derive(Debug, Clone, EnumAsInner)]
 #[allow(clippy::large_enum_variant)]
@@ -759,7 +748,7 @@ pub enum FullDefKind<'tcx> {
     LifetimeParam,
 
     // ADT parts
-    /// Refers to the variant definition, [`DefKind::Ctor`] refers to its constructor if it exists.
+    /// Refers to the variant definition, [`FullKind::Ctor`] refers to its constructor if it exists.
     Variant(ParamEnv<'tcx>),
     /// The constructor function of a tuple/unit struct or tuple/unit enum variant.
     Ctor(Ctor<'tcx>),
@@ -1799,7 +1788,7 @@ fn late_bound_for_def<'tcx, S: UnderOwnerState<'tcx>>(
     args: Option<ty::GenericArgs<'tcx>>,
 ) -> Option<LateBinder<()>> {
     let tcx = s.base().tcx;
-    if matches!(def_id.kind, DefKind::Fn | DefKind::AssocFn) {
+    if matches!(def_id.kind, DefKind::Fn(FnKind::TopLevel | FnKind::Assoc)) {
         let sig = if let Some(rust_def_id) = def_id.as_real_def_id() {
             get_method_sig(tcx, s.typing_env(), rust_def_id, args)
         } else {

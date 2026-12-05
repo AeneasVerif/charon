@@ -198,12 +198,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     /// TODO(dyn): for now we return `false` if the trait has any associated types, as we don't
     /// handle associated types in vtables.
     pub fn trait_is_dyn_compatible(&mut self, def_id: &front::DefId) -> bool {
-        matches!(
-            def_id.kind,
-            front::DefKind::Trait | front::DefKind::TraitAlias
-        ) && def_id
-            .as_real_def_id()
-            .is_some_and(|id| self.tcx.is_dyn_compatible(id))
+        matches!(def_id.kind, front::DefKind::Trait)
+            && def_id
+                .as_real_def_id()
+                .is_some_and(|id| self.tcx.is_dyn_compatible(id))
     }
 
     /// Check whether this trait ref is of the form `Self: Trait<...>`.
@@ -833,7 +831,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let methods: IndexVec<TraitMethodId, _> = timpl
             .items(self.frontend_state_with_id())
             .iter()
-            .filter(|item| matches!(item.decl_def_id.kind, front::DefKind::AssocFn))
+            .filter(|item| {
+                matches!(
+                    item.decl_def_id.kind,
+                    front::DefKind::Fn(front::FnKind::Assoc)
+                )
+            })
             .collect();
         let trait_def = self.frontend_def(implemented_trait_ref)?;
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.

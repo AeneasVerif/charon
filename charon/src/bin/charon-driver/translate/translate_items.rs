@@ -1257,7 +1257,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // In not-mono mode, we use the polymorphic item as usual.
             let item_src = TransItemSource::polymorphic(item_def_id);
             match item_def_id.kind {
-                front::DefKind::AssocFn => {
+                front::DefKind::Fn(front::FnKind::Assoc) => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
                     let binder_kind = BinderKind::TraitMethod(trait_id, trait_method_id);
                     let bound_fn_ref = match &impl_item.value {
@@ -1313,7 +1313,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // ones that correspond to unused methods at the end of translation.
                     methods.set_slot_extend(trait_method_id, bound_fn_ref);
                 }
-                front::DefKind::AssocConst => {
+                front::DefKind::Const(front::ConstKind::Assoc) => {
                     let assoc_const_id = *assoc_item_id.as_const().unwrap();
                     let id = self.register_and_enqueue(item_span, item_src);
                     if item_meta.opacity.is_transparent() && impl_item.value.is_some() {
@@ -1338,7 +1338,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     };
                     consts.set_slot_extend(assoc_const_id, gref);
                 }
-                front::DefKind::AssocTy => {
+                front::DefKind::Ty(front::TyDefKind::Assoc) => {
                     let assoc_type_id = *assoc_item_id.as_type().unwrap();
                     let binder_kind = BinderKind::TraitType(trait_id, assoc_type_id);
                     let assoc_ty = match &impl_item.value {
