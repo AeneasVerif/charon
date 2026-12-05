@@ -163,7 +163,7 @@ impl TransformCtx {
                 self.with_def_id(fun_decl_id, is_local, span, |ctx| f(ctx, &mut body));
                 let decl = &mut self.translated.fun_decls[id];
                 decl.body = body;
-                decl.item_meta.has_errors |= self.errors.borrow().item_has_errors(fun_decl_id);
+                self.remove_item_if_errored(id);
             }
         }
     }
@@ -179,8 +179,8 @@ impl TransformCtx {
                 let is_local = decl.item_meta.is_local;
                 let span = decl.item_meta.span;
                 self.with_def_id(fun_decl_id, is_local, span, |ctx| f(ctx, &mut decl));
-                decl.item_meta.has_errors |= self.errors.borrow().item_has_errors(fun_decl_id);
                 self.translated.fun_decls.set_slot(id, decl);
+                self.remove_item_if_errored(id);
             }
         }
     }
@@ -196,8 +196,8 @@ impl TransformCtx {
                 let is_local = decl.item_meta.is_local;
                 let span = decl.item_meta.span;
                 self.with_def_id(type_decl_id, is_local, span, |ctx| f(ctx, &mut decl));
-                decl.item_meta.has_errors |= self.errors.borrow().item_has_errors(type_decl_id);
                 self.translated.type_decls.set_slot(id, decl);
+                self.remove_item_if_errored(id);
             }
         }
     }
@@ -210,9 +210,19 @@ impl TransformCtx {
                 let is_local = decl.as_ref().item_meta().is_local;
                 let span = decl.as_ref().item_meta().span;
                 self.with_def_id(id, is_local, span, |ctx| f(ctx, decl.as_mut()));
-                decl.as_mut().item_meta().has_errors |= self.errors.borrow().item_has_errors(id);
                 self.translated.put_item_back(id, decl);
+                self.remove_item_if_errored(id);
             }
+        }
+    }
+
+    fn remove_item_if_errored(&mut self, id: impl Into<ItemId>) {
+        let id = id.into();
+        if self.errors.borrow().item_has_errors(id)
+            && let Some(name) = self.translated.get_item_name(id).cloned()
+        {
+            self.translated
+                .set_not_translated(id, name, NotTranslatedReason::Error);
         }
     }
 }

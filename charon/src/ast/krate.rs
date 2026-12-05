@@ -219,15 +219,9 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     pub fn set_slot(&mut self, id: I, item: T) {
         self.0.insert(id, Ok(item));
     }
-    /// Record that the item with this id wasn't translated.
+    /// Record that the item with this id isn't translated (yet), and why.
     pub fn set_not_translated(&mut self, id: I, name: Name, reason: NotTranslatedReason) {
         self.0.insert(id, Err(NotTranslated { name, reason }));
-    }
-    /// If the item with this id wasn't translated, record why.
-    pub fn set_not_translated_reason(&mut self, id: I, reason: NotTranslatedReason) {
-        if let Some(Err(not_translated)) = self.0.get_mut(id) {
-            not_translated.reason = reason;
-        }
     }
     pub fn push_with(&mut self, f: impl FnOnce(I) -> T) -> I {
         self.0.push_with(|id| Ok(f(id)))
@@ -535,16 +529,10 @@ macro_rules! mk_index_impls_and_fns {
                     $(ItemId::$variant(id) => self.$field.remove_entry(id)?.ok().map(ItemByVal::$variant),)*
                 }
             }
-            /// Record that the item with this id wasn't translated.
+            /// Record that the item with this id isn't translated (yet), and why.
             pub fn set_not_translated(&mut self, id: ItemId, name: Name, reason: NotTranslatedReason) {
                 match id {
                     $(ItemId::$variant(id) => self.$field.set_not_translated(id, name, reason),)*
-                }
-            }
-            /// If the item with this id wasn't translated, record why.
-            pub fn set_not_translated_reason(&mut self, id: ItemId, reason: NotTranslatedReason) {
-                match id {
-                    $(ItemId::$variant(id) => self.$field.set_not_translated_reason(id, reason),)*
                 }
             }
             /// Remove this item from the crate without touching the name maps.

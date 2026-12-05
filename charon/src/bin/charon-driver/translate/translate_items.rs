@@ -53,13 +53,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         });
         if let Some(trans_id) = trans_id.as_item()
             && self.errors.borrow().item_has_errors(trans_id)
+            && let Some(name) = self.translated.get_item_name(trans_id).cloned()
         {
-            match self.translated.get_item_mut(trans_id) {
-                Some(mut item) => item.item_meta().has_errors = true,
-                None => self
-                    .translated
-                    .set_not_translated_reason(trans_id, NotTranslatedReason::Error),
-            }
+            self.translated
+                .set_not_translated(trans_id, name, NotTranslatedReason::Error);
         }
         // We must be careful not to early-return from this function to not unbalance the stack.
         self.translate_stack.pop();
@@ -84,7 +81,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             // Don't even start translating the item. In particular don't call `frontend_def` on it.
             if let Some(id) = trans_id.as_item() {
                 self.translated
-                    .set_not_translated_reason(id, NotTranslatedReason::Excluded);
+                    .set_not_translated(id, name, NotTranslatedReason::Excluded);
             }
             return Ok(());
         }
@@ -92,8 +89,11 @@ impl<'tcx> TranslateCtx<'tcx> {
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             if let Some(id) = trans_id.as_item() {
-                self.translated
-                    .set_not_translated_reason(id, NotTranslatedReason::Excluded);
+                self.translated.set_not_translated(
+                    id,
+                    item_meta.name,
+                    NotTranslatedReason::Excluded,
+                );
             }
             return Ok(());
         }

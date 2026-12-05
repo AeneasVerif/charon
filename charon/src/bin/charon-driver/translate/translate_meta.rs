@@ -1127,7 +1127,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             opacity,
             lang_item,
             diagnostic_item,
-            has_errors: false,
         }
     }
 }
