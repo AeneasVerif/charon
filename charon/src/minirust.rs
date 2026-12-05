@@ -163,7 +163,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
 
     fn translate(&self) -> Result<mini::Program> {
         let mut functions: mini::Map<mini::FnName, mini::Function> = Default::default();
-        for (id, fdecl) in self.krate.fun_decls.iter_enumerated() {
+        for (id, fdecl) in self.krate.fun_decls.iter_indexed() {
             if let FunSource::GlobalInitializer(init) = &fdecl.src
                 && let Some(gdecl) = self.krate.global_decls.get(init.id)
                 && gdecl.global_kind.is_v_table()
@@ -186,7 +186,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
         }
 
         let mut globals: mini::Map<mini::GlobalName, mini::Global> = Default::default();
-        for (id, gdecl) in self.krate.global_decls.iter_enumerated() {
+        for (id, gdecl) in self.krate.global_decls.iter_indexed() {
             if matches!(
                 gdecl.global_kind,
                 GlobalKind::Static {
@@ -203,7 +203,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
         // For MiniRust, traits are basically just their vtables.
         let mut traits: mini::Map<mini::TraitName, mini::Set<mini::TraitMethodName>> =
             mini::Map::new();
-        for (id, tdecl) in self.krate.type_decls.iter_enumerated() {
+        for (id, tdecl) in self.krate.type_decls.iter_indexed() {
             if let TypeSource::VTable { field_map, .. } = &tdecl.src {
                 let methods = field_map
                     .iter_enumerated()
@@ -216,7 +216,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
             }
         }
         let mut vtables: mini::Map<mini::VTableName, mini::VTable> = mini::Map::new();
-        for (id, gdecl) in self.krate.global_decls.iter_enumerated() {
+        for (id, gdecl) in self.krate.global_decls.iter_indexed() {
             if matches!(gdecl.global_kind, GlobalKind::VTable) {
                 vtables.insert(self.vtable_name(id), self.vtable(gdecl)?);
             }

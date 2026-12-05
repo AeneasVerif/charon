@@ -38,22 +38,19 @@ impl TransformPass for Transform {
             .collect_vec();
         let types: HashSet<TypeDeclId> = ctx
             .translated
-            .item_names
-            .iter()
+            .type_decls
+            .iter_names()
             .filter(|(_, name)| types.iter().any(|p| p.matches(&ctx.translated, name)))
-            .filter_map(|(id, _)| id.as_type())
-            .copied()
+            .map(|(id, _)| id)
             .collect();
 
         for &id in &types {
             if let Some(tdecl) = ctx.translated.type_decls.get_mut(id) {
                 if tdecl.generics.types.is_empty() {
                     // We monomorpohized this type.
-                    let args = tdecl.item_meta.name.mono_args_mut().unwrap();
-                    args.types.pop().unwrap();
-                    ctx.translated
-                        .item_names
-                        .insert(id.into(), tdecl.item_meta.name.clone());
+                    let mut mono = tdecl.item_meta.name.pop().unwrap();
+                    mono.as_monomorphized_mut().unwrap().types.pop().unwrap();
+                    tdecl.item_meta.name.push(mono);
                 } else {
                     struct SubstWithErrorVisitor(TypeVarId);
                     impl VarsVisitor for SubstWithErrorVisitor {

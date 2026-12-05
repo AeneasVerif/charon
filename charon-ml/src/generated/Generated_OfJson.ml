@@ -3116,7 +3116,6 @@ and item_meta_of_json (ctx : of_json_ctx) (js : json) :
           ("opacity", opacity);
           ("lang_item", lang_item);
           ("diagnostic_item", diagnostic_item);
-          ("has_errors", has_errors);
         ] ->
         let* name = name_of_json ctx name in
         let* span = span_of_json ctx span in
@@ -3130,7 +3129,6 @@ and item_meta_of_json (ctx : of_json_ctx) (js : json) :
         let* diagnostic_item =
           option_of_json string_of_json ctx diagnostic_item
         in
-        let* has_errors = bool_of_json ctx has_errors in
         Ok
           ({
              name;
@@ -3143,7 +3141,6 @@ and item_meta_of_json (ctx : of_json_ctx) (js : json) :
              opacity;
              lang_item;
              diagnostic_item;
-             has_errors;
            }
             : item_meta)
     | _ -> Error "")
@@ -3554,8 +3551,25 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     | `String "SliceLength" -> Ok LayoutValueSliceLength
     | _ -> Error "")
 
-and name_of_json (ctx : of_json_ctx) (js : json) : (name, string) result =
-  combine_error_msgs js __FUNCTION__ (list_of_json path_elem_of_json ctx js)
+and not_translated_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("name", name); ("reason", reason) ] ->
+        let* name = name_of_json ctx name in
+        let* reason = not_translated_reason_of_json ctx reason in
+        Ok ({ name; reason } : not_translated)
+    | _ -> Error "")
+
+and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated_reason, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "NotUsed" -> Ok NotUsed
+    | `String "Excluded" -> Ok Excluded
+    | `String "Error" -> Ok Error
+    | `String "Removed" -> Ok Removed
+    | _ -> Error "")
 
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
     (offset_expr, string) result =
@@ -4143,7 +4157,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("target_information", target_information);
           ("runtime_checks", runtime_checks);
           ("files", files);
-          ("item_names", item_names);
           ("assoc_item_names", assoc_item_names);
           ("short_names", short_names);
           ("type_decls", type_decls);
@@ -4163,11 +4176,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
         let* files = list_of_json file_of_json ctx files in
-        let* item_names =
-          list_of_json
-            (key_value_pair_of_json item_id_of_json name_of_json)
-            ctx item_names
-        in
         let* assoc_item_names =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
@@ -4183,35 +4191,40 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* type_decls =
           (fun ctx js ->
             Result.map TypeDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json type_decl_id_of_json type_decl_of_json
+              (opt_indexed_map_of_json type_decl_id_of_json
+                 (result_of_json type_decl_of_json not_translated_of_json)
                  ctx js))
             ctx type_decls
         in
         let* fun_decls =
           (fun ctx js ->
             Result.map FunDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json fun_decl_id_of_json fun_decl_of_json ctx
-                 js))
+              (opt_indexed_map_of_json fun_decl_id_of_json
+                 (result_of_json fun_decl_of_json not_translated_of_json)
+                 ctx js))
             ctx fun_decls
         in
         let* global_decls =
           (fun ctx js ->
             Result.map GlobalDeclId.map_of_indexed_list
               (opt_indexed_map_of_json global_decl_id_of_json
-                 global_decl_of_json ctx js))
+                 (result_of_json global_decl_of_json not_translated_of_json)
+                 ctx js))
             ctx global_decls
         in
         let* trait_decls =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_decl_id_of_json trait_decl_of_json
+              (opt_indexed_map_of_json trait_decl_id_of_json
+                 (result_of_json trait_decl_of_json not_translated_of_json)
                  ctx js))
             ctx trait_decls
         in
         let* trait_impls =
           (fun ctx js ->
             Result.map TraitImplId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_impl_id_of_json trait_impl_of_json
+              (opt_indexed_map_of_json trait_impl_id_of_json
+                 (result_of_json trait_impl_of_json not_translated_of_json)
                  ctx js))
             ctx trait_impls
         in
@@ -4230,7 +4243,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              target_information;
              runtime_checks;
              files;
-             item_names;
              assoc_item_names;
              short_names;
              type_decls;
@@ -4399,6 +4411,24 @@ and variant_layout_of_json (ctx : of_json_ctx) (js : json) :
         in
         Ok ({ field_offsets; inhabited; tagger } : variant_layout)
     | _ -> Error "")
+
+(* Names are hash-consed one path element at a time; we turn them back into lists. *)
+and name_of_json (ctx : of_json_ctx) (js : json) : (name, string) result =
+  combine_error_msgs js __FUNCTION__
+    (let name_node_of_json ctx js =
+       match js with
+       | `Assoc [ ("parent", parent); ("elem", elem) ] ->
+           let* parent = name_of_json ctx parent in
+           let* elem = path_elem_of_json ctx elem in
+           Ok (parent @ [ elem ])
+       | _ -> Error ""
+     in
+     let* name =
+       option_of_json
+         (dedup_val_of_json ctx.name_dedup_tbl name_node_of_json)
+         ctx js
+     in
+     Ok (Option.value name ~default:[]))
 
 (* We record the file in the table of files. *)
 and file_of_json (ctx : of_json_ctx) (js : json) : (file, string) result =

@@ -42,12 +42,6 @@ impl<'a> GenerateCtx<'a> {
             .def_id
     }
 
-    /// List the (recursive) children of this type.
-    pub fn children_of(&self, name: &str) -> HashSet<TypeDeclId> {
-        let start_id = self.id_from_name(name);
-        self.children_of_inner(vec![start_id], |_| true)
-    }
-
     /// List the (recursive) children of these types.
     pub fn children_of_many(&self, names: &[&str]) -> HashSet<TypeDeclId> {
         self.children_of_inner(
@@ -133,6 +127,7 @@ impl<'a> GenerateCtx<'a> {
                 app(&format!("{}_map", self.type_to_ocaml_name(index)), &[ty])
             }
             ir::Ty::Pairs(key, value) => format!("({} * {}) list", arg(key), arg(value)),
+            ir::Ty::Result(ok, err) => app("result", &[ok, err]),
             ir::Ty::Adt(id, args) => {
                 let base = if let Some(tdecl) = self.crate_data.type_decls.get(*id) {
                     self.type_to_ocaml_ident(tdecl)

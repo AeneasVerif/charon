@@ -164,10 +164,18 @@ impl ZipAst for ItemComparer<'_> {
     }
 
     fn visit_name(&mut self, left: &Name, right: &Name) -> ControlFlow<Self::Break> {
+        // Fast path: names are usually identical up to their target suffix.
+        let base = |name: &Name| {
+            name.strip_target_suffix()
+                .map_or_else(|| name.clone(), |(base, _)| base)
+        };
+        if base(left) == base(right) {
+            return ControlFlow::Continue(());
+        }
         let without_target = |elem: &&PathElem| !matches!(elem, PathElem::Target(_));
         self.compare_iters(
-            left.name.iter().filter(without_target),
-            right.name.iter().filter(without_target),
+            left.elems().filter(without_target),
+            right.elems().filter(without_target),
         )
     }
 
@@ -215,7 +223,6 @@ impl ZipAst for ItemComparer<'_> {
             opacity: left_opacity,
             lang_item: left_lang_item,
             diagnostic_item: left_diagnostic_item,
-            has_errors: left_has_errors,
         } = left;
         let ItemMeta {
             name: right_name,
@@ -228,7 +235,6 @@ impl ZipAst for ItemComparer<'_> {
             opacity: right_opacity,
             lang_item: right_lang_item,
             diagnostic_item: right_diagnostic_item,
-            has_errors: right_has_errors,
         } = right;
 
         self.visit(left_name, right_name)?;
@@ -240,7 +246,6 @@ impl ZipAst for ItemComparer<'_> {
         self.visit(left_opacity, right_opacity)?;
         self.visit(left_lang_item, right_lang_item)?;
         self.visit(left_diagnostic_item, right_diagnostic_item)?;
-        self.visit(left_has_errors, right_has_errors)?;
         ControlFlow::Continue(())
     }
 
@@ -358,7 +363,7 @@ impl TargetGroup {
 
         let mut item_meta = canonical.item_meta.clone();
         // Remove the target suffix (and do a little sanity check).
-        item_meta.name.name.pop().unwrap().as_target().unwrap();
+        item_meta.name.pop().unwrap().as_target().unwrap();
 
         FunDecl {
             def_id,
@@ -433,7 +438,7 @@ impl<'a> ItemDeduplicator<'a> {
                     let facade_id = self.krate.fun_decls.reserve_slot();
                     let facade_decl = group.build_facade_decl(facade_id, self.krate);
                     self.krate
-                        .set_new_item_slot(ItemId::Fun(facade_id), ItemByVal::Fun(facade_decl));
+                        .put_item_back(ItemId::Fun(facade_id), ItemByVal::Fun(facade_decl));
                     // Mark per-target functions as target-dependent.
                     for &id in group.ids.values() {
                         let fun_id = *id.as_fun().unwrap();
@@ -463,12 +468,8 @@ impl<'a> ItemDeduplicator<'a> {
         let canonical = group.canonical_id();
 
         // Remove the target suffix (and do a little sanity check).
-        let mut name = self.krate.item_names.get(&canonical).cloned().unwrap();
-        name.name.pop().unwrap().as_target().unwrap();
-        if let Some(mut canonical_item) = self.krate.get_item_mut(canonical) {
-            canonical_item.item_meta().name = name.clone();
-        }
-        self.krate.item_names.insert(canonical, name);
+        let name = self.krate.item_name_mut(canonical).unwrap();
+        name.pop().unwrap().as_target().unwrap();
 
         // Merge per-target layouts into the canonical type.
         if let ItemId::Type(canonical_type_id) = canonical {

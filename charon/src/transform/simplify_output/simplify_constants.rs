@@ -25,18 +25,18 @@ fn new_promoted_global(
 ) -> GlobalDeclRef {
     let krate = &mut ctx.ctx.translated;
     let id = ItemId::Fun(*ctx.def_id);
-    let mut name = krate.item_names.get(&id).unwrap().clone();
+    let mut name = krate.item_name(id).clone();
     let promoted_count = krate
-        .item_names
-        .values()
-        .filter_map(|n| n.name.split_last())
-        .filter(|(last, prefix)| {
-            matches!(last, PathElem::Builtin(BuiltinPathElem::PromotedConst, _))
-                && *prefix == name.name.as_slice()
+        .all_item_names()
+        .filter(|(_, n)| {
+            matches!(
+                n.last(),
+                Some(PathElem::Builtin(BuiltinPathElem::PromotedConst, _))
+            ) && n.parent() == Some(&name)
         })
         .count();
     let disambiguator = Disambiguator::new(promoted_count);
-    name.name.push(PathElem::Builtin(
+    name.push(PathElem::Builtin(
         BuiltinPathElem::PromotedConst,
         disambiguator,
     ));
@@ -53,7 +53,6 @@ fn new_promoted_global(
         global_kind: GlobalKind::AnonConst,
         value,
     });
-    krate.item_names.insert(id.into(), name);
     GlobalDeclRef {
         id,
         generics: Box::new(GenericArgs::empty()),

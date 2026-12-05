@@ -49,7 +49,7 @@ impl merge::MergeStrategy for MultiCrate {
                     .unwrap(),
                 // local to many (e.g. anon consts), prefer the owner's version
                 [(_, &first), ..] => {
-                    let owner = match krate.item_name(first).name.first() {
+                    let owner = match krate.item_name(first).first() {
                         Some(PathElem::Ident(name, _)) => Some(name.as_str()),
                         _ => None,
                     };

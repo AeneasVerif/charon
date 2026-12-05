@@ -2634,7 +2634,6 @@ and item_meta_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* opacity = item_opacity_of_postcard ctx st in
      let* lang_item = option_of_postcard rustc_lang_item_of_postcard ctx st in
      let* diagnostic_item = option_of_postcard string_of_postcard ctx st in
-     let* has_errors = bool_of_postcard ctx st in
      Ok
        ({
           name;
@@ -2647,7 +2646,6 @@ and item_meta_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           opacity;
           lang_item;
           diagnostic_item;
-          has_errors;
         }
          : item_meta))
 
@@ -3023,10 +3021,23 @@ and metadata_value_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 2 -> Ok LayoutValueSliceLength
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
-and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
-    (name, string) result =
+and not_translated_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (not_translated, string) result =
   combine_error_msgs st __FUNCTION__
-    (list_of_postcard path_elem_of_postcard ctx st)
+    (let* name = name_of_postcard ctx st in
+     let* reason = not_translated_reason_of_postcard ctx st in
+     Ok ({ name; reason } : not_translated))
+
+and not_translated_reason_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (not_translated_reason, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok NotUsed
+     | 1 -> Ok Excluded
+     | 2 -> Ok Error
+     | 3 -> Ok Removed
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and offset_expr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (offset_expr, string) result =
@@ -3507,11 +3518,6 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      in
      let* runtime_checks = runtime_checks_of_postcard ctx st in
      let* files = list_of_postcard file_of_postcard ctx st in
-     let* item_names =
-       list_of_postcard
-         (key_value_pair_of_postcard item_id_of_postcard name_of_postcard)
-         ctx st
-     in
      let* assoc_item_names =
        (fun ctx st ->
          Result.map TraitDeclId.map_of_indexed_list
@@ -3528,35 +3534,45 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
        (fun ctx st ->
          Result.map TypeDeclId.map_of_indexed_list
            (opt_indexed_map_of_postcard type_decl_id_of_postcard
-              type_decl_of_postcard ctx st))
+              (result_of_postcard type_decl_of_postcard
+                 not_translated_of_postcard)
+              ctx st))
          ctx st
      in
      let* fun_decls =
        (fun ctx st ->
          Result.map FunDeclId.map_of_indexed_list
            (opt_indexed_map_of_postcard fun_decl_id_of_postcard
-              fun_decl_of_postcard ctx st))
+              (result_of_postcard fun_decl_of_postcard
+                 not_translated_of_postcard)
+              ctx st))
          ctx st
      in
      let* global_decls =
        (fun ctx st ->
          Result.map GlobalDeclId.map_of_indexed_list
            (opt_indexed_map_of_postcard global_decl_id_of_postcard
-              global_decl_of_postcard ctx st))
+              (result_of_postcard global_decl_of_postcard
+                 not_translated_of_postcard)
+              ctx st))
          ctx st
      in
      let* trait_decls =
        (fun ctx st ->
          Result.map TraitDeclId.map_of_indexed_list
            (opt_indexed_map_of_postcard trait_decl_id_of_postcard
-              trait_decl_of_postcard ctx st))
+              (result_of_postcard trait_decl_of_postcard
+                 not_translated_of_postcard)
+              ctx st))
          ctx st
      in
      let* trait_impls =
        (fun ctx st ->
          Result.map TraitImplId.map_of_indexed_list
            (opt_indexed_map_of_postcard trait_impl_id_of_postcard
-              trait_impl_of_postcard ctx st))
+              (result_of_postcard trait_impl_of_postcard
+                 not_translated_of_postcard)
+              ctx st))
          ctx st
      in
      let* entry_point = option_of_postcard fun_decl_ref_of_postcard ctx st in
@@ -3572,7 +3588,6 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           target_information;
           runtime_checks;
           files;
-          item_names;
           assoc_item_names;
           short_names;
           type_decls;
@@ -3699,6 +3714,22 @@ and variant_layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      Ok ({ field_offsets; inhabited; tagger } : variant_layout))
+
+(* Names are hash-consed one path element at a time; we turn them back into lists. *)
+and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (name, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let name_node_of_postcard ctx st =
+       let* parent = name_of_postcard ctx st in
+       let* elem = path_elem_of_postcard ctx st in
+       Ok (parent @ [ elem ])
+     in
+     let* name =
+       option_of_postcard
+         (dedup_val_of_postcard ctx.name_dedup_tbl name_node_of_postcard)
+         ctx st
+     in
+     Ok (Option.value name ~default:[]))
 
 (* We record the file in the table of files. *)
 and file_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

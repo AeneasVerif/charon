@@ -956,7 +956,7 @@ mod tests {
                 repr: Default::default(),
             },
         );
-        krate.type_decls.insert(
+        krate.type_decls.set_slot(
             id,
             TypeDecl {
                 def_id: id,

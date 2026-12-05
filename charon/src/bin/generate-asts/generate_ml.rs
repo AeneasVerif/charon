@@ -133,7 +133,7 @@ pub(crate) fn generate(
     output_dir: PathBuf,
 ) -> anyhow::Result<()> {
     // Types for which we don't want to generate a type at all.
-    let dont_generate_ty = &["TraitTypeConstraintId"];
+    let dont_generate_ty = &["TraitTypeConstraintId", "NameNode"];
 
     #[rustfmt::skip]
     let ambiguous_types = &[
@@ -155,7 +155,7 @@ pub(crate) fn generate(
     let mut ullbc_types: HashSet<TypeDeclId> = HashSet::new();
     let mut full_ast_types: HashSet<TypeDeclId> = HashSet::new();
     {
-        let all_types: HashSet<_> = ctx.children_of("TranslatedCrate");
+        let all_types: HashSet<_> = ctx.children_of_many(&["TranslatedCrate", "NotTranslated"]);
         let all_llbc_types: HashSet<_> =
             ctx.children_of_many(&["charon_lib::ast::bodies::structured::Block"]);
         let all_ullbc_types: HashSet<_> = ctx.children_of_many(&[
@@ -376,6 +376,7 @@ pub(crate) fn generate(
                     "Body",
                     "DeclarationGroup",
                     "TranslatedCrate",
+                    "NotTranslated",
                 ]),
             ]),
         },

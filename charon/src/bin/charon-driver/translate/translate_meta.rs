@@ -427,12 +427,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                     self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))?
                 }
             } else {
-                Name { name: Vec::new() }
+                Name::default()
             };
         let span = self.def_span(def_id);
         let mut name = parent_name;
         if let Some(path_elem) = self.path_elem_for_def(span, item)? {
-            name.name.push(path_elem);
+            name.push(path_elem);
         }
 
         trace!("Computed name for `{def_id:?}`: `{name:?}`");
@@ -455,15 +455,14 @@ impl<'tcx> TranslateCtx<'tcx> {
 
             Some(kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_))) => {
                 if let FnImpl(_) = kind {
-                    let _ = name.name.pop(); // Pop the `{closure}`
+                    let _ = name.pop(); // Pop the `{closure}`
                 }
                 let span = self.def_span(src.def_id());
                 let impl_elem = self.trait_impl_elem(span, src)?;
-                name.name.push(PathElem::Impl(impl_elem));
+                name.push(PathElem::Impl(impl_elem));
             }
             Some(DropGlueMethodDef) => {
-                name.name
-                    .push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
+                name.push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
             }
             Some(BuiltinAssocItemImpl(item)) => {
                 let elem = if item.as_derived() == Some(&DropGlueMethodDef) {
@@ -473,7 +472,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     self.path_elem_for_def(span, &TransItemSource::polymorphic(item))?
                         .unwrap()
                 };
-                name.name.push(elem);
+                name.push(elem);
             }
             Some(kind) => {
                 let elem = match kind {
@@ -484,7 +483,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     IntrinsicFallback => BuiltinPathElem::IntrinsicFallback,
                     _ => unreachable!("unhandled item source {kind:?}"),
                 };
-                name.name.push(PathElem::Builtin(elem, Disambiguator::ZERO));
+                name.push(PathElem::Builtin(elem, Disambiguator::ZERO));
             }
         }
         Ok(name)
@@ -507,7 +506,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 bt_ctx.translate_generic_args_without_trait_refs(span, item_ref)
             })?;
             if !binder.skip_binder.is_empty() {
-                name.name.push(PathElem::Instantiated(Box::new(binder)));
+                name.push(PathElem::Instantiated(Box::new(binder)));
             }
         }
         Ok(name)
@@ -1128,7 +1127,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             opacity,
             lang_item,
             diagnostic_item,
-            has_errors: false,
         }
     }
 }

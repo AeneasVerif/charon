@@ -511,7 +511,11 @@ impl<'tcx> TranslateCtx<'tcx> {
                 self.reverse_id_map.insert(trans_id, src.clone());
                 // Store the name early so the name matcher can identify paths.
                 if let Ok(name) = self.translate_name(src) {
-                    self.translated.item_names.insert(trans_id, name);
+                    self.translated.set_not_translated(
+                        trans_id,
+                        name,
+                        NotTranslatedReason::NotUsed,
+                    );
                 }
                 trans_id
             }
