@@ -1,5 +1,5 @@
 use super::translate_ctx::*;
-use crate::frontend::{self as front, SInto};
+use crate::frontend::{self as front};
 use charon_lib::{ast::*, ids::IndexVec};
 
 impl<'tcx> TranslateCtx<'tcx> {
@@ -67,95 +67,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 }
 
 impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
-    /// If this trait proof is a built-in impl for which we generate a trait impl, return
-    /// resolved references to the impl and method.
-    pub fn recognize_generated_impl_proof(
-        &self,
-        trait_proof: &front::TraitProof<'tcx>,
-    ) -> Option<(front::ItemRef<'tcx>, front::ItemRef<'tcx>)> {
-        let s = self.frontend_state_with_id();
-        let front::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
-            return None;
-        };
-        use front::SolverTraitLangItem::*;
-        match trait_data {
-            front::BuiltinTraitData::Destruct(front::DestructData::Glue { ty }) => {
-                let item = match ty.kind() {
-                    front::TyKind::Adt(adt) => &adt.item,
-                    front::TyKind::Closure(closure) => &closure.item,
-                    front::TyKind::Array(array) => &array.item,
-                    front::TyKind::Slice(slice) => &slice.item,
-                    front::TyKind::Tuple(tuple) => &tuple.item,
-                    _ => return None,
-                };
-                let destruct_def_id = &trait_proof.pred.frontend_skip_binder_ref().def_id;
-                let impl_item = item.make_derived(s, front::DerivedItemKind::DestructImpl);
-                let method_def_id = destruct_def_id
-                    .clone()
-                    .make_derived(front::DerivedItemKind::DropGlueMethodDef);
-                let method_item = impl_item.make_derived(
-                    s,
-                    front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
-                );
-                Some((impl_item, method_item))
-            }
-            front::BuiltinTraitData::Other(lang_item @ (Clone | FnAddrTrait | FnPtrTrait)) => {
-                let shim = match lang_item {
-                    Clone => front::ShimTrait::Clone,
-                    FnAddrTrait => front::ShimTrait::FnAddr,
-                    FnPtrTrait => front::ShimTrait::FnPtr,
-                    _ => unreachable!(),
-                };
-                let ty = trait_proof
-                    .pred
-                    .frontend_skip_binder_ref()
-                    .generic_args
-                    .first()?
-                    .as_type()?;
-                let item = match ty.kind() {
-                    front::TyKind::Tuple(tuple) => tuple.item.erase(s),
-                    // This happens to be correct because the only other types to get a
-                    // builtin impl are closures, fn pointers and fn defs!
-                    // TODO(coroutines): ... well there's also coroutines but we don't
-                    // support those for now.
-                    _ => ty.callable_item()?.erase(s),
-                };
-                let impl_item = item.make_derived(s, front::DerivedItemKind::ShimImpl(shim));
-                let method_def_id = (self.tcx)
-                    .require_lang_item(shim.method_lang_item(), rustc_span::DUMMY_SP)
-                    .sinto(s);
-                let method_item = impl_item.make_derived(
-                    s,
-                    front::DerivedItemKind::BuiltinAssocItemImpl(method_def_id),
-                );
-                Some((impl_item, method_item))
-            }
-            front::BuiltinTraitData::Other(lang_item @ (FnOnce | FnMut | Fn)) => {
-                let kind = match lang_item {
-                    front::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
-                    front::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
-                    front::SolverTraitLangItem::Fn => ClosureKind::Fn,
-                    _ => unreachable!(),
-                };
-                // We skip the binder and erase regions to avoid bound vars escaping.
-                let callable_ty = trait_proof
-                    .pred
-                    .frontend_skip_binder_ref()
-                    .generic_args
-                    .first()?
-                    .as_type()?;
-                let item = callable_ty.callable_item()?;
-                let item = item.erase(s);
-                Some((
-                    item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into())),
-                    item.make_derived_fn_call_method(s, kind.into()),
-                ))
-            }
-            _ => None,
-        }
-    }
-
-    /// Translates the given predicates and stores them as resuired preciates of the innermost
+    /// Translates the given predicates and stores them as required predicates of the innermost
     /// binder.
     ///
     /// This function should be called **after** we translated the generics (type parameters,
@@ -453,9 +365,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let tref = &impl_source.pred;
                 let trait_def = self.poly_frontend_def(&tref.frontend_skip_binder_ref().def_id)?;
                 match trait_data {
-                    _ if let Some((item, _)) = self.recognize_generated_impl_proof(impl_source) => {
-                        TraitRefKind::TraitImpl(self.translate_trait_impl_ref(span, &item)?)
-                    }
                     _ if let Some(builtin_data) = self.recognize_builtin_impl(trait_data) => {
                         let parent_trait_refs = self.translate_trait_proofs(span, trait_proofs)?;
                         let types: IndexMap<AssocTypeId, _> = if self.monomorphize() {

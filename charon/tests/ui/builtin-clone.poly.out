@@ -186,7 +186,7 @@ pub fn closure(x: u32)
     storage_live(g)
     storage_live(_4)
     _4 = &f
-    g = {impl Clone for test_crate::closure::{closure}}::clone<'7>(move _4)
+    g = {impl Clone for test_crate::closure::{closure}}::clone<'9>(move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
@@ -198,7 +198,7 @@ pub fn closure(x: u32)
     storage_live(_8)
     _8 = &f
     _7 = &(*_8)
-    _5 = {impl Clone for test_crate::closure::{closure}}::clone_from<'14, '15>[{built_in impl Destruct for test_crate::closure::{closure}}](move _6, move _7)
+    _5 = {impl Clone for test_crate::closure::{closure}}::clone_from<'16, '17>[{built_in impl Destruct for test_crate::closure::{closure}}](move _6, move _7)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_7)
@@ -295,35 +295,35 @@ where
     storage_live(_3)
     storage_live(_4)
     _4 = &f
-    _3 = {impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'3, T>[TraitClause0, TraitClause1](move _4)
-    ↳⚡ conditional_drop[drop_glue<'4, T>[TraitClause0, TraitClause1]] f
+    _3 = {impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'5, T>[TraitClause0, TraitClause1](move _4)
+    ↳⚡ conditional_drop[drop_glue<'6, T>[TraitClause0, TraitClause1]] f
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_4)
-    conditional_drop[drop_glue<'5, T>[TraitClause0, TraitClause1]] _3
-    ↳⚡ conditional_drop[drop_glue<'4, T>[TraitClause0, TraitClause1]] f
+    conditional_drop[drop_glue<'7, T>[TraitClause0, TraitClause1]] _3
+    ↳⚡ conditional_drop[drop_glue<'6, T>[TraitClause0, TraitClause1]] f
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
     _0 = ()
-    conditional_drop[drop_glue<'7, T>[TraitClause0, TraitClause1]] f
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
+    conditional_drop[drop_glue<'9, T>[TraitClause0, TraitClause1]] f
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(f)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'10>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -381,7 +381,7 @@ pub fn tuple<'_0, '_1>(x: &'_0 (u32, u8), y: &'_1 mut (u32, u8)) -> (u32, u8)
     storage_dead(_3)
     storage_live(_6)
     _6 = &(*x)
-    _0 = impl_Clone_for_tuple::clone<'16, u32, u8>[{built_in impl Sized for u32}, impl_Clone_for_u32, impl_Clone_for_u8](move _6)
+    _0 = impl_Clone_for_tuple::clone<'18, u32, u8>[{built_in impl Sized for u32}, impl_Clone_for_u32, impl_Clone_for_u8](move _6)
     ↳⚡ storage_dead(y)
         storage_dead(x)
         unwind_continue
@@ -405,7 +405,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x)
-    _0 = impl_Clone_for_tuple::clone<'4, T, u8>[TraitClause0, TraitClause1, impl_Clone_for_u8](move _2)
+    _0 = impl_Clone_for_tuple::clone<'6, T, u8>[TraitClause0, TraitClause1, impl_Clone_for_u8](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -452,7 +452,7 @@ pub fn fn_item()
     storage_live(_2)
     storage_live(_3)
     _3 = &f
-    _2 = {impl Clone for id}::clone<'3>(move _3)
+    _2 = {impl Clone for id}::clone<'5>(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
@@ -471,7 +471,7 @@ pub fn fn_ptr(f: fn(u32) -> u32) -> fn(u32) -> u32
     storage_live(_0)
     storage_live(_2)
     _2 = &f
-    _0 = {impl Clone for fn(A) -> B}::clone<'3, u32, u32>[{built_in impl Sized for u32}, {built_in impl Sized for u32}](move _2)
+    _0 = {impl Clone for fn(A) -> B}::clone<'5, u32, u32>[{built_in impl Sized for u32}, {built_in impl Sized for u32}](move _2)
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(_2)

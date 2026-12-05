@@ -107,6 +107,60 @@ pub enum BuiltinTraitData<'tcx> {
     Other(SolverTraitLangItem),
 }
 
+impl<'tcx> BuiltinTraitData<'tcx> {
+    /// The generated impl we provide for this builtin, if any.
+    fn generated_impl<S: UnderOwnerState<'tcx>>(
+        &self,
+        s: &S,
+        pred: ty::PolyTraitRef<'tcx>,
+    ) -> Option<ItemRef<'tcx>> {
+        use SolverTraitLangItem::*;
+        match self {
+            Self::Destruct(DestructData::Glue { ty }) => {
+                let item = match ty.kind() {
+                    TyKind::Adt(adt) => &adt.item,
+                    TyKind::Closure(closure) => &closure.item,
+                    TyKind::Array(array) => &array.item,
+                    TyKind::Slice(slice) => &slice.item,
+                    TyKind::Tuple(tuple) => &tuple.item,
+                    _ => return None,
+                };
+                Some(item.make_derived(s, DerivedItemKind::DestructImpl))
+            }
+            Self::Other(lang_item @ (Clone | FnAddrTrait | FnPtrTrait)) => {
+                let shim = match lang_item {
+                    Clone => ShimTrait::Clone,
+                    FnAddrTrait => ShimTrait::FnAddr,
+                    FnPtrTrait => ShimTrait::FnPtr,
+                    _ => unreachable!(),
+                };
+                let pred = elaboration::erase_binder(s.base().tcx, pred);
+                let ty: Ty<'tcx> = pred.self_ty().sinto(s);
+                let item = match ty.kind() {
+                    TyKind::Tuple(tuple) => tuple.item.erase(s),
+                    // The other supported types with builtin impls are closures, fn pointers
+                    // and fn defs. Coroutines are not supported yet.
+                    _ => ty.callable_item()?.erase(s),
+                };
+                Some(item.make_derived(s, DerivedItemKind::ShimImpl(shim)))
+            }
+            Self::Other(lang_item @ (FnOnce | FnMut | Fn)) => {
+                let kind = match lang_item {
+                    FnOnce => ClosureKind::FnOnce,
+                    FnMut => ClosureKind::FnMut,
+                    Fn => ClosureKind::Fn,
+                    _ => unreachable!(),
+                };
+                let pred = elaboration::erase_binder(s.base().tcx, pred);
+                let ty: Ty<'tcx> = pred.self_ty().sinto(s);
+                let item = ty.callable_item()?.erase(s);
+                Some(item.make_derived(s, DerivedItemKind::FnImpl(kind)))
+            }
+            _ => None,
+        }
+    }
+}
+
 sinto_reexport!(rustc_middle::ty::lang_items::SolverTraitLangItem);
 
 #[derive(AdtInto)]
@@ -171,6 +225,22 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TraitProof<'tcx>>
                     impl_id,
                     trait_ref.args,
                 ))
+            }
+            elaboration::TraitProofKind::Builtin {
+                trait_data,
+                proofs,
+                types,
+            } => {
+                let trait_data: BuiltinTraitData<'tcx> = trait_data.sinto(s);
+                if let Some(item) = trait_data.generated_impl(s, self.pred) {
+                    TraitProofKind::Concrete(item)
+                } else {
+                    TraitProofKind::Builtin {
+                        trait_data,
+                        proofs: proofs.sinto(s),
+                        types: types.sinto(s),
+                    }
+                }
             }
             kind => kind.sinto(s),
         };

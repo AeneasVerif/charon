@@ -205,11 +205,11 @@ where
     let _15: &'135 u32; // anonymous local
     let mut _16: &'136 u32; // anonymous local
     let mut _17: &'137 u32; // anonymous local
-    let mut _18: &'206 u32; // anonymous local
-    let mut _19: &'302 u32; // anonymous local
-    let mut _20: &'412 u32; // anonymous local
+    let mut _18: &'173 u32; // anonymous local
+    let mut _19: &'214 u32; // anonymous local
+    let mut _20: &'259 u32; // anonymous local
     let mut _21: u32; // anonymous local
-    let mut _22: &'413 u32; // anonymous local
+    let mut _22: &'260 u32; // anonymous local
     let mut _23: u32; // anonymous local
 
     storage_live(_0)
@@ -229,7 +229,7 @@ where
     _8 = &clo
     storage_live(_9)
     _9 = ()
-    _7 = impl_Fn_unit_for_closure::call<'167, '168, '169, '170, '171, '172, '173, '203, T>[TraitClause0, TraitClause1](move _8, move _9)
+    _7 = impl_Fn_unit_for_closure::call<'154, '155, '156, '157, '158, '159, '160, '170, T>[TraitClause0, TraitClause1](move _8, move _9)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(x)
@@ -256,7 +256,7 @@ where
     _12 = &(*_17)
     _11 = &(*_12)
     _10 = (move _11,)
-    _5 = {impl Fn<(&'_10 u32,)> for test_crate::{Foo<'a, T>[TraitClause0]}::test_nested_closures::{closure}::{closure}<'a, 'b, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, T>[TraitClause0, TraitClause1]}::call<'242, '243, '244, '245, '246, '247, '248, '249, '250, '251, '252, '299, T>[TraitClause0, TraitClause1](move _6, move _10)
+    _5 = {impl Fn<(&'_10 u32,)> for test_crate::{Foo<'a, T>[TraitClause0]}::test_nested_closures::{closure}::{closure}<'a, 'b, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, T>[TraitClause0, TraitClause1]}::call<'187, '188, '189, '190, '191, '192, '193, '194, '195, '196, '197, '211, T>[TraitClause0, TraitClause1](move _6, move _10)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(x)
@@ -284,7 +284,7 @@ where
     _15 = &(*_16)
     _14 = &(*_15)
     _13 = (move _14,)
-    _0 = {impl Fn<(&'_12 u32,)> for test_crate::{Foo<'a, T>[TraitClause0]}::test_nested_closures::{closure}::{closure}::{closure}<'a, 'b, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, '_10, '_11, T>[TraitClause0, TraitClause1]}::call<'344, '345, '346, '347, '348, '349, '350, '351, '352, '353, '354, '355, '356, '411, T>[TraitClause0, TraitClause1](move _4, move _13)
+    _0 = {impl Fn<(&'_12 u32,)> for test_crate::{Foo<'a, T>[TraitClause0]}::test_nested_closures::{closure}::{closure}::{closure}<'a, 'b, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, '_10, '_11, T>[TraitClause0, TraitClause1]}::call<'230, '231, '232, '233, '234, '235, '236, '237, '238, '239, '240, '241, '242, '258, T>[TraitClause0, TraitClause1](move _4, move _13)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(x)

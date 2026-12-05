@@ -323,7 +323,7 @@ pub fn use_wrap()
     let _6: &'23 u32; // anonymous local
     let mut _7: &'24 u32; // anonymous local
     let mut _8: &'25 u32; // anonymous local
-    let mut _9: &'40 u32; // anonymous local
+    let mut _9: &'33 u32; // anonymous local
     let mut _10: u32; // anonymous local
 
     storage_live(_0)
@@ -352,7 +352,7 @@ pub fn use_wrap()
     _6 = &(*_7)
     _5 = &(*_6)
     _4 = (move _5,)
-    _2 = call_once<'31, u32>[{built_in impl Sized for u32}](move _3, move _4)
+    _2 = call_once<'28, u32>[{built_in impl Sized for u32}](move _3, move _4)
     ↳⚡ storage_dead(_7)
         storage_dead(_10)
         storage_dead(_9)

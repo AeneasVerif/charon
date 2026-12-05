@@ -994,36 +994,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         })
     }
 
-    /// In mono mode, we need to resolve all method calls directly to the implemented method;
-    /// generated methods don't have their own DefId however, so normal trait resolution will
-    /// not resolve them. We do this resolution here instead.
-    // FIXME: resolve virtual methods in the frontend
-    fn try_resolve_generated_method_ref(
-        &mut self,
-        span: Span,
-        item: &front::ItemRef<'tcx>,
-    ) -> Result<Option<RegionBinder<FnPtr>>, Error> {
-        if self.monomorphize()
-            && let Some(in_trait) = &item.in_trait
-            && let Some((_, method_item)) = self.recognize_generated_impl_proof(in_trait)
-            && let def = self.frontend_def(item)?
-            && let front::FullDefKind::AssocFn(f) = def.kind()
-            && !f.associated_item().has_value
-        {
-            let fn_ref: FunDeclRef = self.translate_item(span, &method_item)?;
-            let late_bound = f.param_env().late_bound.as_ref().unwrap();
-            self.translate_region_binder(span, &late_bound.binder, |ctx, _| {
-                let mut generics = fn_ref.generics.move_under_binder();
-                // The method's late-bound regions are the last regions of the generated method.
-                generics.set_trailing_regions_to_identity(&ctx.innermost_binder().params);
-                Ok(FnPtr::new(FnPtrKind::Fun(fn_ref.id), generics))
-            })
-            .map(Some)
-        } else {
-            Ok(None)
-        }
-    }
-
     /// Translate a reference to a trait method declaration without registering the declaration as
     /// a `FunDecl`. `TraitDecl.methods` contains the declaration signature and metadata; only
     /// default implementations give rise to a real function item.
@@ -1094,9 +1064,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         item: &front::ItemRef<'tcx>,
         enqueue: bool,
     ) -> Result<RegionBinder<FnPtr>, Error> {
-        if let Some(fn_ptr) = self.try_resolve_generated_method_ref(span, item)? {
-            return Ok(fn_ptr);
-        }
         if let Some(fn_ptr) = self.translate_method_decl_fn_ptr(span, item)? {
             return Ok(fn_ptr);
         }
