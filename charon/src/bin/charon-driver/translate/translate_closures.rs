@@ -361,7 +361,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             CallableKind::FnDef | CallableKind::FnPtr => {
                 let method = method_def.kind().as_assoc_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
-                    panic!("missing shim for function item or pointer")
+                    raise_error!(self, span, "missing shim for function item or pointer");
                 };
                 Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
             }
@@ -458,7 +458,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let method_def = self.frontend_def(&method_item)?;
                 let method = method_def.kind().as_assoc_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
-                    panic!("missing shim for closure")
+                    raise_error!(self, span, "missing shim for closure");
                 };
                 let mut body = self.translate_body(span, body, &def.source_text(self.tcx));
                 if let Some(body) = body.as_unstructured_mut() {
