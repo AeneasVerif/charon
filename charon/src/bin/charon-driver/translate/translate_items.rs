@@ -53,9 +53,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         });
         if let Some(trans_id) = trans_id.as_item()
             && self.errors.borrow().item_has_errors(trans_id)
-            && let Some(mut item) = self.translated.get_item_mut(trans_id)
+            && let Some(name) = self.translated.get_item_name(trans_id).cloned()
         {
-            item.item_meta().has_errors = true;
+            self.translated
+                .set_not_translated(trans_id, name, NotTranslatedReason::Error);
         }
         // We must be careful not to early-return from this function to not unbalance the stack.
         self.translate_stack.pop();
@@ -69,26 +70,31 @@ impl<'tcx> TranslateCtx<'tcx> {
         // The name may have already been computed.
         let name = match trans_id
             .as_item()
-            .and_then(|id| self.translated.item_names.get(&id))
+            .and_then(|id| self.translated.get_item_name(id))
         {
             Some(name) => name.clone(),
-            None => {
-                let name = self.translate_name(item_src)?;
-                if let Some(trans_id) = trans_id.as_item() {
-                    self.translated.item_names.insert(trans_id, name.clone());
-                }
-                name
-            }
+            None => self.translate_name(item_src)?,
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
         if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             // Don't even start translating the item. In particular don't call `frontend_def` on it.
+            if let Some(id) = trans_id.as_item() {
+                self.translated
+                    .set_not_translated(id, name, NotTranslatedReason::Excluded);
+            }
             return Ok(());
         }
         let def = self.frontend_def_for_item(item_src)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
+            if let Some(id) = trans_id.as_item() {
+                self.translated.set_not_translated(
+                    id,
+                    item_meta.name,
+                    NotTranslatedReason::Excluded,
+                );
+            }
             return Ok(());
         }
 

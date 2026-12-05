@@ -94,7 +94,7 @@ pub(super) fn merge<S: MergeStrategy>(
         let source = item_sources[&id];
         let mut name = name.clone();
         if strategy.name_suffix(&keys[source]).is_some() {
-            name.name.pop();
+            name.pop();
         }
         Some((normalize_impl_elems(name), keys[source].clone()))
     });
@@ -229,7 +229,7 @@ impl CrateMerger {
                 }
                 fn enter_name(&mut self, name: &mut Name) {
                     if let Some(suffix) = &self.name_suffix {
-                        name.name.push(suffix.clone());
+                        name.push(suffix.clone());
                     }
                 }
             }
@@ -250,7 +250,6 @@ impl CrateMerger {
             preset: _, // The preset is shared by all crates
             target_information,
             runtime_checks,
-            item_names,
             assoc_item_names,
             short_names: _, // Recomputed on the merged crate
             files: _,       // Done above
@@ -276,9 +275,6 @@ impl CrateMerger {
             .target_information
             .extend(target_information);
         self.entry_points.extend(entry_point);
-        self.item_sources
-            .extend(item_names.keys().map(|&id| (id, index)));
-        self.merged.translated.item_names.extend(item_names);
         // add some padding to align assoc IDs with trait IDs
         let merged = &mut self.merged.translated;
         merged
@@ -305,6 +301,10 @@ impl CrateMerger {
             .translated
             .trait_impls
             .extend_from_other(trait_impls);
+        // Record which crate the new items come from.
+        for (id, _) in self.merged.translated.all_item_names() {
+            self.item_sources.entry(id).or_insert(index);
+        }
     }
 }
 
@@ -321,7 +321,7 @@ fn discover_groups<K: Clone + Eq + Hash>(
 ) -> Vec<SeqHashMap<K, ItemId>> {
     let mut groups_map: SeqHashMap<(Name, std::mem::Discriminant<ItemId>), SeqHashMap<K, ItemId>> =
         SeqHashMap::default();
-    for (&item_id, name) in &krate.item_names {
+    for (item_id, name) in krate.all_item_names() {
         if let Some((base_name, key)) = item_key(item_id, name) {
             let group_key = (base_name, std::mem::discriminant(&item_id));
             let group = groups_map.entry(group_key).or_default();
@@ -369,13 +369,13 @@ fn discover_groups<K: Clone + Eq + Hash>(
 
 /// Normalize a name for grouping across crates.
 fn normalize_impl_elems(mut name: Name) -> Name {
-    for elem in &mut name.name {
+    name.map_elems(|elem| {
         if let PathElem::Impl(ImplElem::Trait { impl_id, .. }) = elem {
             // Erase the impl id so that comparing names for equality compares the implemented
             // trait instead.
             *impl_id = TraitImplId::ZERO;
         }
-    }
+    });
     name
 }
 

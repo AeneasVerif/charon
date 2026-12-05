@@ -97,6 +97,7 @@ use derive_generic_visitor::*;
     skip(
         DeclarationGroup,
         ImplementsMarkerTraits,
+        NotTranslatedReason,
         PredicateOrigin,
         TargetInfo,
         TypeInfo,
@@ -201,6 +202,7 @@ use derive_generic_visitor::*;
         for<A: AstVisitable, B: AstVisitable> Result<A, B>,
         for<I: Idx, T: AstVisitable> IndexMap<I, T>,
         for<I: Idx, T: AstVisitable> IndexVec<I, T>,
+        for<I: Idx, T: AstVisitable> ItemMap<I, T>,
         for<Id: AstVisitable> DeclRef<Id>,
         for<T: AstVisitable> WithCachedTypeInfo<T>,
         HashConsed<InhabitedPredicateKind>,
@@ -243,6 +245,7 @@ use derive_generic_visitor::*;
         Layout,
         MetadataValue,
         Name,
+        NotTranslated,
         Operand,
         Place,
         PolyTraitRef,

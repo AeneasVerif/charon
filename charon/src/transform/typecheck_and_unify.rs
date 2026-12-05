@@ -289,8 +289,7 @@ impl TypeCheckVisitor<'_> {
                 } else {
                     // In mono `Box<dyn Trait> -> Box<T>`, have different declarations,
                     // so we compare names instead.
-                    let instantiated_from =
-                        |id| self.ctx.translated.item_name(id).as_slice_uninstantiated();
+                    let instantiated_from = |id| self.ctx.translated.item_name(id).uninstantiated();
                     assert_eq!(instantiated_from(src.id), instantiated_from(tar.id));
                 }
             }
@@ -801,9 +800,6 @@ impl TransformPass for Check {
     }
     fn transform_ctx(&self, ctx: &mut TransformCtx) {
         ctx.for_each_item_mut(|ctx, item| {
-            if item.as_ref().item_meta().has_errors {
-                return;
-            }
             // Accept type errors within copies of default methods. See docs for
             // `accept_type_errors` for why.
             let accept_type_errors = matches!(

@@ -23,8 +23,7 @@ impl Transform {
             .translated
             .assoc_item_name(trait_impl.impl_trait.id, method_id);
         let mut name = ctx.translated.item_name(trait_impl.def_id).clone();
-        name.name
-            .push(PathElem::Ident(method_name.0, Disambiguator::ZERO));
+        name.push(PathElem::Ident(method_name.0, Disambiguator::ZERO));
 
         // Flatten the impl binder and the method binder. The resulting substitution maps the
         // trait default method into the generic context of the duplicated impl method.
@@ -51,7 +50,6 @@ impl Transform {
             attr_info: fun_decl.item_meta.attr_info,
             lang_item: fun_decl.item_meta.lang_item,
             diagnostic_item: fun_decl.item_meta.diagnostic_item,
-            has_errors: fun_decl.item_meta.has_errors,
         };
         fun_decl.src = FunSource::TraitImpl {
             impl_ref: TraitImplRef {
@@ -85,8 +83,9 @@ impl TransformPass for Transform {
         let duplicated_methods: IndexMap<
             TraitImplId,
             Vec<(TraitMethodId, FunDecl, Binder<GenericArgs>)>,
-        > = ctx.translated.trait_impls.map_ref(|trait_impl| {
-            trait_impl
+        > = ctx.translated.trait_impls.map_ref_opt(|trait_impl| {
+            let trait_impl = trait_impl?;
+            let methods = trait_impl
                 .methods
                 .iter_indexed()
                 .filter_map(|(method_id, method)| {
@@ -95,7 +94,8 @@ impl TransformPass for Transform {
                     )?;
                     Some((method_id, fun_decl, generics))
                 })
-                .collect()
+                .collect();
+            Some(methods)
         });
 
         let mut methods_to_insert: Vec<(TraitMethodId, Binder<FunDeclRef>)> = Vec::new();
@@ -108,7 +108,7 @@ impl TransformPass for Transform {
                 fun_decl.def_id = new_id;
                 // Takes care of adding to the names map as well.
                 ctx.translated
-                    .set_new_item_slot(ItemId::Fun(new_id), ItemByVal::Fun(fun_decl));
+                    .put_item_back(ItemId::Fun(new_id), ItemByVal::Fun(fun_decl));
 
                 let method = generics.map(|generics| FunDeclRef {
                     id: new_id,

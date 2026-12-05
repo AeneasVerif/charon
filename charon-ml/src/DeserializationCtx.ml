@@ -28,6 +28,7 @@ type t = {
   size_expr_dedup_tbl : size_expr DedupTbl.t;
   inhabited_predicate_dedup_tbl : inhabited_predicate DedupTbl.t;
   trait_impl_header_dedup_tbl : trait_impl_header DedupTbl.t;
+  name_dedup_tbl : name DedupTbl.t;
   span_dedup_tbl : span DedupTbl.t;
 }
 
@@ -40,5 +41,6 @@ let empty () : t =
     size_expr_dedup_tbl = DedupTbl.create 16;
     inhabited_predicate_dedup_tbl = DedupTbl.create 16;
     trait_impl_header_dedup_tbl = DedupTbl.create 256;
+    name_dedup_tbl = DedupTbl.create 4096;
     span_dedup_tbl = DedupTbl.create 4096;
   }

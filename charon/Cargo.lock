@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "charon"
-version = "0.1.336"
+version = "0.1.337"
 dependencies = [
  "annotate-snippets",
  "anstream",
@@ -2118,8 +2118,7 @@ dependencies = [
 [[package]]
 name = "serde_state_perfect_derive"
 version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fee99988af71dac4de7dd0882da328b8089e1b0bf10c4bb68792ec7581fb0375"
+source = "git+https://github.com/Nadrieril/serde_state#beea3ede3b6c9784f7316d65d358cefff0801afb"
 dependencies = [
  "serde",
  "serde_state_perfect_derive_derive",
@@ -2128,8 +2127,7 @@ dependencies = [
 [[package]]
 name = "serde_state_perfect_derive_derive"
 version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d80d31bfa32e1e337cb392a33c11b6548c0cc888ab1054ce6661aa45f07d28fa"
+source = "git+https://github.com/Nadrieril/serde_state#beea3ede3b6c9784f7316d65d358cefff0801afb"
 dependencies = [
  "proc-macro2",
  "quote",
