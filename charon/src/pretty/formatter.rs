@@ -408,6 +408,20 @@ impl<'c> FmtCtx<'c> {
         Some(&self.local_names.as_ref()?[id])
     }
 
+    pub fn current_variant_name(&self, out: &mut Output, variant_id: VariantId) {
+        match self.current_type {
+            Some(type_id) => self.enum_variant_name(out, type_id, variant_id),
+            None => write!(out, "{variant_id}"),
+        }
+    }
+
+    pub fn current_field_name(&self, out: &mut Output, variant_id: VariantId, field_id: FieldId) {
+        match self.current_type {
+            Some(type_id) => self.field_name(out, type_id, Some(variant_id), field_id),
+            None => write!(out, "{field_id}"),
+        }
+    }
+
     /// The parameter that `var` refers to along with it's index and depth.
     pub fn bound_param<'p, Id: Copy, Param>(
         &'p self,
