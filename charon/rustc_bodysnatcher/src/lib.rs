@@ -4,6 +4,13 @@
 //! is reading that same MIR. To not have to worry about this, we override the queries that get
 //! bodies and store copies. This allows peacefully reading any MIR phase, without fear of stealing.
 //!
+//! More precisely: say we configure [`start_reading`] to use [`MirLevel::Promoted`], which is followed
+//! by [`MirLevel::Elaborated`] (i.e. queries that return elaborated MIR steal promoted bodies). To avoid
+//! stealing issues, we thus override `mir_drops_elaborated_and_const_checked` to always keep a copy of the
+//! body that is about to be stolen in the cache. This means this cache is lazy: if throughout the runtime of
+//! bodysnatcher we do not ever invoke a query that would steal promoted MIR, the cache is never used, and
+//! superfluous copies are avoided.
+//!
 //! To use, first override queries with [`override_providers`]. Then start reading the MIR phase you
 //! want with [`start_reading`]. Then, [`read_body`]/[`read_promoted`] do what they say on the tin! The
 //! copies are freed when the guard that [`start_reading`] returns is dropped.
