@@ -99,11 +99,14 @@ where
 
 // Full name: core::panicking::panic_const::panic_const_add_overflow
 #[track_caller]
+#[cold]
 #[lang_item(PanicAddOverflow)]
 pub fn panic_const_add_overflow() -> !
 = <opaque>
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>

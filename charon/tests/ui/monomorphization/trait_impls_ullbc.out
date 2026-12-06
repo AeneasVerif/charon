@@ -24,6 +24,7 @@ struct str {
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(_1: &'static str) -> !
 = <opaque>

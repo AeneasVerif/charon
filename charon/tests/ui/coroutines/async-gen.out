@@ -64,6 +64,7 @@ pub opaque type ResumeTy
 
 // Full name: core::panicking::panic_const::panic_const_async_gen_fn_resumed_panic
 #[track_caller]
+#[cold]
 #[lang_item(PanicAsyncGenFnResumedPanic)]
 pub fn panic_const_async_gen_fn_resumed_panic() -> !
 = <opaque>

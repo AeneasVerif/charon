@@ -16,6 +16,7 @@ pub trait Sized<Self>
 
 // Full name: core::panicking::todo_default_msg
 #[track_caller]
+#[cold]
 pub fn todo_default_msg() -> !
 = <opaque>
 

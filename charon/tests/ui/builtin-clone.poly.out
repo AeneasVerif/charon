@@ -83,6 +83,8 @@ impl "impl_Clone_for_u32" Clone for u32 {
 }
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
