@@ -21,6 +21,7 @@ use crate::ast::from_rustc::{
 };
 use crate::ast::*;
 use crate::ids::{Idx, IndexVec};
+use crate::utils::type_map::{Mappable, Mapper, TypeMap};
 use derive_generic_visitor::*;
 
 /// An overrideable visitor trait that can be used to conveniently traverse the whole contents of
@@ -1308,5 +1309,69 @@ mod wrappers {
         fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
             self.0.binder_depth_mut()
         }
+    }
+}
+
+/// A cache used for visitors of hash-consed values, whose modifications are pure.
+pub struct HashConsMemo<C> {
+    /// Maps a value and the context it was visited in to its rewritten version.
+    map: TypeMap<MemoMapper<C>>,
+}
+
+struct MemoMapper<C>(std::marker::PhantomData<C>);
+impl<C: Hash + Eq + Mappable> Mapper for MemoMapper<C> {
+    type Value<T: Mappable> = rustc_hash::FxHashMap<(HashConsed<T>, Option<C>), HashConsed<T>>;
+}
+
+impl<C> Default for HashConsMemo<C> {
+    fn default() -> Self {
+        Self {
+            map: Default::default(),
+        }
+    }
+}
+
+/// A visitor that reuses its rewrites of hash-consed values.
+/// The visit must not have side effects, and its result must only depend on the value and on `memo_context`.
+/// Additionally, closed values ([`TypeInfo::is_closed`]) are memoized regardless of the context.
+pub trait VisitorWithMemo: VisitAstMut {
+    /// What the rewrite of a value that mentions its environment depends on, e.g. the binder depth.
+    type MemoContext: Copy + Hash + Eq + Send + Sync + 'static;
+    fn memo(&mut self) -> &mut HashConsMemo<Self::MemoContext>;
+
+    /// The current context. `None` if non-closed values should not be memoised.
+    fn memo_context(&self) -> Option<Self::MemoContext>;
+
+    /// Visit `x`, or reuse the result of a previous visit of the same value in the same context.
+    fn visit_memoized<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        let context = if x.type_info().is_closed() {
+            None
+        } else {
+            match self.memo_context() {
+                Some(context) => Some(context),
+                None => return self.visit_inner(x),
+            }
+        };
+        let key = (x.clone(), context);
+        if let Some(new) = self
+            .memo()
+            .map
+            .or_default::<WithCachedTypeInfo<T>>()
+            .get(&key)
+        {
+            *x = new.clone();
+            return Continue(());
+        }
+        // If the visit breaks, the visit may not have completed, so we don't store
+        // it to be safe.
+        self.visit_inner(x)?;
+        self.memo()
+            .map
+            .or_default::<WithCachedTypeInfo<T>>()
+            .insert(key, x.clone());
+        Continue(())
     }
 }
