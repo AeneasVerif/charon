@@ -146,8 +146,8 @@ fn main()
     let mut _15: &'6 i32; // anonymous local
     let _16: &'7 i32; // anonymous local
     let mut _17: &'8 i32; // anonymous local
-    let mut _18: &'27 i32; // anonymous local
-    let mut _19: &'28 i32; // anonymous local
+    let mut _18: &'22 i32; // anonymous local
+    let mut _19: &'23 i32; // anonymous local
     let mut _20: i32; // anonymous local
 
     storage_live(_0)

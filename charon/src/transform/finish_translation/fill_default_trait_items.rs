@@ -13,7 +13,7 @@ impl TransformPass for Transform {
 
     fn transform_ctx(&self, ctx: &mut TransformCtx) {
         for timpl in ctx.translated.trait_impls.iter_mut() {
-            if !matches!(timpl.src, TraitImplSource::Normal) {
+            if matches!(timpl.src, TraitImplSource::TraitAlias) {
                 continue;
             }
             let Some(tdecl) = ctx.translated.trait_decls.get(timpl.impl_trait.id) else {

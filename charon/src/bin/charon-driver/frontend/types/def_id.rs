@@ -139,6 +139,8 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
+    /// A built-in impl whose only generated method is a rustc shim.
+    ShimImpl(ShimTrait),
     /// A struct that defines the vtable for a trait. It has fields for the methods and supertraits
     /// of the trait. The `DefId` is that of the trait.
     VTableDef,
@@ -154,6 +156,20 @@ pub enum DerivedItemKind {
     /// `DefId` is that of the impl the vtable is for.
     // FIXME: record `Destruct` as a supertrait instead.
     VTableDropShim,
+}
+
+/// A trait whose built-in impls have a single required method, implemented by a rustc shim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ShimTrait {
+    /// The `Clone` impl that rustc provides for closures, tuples, function items and function
+    /// pointers. The `DefId` is that of the closure, function, or synthetic `Tuple`/`FnPtr` `DefId`.
+    Clone,
+    /// The `FnAddr` impl that rustc provides for function items and function pointers. The
+    /// `DefId` is that of the function or synthetic `FnPtr` `DefId`.
+    FnAddr,
+    /// The `FnPtr` impl that rustc provides for function pointers. The `DefId` is the synthetic
+    /// `FnPtr` `DefId`.
+    FnPtr,
 }
 
 impl DerivedItemKind {
@@ -175,7 +191,8 @@ impl DerivedItemKind {
             DerivedItemKind::TraitAliasImpl
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
-            | DerivedItemKind::FnImpl(_) => DefKind::Impl { of_trait: true },
+            | DerivedItemKind::FnImpl(_)
+            | DerivedItemKind::ShimImpl(_) => DefKind::Impl { of_trait: true },
         }
     }
 }
@@ -334,6 +351,25 @@ impl rustc_trait_elaboration::ItemId for DefId {
             {
                 ItemPredicates::new(self.clone(), direction, [])
             }
+            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
+                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
+            {
+                // The built-in `Clone` impl of tuples requires the fields to be `Clone`.
+                let mut predicates = base
+                    .predicates_defined_on(s, direction)
+                    .iter()
+                    .map(|pred| (pred.clause, pred.span))
+                    .collect_vec();
+                if direction == PredicateDirection::Required {
+                    use ty::Upcast;
+                    let clone_trait = tcx.lang_items().clone_trait().unwrap();
+                    predicates.extend(base.identity_args(s).types().map(|ty| {
+                        let ty_is_clone = ty::TraitRef::new(tcx, clone_trait, [ty]);
+                        (ty_is_clone.upcast(tcx), DUMMY_SP)
+                    }));
+                }
+                ItemPredicates::new(self.clone(), direction, predicates)
+            }
             DefIdBase::DerivedItem(def_id, _) => def_id.predicates_defined_on(s, direction),
             DefIdBase::ImplAssocItem(id) => {
                 let item_args = id.identity_args_for_item_decl(s);
@@ -452,13 +488,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
     ) -> Option<(Self, ty::GenericArgs<'tcx>, bool)> {
         let tcx = s.base().tcx;
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
-            let item = match (kind, &self.kind) {
+            match (kind, &self.kind) {
                 (DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl, DefKind::AssocFn)
-                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => trait_impl
-                    .clone()
-                    .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone())),
+                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::AssocTy) => {}
+                (DerivedItemKind::ShimImpl(shim), DefKind::AssocFn)
+                    if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
                 _ => return None,
             };
+            let item = trait_impl
+                .clone()
+                .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone()));
             // These items don't have early params of their own.
             return Some((item, impl_generics, true));
         }
@@ -470,6 +509,14 @@ impl rustc_trait_elaboration::ItemId for DefId {
                     .map(|(item, generics, is_final)| (item.sinto(s), generics, is_final))
             }
             _ => None,
+        }
+    }
+
+    fn has_default_value<'tcx>(&self, s: &Self::State<'tcx>) -> bool {
+        let tcx = s.base().tcx;
+        match self.base {
+            DefIdBase::Real(def_id) => def_id.has_default_value(&tcx),
+            _ => false,
         }
     }
 }
@@ -920,6 +967,13 @@ impl DefId {
                 _,
                 DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl,
             ) => {
+                let predicates =
+                    self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
+            }
+            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
+                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
+            {
                 let predicates =
                     self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))

@@ -31,6 +31,26 @@ pub struct FullDef<'tcx> {
     pub kind: FullDefKind<'tcx>,
 }
 
+impl ShimTrait {
+    /// The lang item of the implemented trait.
+    pub fn lang_item(self) -> LangItem {
+        match self {
+            ShimTrait::Clone => LangItem::Clone,
+            ShimTrait::FnAddr => LangItem::FnAddrTrait,
+            ShimTrait::FnPtr => LangItem::FnPtrTrait,
+        }
+    }
+
+    /// The lang item of the method that is implemented by the shim.
+    pub fn method_lang_item(self) -> LangItem {
+        match self {
+            ShimTrait::Clone => LangItem::CloneFn,
+            ShimTrait::FnAddr => LangItem::FnAddrAsPtr,
+            ShimTrait::FnPtr => LangItem::FnPtrFromPtr,
+        }
+    }
+}
+
 /// Construct the `FullDef` for this item. If `args` is `Some`, the returned `FullDef` will be
 /// instantiated with the provided generics.
 fn translate_full_def<'tcx, S>(
@@ -283,12 +303,15 @@ where
                         items: OnceCell::new(),
                     })
                 }
-                DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl => {
+                DerivedItemKind::FnImpl(_)
+                | DerivedItemKind::DestructImpl
+                | DerivedItemKind::ShimImpl(_) => {
                     let lang_item = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
                         DerivedItemKind::FnImpl(ClosureKind::FnMut) => LangItem::FnMut,
                         DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
                         DerivedItemKind::DestructImpl => LangItem::Destruct,
+                        DerivedItemKind::ShimImpl(shim) => shim.lang_item(),
                         _ => unreachable!(),
                     };
                     let trait_def_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
@@ -324,6 +347,10 @@ where
                         ty::TraitRef::new(tcx, trait_def_id, trait_args)
                     };
                     let mut param_env = base_def.param_env().unwrap().clone();
+                    // The impl may have more predicates than its base (e.g. `(_, _): Clone`).
+                    if args.is_none() {
+                        param_env.predicates = def_id.required_predicates(s).sinto(s);
+                    }
                     // The `Fn` impls take the late bound params of their base item. For closures,
                     // these late bound regions aren't recorded in the `ParamEnv` so we add them
                     // ourselves.
