@@ -10,7 +10,7 @@ use crate::{
     },
     transform::utils::GenericsSource,
     ullbc_ast::{self as ullbc, *},
-    utils::{TAB_INCR, repeat_except_first},
+    utils::TAB_INCR,
 };
 use either::Either;
 use itertools::Itertools;
@@ -245,36 +245,38 @@ impl<T> Binder<T> {
     }
 }
 
-impl Display for OverflowMode {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
+impl_display_via_ctx!(OverflowMode);
+impl Pretty for OverflowMode {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            OverflowMode::Panic => write!(f, "panic"),
-            OverflowMode::Wrap => write!(f, "wrap"),
-            OverflowMode::UB => write!(f, "ub"),
+            OverflowMode::Panic => pretty! { "panic" },
+            OverflowMode::Wrap => pretty! { "wrap" },
+            OverflowMode::UB => pretty! { "ub" },
         }
     }
 }
 
-impl Display for BinOp {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
+impl_display_via_ctx!(BinOp);
+impl Pretty for BinOp {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            BinOp::BitXor => write!(f, "^"),
-            BinOp::BitAnd => write!(f, "&"),
-            BinOp::BitOr => write!(f, "|"),
-            BinOp::Eq => write!(f, "=="),
-            BinOp::Lt => write!(f, "<"),
-            BinOp::Le => write!(f, "<="),
-            BinOp::Ne => write!(f, "!="),
-            BinOp::Ge => write!(f, ">="),
-            BinOp::Gt => write!(f, ">"),
-            BinOp::Add(mode) => write!(f, "{}.+", mode),
-            BinOp::Sub(mode) => write!(f, "{}.-", mode),
-            BinOp::Mul(mode) => write!(f, "{}.*", mode),
-            BinOp::Div(mode) => write!(f, "{}./", mode),
-            BinOp::Rem(mode) => write!(f, "{}.%", mode),
-            BinOp::Shl(mode) => write!(f, "{}.<<", mode),
-            BinOp::Shr(mode) => write!(f, "{}.>>", mode),
-            BinOp::Cmp => write!(f, "cmp"),
+            BinOp::BitXor => pretty! { "^" },
+            BinOp::BitAnd => pretty! { "&" },
+            BinOp::BitOr => pretty! { "|" },
+            BinOp::Eq => pretty! { "==" },
+            BinOp::Lt => pretty! { "<" },
+            BinOp::Le => pretty! { "<=" },
+            BinOp::Ne => pretty! { "!=" },
+            BinOp::Ge => pretty! { ">=" },
+            BinOp::Gt => pretty! { ">" },
+            BinOp::Add(mode) => pretty! { mode, ".+" },
+            BinOp::Sub(mode) => pretty! { mode, ".-" },
+            BinOp::Mul(mode) => pretty! { mode, ".*" },
+            BinOp::Div(mode) => pretty! { mode, "./" },
+            BinOp::Rem(mode) => pretty! { mode, ".%" },
+            BinOp::Shl(mode) => pretty! { mode, ".<<" },
+            BinOp::Shr(mode) => pretty! { mode, ".>>" },
+            BinOp::Cmp => pretty! { "cmp" },
         }
     }
 }
@@ -1571,9 +1573,12 @@ impl Display for Local {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for LocalId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.format_local_id(f, *self)
+impl Pretty for LocalId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        match c.local_name(*self) {
+            Some(name) => pretty! { name },
+            None => pretty! { "_", self.index() },
+        }
     }
 }
 
@@ -1616,25 +1621,26 @@ impl Name {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for NullOp {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let op = match self {
-            NullOp::UbChecks => "ub_checks",
-            NullOp::OverflowChecks => "overflow_checks",
-            NullOp::ContractChecks => "contract_checks",
-        };
-        write!(f, "{op}")
+impl Pretty for NullOp {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                NullOp::UbChecks => "ub_checks",
+                NullOp::OverflowChecks => "overflow_checks",
+                NullOp::ContractChecks => "contract_checks",
+            },
+        }
     }
 }
 
 impl_display_via_ctx!(Operand);
-impl<C: AstFormatter> FmtWithCtx<C> for Operand {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Operand {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            Operand::Copy(p, _) => write!(f, "copy {}", p.with_ctx(ctx)),
-            Operand::Read(p) => write!(f, "read {}", p.with_ctx(ctx)),
-            Operand::Move(p) => write!(f, "move {}", p.with_ctx(ctx)),
-            Operand::Const(c) => write!(f, "const {}", c.with_ctx(ctx)),
+            Operand::Copy(p, _) => pretty! { "copy ", p },
+            Operand::Read(p) => pretty! { "read ", p },
+            Operand::Move(p) => pretty! { "move ", p },
+            Operand::Const(cst) => pretty! { "const ", cst },
         }
     }
 }
@@ -1711,42 +1717,41 @@ impl Pretty for PathElem {
 }
 
 impl_display_via_ctx!(Place);
-impl<C: AstFormatter> FmtWithCtx<C> for Place {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Place {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match &self.kind {
-            PlaceKind::Local(var_id) => write!(f, "{}", var_id.with_ctx(ctx)),
-            PlaceKind::Global(global_ref) => global_ref.fmt_with_ctx(ctx, f),
+            PlaceKind::Local(var_id) => pretty! { var_id },
+            PlaceKind::Global(global_ref) => pretty! { global_ref },
             PlaceKind::Projection(proj) => {
                 let (subplace, projection) = &**proj;
-                let sub = subplace.with_ctx(ctx);
                 match projection {
-                    ProjectionElem::Deref => write!(f, "(*{sub})"),
+                    ProjectionElem::Deref => pretty! { "(*", subplace, ")" },
                     ProjectionElem::Field(variant_id, field_id) => {
-                        fmt_field_projection(ctx, f, sub, subplace.ty(), *variant_id, *field_id)
+                        field_projection(c, out, subplace, subplace.ty(), *variant_id, *field_id)
                     }
-                    ProjectionElem::PtrMetadata => write!(f, "{sub}.metadata"),
+                    ProjectionElem::PtrMetadata => pretty! { subplace, ".metadata" },
                     ProjectionElem::Index {
                         offset,
                         from_end: true,
                         ..
-                    } => write!(f, "{sub}[-{}]", offset.with_ctx(ctx)),
+                    } => pretty! { subplace, "[-", offset, "]" },
                     ProjectionElem::Index {
                         offset,
                         from_end: false,
                         ..
-                    } => write!(f, "{sub}[{}]", offset.with_ctx(ctx)),
+                    } => pretty! { subplace, "[", offset, "]" },
                     ProjectionElem::Subslice {
                         from,
                         to,
                         from_end: true,
                         ..
-                    } => write!(f, "{sub}[{}..-{}]", from.with_ctx(ctx), to.with_ctx(ctx)),
+                    } => pretty! { subplace, "[", from, "..-", to, "]" },
                     ProjectionElem::Subslice {
                         from,
                         to,
                         from_end: false,
                         ..
-                    } => write!(f, "{sub}[{}..{}]", from.with_ctx(ctx), to.with_ctx(ctx)),
+                    } => pretty! { subplace, "[", from, "..", to, "]" },
                     ProjectionElem::Offset {
                         bytes, in_bounds, ..
                     } => {
@@ -1755,7 +1760,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for Place {
                         } else {
                             "wrapping_offset"
                         };
-                        write!(f, "{sub}.{method}!({})", bytes.with_ctx(ctx))
+                        pretty! { subplace, ".", method, "!(", bytes, ")" }
                     }
                 }
             }
@@ -1820,29 +1825,6 @@ fn field_projection(
             c.field_name(out, tref.id, variant_id, field_id),
         },
     }
-}
-
-/// Formats the projection of field `field_id` of `sub`, which has type `sub_ty`.
-fn fmt_field_projection<C: AstFormatter>(
-    ctx: &C,
-    f: &mut fmt::Formatter<'_>,
-    sub: impl Display,
-    sub_ty: &Ty,
-    variant_id: Option<VariantId>,
-    field_id: FieldId,
-) -> fmt::Result {
-    let Some(tref) = sub_ty.as_adt() else {
-        return write!(f, "{sub}.{field_id}");
-    };
-    match variant_id {
-        None => write!(f, "{sub}.")?,
-        Some(variant_id) => {
-            write!(f, "({sub} as variant ")?;
-            ctx.format_enum_variant(f, tref.id, variant_id)?;
-            write!(f, ").")?;
-        }
-    }
-    ctx.format_field_name(f, tref.id, variant_id, field_id)
 }
 
 impl<C: AstFormatter> FmtWithCtx<C> for PolyTraitDeclRef {
@@ -2393,15 +2375,10 @@ impl Pretty for RegionParam {
 }
 
 impl_display_via_ctx!(Rvalue);
-impl<C: AstFormatter> FmtWithCtx<C> for Rvalue {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Rvalue {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            Rvalue::Use(x, retag) => {
-                if let WithRetag::No = retag {
-                    write!(f, "noretag ")?;
-                }
-                write!(f, "{}", x.with_ctx(ctx))
-            }
+            Rvalue::Use(x, retag) => pretty! { if let WithRetag::No = retag { "noretag " }, x },
             Rvalue::Ref {
                 place,
                 kind: borrow_kind,
@@ -2414,18 +2391,11 @@ impl<C: AstFormatter> FmtWithCtx<C> for Rvalue {
                     BorrowKind::UniqueImmutable => "&uniq ",
                     BorrowKind::Shallow => "&shallow ",
                 };
-                if ptr_metadata.ty().is_unit() {
-                    // Hide unit metadata
-                    write!(f, "{borrow_kind}{}", place.with_ctx(ctx))?;
-                } else {
-                    write!(
-                        f,
-                        "{borrow_kind}{} with_metadata({})",
-                        place.with_ctx(ctx),
-                        ptr_metadata.with_ctx(ctx)
-                    )?;
+                // Hide unit metadata
+                pretty! {
+                    borrow_kind, place,
+                    if !ptr_metadata.ty().is_unit() { " with_metadata(", ptr_metadata, ")" },
                 }
-                Ok(())
             }
             Rvalue::RawPtr {
                 place,
@@ -2436,77 +2406,45 @@ impl<C: AstFormatter> FmtWithCtx<C> for Rvalue {
                     RefKind::Shared => "&raw const ",
                     RefKind::Mut => "&raw mut ",
                 };
-                if ptr_metadata.ty().is_unit() {
-                    // Hide unit metadata
-                    write!(f, "{ptr_kind}{}", place.with_ctx(ctx))?;
-                } else {
-                    write!(
-                        f,
-                        "{ptr_kind}{} with_metadata({})",
-                        place.with_ctx(ctx),
-                        ptr_metadata.with_ctx(ctx)
-                    )?;
+                // Hide unit metadata
+                pretty! {
+                    ptr_kind, place,
+                    if !ptr_metadata.ty().is_unit() { " with_metadata(", ptr_metadata, ")" },
                 }
-                Ok(())
             }
 
-            Rvalue::BinaryOp(binop, x, y) => {
-                write!(f, "{} {} {}", x.with_ctx(ctx), binop, y.with_ctx(ctx))
-            }
-            Rvalue::UnaryOp(unop, x) => {
-                write!(f, "{}({})", unop.with_ctx(ctx), x.with_ctx(ctx))
-            }
-            Rvalue::NullaryOp(op) => op.fmt_with_ctx(ctx, f),
-            Rvalue::Discriminant(p) => {
-                write!(f, "@discriminant({})", p.with_ctx(ctx),)
-            }
-            Rvalue::Aggregate(kind, ops) => {
-                let ops_s = ops.iter().map(|op| op.with_ctx(ctx)).format(", ");
-                match kind {
-                    AggregateKind::Adt(ty_ref, variant_id, field_id) => {
-                        if ty_ref.is_tuple() {
-                            let trailing_comma = if ops.len() == 1 { "," } else { "" };
-                            write!(f, "({ops_s}{trailing_comma})")
-                        } else {
+            Rvalue::BinaryOp(binop, x, y) => pretty! { x, " ", binop, " ", y },
+            Rvalue::UnaryOp(unop, x) => pretty! { unop, "(", x, ")" },
+            Rvalue::NullaryOp(op) => pretty! { op },
+            Rvalue::Discriminant(p) => pretty! { "@discriminant(", p, ")" },
+            Rvalue::Aggregate(kind, ops) => match kind {
+                AggregateKind::Adt(ty_ref, variant_id, field_id) => {
+                    if ty_ref.is_tuple() {
+                        pretty! { "(", ops join with ", ", if ops.len() == 1 { "," }, ")" }
+                    } else {
+                        pretty! {
                             match variant_id {
-                                None => ty_ref.id.fmt_with_ctx(ctx, f)?,
-                                Some(variant_id) => {
-                                    ctx.format_enum_variant(f, ty_ref.id, *variant_id)?
-                                }
-                            }
-                            write!(f, " {{ ")?;
-                            for (comma, (i, op)) in
-                                repeat_except_first(", ").zip(ops.iter().enumerate())
-                            {
-                                write!(f, "{}", comma.unwrap_or_default())?;
-                                let field_id = match *field_id {
-                                    None => FieldId::new(i),
-                                    Some(field_id) => {
-                                        assert_eq!(i, 0); // there should be only one operand
-                                        field_id
-                                    }
-                                };
-                                ctx.format_field_name(f, ty_ref.id, *variant_id, field_id)?;
-                                write!(f, ": {}", op.with_ctx(ctx))?;
-                            }
-                            write!(f, " }}")
+                                None => pretty! { ty_ref.id },
+                                Some(variant_id) => c.enum_variant(out, ty_ref.id, *variant_id),
+                            }, " { ",
+                            for (i, op) in ops.iter().enumerate() join with ", " {
+                                // There is only one operand when the field is given.
+                                let field_id = field_id.unwrap_or(FieldId::new(i));
+                                c.field_name(out, ty_ref.id, *variant_id, field_id), ": ", op,
+                            }, " }",
                         }
                     }
-                    AggregateKind::Array(..) => {
-                        write!(f, "[{}]", ops_s)
-                    }
-                    AggregateKind::RawPtr(_, rmut) => {
-                        let mutability = match rmut {
-                            RefKind::Shared => "const",
-                            RefKind::Mut => "mut ",
-                        };
-                        write!(f, "*{} ({})", mutability, ops_s)
-                    }
                 }
-            }
-            Rvalue::Repeat { operand, count, .. } => {
-                write!(f, "[{}; {}]", operand.with_ctx(ctx), count.with_ctx(ctx))
-            }
+                AggregateKind::Array(..) => pretty! { "[", ops join with ", ", "]" },
+                AggregateKind::RawPtr(_, rmut) => {
+                    let mutability = match rmut {
+                        RefKind::Shared => "const",
+                        RefKind::Mut => "mut ",
+                    };
+                    pretty! { "*", mutability, " (", ops join with ", ", ")" }
+                }
+            },
+            Rvalue::Repeat { operand, count, .. } => pretty! { "[", operand, "; ", count, "]" },
         }
     }
 }
@@ -3457,29 +3395,48 @@ impl Pretty for TypeParam {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for UnOp {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for UnOp {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            UnOp::Not => write!(f, "~"),
-            UnOp::Neg(mode) => write!(f, "{}.-", mode),
-            UnOp::Cast(kind) => write!(f, "{}", kind.with_ctx(ctx)),
-            UnOp::VTableLookup(vtable, field) => {
-                write!(f, "vtable_lookup<")?;
-                // Show the entry by the name of the vtable struct's field that holds it.
-                if let Some(krate) = ctx.get_crate()
-                    && let Some(decl) = krate.type_decls.get(vtable.id)
-                    && let TypeDeclKind::Struct(fields) = &decl.kind
-                    && let TypeSource::VTable { field_map, .. } = &decl.src
-                    && let Some((id, _)) = field_map
-                        .iter_enumerated()
-                        .find(|(_, entry)| *entry == field)
-                    && let Some(field_decl) = fields.get(id)
-                {
-                    write!(f, "{}>", field_decl.name)
-                } else {
-                    write!(f, "{field:?}>")
-                }
-            }
+            UnOp::Not => pretty! { "~" },
+            UnOp::Neg(mode) => pretty! { mode, ".-" },
+            UnOp::Cast(kind) => pretty! { kind },
+            UnOp::VTableLookup(vtable, field) => pretty! {
+                "vtable_lookup<", match vtable_field_name(c, vtable, field) {
+                    Some(name) => pretty! { name },
+                    None => pretty! { field },
+                }, ">",
+            },
+        }
+    }
+}
+/// The name of the field of the vtable struct `vtable` that holds `field`.
+fn vtable_field_name<'a>(
+    c: &FmtCtx<'a>,
+    vtable: &TypeDeclRef,
+    field: &VTableField,
+) -> Option<&'a String> {
+    let decl = c.get_crate()?.type_decls.get(vtable.id)?;
+    let TypeDeclKind::Struct(fields) = &decl.kind else {
+        return None;
+    };
+    let TypeSource::VTable { field_map, .. } = &decl.src else {
+        return None;
+    };
+    let (id, _) = field_map
+        .iter_enumerated()
+        .find(|(_, entry)| *entry == field)?;
+    Some(&fields.get(id)?.name)
+}
+
+impl Pretty for VTableField {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        match self {
+            VTableField::Size => pretty! { "size" },
+            VTableField::Align => pretty! { "align" },
+            VTableField::Drop => pretty! { "drop" },
+            VTableField::Method(id, _) => pretty! { "method_", id },
+            VTableField::SuperTrait(id) => pretty! { "super_trait_", id },
         }
     }
 }
