@@ -12,7 +12,6 @@ use crate::{
     ullbc_ast::{self as ullbc, *},
     utils::TAB_INCR,
 };
-use either::Either;
 use itertools::Itertools;
 use std::{
     borrow::Cow,
@@ -92,6 +91,7 @@ pretty_via_index!(
     RegionId,
     TraitClauseId,
     TraitMethodId,
+    TraitTypeConstraintId,
     TypeVarId,
     ullbc_ast::BlockId,
     VariantId
@@ -181,14 +181,13 @@ impl Pretty for ItemId {
 
 impl_display_via_ctx!(ItemId);
 
-impl<C: AstFormatter> FmtWithCtx<C> for MaybeAssocItemId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for MaybeAssocItemId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            MaybeAssocItemId::Free(id) => id.fmt_with_ctx(ctx, f),
-            MaybeAssocItemId::Assoc(trait_id, item_id) => {
-                write!(f, "{}::", ItemId::TraitDecl(*trait_id).with_ctx(ctx),)?;
-                ctx.format_assoc_item_name(f, *trait_id, *item_id)
-            }
+            MaybeAssocItemId::Free(id) => pretty! { id },
+            MaybeAssocItemId::Assoc(trait_id, item_id) => pretty! {
+                ItemId::TraitDecl(*trait_id), "::", c.assoc_item_name(out, *trait_id, *item_id),
+            },
         }
     }
 }
@@ -234,7 +233,7 @@ impl<T> Binder<T> {
     {
         let ctx = &ctx.push_binder(Cow::Borrowed(&self.params));
         (
-            self.params.fmt_with_ctx_single_line(ctx),
+            Output::render(|out| self.params.pretty_single_line(&ctx.fmt_ctx(), out)),
             fmt_inner(ctx, &self.skip_binder),
         )
     }
@@ -547,9 +546,9 @@ impl Pretty for ConstGenericDbVar {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ConstGenericParam {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "const {} : {}", self.name, self.ty.with_ctx(ctx))
+impl Pretty for ConstGenericParam {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { "const ", self.name, " : ", self.ty }
     }
 }
 
@@ -717,6 +716,10 @@ impl<'a> FmtCtx<'a> {
         self.get_crate()?.trait_impls.get(id)
     }
 
+    pub fn short_name(&self, id: ItemId) -> Option<&'a Name> {
+        self.get_crate()?.short_names.get(&id)
+    }
+
     pub fn method_name(&self, out: &mut Output, trait_id: TraitDeclId, method_id: TraitMethodId) {
         let c = self;
         if let Some(tr) = c.get_crate()
@@ -834,83 +837,57 @@ impl Pretty for FnPtr {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for FunDecl {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut keyword = String::new();
-        if self.signature.is_unsafe {
-            keyword.push_str("unsafe ");
-        }
-        if !self.signature.abi.is_rust() {
-            keyword.push_str(&format!("extern \"{}\" ", self.signature.abi.with_ctx(ctx)));
-        }
-        keyword.push_str("fn");
+impl Pretty for FunDecl {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        let keyword = |c: &FmtCtx, out: &mut Output| {
+            pretty! {
+                if self.signature.is_unsafe { "unsafe " },
+                if !self.signature.abi.is_rust() { "extern \"", self.signature.abi, "\" " }, "fn",
+            }
+        };
         self.item_meta
-            .fmt_item_intro(f, ctx, &keyword, self.def_id)?;
+            .item_intro(c, out, keyword, ItemId::Fun(self.def_id));
 
         // Update the context
-        let ctx = &ctx.set_generics(&self.generics);
-
-        // Generic parameters
-        let (params, preds) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
-        write!(f, "{params}")?;
+        let c = &c.set_generics(&self.generics);
 
         // Arguments
-        let n_args = self.signature.inputs.len();
-        let args_of_locals = |l: &Locals| {
-            let ctx = ctx.set_locals(l);
-            l.locals
-                .iter()
-                .skip(1)
-                .take(n_args)
-                .map(|l| format!("{}", l.index.with_ctx(&ctx)))
-                .collect::<Vec<String>>()
-        };
-
-        let arg_names = match &self.body {
-            Body::Unstructured(body) => args_of_locals(&body.locals),
-            Body::Structured(body) => args_of_locals(&body.locals),
-            Body::Intrinsic { arg_names, .. } => arg_names
-                .iter()
-                .enumerate()
-                .map(|(i, name)| {
-                    let id = LocalId::new(i + 1);
-                    match name {
-                        Some(name) => format!("{name}_{id}"),
-                        None => format!("_{id}"),
-                    }
-                })
-                .collect(),
-            Body::Error(..)
-            | Body::Extern { .. }
-            | Body::Missing
-            | Body::Opaque
-            | Body::TargetDispatch(..) => (0..n_args)
-                .map(|i| format!("{}", LocalId::new(i + 1).with_ctx(ctx)))
-                .collect(),
-        };
-        let mut args: Vec<String> = Vec::new();
-        for (ty, name) in self.signature.inputs.iter().zip(arg_names) {
-            args.push(format!("{}: {}", name, ty.with_ctx(ctx)));
-        }
-        let args = args.join(", ");
-        if self.signature.is_variadic {
-            if args.is_empty() {
-                write!(f, "(...)")?;
-            } else {
-                write!(f, "({args}, ...)")?;
+        let inputs = &self.signature.inputs;
+        let args_of_locals = |c: &FmtCtx, out: &mut Output, l: &Locals| {
+            let c = &c.set_locals(l);
+            pretty! {
+                for (ty, l) in inputs.iter().zip(l.locals.iter().skip(1)) join with ", " {
+                    l.index, ": ", ty,
+                },
             }
-        } else {
-            write!(f, "({args})")?;
-        }
-
-        // Return type
-        if !self.signature.output.is_unit() {
-            write!(f, " -> {}", self.signature.output.with_ctx(ctx))?;
         };
-        write!(f, "{preds}")?;
-        write!(f, "{}", self.body.with_ctx(ctx))?;
 
-        Ok(())
+        pretty! {
+            self.generics.pretty_bracketed(c, out), "(", match &self.body {
+                Body::Unstructured(body) => args_of_locals(c, out, &body.locals),
+                Body::Structured(body) => args_of_locals(c, out, &body.locals),
+                Body::Intrinsic { arg_names, .. } => pretty! {
+                    for (i, (ty, name)) in inputs.iter().zip(arg_names).enumerate() join with ", " {
+                        if let Some(name) = name { name }, "_", i + 1, ": ", ty,
+                    },
+                },
+                Body::Error(..)
+                | Body::Extern { .. }
+                | Body::Missing
+                | Body::Opaque
+                | Body::TargetDispatch(..) => pretty! {
+                    for (i, ty) in inputs.iter().enumerate() join with ", " {
+                        LocalId::new(i + 1), ": ", ty,
+                    },
+                },
+            },
+            if self.signature.is_variadic { if !inputs.is_empty() { ", " }, "..." }, ")",
+            // Return type
+            if !self.signature.output.is_unit() {
+                " -> ", self.signature.output,
+            },
+            self.generics.pretty_where(c, out), self.body,
+        }
     }
 }
 
@@ -994,76 +971,59 @@ impl Pretty for RegionArgs {
 }
 
 impl GenericParams {
-    fn formatted_params<'a, C>(&'a self, ctx: &'a C) -> impl Iterator<Item = impl Display + 'a>
-    where
-        C: AstFormatter,
-    {
-        let regions = self.regions.iter().map(|x| x.with_ctx(ctx));
-        let types = self.types.iter().map(|x| x.with_ctx(ctx));
-        let const_generics = self.const_generics.iter().map(|x| x.with_ctx(ctx));
-        regions.map(Either::Left).chain(
-            types
-                .map(Either::Left)
-                .chain(const_generics.map(Either::Right))
-                .map(Either::Right),
-        )
+    /// The regions, types and const generics, separated by commas.
+    fn pretty_params(&self, c: &FmtCtx, out: &mut Output) {
+        let has_regions = !self.regions.is_empty();
+        let has_types = !self.types.is_empty();
+        pretty! {
+            &self.regions join with ", ", if has_regions && has_types { ", " },
+            &self.types join with ", ",
+            if (has_regions || has_types) && !self.const_generics.is_empty() { ", " },
+            &self.const_generics join with ", ",
+        }
     }
 
-    fn formatted_clauses<'a, C>(&'a self, ctx: &'a C) -> impl Iterator<Item = impl Display + 'a>
-    where
-        C: AstFormatter,
-    {
-        let trait_clauses = self.trait_clauses.iter().map(|x| x.to_string_with_ctx(ctx));
-        let outlives = self
-            .outlives
-            .iter()
-            .enumerate()
-            .map(|(i, x)| format!("Outlives{i}: ({})", x.fmt_as_for(ctx)));
-        let type_constraints = self
-            .trait_type_constraints
-            .iter_enumerated()
-            .map(|(i, x)| format!("TypeConstraint{i}: {}", x.fmt_as_for(ctx)));
-        trait_clauses
-            .map(Either::Left)
-            .chain(outlives.chain(type_constraints).map(Either::Right))
+    /// The clauses, separated by commas, where `first` is whether they come first in their list.
+    /// With `multiline`, each clause starts a new line.
+    fn pretty_clauses(&self, c: &FmtCtx, out: &mut Output, first: bool, multiline: bool) {
+        let sep = if multiline { "," } else { ", " };
+        let n_trait_clauses = self.trait_clauses.len();
+        let n_outlives = n_trait_clauses + self.outlives.len();
+        pretty! {
+            for (i, x) in self.trait_clauses.iter().enumerate() {
+                if !first || i > 0 { sep }, if multiline { nl }, x,
+            },
+            for (i, x) in self.outlives.iter().enumerate() {
+                if !first || n_trait_clauses + i > 0 { sep }, if multiline { nl },
+                "Outlives", i, ": (", x.pretty_as_for(c, out), ")",
+            },
+            for (i, x) in self.trait_type_constraints.iter().enumerate() {
+                if !first || n_outlives + i > 0 { sep }, if multiline { nl },
+                "TypeConstraint", i, ": ", x.pretty_as_for(c, out),
+            },
+        }
     }
 
-    pub fn fmt_with_ctx_with_trait_clauses<C>(&self, ctx: &C) -> (String, String)
-    where
-        C: AstFormatter,
-    {
-        let tab = ctx.indent();
-        let params = if self.has_explicits() {
-            let params = self.formatted_params(ctx).format(", ");
-            format!("<{}>", params)
-        } else {
-            String::new()
-        };
-        let clauses = if self.has_predicates() {
-            let clauses = self
-                .formatted_clauses(ctx)
-                .map(|x| format!("\n{tab}{TAB_INCR}{x},"))
-                .format("");
-            format!("\n{tab}where{clauses}")
-        } else {
-            String::new()
-        };
-        (params, clauses)
+    /// The parameters between angle brackets, if any.
+    pub fn pretty_bracketed(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { if self.has_explicits() { "<", self.pretty_params(c, out), ">" } }
     }
 
-    pub fn fmt_with_ctx_single_line<C>(&self, ctx: &C) -> String
-    where
-        C: AstFormatter,
-    {
-        if self.is_empty() {
-            String::new()
-        } else {
-            let params = self
-                .formatted_params(ctx)
-                .map(Either::Left)
-                .chain(self.formatted_clauses(ctx).map(Either::Right))
-                .format(", ");
-            format!("<{}>", params)
+    /// The clauses on their own lines, after `where`.
+    pub fn pretty_where(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            if self.has_predicates() {
+                nl, "where", indent { self.pretty_clauses(c, out, true, true) }, ",",
+            },
+        }
+    }
+
+    pub fn pretty_single_line(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            if !self.is_empty() {
+                "<", self.pretty_params(c, out),
+                self.pretty_clauses(c, out, !self.has_explicits(), false), ">",
+            },
         }
     }
 }
@@ -1071,7 +1031,7 @@ impl GenericParams {
 impl_debug_via_display!(GenericParams);
 impl Display for GenericParams {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        write!(f, "{}", self.fmt_with_ctx_single_line(&FmtCtx::new()))
+        Output::write_into(f, |out| self.pretty_single_line(&FmtCtx::new(), out))
     }
 }
 
@@ -1147,62 +1107,32 @@ impl Pretty for GExprBody<ullbc_ast::BodyContents> {
     }
 }
 
-impl<C> FmtWithCtx<C> for GlobalDecl
-where
-    C: AstFormatter,
-{
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let keyword = match self.global_kind {
+impl Pretty for GlobalDecl {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        let keyword = |c: &FmtCtx, out: &mut Output| match &self.global_kind {
             GlobalKind::Static {
                 is_mut,
                 is_thread_local,
                 is_safe,
-            } => {
-                let unsafe_ = if is_safe { "" } else { "unsafe " };
-                let name = if is_thread_local {
-                    "thread_local"
-                } else {
-                    "static"
-                };
-                let mut_ = if is_mut { " mut" } else { "" };
-                &*format!("{unsafe_}{name}{mut_}")
-            }
-            GlobalKind::AnonConst | GlobalKind::NamedConst => "const",
-            GlobalKind::VTable => "vtable",
+            } => pretty! {
+                if !*is_safe { "unsafe " },
+                if *is_thread_local { "thread_local" } else { "static" }, if *is_mut { " mut" },
+            },
+            GlobalKind::AnonConst | GlobalKind::NamedConst => pretty! { "const" },
+            GlobalKind::VTable => pretty! { "vtable" },
         };
         self.item_meta
-            .fmt_item_intro(f, ctx, keyword, self.def_id)?;
+            .item_intro(c, out, keyword, ItemId::Global(self.def_id));
 
         // Update the context with the generics
-        let ctx = &ctx.set_generics(&self.generics);
+        let c = &c.set_generics(&self.generics);
 
-        // Translate the parameters and the trait clauses
-        let (params, preds) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
-
-        // Type
-        let ty = self.ty.with_ctx(ctx);
-        write!(f, "{params}: {ty}")?;
-
-        // Predicates
-        write!(f, "{preds}")?;
-        if self.generics.has_predicates() {
-            writeln!(f)?;
+        pretty! {
+            self.generics.pretty_bracketed(c, out), ": ", self.ty, self.generics.pretty_where(c, out),
+            if self.generics.has_predicates() { nl }, " = ", self.value,
+            if !self.ptr_metadata.ty().is_unit() { " with_metadata(", self.ptr_metadata, ")" },
+            if c.include_layouts() { nl, "// size: ", self.size, ", align: ", self.align },
         }
-        write!(f, " ")?;
-
-        // Value
-        let value = self.value.with_ctx(ctx);
-        write!(f, "= {value}")?;
-        if !self.ptr_metadata.ty().is_unit() {
-            write!(f, " with_metadata({})", self.ptr_metadata.with_ctx(ctx))?;
-        }
-
-        if ctx.include_layouts() {
-            let (size, align) = (self.size.with_ctx(ctx), self.align.with_ctx(ctx));
-            write!(f, "\n// size: {size}, align: {align}")?;
-        }
-
-        Ok(())
     }
 }
 
@@ -1300,79 +1230,59 @@ fn trait_impl_short_name<'a>(c: &FmtCtx<'a>, impl_id: TraitImplId) -> Option<&'a
 
 impl ItemMeta {
     /// Format the start of an item definition, up to the name.
-    pub fn fmt_item_intro<C: AstFormatter>(
+    pub fn item_intro(
         &self,
-        f: &mut fmt::Formatter<'_>,
-        ctx: &C,
-        keyword: &str,
-        id: impl Into<ItemId>,
-    ) -> fmt::Result {
-        let tab = ctx.indent();
-        let id = id.into();
-        let mut name = &self.name;
-        let mut name_is_full = true;
-        if let Some(tr) = ctx.get_crate()
-            && let Some(short_name) = tr.short_names.get(&id)
-        {
-            name = short_name;
-            name_is_full = false;
-        } else if self
-            .name
-            .name
-            .iter()
-            .filter_map(|ne| ne.as_impl()?.as_trait())
-            .any(|(impl_id, ..)| trait_impl_short_name(&ctx.fmt_ctx(), *impl_id).is_some())
-        {
-            name_is_full = false;
-        };
-        if !name_is_full {
-            writeln!(f, "// Full name: {}", self.name.full_name(ctx))?;
+        c: &FmtCtx,
+        out: &mut Output,
+        keyword: impl FnOnce(&FmtCtx, &mut Output),
+        id: ItemId,
+    ) {
+        let short_name = c.short_name(id);
+        let name_is_full = short_name.is_none()
+            && !self.name.name.iter().any(|elem| {
+                matches!(elem, PathElem::Impl(ImplElem::Trait { impl_id, .. })
+                    if trait_impl_short_name(c, *impl_id).is_some())
+            });
+        pretty! {
+            if !name_is_full { "// Full name: ", self.name.full_name(c, out), nl },
+            unsafe_to_comments(c, out, id),
+            for attr in &self.attr_info.attributes {
+                // Doc-comments are long and don't affect the semantics; skip them.
+                if !attr.is_doc_comment() { attr, nl },
+            },
+            if let Some(id) = &self.lang_item { "#[lang_item(", id, ")]", nl },
+            if let Some(id) = &self.diagnostic_item { "#[diagnostic_item(\"", id, "\")]", nl },
+            if self.attr_info.public { "pub " }, if self.is_extern { "extern " }, keyword(c, out), " ",
+            short_name.unwrap_or(&self.name),
         }
-        if ctx.include_safety()
-            && let Some(tr) = ctx.get_crate()
-            && let Some(item) = tr.get_item(id)
-        {
-            let unsafe_to = [
-                ("declare", item.is_unsafe_to_declare(tr)),
-                (
-                    "call",
-                    matches!(item, ItemRef::Fun(d) if d.is_unsafe_to_call(tr)),
-                ),
-                (
-                    "access",
-                    matches!(item, ItemRef::Global(d) if d.is_unsafe_to_access(tr)),
-                ),
-                (
-                    "implement",
-                    matches!(item, ItemRef::TraitDecl(d) if d.is_unsafe_to_implement(tr)),
-                ),
-            ];
-            for (action, _) in unsafe_to.into_iter().filter(|(_, is_unsafe)| *is_unsafe) {
-                writeln!(f, "{tab}// unsafe to {action}")?;
-            }
-        }
+    }
+}
 
-        for attr in &self.attr_info.attributes {
-            // Doc-comments are long and don't affect the semantics; skip them.
-            if attr.is_doc_comment() {
-                continue;
-            }
-            writeln!(f, "{tab}{}", attr.with_ctx(ctx))?;
-        }
-        if let Some(id) = &self.lang_item {
-            writeln!(f, "{tab}#[lang_item({id:?})]")?;
-        }
-        if let Some(id) = &self.diagnostic_item {
-            writeln!(f, "{tab}#[diagnostic_item(\"{id}\")]")?;
-        }
-        write!(f, "{tab}")?;
-        if self.attr_info.public {
-            write!(f, "pub ")?;
-        }
-        if self.is_extern {
-            write!(f, "extern ")?;
-        }
-        write!(f, "{keyword} {}", name.with_ctx(ctx))
+/// With `include_safety`, a comment line for each use that makes this item unsafe.
+fn unsafe_to_comments(c: &FmtCtx, out: &mut Output, id: ItemId) {
+    if c.include_safety()
+        && let Some(tr) = c.get_crate()
+        && let Some(item) = tr.get_item(id)
+    {
+        let unsafe_to = [
+            ("declare", item.is_unsafe_to_declare(tr)),
+            (
+                "call",
+                matches!(item, ItemRef::Fun(d) if d.is_unsafe_to_call(tr)),
+            ),
+            (
+                "access",
+                matches!(item, ItemRef::Global(d) if d.is_unsafe_to_access(tr)),
+            ),
+            (
+                "implement",
+                matches!(item, ItemRef::TraitDecl(d) if d.is_unsafe_to_implement(tr)),
+            ),
+        ];
+        let unsafe_to = unsafe_to.iter().filter(|(_, is_unsafe)| *is_unsafe);
+        pretty! { for (action, _) in unsafe_to { "// unsafe to ", action, nl } }
+    } else {
+        pretty! {}
     }
 }
 
@@ -1481,14 +1391,16 @@ impl Pretty for LocalId {
     }
 }
 
-impl Display for MetadataValue {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = match self {
-            MetadataValue::DynSize => "dyn_size",
-            MetadataValue::DynAlign => "dyn_align",
-            MetadataValue::SliceLength => "slice_length",
-        };
-        write!(f, "{name}")
+impl_display_via_ctx!(MetadataValue);
+impl Pretty for MetadataValue {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                MetadataValue::DynSize => "dyn_size",
+                MetadataValue::DynAlign => "dyn_align",
+                MetadataValue::SliceLength => "slice_length",
+            },
+        }
     }
 }
 
@@ -1504,19 +1416,16 @@ impl Pretty for Name {
 impl Name {
     /// Print the full name, which is different from printing a `Name` since that will use the
     /// short name for impls.
-    fn full_name<'a, C: AstFormatter + 'a>(&'a self, ctx: &'a C) -> impl Display + 'a {
-        std::fmt::from_fn(move |f| {
-            let ctx = &ctx.no_generics();
-            let name = self
-                .name
-                .iter()
-                .map(|elem| match elem {
-                    PathElem::Impl(impl_elem) => Either::Left(impl_elem.with_ctx(ctx)),
-                    _ => Either::Right(elem.with_ctx(ctx)),
-                })
-                .format("::");
-            write!(f, "{name}")
-        })
+    fn full_name(&self, c: &FmtCtx, out: &mut Output) {
+        let c = &c.no_generics();
+        pretty! {
+            for elem in &self.name join with "::" {
+                match elem {
+                    PathElem::Impl(impl_elem) => pretty! { impl_elem },
+                    _ => pretty! { elem },
+                },
+            },
+        }
     }
 }
 
@@ -1726,15 +1635,19 @@ fn field_projection(
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for PolyTraitDeclRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.fmt_as_for(ctx))
+impl Pretty for PolyTraitDeclRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        self.pretty_as_for(c, out)
     }
 }
 
 impl PolyTraitDeclRef {
-    fn format_as_pred<'a, C: AstFormatter + 'a>(&'a self, ctx: &'a C) -> impl Display + 'a {
-        self.fmt_as_for_with(ctx, |ctx, pred| format!("({})", pred.format_as_pred(ctx)))
+    fn format_as_pred(&self, c: &FmtCtx, out: &mut Output) {
+        self.pretty_as_for_with(
+            c,
+            out,
+            |c, out, pred| pretty! { "(", pred.format_as_pred(c, out), ")" },
+        )
     }
 }
 
@@ -1756,110 +1669,92 @@ impl PolyTraitRef {
                 fmt::from_fn(
                     |f| Output::write_into(f, |out| id.format_as_implied(&ctx.fmt_ctx(), out))
                 ),
-                trait_ref.trait_decl_ref.format_as_pred(ctx),
+                fmt::from_fn(|f| Output::write_into(f, |out| trait_ref
+                    .trait_decl_ref
+                    .format_as_pred(&ctx.fmt_ctx(), out))),
                 trait_ref.with_ctx(ctx),
             )
         })
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Attribute {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut attr = String::new();
-        self.fmt_unindented(ctx, &mut attr)?;
-        let sep = format!("\n{}", ctx.indent());
-        write!(f, "{}", attr.lines().format(sep.as_str()))
-    }
-}
-
-impl Attribute {
-    fn fmt_unindented<C: AstFormatter>(&self, ctx: &C, f: &mut impl fmt::Write) -> fmt::Result {
+impl Pretty for Attribute {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            Attribute::Opaque => write!(f, "#[charon::opaque]"),
-            Attribute::Exclude => write!(f, "#[charon::exclude]"),
-            Attribute::Rename(name) => write!(f, "#[charon::rename(\"{name}\")]"),
+            Attribute::Opaque => pretty! { "#[charon::opaque]" },
+            Attribute::Exclude => pretty! { "#[charon::exclude]" },
+            Attribute::Rename(name) => pretty! { "#[charon::rename(\"", name, "\")]" },
             Attribute::VariantsPrefix(prefix) => {
-                write!(f, "#[charon::variants_prefix(\"{prefix}\")]")
+                pretty! { "#[charon::variants_prefix(\"", prefix, "\")]" }
             }
             Attribute::VariantsSuffix(suffix) => {
-                write!(f, "#[charon::variants_suffix(\"{suffix}\")]")
+                pretty! { "#[charon::variants_suffix(\"", suffix, "\")]" }
             }
-            Attribute::Transparent => write!(f, "#[charon::transparent]"),
-            Attribute::IsContract { kind, target } => {
-                let target = target.with_ctx(ctx).to_string();
-                write!(f, "#[charon::contract(kind = {kind:?}, for = {target:?})]")
-            }
-            Attribute::HasContract { kind, contract } => {
-                let contract = ItemId::Fun(*contract);
-                write!(
-                    f,
-                    "#[charon::has_contract(kind = {kind:?}, contract = {})]",
-                    contract.with_ctx(ctx)
-                )
-            }
+            Attribute::Transparent => pretty! { "#[charon::transparent]" },
+            Attribute::IsContract { kind, target } => pretty! {
+                "#[charon::contract(kind = ", c.quoted(out, |c, out| pretty! { kind }), ", for = ",
+                c.quoted(out, |c, out| pretty! { target }), ")]",
+            },
+            Attribute::HasContract { kind, contract } => pretty! {
+                "#[charon::has_contract(kind = ", c.quoted(out, |c, out| pretty! { kind }), ", contract = ",
+                ItemId::Fun(*contract), ")]",
+            },
             Attribute::DocComment(comment) => {
-                write!(
-                    f,
-                    "{}",
-                    comment
-                        .lines()
-                        .map(|line| format!("///{line}"))
-                        .format("\n")
-                )
+                pretty! { for (i, line) in comment.lines().enumerate() { if i > 0 { nl }, "///", line } }
             }
-            Attribute::Builtin(kind) => write!(f, "#[{kind}]"),
-            Attribute::Unknown(attr) => write!(f, "#[{attr}]"),
+            Attribute::Builtin(kind) => pretty! { "#[", kind, "]" },
+            Attribute::Unknown(attr) => pretty! { "#[", attr, "]" },
         }
     }
 }
 
+impl_display_via_ctx!(from_rustc::AttributeKind);
 /// Print a built-in attribute the way it is written in the source.
-impl Display for from_rustc::AttributeKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for from_rustc::AttributeKind {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         use from_rustc::AttributeKind;
         match self {
-            AttributeKind::AutomaticallyDerived => write!(f, "automatically_derived"),
-            AttributeKind::Cold => write!(f, "cold"),
+            AttributeKind::AutomaticallyDerived => pretty! { "automatically_derived" },
+            AttributeKind::Cold => pretty! { "cold" },
             AttributeKind::Deprecated { deprecation, .. } => {
-                write!(f, "deprecated")?;
-                let since = match &deprecation.since {
-                    from_rustc::DeprecatedSince::RustcVersion(v) => {
-                        Some(format!("{}.{}.{}", v.major, v.minor, v.patch))
-                    }
-                    from_rustc::DeprecatedSince::Future => Some("future".to_owned()),
-                    from_rustc::DeprecatedSince::NonStandard(since) => Some(since.to_string()),
-                    from_rustc::DeprecatedSince::Unspecified | from_rustc::DeprecatedSince::Err => {
-                        None
-                    }
-                };
-                let since = since.map(|since| format!("since = \"{since}\""));
-                let note = deprecation
-                    .note
-                    .as_ref()
-                    .map(|note| format!("note = \"{}\"", note.name));
-                let args = since.into_iter().chain(note).format(", ").to_string();
-                if !args.is_empty() {
-                    write!(f, "({args})")?;
+                let has_since = !matches!(
+                    deprecation.since,
+                    from_rustc::DeprecatedSince::Unspecified | from_rustc::DeprecatedSince::Err
+                );
+                let has_note = deprecation.note.is_some();
+                pretty! {
+                    "deprecated",
+                    if has_since || has_note {
+                        "(", if has_since { "since = \"" }, match &deprecation.since {
+                            from_rustc::DeprecatedSince::RustcVersion(v) => {
+                                pretty! { v.major, ".", v.minor, ".", v.patch }
+                            }
+                            from_rustc::DeprecatedSince::Future => pretty! { "future" },
+                            from_rustc::DeprecatedSince::NonStandard(since) => pretty! { since },
+                            from_rustc::DeprecatedSince::Unspecified
+                            | from_rustc::DeprecatedSince::Err => pretty! {},
+                        },
+                        if has_since { "\"" }, if has_since && has_note { ", " },
+                        if let Some(note) = &deprecation.note { "note = \"", note.name, "\"" },
+                        ")",
+                    },
                 }
-                Ok(())
             }
-            AttributeKind::ExportName { name, .. } => write!(f, "export_name = \"{name}\""),
-            AttributeKind::Fundamental => write!(f, "fundamental"),
+            AttributeKind::ExportName { name, .. } => pretty! { "export_name = \"", name, "\"" },
+            AttributeKind::Fundamental => pretty! { "fundamental" },
             AttributeKind::Ignore { reason, .. } => {
-                write!(f, "ignore")?;
-                if let Some(reason) = reason {
-                    write!(f, " = \"{reason}\"")?;
-                }
-                Ok(())
+                pretty! { "ignore", if let Some(reason) = reason { " = \"", reason, "\"" } }
             }
-            AttributeKind::Inline(inline, _) => match inline {
-                from_rustc::InlineAttr::None => write!(f, "inline"),
-                from_rustc::InlineAttr::Hint => write!(f, "inline(hint)"),
-                from_rustc::InlineAttr::Always => write!(f, "inline(always)"),
-                from_rustc::InlineAttr::Never => write!(f, "inline(never)"),
-                from_rustc::InlineAttr::Force { .. } => write!(f, "rustc_force_inline"),
+            AttributeKind::Inline(inline, _) => pretty! {
+                match inline {
+                    from_rustc::InlineAttr::None => "inline",
+                    from_rustc::InlineAttr::Hint => "inline(hint)",
+                    from_rustc::InlineAttr::Always => "inline(always)",
+                    from_rustc::InlineAttr::Never => "inline(never)",
+                    from_rustc::InlineAttr::Force { .. } => "rustc_force_inline",
+                },
             },
-            AttributeKind::LinkSection { name } => write!(f, "link_section = \"{name}\""),
+            AttributeKind::LinkSection { name } => pretty! { "link_section = \"", name, "\"" },
             AttributeKind::Linkage(linkage, _) => {
                 let linkage = match linkage {
                     from_rustc::Linkage::AvailableExternally => "available_externally",
@@ -1871,69 +1766,65 @@ impl Display for from_rustc::AttributeKind {
                     from_rustc::Linkage::WeakAny => "weak",
                     from_rustc::Linkage::WeakODR => "weak_odr",
                 };
-                write!(f, "linkage = \"{linkage}\"")
+                pretty! { "linkage = \"", linkage, "\"" }
             }
-            AttributeKind::MayDangle(_) => write!(f, "may_dangle"),
-            AttributeKind::Naked(_) => write!(f, "naked"),
-            AttributeKind::NoLink => write!(f, "no_link"),
-            AttributeKind::NoMangle(_) => write!(f, "no_mangle"),
-            AttributeKind::NonExhaustive(_) => write!(f, "non_exhaustive"),
-            AttributeKind::Optimize(optimize, _) => match optimize {
-                from_rustc::OptimizeAttr::Default => write!(f, "optimize(default)"),
-                from_rustc::OptimizeAttr::DoNotOptimize => write!(f, "optimize(none)"),
-                from_rustc::OptimizeAttr::Speed => write!(f, "optimize(speed)"),
-                from_rustc::OptimizeAttr::Size => write!(f, "optimize(size)"),
+            AttributeKind::MayDangle(_) => pretty! { "may_dangle" },
+            AttributeKind::Naked(_) => pretty! { "naked" },
+            AttributeKind::NoLink => pretty! { "no_link" },
+            AttributeKind::NoMangle(_) => pretty! { "no_mangle" },
+            AttributeKind::NonExhaustive(_) => pretty! { "non_exhaustive" },
+            AttributeKind::Optimize(optimize, _) => pretty! {
+                match optimize {
+                    from_rustc::OptimizeAttr::Default => "optimize(default)",
+                    from_rustc::OptimizeAttr::DoNotOptimize => "optimize(none)",
+                    from_rustc::OptimizeAttr::Speed => "optimize(speed)",
+                    from_rustc::OptimizeAttr::Size => "optimize(size)",
+                },
             },
-            AttributeKind::RustcAlign { align, .. } => write!(f, "rustc_align({align})"),
-            AttributeKind::RustcAllocator => write!(f, "rustc_allocator"),
-            AttributeKind::RustcAllocatorZeroed => write!(f, "rustc_allocator_zeroed"),
+            AttributeKind::RustcAlign { align, .. } => pretty! { "rustc_align(", align, ")" },
+            AttributeKind::RustcAllocator => pretty! { "rustc_allocator" },
+            AttributeKind::RustcAllocatorZeroed => pretty! { "rustc_allocator_zeroed" },
             AttributeKind::RustcAllocatorZeroedVariant { name } => {
-                write!(f, "rustc_allocator_zeroed_variant = \"{name}\"")
+                pretty! { "rustc_allocator_zeroed_variant = \"", name, "\"" }
             }
-            AttributeKind::RustcDeallocator => write!(f, "rustc_deallocator"),
+            AttributeKind::RustcDeallocator => pretty! { "rustc_deallocator" },
             AttributeKind::RustcIntrinsic { llvm } => {
-                write!(f, "rustc_intrinsic")?;
-                if let Some(llvm) = llvm {
-                    write!(f, "(llvm = \"{llvm}\")")?;
+                pretty! {
+                    "rustc_intrinsic", if let Some(llvm) = llvm { "(llvm = \"", llvm, "\")" },
                 }
-                Ok(())
             }
-            AttributeKind::RustcNoWritable => write!(f, "rustc_no_writable"),
+            AttributeKind::RustcNoWritable => pretty! { "rustc_no_writable" },
             AttributeKind::RustcNonnullOptimizationGuaranteed => {
-                write!(f, "rustc_nonnull_optimization_guaranteed")
+                pretty! { "rustc_nonnull_optimization_guaranteed" }
             }
-            AttributeKind::RustcReallocator => write!(f, "rustc_reallocator"),
-            AttributeKind::RustcTestEntrypointMarker => write!(f, "test"),
-            AttributeKind::ShouldPanic { reason } => {
-                write!(f, "should_panic")?;
-                if let Some(reason) = reason {
-                    write!(f, "(expected = \"{reason}\")")?;
-                }
-                Ok(())
-            }
+            AttributeKind::RustcReallocator => pretty! { "rustc_reallocator" },
+            AttributeKind::RustcTestEntrypointMarker => pretty! { "test" },
+            AttributeKind::ShouldPanic { reason } => pretty! {
+                "should_panic", if let Some(reason) = reason { "(expected = \"", reason, "\")" },
+            },
             AttributeKind::TargetFeature {
                 features,
                 was_forced,
                 ..
             } => {
-                let features = features.iter().map(|(feature, _)| feature).format(",");
-                match was_forced {
-                    false => write!(f, "target_feature(enable = \"{features}\")"),
-                    true => write!(f, "target_feature(force = \"{features}\")"),
+                let key = match was_forced {
+                    false => "enable",
+                    true => "force",
+                };
+                pretty! {
+                    "target_feature(", key, " = \"",
+                    for (feature, _) in features join with "," { feature }, "\")",
                 }
             }
-            AttributeKind::TrackCaller(_) => write!(f, "track_caller"),
+            AttributeKind::TrackCaller(_) => pretty! { "track_caller" },
         }
     }
 }
 
-impl Display for RawAttribute {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        write!(f, "{}", self.path)?;
-        if let Some(args) = &self.args {
-            write!(f, "({args})")?;
-        }
-        Ok(())
+impl_display_via_ctx!(RawAttribute);
+impl Pretty for RawAttribute {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.path, if let Some(args) = &self.args { "(", args, ")" } }
     }
 }
 
@@ -2072,59 +1963,37 @@ impl Display for ReprOptions {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Size {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.chosen {
-            Some(chosen) => write!(f, "{}", chosen.with_ctx(ctx))?,
-            None => write!(f, "?")?,
+impl Pretty for Size {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match &self.chosen {
+                Some(chosen) => pretty! { chosen },
+                None => pretty! { "?" },
+            },
+            if let Some(guarantee) = &self.guarantee { " (guaranteed: ", guarantee, ")" },
         }
-        if let Some(guarantee) = &self.guarantee {
-            write!(f, " (guaranteed: {})", guarantee.with_ctx(ctx))?;
-        }
-        Ok(())
     }
 }
 
 impl_display_via_ctx!(SizeExpr);
-impl<C: AstFormatter> FmtWithCtx<C> for SizeExpr {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for SizeExpr {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self.kind() {
-            SizeExprKind::Constant(constant) => write!(f, "{}", constant.with_ctx(ctx)),
-            SizeExprKind::FromMetadata(metadata) => write!(f, "{metadata}"),
-            SizeExprKind::Max(values) => write!(
-                f,
-                "max({})",
-                values.iter().map(|value| value.with_ctx(ctx)).format(", ")
-            ),
-            SizeExprKind::Min(values) => write!(
-                f,
-                "min({})",
-                values.iter().map(|value| value.with_ctx(ctx)).format(", ")
-            ),
-            SizeExprKind::Plus(left, right) => {
-                write!(f, "({} + {})", left.with_ctx(ctx), right.with_ctx(ctx))
+            SizeExprKind::Constant(constant) => pretty! { constant },
+            SizeExprKind::FromMetadata(metadata) => pretty! { metadata },
+            SizeExprKind::Max(values) => pretty! { "max(", values join with ", ", ")" },
+            SizeExprKind::Min(values) => pretty! { "min(", values join with ", ", ")" },
+            SizeExprKind::Plus(left, right) => pretty! { "(", left, " + ", right, ")" },
+            SizeExprKind::Scale(base, multiplier) => pretty! { "(", base, " * ", multiplier, ")" },
+            SizeExprKind::AtLeast(value) => pretty! { "at_least(", value, ")" },
+            SizeExprKind::AlignTo { base, target_align } => {
+                pretty! { "align_to(", base, ", ", target_align, ")" }
             }
-            SizeExprKind::Scale(base, multiplier) => {
-                write!(f, "({} * {})", base.with_ctx(ctx), multiplier.with_ctx(ctx))
-            }
-            SizeExprKind::AtLeast(value) => write!(f, "at_least({})", value.with_ctx(ctx)),
-            SizeExprKind::AlignTo { base, target_align } => write!(
-                f,
-                "align_to({}, {})",
-                base.with_ctx(ctx),
-                target_align.with_ctx(ctx)
-            ),
             SizeExprKind::IfInhabited {
                 ty,
                 then_size,
                 else_size,
-            } => write!(
-                f,
-                "if_inhabited({}, {}, {})",
-                ty.with_ctx(ctx),
-                then_size.with_ctx(ctx),
-                else_size.with_ctx(ctx)
-            ),
+            } => pretty! { "if_inhabited(", ty, ", ", then_size, ", ", else_size, ")" },
         }
     }
 }
@@ -2654,19 +2523,13 @@ impl Pretty for Terminator {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitParam {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{}",
-            fmt::from_fn(|f| Output::write_into(f, |out| self
-                .clause_id
-                .format_as_required(&ctx.fmt_ctx(), out)))
-        )?;
-        if let Some(d @ 1..) = ctx.binder_depth().checked_sub(1) {
-            write!(f, "_{d}")?;
+impl Pretty for TraitParam {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        let depth = c.binder_depth();
+        pretty! {
+            self.clause_id.format_as_required(c, out), if depth > 1 { "_", depth - 1 }, ": ",
+            self.trait_.format_as_pred(c, out),
         }
-        write!(f, ": {}", self.trait_.format_as_pred(ctx))
     }
 }
 
@@ -2693,10 +2556,25 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
         let auto = if self.is_auto { "auto " } else { "" };
         let keyword = format!("{restriction}{safety}{auto}trait");
 
-        self.item_meta
-            .fmt_item_intro(f, ctx, &keyword, self.def_id)?;
+        let intro = fmt::from_fn(|f| {
+            Output::write_into(f, |out| {
+                let c = &ctx.fmt_ctx();
+                self.item_meta.item_intro(
+                    c,
+                    out,
+                    |c, out| keyword.pretty(c, out),
+                    ItemId::TraitDecl(self.def_id),
+                )
+            })
+        });
+        write!(f, "{intro}")?;
 
-        let (generics, clauses) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
+        let generics = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_bracketed(&ctx.fmt_ctx(), out))
+        });
+        let clauses = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_where(&ctx.fmt_ctx(), out))
+        });
         write!(f, "{generics}{clauses}")?;
 
         let any_item = !self.implied_clauses.is_empty()
@@ -2712,7 +2590,9 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
                     fmt::from_fn(|f| Output::write_into(f, |out| c
                         .clause_id
                         .format_as_implied(&ctx.fmt_ctx(), out))),
-                    c.trait_.format_as_pred(ctx)
+                    fmt::from_fn(|f| Output::write_into(f, |out| c
+                        .trait_
+                        .format_as_pred(&ctx.fmt_ctx(), out)))
                 )?
             }
             for assoc_const in &self.consts {
@@ -2723,21 +2603,32 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
             for assoc_ty in &self.types {
                 let name = assoc_ty.name();
                 let ctx = &ctx.push_binder(Cow::Borrowed(&assoc_ty.params));
-                let clauses = assoc_ty
-                    .params
-                    .formatted_clauses(ctx)
-                    .map(|x| x.to_string())
-                    .chain(assoc_ty.skip_binder.implied_clauses.iter().map(|clause| {
-                        format!(
-                            "proof {}: {}",
-                            fmt::from_fn(|f| Output::write_into(f, |out| clause
-                                .clause_id
-                                .format_as_implied(&ctx.fmt_ctx(), out))),
-                            clause.trait_.format_as_pred(ctx)
-                        )
-                    }));
+                let clauses = Output::render(|out| {
+                    assoc_ty
+                        .params
+                        .pretty_clauses(&ctx.fmt_ctx(), out, true, true)
+                })
+                .lines()
+                .skip(1)
+                .map(|line| line.strip_suffix(',').unwrap_or(line).to_string())
+                .collect_vec()
+                .into_iter()
+                .chain(assoc_ty.skip_binder.implied_clauses.iter().map(|clause| {
+                    format!(
+                        "proof {}: {}",
+                        fmt::from_fn(|f| Output::write_into(f, |out| clause
+                            .clause_id
+                            .format_as_implied(&ctx.fmt_ctx(), out))),
+                        fmt::from_fn(|f| Output::write_into(f, |out| clause
+                            .trait_
+                            .format_as_pred(&ctx.fmt_ctx(), out)))
+                    )
+                }));
                 let params = if assoc_ty.params.has_explicits() {
-                    format!("<{}>", assoc_ty.params.formatted_params(ctx).format(", "))
+                    format!(
+                        "<{}>",
+                        Output::render(|out| assoc_ty.params.pretty_params(&ctx.fmt_ctx(), out))
+                    )
                 } else {
                     String::new()
                 };
@@ -2794,15 +2685,13 @@ impl TraitDeclRef {
         (self_ty, pred)
     }
 
-    fn format_as_pred<'a, C: AstFormatter + 'a>(&'a self, ctx: &'a C) -> impl Display + 'a {
-        std::fmt::from_fn(move |f| {
-            let (self_ty, pred) = self.split_self();
-            match self_ty {
-                Some(self_ty) => write!(f, "{}: {}", self_ty.with_ctx(ctx), pred.with_ctx(ctx)),
-                // Monomorphized traits don't have self types.
-                None => write!(f, "{}", pred.with_ctx(ctx)),
-            }
-        })
+    fn format_as_pred(&self, c: &FmtCtx, out: &mut Output) {
+        let (self_ty, pred) = self.split_self();
+        match self_ty {
+            Some(self_ty) => pretty! { self_ty, ": ", pred },
+            // Monomorphized traits don't have self types.
+            None => pretty! { pred },
+        }
     }
 
     fn format_as_impl(&self, c: &FmtCtx, out: &mut Output) {
@@ -2818,7 +2707,14 @@ impl TraitDeclRef {
 impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let trait_id = self.impl_trait.id;
-        writeln!(f, "// Full name: {}", self.item_meta.name.full_name(ctx))?;
+        writeln!(
+            f,
+            "// Full name: {}",
+            fmt::from_fn(|f| Output::write_into(f, |out| self
+                .item_meta
+                .name
+                .full_name(&ctx.fmt_ctx(), out)))
+        )?;
         if ctx.include_safety()
             && let Some(tr) = ctx.get_crate()
             && self.is_unsafe_to_declare(tr)
@@ -2829,7 +2725,12 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
         // Update the context
         let ctx = &ctx.set_generics(&self.generics);
 
-        let (generics, clauses) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
+        let generics = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_bracketed(&ctx.fmt_ctx(), out))
+        });
+        let clauses = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_where(&ctx.fmt_ctx(), out))
+        });
         let impl_trait = fmt::from_fn(|f| {
             Output::write_into(f, |out| self.impl_trait.format_as_impl(&ctx.fmt_ctx(), out))
         });
@@ -2843,7 +2744,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
         let negative = if self.is_negative { "!" } else { "" };
         write!(f, " {negative}{impl_trait}{clauses}",)?;
 
-        let newline = if clauses.is_empty() {
+        let newline = if clauses.to_string().is_empty() {
             " ".to_string()
         } else {
             "\n".to_string()
@@ -2866,22 +2767,31 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
             for (type_id, assoc_ty) in self.types.iter_enumerated() {
                 let ctx = &ctx.push_binder(Cow::Borrowed(&assoc_ty.params));
                 let params = if assoc_ty.params.has_explicits() {
-                    format!("<{}>", assoc_ty.params.formatted_params(ctx).format(", "))
+                    format!(
+                        "<{}>",
+                        Output::render(|out| assoc_ty.params.pretty_params(&ctx.fmt_ctx(), out))
+                    )
                 } else {
                     String::new()
                 };
                 let ty = assoc_ty.skip_binder.value.with_ctx(ctx);
-                let clauses = assoc_ty
-                    .params
-                    .formatted_clauses(ctx)
-                    .map(|x| x.to_string())
-                    .chain(
-                        assoc_ty
-                            .skip_binder
-                            .implied_trait_refs
-                            .iter_enumerated()
-                            .map(|(id, trait_ref)| trait_ref.fmt_trait_proof(id, ctx).to_string()),
-                    );
+                let clauses = Output::render(|out| {
+                    assoc_ty
+                        .params
+                        .pretty_clauses(&ctx.fmt_ctx(), out, true, true)
+                })
+                .lines()
+                .skip(1)
+                .map(|line| line.strip_suffix(',').unwrap_or(line).to_string())
+                .collect_vec()
+                .into_iter()
+                .chain(
+                    assoc_ty
+                        .skip_binder
+                        .implied_trait_refs
+                        .iter_enumerated()
+                        .map(|(id, trait_ref)| trait_ref.fmt_trait_proof(id, ctx).to_string()),
+                );
                 write!(f, "{TAB_INCR}type ")?;
                 ctx.format_assoc_type_name(f, trait_id, type_id)?;
                 write!(f, "{params} = {ty}")?;
@@ -2971,13 +2881,12 @@ impl Pretty for TraitRef {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitTypeConstraint {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let trait_ref = self.trait_ref.with_ctx(ctx);
-        let ty = self.ty.with_ctx(ctx);
-        write!(f, "{trait_ref}::")?;
-        ctx.format_assoc_type_name(f, self.trait_ref.trait_id(), self.type_id)?;
-        write!(f, " = {ty}")
+impl Pretty for TraitTypeConstraint {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            self.trait_ref, "::", c.assoc_type_name(out, self.trait_ref.trait_id(), self.type_id),
+            " = ", self.ty,
+        }
     }
 }
 
@@ -3054,12 +2963,27 @@ impl<C: AstFormatter> FmtWithCtx<C> for TypeDecl {
             TypeDeclKind::Alias(..) => "type",
             TypeDeclKind::Opaque | TypeDeclKind::Error(..) => "opaque type",
         };
-        self.item_meta
-            .fmt_item_intro(f, ctx, keyword, self.def_id)?;
+        let intro = fmt::from_fn(|f| {
+            Output::write_into(f, |out| {
+                let c = &ctx.fmt_ctx();
+                self.item_meta.item_intro(
+                    c,
+                    out,
+                    |c, out| keyword.pretty(c, out),
+                    ItemId::Type(self.def_id),
+                )
+            })
+        });
+        write!(f, "{intro}")?;
 
         let ctx = &ctx.set_generics(&self.generics);
         let ctx = &ctx.set_current_type(self.def_id);
-        let (params, preds) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
+        let params = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_bracketed(&ctx.fmt_ctx(), out))
+        });
+        let preds = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.generics.pretty_where(&ctx.fmt_ctx(), out))
+        });
         write!(f, "{params}{preds}")?;
 
         let nl_or_space = if !self.generics.has_predicates() {
