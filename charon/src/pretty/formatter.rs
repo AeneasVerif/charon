@@ -50,7 +50,6 @@ pub trait AstFormatter: Sized {
     fn binder_depth(&self) -> usize;
 
     fn increase_indent<'a>(&'a self) -> Self::Reborrow<'a>;
-    fn reset_indent<'a>(&'a self) -> Self::Reborrow<'a>;
     fn indent(&self) -> String;
 
     fn format_local_id(&self, f: &mut fmt::Formatter<'_>, id: LocalId) -> fmt::Result;
@@ -62,129 +61,11 @@ pub trait AstFormatter: Sized {
         fmt_var: impl Fn(&Id::Param) -> Option<String>,
     ) -> fmt::Result;
 
-    fn format_method_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        method_id: TraitMethodId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.methods.get(method_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", method_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_type_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        type_id: AssocTypeId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.types.get(type_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", type_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_const_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        const_id: AssocConstId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.consts.get(const_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", const_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_item_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        item_id: AssocItemId,
-    ) -> fmt::Result {
-        match item_id {
-            AssocItemId::Type(id) => self.format_assoc_type_name(f, trait_id, id),
-            AssocItemId::Method(id) => self.format_method_name(f, trait_id, id),
-            AssocItemId::Const(id) => self.format_assoc_const_name(f, trait_id, id),
-        }
-    }
-
-    fn format_enum_variant_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        variant_id: VariantId,
-    ) -> fmt::Result {
-        let variant = if let Some(translated) = self.get_crate()
-            && let Some(def) = translated.type_decls.get(type_id)
-        {
-            match &def.kind {
-                TypeDeclKind::Enum(variants) => &variants.get(variant_id).unwrap().name,
-                TypeDeclKind::Struct(..) | TypeDeclKind::Union(..) => "_",
-                TypeDeclKind::Opaque | TypeDeclKind::Alias(..) | TypeDeclKind::Error(..) => {
-                    &variant_id.to_pretty_string()
-                }
-            }
-        } else {
-            &variant_id.to_pretty_string()
-        };
-        write!(f, "{variant}")
-    }
     fn format_current_variant_name(
         &self,
         f: &mut fmt::Formatter<'_>,
         variant_id: VariantId,
     ) -> fmt::Result;
-    fn format_enum_variant(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        variant_id: VariantId,
-    ) -> fmt::Result {
-        write!(f, "{}::", type_id.with_ctx(self))?;
-        self.format_enum_variant_name(f, type_id, variant_id)?;
-        Ok(())
-    }
-
-    fn format_field_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        opt_variant_id: Option<VariantId>,
-        field_id: FieldId,
-    ) -> fmt::Result {
-        let field_name = if let Some(translated) = self.get_crate()
-            && let Some(def) = translated.type_decls.get(type_id)
-        {
-            match (&def.kind, opt_variant_id) {
-                (TypeDeclKind::Enum(variants), Some(variant_id)) => {
-                    Some(&variants[variant_id].fields[field_id].name)
-                }
-                (TypeDeclKind::Struct(fields) | TypeDeclKind::Union(fields), _) => {
-                    Some(&fields[field_id].name)
-                }
-                _ => None,
-            }
-        } else {
-            None
-        };
-        if let Some(field_name) = field_name {
-            write!(f, "{field_name}")
-        } else {
-            write!(f, "{field_id}")
-        }
-    }
     fn format_current_field_name(
         &self,
         f: &mut fmt::Formatter<'_>,
@@ -329,12 +210,6 @@ impl<'c> AstFormatter for FmtCtx<'c> {
             ..self.reborrow()
         }
     }
-    fn reset_indent<'a>(&'a self) -> Self::Reborrow<'a> {
-        FmtCtx {
-            indent_level: 0,
-            ..self.reborrow()
-        }
-    }
     fn indent(&self) -> String {
         TAB_INCR.repeat(self.indent_level)
     }
@@ -353,7 +228,9 @@ impl<'c> AstFormatter for FmtCtx<'c> {
         variant_id: VariantId,
     ) -> fmt::Result {
         match self.current_type {
-            Some(type_id) => self.format_enum_variant_name(f, type_id, variant_id),
+            Some(type_id) => {
+                Output::write_into(f, |out| self.enum_variant_name(out, type_id, variant_id))
+            }
             None => write!(f, "{variant_id}"),
         }
     }
@@ -365,7 +242,9 @@ impl<'c> AstFormatter for FmtCtx<'c> {
         field_id: FieldId,
     ) -> fmt::Result {
         match self.current_type {
-            Some(type_id) => self.format_field_name(f, type_id, Some(variant_id), field_id),
+            Some(type_id) => Output::write_into(f, |out| {
+                self.field_name(out, type_id, Some(variant_id), field_id)
+            }),
             None => write!(f, "{field_id}"),
         }
     }

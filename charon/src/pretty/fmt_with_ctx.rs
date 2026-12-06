@@ -202,7 +202,6 @@ impl<T> Binder<T> {
     }
 }
 
-impl_display_via_ctx!(OverflowMode);
 impl Pretty for OverflowMode {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -213,7 +212,6 @@ impl Pretty for OverflowMode {
     }
 }
 
-impl_display_via_ctx!(BinOp);
 impl Pretty for BinOp {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -633,7 +631,6 @@ impl TraitRef {
     }
 }
 
-impl_display_via_ctx!(Field);
 impl Pretty for Field {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! { self.name, ": ", self.ty }
@@ -651,7 +648,6 @@ impl Display for FileName {
     }
 }
 
-impl_display_via_ctx!(FloatTy);
 impl Pretty for FloatTy {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
@@ -665,7 +661,6 @@ impl Pretty for FloatTy {
     }
 }
 
-impl_display_via_ctx!(FloatValue);
 impl Pretty for FloatValue {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! { self.value, self.ty }
@@ -1134,7 +1129,6 @@ impl Pretty for ImplElem {
     }
 }
 
-impl_display_via_ctx!(IntTy);
 impl Pretty for IntTy {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
@@ -1150,7 +1144,6 @@ impl Pretty for IntTy {
     }
 }
 
-impl_display_via_ctx!(UIntTy);
 impl Pretty for UIntTy {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
@@ -1166,7 +1159,6 @@ impl Pretty for UIntTy {
     }
 }
 
-impl_display_via_ctx!(IntegerTy);
 impl Pretty for IntegerTy {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -1240,7 +1232,6 @@ fn unsafe_to_comments(c: &FmtCtx, out: &mut Output, id: ItemId) {
     }
 }
 
-impl_display_via_ctx!(InhabitedPredicate);
 impl Pretty for InhabitedPredicate {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self.kind() {
@@ -1258,7 +1249,6 @@ impl Pretty for InhabitedPredicate {
     }
 }
 
-impl_display_via_ctx!(Layout);
 impl Pretty for Layout {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
@@ -1326,7 +1316,6 @@ impl Pretty for LocalId {
     }
 }
 
-impl_display_via_ctx!(MetadataValue);
 impl Pretty for MetadataValue {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
@@ -1376,7 +1365,6 @@ impl Pretty for NullOp {
     }
 }
 
-impl_display_via_ctx!(Operand);
 impl Pretty for Operand {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -1456,7 +1444,6 @@ impl Pretty for PathElem {
     }
 }
 
-impl_display_via_ctx!(Place);
 impl Pretty for Place {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match &self.kind {
@@ -1630,7 +1617,6 @@ impl Pretty for Attribute {
     }
 }
 
-impl_display_via_ctx!(from_rustc::AttributeKind);
 /// Print a built-in attribute the way it is written in the source.
 impl Pretty for from_rustc::AttributeKind {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
@@ -1861,7 +1847,6 @@ impl Pretty for ConstantExpr {
     }
 }
 
-impl_display_via_ctx!(ReprOptions);
 impl Pretty for ReprOptions {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         let algorithm = match self.repr_algo {
@@ -1895,7 +1880,6 @@ impl Pretty for Size {
     }
 }
 
-impl_display_via_ctx!(SizeExpr);
 impl Pretty for SizeExpr {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self.kind() {
@@ -1993,7 +1977,6 @@ impl Pretty for RegionParam {
     }
 }
 
-impl_display_via_ctx!(Rvalue);
 impl Pretty for Rvalue {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -2068,7 +2051,6 @@ impl Pretty for Rvalue {
     }
 }
 
-impl_display_via_ctx!(IntegerValue);
 impl Pretty for IntegerValue {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
@@ -2854,7 +2836,6 @@ impl Pretty for VTableField {
     }
 }
 
-impl_display_via_ctx!(Variant);
 impl Pretty for Variant {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {

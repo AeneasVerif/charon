@@ -56,11 +56,6 @@ macro_rules! impl_from_enum {
     };
 }
 
-/// Yield `None` then infinitely many `Some(x)`.
-pub fn repeat_except_first<T: Clone>(x: T) -> impl Iterator<Item = Option<T>> {
-    [None].into_iter().chain(std::iter::repeat(Some(x)))
-}
-
 /// An enum to manage potentially-cyclic computations.
 #[derive(Debug, EnumAsInner)]
 pub enum CycleDetector<T> {
