@@ -94,6 +94,7 @@ pretty_via_index!(
     TraitClauseId,
     TraitMethodId,
     TypeVarId,
+    ullbc_ast::BlockId,
     VariantId
 );
 
@@ -120,17 +121,17 @@ where
 
 //------- Impls, sorted by name --------
 
-impl<C: AstFormatter> FmtWithCtx<C> for AbortKind {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            AbortKind::Panic => write!(f, "panic"),
-            AbortKind::UndefinedBehavior => write!(f, "undefined_behavior"),
-            AbortKind::UnwindTerminate(UnwindTerminateReason::Abi) => {
-                write!(f, "unwind_terminate(abi)")
-            }
-            AbortKind::UnwindTerminate(UnwindTerminateReason::InCleanup) => {
-                write!(f, "unwind_terminate(in_cleanup)")
-            }
+impl Pretty for AbortKind {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                AbortKind::Panic => "panic",
+                AbortKind::UndefinedBehavior => "undefined_behavior",
+                AbortKind::UnwindTerminate(UnwindTerminateReason::Abi) => "unwind_terminate(abi)",
+                AbortKind::UnwindTerminate(UnwindTerminateReason::InCleanup) => {
+                    "unwind_terminate(in_cleanup)"
+                }
+            },
         }
     }
 }
@@ -141,25 +142,25 @@ impl Pretty for from_rustc::ExternAbi {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for BuiltinAssertKind {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            BuiltinAssertKind::BoundsCheck { .. } => write!(f, "bounds_check"),
-            BuiltinAssertKind::Overflow(..) => write!(f, "overflow"),
-            BuiltinAssertKind::OverflowNeg(..) => write!(f, "overflow_neg"),
-            BuiltinAssertKind::DivisionByZero(..) => write!(f, "division_by_zero"),
-            BuiltinAssertKind::RemainderByZero(..) => write!(f, "remainder_by_zero"),
-            BuiltinAssertKind::MisalignedPointerDereference { .. } => {
-                write!(f, "misaligned_pointer_dereference")
-            }
-            BuiltinAssertKind::NullPointerDereference => write!(f, "null_pointer_dereference"),
-            BuiltinAssertKind::NullReferenceCreated => write!(f, "null_reference_created"),
-            BuiltinAssertKind::InvalidEnumConstruction(..) => {
-                write!(f, "invalid_enum_construction")
-            }
-            BuiltinAssertKind::ResumedAfterReturn => write!(f, "resumed_after_return"),
-            BuiltinAssertKind::ResumedAfterDrop => write!(f, "resumed_after_drop"),
-            BuiltinAssertKind::ResumedAfterPanic => write!(f, "resumed_after_panic"),
+impl Pretty for BuiltinAssertKind {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                BuiltinAssertKind::BoundsCheck { .. } => "bounds_check",
+                BuiltinAssertKind::Overflow(..) => "overflow",
+                BuiltinAssertKind::OverflowNeg(..) => "overflow_neg",
+                BuiltinAssertKind::DivisionByZero(..) => "division_by_zero",
+                BuiltinAssertKind::RemainderByZero(..) => "remainder_by_zero",
+                BuiltinAssertKind::MisalignedPointerDereference { .. } => {
+                    "misaligned_pointer_dereference"
+                }
+                BuiltinAssertKind::NullPointerDereference => "null_pointer_dereference",
+                BuiltinAssertKind::NullReferenceCreated => "null_reference_created",
+                BuiltinAssertKind::InvalidEnumConstruction(..) => "invalid_enum_construction",
+                BuiltinAssertKind::ResumedAfterReturn => "resumed_after_return",
+                BuiltinAssertKind::ResumedAfterDrop => "resumed_after_drop",
+                BuiltinAssertKind::ResumedAfterPanic => "resumed_after_panic",
+            },
         }
     }
 }
@@ -205,18 +206,12 @@ impl<C: AstFormatter> FmtWithCtx<C> for ItemRef<'_> {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Assert {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "assert({} == {})",
-            self.cond.with_ctx(ctx),
-            self.expected,
-        )?;
-        if let Some(kind) = &self.check_kind {
-            write!(f, " ({})", kind.with_ctx(ctx))?;
+impl Pretty for Assert {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            "assert(", self.cond, " == ", self.expected, ")",
+            if let Some(kind) = &self.check_kind { " (", kind, ")" },
         }
-        Ok(())
     }
 }
 
@@ -282,116 +277,79 @@ impl Pretty for BinOp {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for llbc::Block {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for st in &self.statements {
-            st.fmt_with_ctx(ctx, f)?;
-        }
-        Ok(())
+impl Pretty for llbc::Block {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { for st in &self.statements { if st.is_printed(c) { nl, st } } }
     }
 }
 
 const LLBC_UNWIND_PREFIX: &str = "↳⚡ ";
 
-fn fmt_llbc_unwind_block<C: AstFormatter>(
-    ctx: &C,
-    f: &mut fmt::Formatter<'_>,
-    on_unwind: &llbc::Block,
-) -> fmt::Result {
-    let tab = ctx.indent();
-    let block = on_unwind.to_string_with_ctx(&ctx.reset_indent());
-    let mut lines = block.lines();
-    if let Some(first) = lines.next() {
-        write!(f, "\n{tab}{LLBC_UNWIND_PREFIX}{first}")?;
-        let ctx = ctx.increase_indent();
-        let tab = ctx.indent();
-        for line in lines {
-            write!(f, "\n{tab}{line}")?;
-        }
+/// Prints the block after the prefix, and indents its other lines.
+fn unwind_block(c: &FmtCtx, out: &mut Output, on_unwind: &llbc::Block) {
+    let statements = on_unwind
+        .statements
+        .iter()
+        .filter(|st| st.is_printed(c))
+        .collect_vec();
+    if let Some((first, rest)) = statements.split_first() {
+        pretty! { nl, LLBC_UNWIND_PREFIX, indent { first, for st in rest { nl, st } } }
     }
-    Ok(())
 }
 
 /// With `include_safety`, add a comment line if this isn't safe.
-fn fmt_safety_comment<C: AstFormatter>(
-    ctx: &C,
-    f: &mut fmt::Formatter<'_>,
-    x: &impl HasSafety,
-) -> fmt::Result {
-    let tab = ctx.indent();
-    match ctx.get_crate().filter(|_| ctx.include_safety()) {
-        Some(krate) => match x.safety(krate) {
-            Safety::Safe => Ok(()),
-            Safety::Unsafe => writeln!(f, "{tab}// unsafe"),
-            Safety::Unknown(reason) => writeln!(f, "{tab}// unknown safety: {reason}"),
-        },
-        None => Ok(()),
-    }
-}
-
-impl<C: AstFormatter> FmtWithCtx<C> for ullbc::BlockData {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for statement in &self.statements {
-            statement.fmt_with_ctx(ctx, f)?;
+fn safety_comment(c: &FmtCtx, out: &mut Output, x: &impl HasSafety) {
+    if let Some(krate) = c.get_crate().filter(|_| c.include_safety()) {
+        match x.safety(krate) {
+            Safety::Safe => pretty! {},
+            Safety::Unsafe => pretty! { "// unsafe", nl },
+            Safety::Unknown(reason) => pretty! { "// unknown safety: ", reason, nl },
         }
-        write!(f, "{};", self.terminator.with_ctx(ctx))?;
-        Ok(())
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ast::Body {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tab = ctx.indent();
-        write!(f, "\n{tab}")?;
-        match self {
-            Body::Unstructured(body) => {
-                let body = body.with_ctx(ctx);
-                write!(f, "{{\n{body}{tab}}}")
-            }
-            Body::Structured(body) => {
-                let body = body.with_ctx(ctx);
-                write!(f, "{{\n{body}{tab}}}")
-            }
-            Body::Extern { symbol, definition } => {
-                write!(f, "= <extern:{symbol}>")?;
-                match definition {
-                    LinkedExtern::StronglyLinked(fun) => {
-                        write!(f, " linked(strong) to {}", fun.with_ctx(ctx))
-                    }
-                    LinkedExtern::WeaklyLinked(funs) => {
-                        let funs = funs.iter().map(|fun| fun.with_ctx(ctx)).format(", ");
-                        write!(f, " linked(weak) to {funs}")
-                    }
-                    LinkedExtern::AllocatorShim(fun) => {
-                        write!(f, " linked(alloc) to {}", fun.with_ctx(ctx))
-                    }
-                    LinkedExtern::Unlinked => Ok(()),
-                }
-            }
-            Body::Intrinsic {
-                name,
-                fallback,
-                fallback_is_spec,
-                ..
-            } => {
-                write!(f, "= <intrinsic:{name}>")?;
-                if let Some(fallback) = fallback {
-                    let spec = if *fallback_is_spec { " (spec)" } else { "" };
-                    write!(f, " with fallback{spec} {}", fallback.with_ctx(ctx))?;
-                }
-                Ok(())
-            }
-            Body::Opaque => write!(f, "= <opaque>"),
-            Body::Missing => write!(f, "= <missing>"),
-            Body::Error(error) => write!(f, "= error(\"{}\")", error.msg),
-            Body::TargetDispatch(targets) => {
-                writeln!(f, "= target_dispatch {{")?;
-                for (target, fun) in targets {
-                    let fun = fun.with_ctx(ctx);
-                    writeln!(f, "{tab}{TAB_INCR}{target} => {fun},")?;
-                }
-                write!(f, "{tab}}}")
-            }
+impl Pretty for ullbc::BlockData {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { &self.statements join with "", self.terminator, ";" }
+    }
+}
+
+impl Pretty for ast::Body {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            nl, match self {
+                Body::Unstructured(body) => pretty! { "{", indent { body }, nl, "}" },
+                Body::Structured(body) => pretty! { "{", indent { body }, nl, "}" },
+                Body::Extern { symbol, definition } => pretty! {
+                    "= <extern:", symbol, ">", match definition {
+                        LinkedExtern::StronglyLinked(fun) => pretty! { " linked(strong) to ", fun },
+                        LinkedExtern::WeaklyLinked(funs) => {
+                            pretty! { " linked(weak) to ", funs join with ", " }
+                        }
+                        LinkedExtern::AllocatorShim(fun) => pretty! { " linked(alloc) to ", fun },
+                        LinkedExtern::Unlinked => pretty! {},
+                    },
+                },
+                Body::Intrinsic {
+                    name,
+                    fallback,
+                    fallback_is_spec,
+                    ..
+                } => pretty! {
+                    "= <intrinsic:", name, ">",
+                    if let Some(fallback) = fallback {
+                        " with fallback", if *fallback_is_spec { " (spec)" }, " ", fallback,
+                    },
+                },
+                Body::Opaque => pretty! { "= <opaque>" },
+                Body::Missing => pretty! { "= <missing>" },
+                Body::Error(error) => pretty! { "= error(\"", error.msg, "\")" },
+                Body::TargetDispatch(targets) => pretty! {
+                    "= target_dispatch {",
+                    indent { for (target, fun) in targets { nl, target, " => ", fun, "," } },
+                    nl, "}",
+                },
+            },
         }
     }
 }
@@ -403,35 +361,32 @@ impl Display for BorrowKind {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Call {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let func = self.func.with_ctx(ctx);
-        let args = self.args.iter().map(|x| x.with_ctx(ctx)).format(", ");
-        write!(f, "{func}({args})")
+impl Pretty for Call {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.func, "(", &self.args join with ", ", ")" }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for AsmRegister {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for AsmRegister {
+    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
         match self {
-            AsmRegister::Explicit(reg) => write!(f, "{:?}", reg.as_str()),
-            AsmRegister::Class(class) => write!(f, "{class}"),
+            AsmRegister::Explicit(reg) => write!(out, "{:?}", reg.as_str()),
+            AsmRegister::Class(class) => write!(out, "{class}"),
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for AsmOperand {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for AsmOperand {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            AsmOperand::In { reg, value } => {
-                write!(f, "in({}) {}", reg.with_ctx(ctx), value.with_ctx(ctx))
-            }
+            AsmOperand::In { reg, value } => pretty! { "in(", reg, ") ", value },
             AsmOperand::Out { reg, late, place } => {
                 let op = if *late { "lateout" } else { "out" };
-                write!(f, "{op}({}) ", reg.with_ctx(ctx))?;
-                match place {
-                    Some(place) => write!(f, "{}", place.with_ctx(ctx)),
-                    None => write!(f, "_"),
+                pretty! {
+                    op, "(", reg, ") ", match place {
+                        Some(place) => pretty! { place },
+                        None => pretty! { "_" },
+                    },
                 }
             }
             AsmOperand::InOut {
@@ -441,61 +396,27 @@ impl<C: AstFormatter> FmtWithCtx<C> for AsmOperand {
                 out_place,
             } => {
                 let op = if *late { "inlateout" } else { "inout" };
-                write!(
-                    f,
-                    "{op}({}) {} => ",
-                    reg.with_ctx(ctx),
-                    in_value.with_ctx(ctx)
-                )?;
-                match out_place {
-                    Some(place) => write!(f, "{}", place.with_ctx(ctx)),
-                    None => write!(f, "_"),
+                pretty! {
+                    op, "(", reg, ") ", in_value, " => ", match out_place {
+                        Some(place) => pretty! { place },
+                        None => pretty! { "_" },
+                    },
                 }
             }
-            AsmOperand::Const(value) => write!(f, "const {}", value.with_ctx(ctx)),
-            AsmOperand::SymFn(value) => write!(f, "sym {}", value.with_ctx(ctx)),
-            AsmOperand::SymStatic(value) => write!(f, "sym {}", value.with_ctx(ctx)),
-            AsmOperand::Label(branch) => write!(f, "label(branch {})", branch.index()),
+            AsmOperand::Const(value) => pretty! { "const ", value },
+            AsmOperand::SymFn(value) => pretty! { "sym ", value },
+            AsmOperand::SymStatic(value) => pretty! { "sym ", value },
+            AsmOperand::Label(branch) => pretty! { "label(branch ", branch.index(), ")" },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for InlineAsm {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for InlineAsm {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         let mac = match self.kind {
             AsmKind::Asm => "asm",
             AsmKind::NakedAsm => "naked_asm",
         };
-        let mut template = String::new();
-        for piece in &self.template {
-            match piece {
-                AsmTemplatePiece::Text(text) => {
-                    for c in text.chars() {
-                        if c == '{' || c == '}' {
-                            template.push(c);
-                        }
-                        template.push(c);
-                    }
-                }
-                AsmTemplatePiece::Placeholder {
-                    operand_id,
-                    modifier,
-                    ..
-                } => {
-                    template.push('{');
-                    template.push_str(&operand_id.index().to_string());
-                    if let Some(modifier) = modifier {
-                        template.push(':');
-                        template.push(*modifier);
-                    }
-                    template.push('}');
-                }
-            }
-        }
-        write!(f, "{mac}!({template:?}")?;
-        for operand in &self.operands {
-            write!(f, ", {}", operand.with_ctx(ctx))?;
-        }
         let options = &self.options;
         let flags = [
             (options.pure, "pure"),
@@ -507,14 +428,37 @@ impl<C: AstFormatter> FmtWithCtx<C> for InlineAsm {
             (options.att_syntax, "att_syntax"),
             (options.may_unwind, "may_unwind"),
         ];
-        let flags = flags
-            .iter()
-            .filter_map(|(set, name)| set.then_some(*name))
-            .collect_vec();
-        if !flags.is_empty() {
-            write!(f, ", options({})", flags.iter().format(", "))?;
+        let flags = flags.iter().filter(|(set, _)| *set).collect_vec();
+        pretty! {
+            mac, "!(",
+            c.quoted(out, |c, out| pretty!(for piece in &self.template { piece })),
+            for operand in &self.operands { ", ", operand },
+            if !flags.is_empty() {
+                ", options(", for (_, name) in &flags join with ", " { name }, ")",
+            }, ")",
         }
-        write!(f, ")")
+    }
+}
+
+impl Pretty for AsmTemplatePiece {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        match self {
+            // The template escapes braces by doubling them.
+            AsmTemplatePiece::Text(text) => pretty! {
+                for ch in text.chars() { if ch == '{' || ch == '}' { ch }, ch }
+            },
+            AsmTemplatePiece::Placeholder {
+                operand_id,
+                modifier,
+                ..
+            } => {
+                pretty!("{", operand_id.index());
+                if let Some(modifier) = modifier {
+                    pretty!(":", modifier);
+                }
+                pretty!("}")
+            }
+        }
     }
 }
 
@@ -872,21 +816,11 @@ impl<'a> FmtCtx<'a> {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for FnOperand {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for FnOperand {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            FnOperand::Regular(func) => write!(f, "{}", func.with_ctx(ctx)),
-            FnOperand::Dynamic(op, regions) => {
-                write!(f, "({})", op.with_ctx(ctx))?;
-                if !regions.is_empty() {
-                    write!(
-                        f,
-                        "<{}>",
-                        regions.iter().map(|r| r.with_ctx(ctx)).format(", ")
-                    )?;
-                }
-                Ok(())
-            }
+            FnOperand::Regular(func) => pretty! { func },
+            FnOperand::Dynamic(op, regions) => pretty! { "(", op, ")", regions },
         }
     }
 }
@@ -1162,94 +1096,59 @@ impl<C: AstFormatter> FmtWithCtx<C> for GenericsSource {
 }
 
 impl<T> GExprBody<T> {
-    fn fmt_with_ctx_and_callback<C: AstFormatter>(
+    /// The local variables, followed by `body` formatted by `pretty_body`.
+    fn pretty_with(
         &self,
-        ctx: &C,
-        f: &mut fmt::Formatter<'_>,
-        fmt_body: impl FnOnce(
-            &mut fmt::Formatter<'_>,
-            &<<C as AstFormatter>::Reborrow<'_> as AstFormatter>::Reborrow<'_>,
-            &T,
-        ) -> fmt::Result,
-    ) -> fmt::Result {
+        c: &FmtCtx,
+        out: &mut Output,
+        pretty_body: impl FnOnce(&FmtCtx, &mut Output, &T),
+    ) {
         // Update the context
-        let ctx = &ctx.set_locals(&self.locals);
-        let ctx = &ctx.increase_indent();
-        let tab = ctx.indent();
+        let c = &c.set_locals(&self.locals);
 
-        // Format the local variables
-        for v in &self.locals.locals {
-            write!(f, "{tab}let ")?;
-            if v.mutable {
-                write!(f, "mut ")?;
-            }
-            write!(f, "{}: {};", v.index.with_ctx(ctx), v.ty.with_ctx(ctx))?;
-
-            write!(f, " // ")?;
-            if v.index.is_zero() {
-                write!(f, "return")?;
-            } else if self.locals.is_return_or_arg(v.index) {
-                write!(f, "arg #{}", v.index.index())?
-            } else {
-                match &v.name {
-                    Some(_) => write!(f, "local")?,
-                    None => write!(f, "anonymous local")?,
-                }
-            }
-            if let Some(place) = &v.drop_flag_for {
-                write!(f, "; drop flag for {}", place.with_ctx(ctx))?;
-            }
-            writeln!(f)?;
-            for constraint in &v.borrowck_constraints {
-                writeln!(f, "{tab}    where {};", constraint.with_ctx(ctx))?;
-            }
+        pretty! {
+            // Format the local variables
+            for v in &self.locals.locals {
+                nl, "let ", if v.mutable { "mut " }, v.index, ": ", v.ty, "; // ",
+                if v.index.is_zero() {
+                    "return",
+                } else if self.locals.is_return_or_arg(v.index) {
+                    "arg #", v.index.index(),
+                } else if v.name.is_some() {
+                    "local",
+                } else {
+                    "anonymous local",
+                },
+                if let Some(place) = &v.drop_flag_for { "; drop flag for ", place },
+                indent {
+                    for constraint in &v.borrowck_constraints { nl, "where ", constraint, ";" },
+                },
+            },
+            pretty_body(c, out, &self.body),
         }
-
-        fmt_body(f, ctx, &self.body)?;
-
-        Ok(())
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GExprBody<llbc_ast::Block> {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Inference fails when this is a closure.
-        fn fmt_body<C: AstFormatter>(
-            f: &mut fmt::Formatter<'_>,
-            ctx: &<<C as AstFormatter>::Reborrow<'_> as AstFormatter>::Reborrow<'_>,
-            body: &Block,
-        ) -> Result<(), fmt::Error> {
-            writeln!(f)?;
-            body.fmt_with_ctx(ctx, f)?;
-            Ok(())
-        }
-        self.fmt_with_ctx_and_callback(ctx, f, fmt_body::<C>)
+impl Pretty for GExprBody<llbc_ast::Block> {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        self.pretty_with(c, out, |c, out, body| pretty! { "\n", body })
     }
 }
-impl<C: AstFormatter> FmtWithCtx<C> for GExprBody<ullbc_ast::BodyContents> {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Inference fails when this is a closure.
-        fn fmt_body<C: AstFormatter>(
-            f: &mut fmt::Formatter<'_>,
-            ctx: &<<C as AstFormatter>::Reborrow<'_> as AstFormatter>::Reborrow<'_>,
-            body: &IndexVec<ullbc::BlockId, BlockData>,
-        ) -> Result<(), fmt::Error> {
-            let tab = ctx.indent();
-            let ctx = &ctx.increase_indent();
-            for (bid, block) in body.iter_enumerated() {
-                let kind = match block.kind {
-                    ullbc::UnwindKind::Regular => "",
-                    ullbc::UnwindKind::Cleanup => " (cleanup)",
-                    ullbc::UnwindKind::Terminate => " (terminate)",
-                };
-                writeln!(f)?;
-                writeln!(f, "{tab}bb{}{kind}: {{", bid.index())?;
-                writeln!(f, "{}", block.with_ctx(ctx))?;
-                writeln!(f, "{tab}}}")?;
+impl Pretty for GExprBody<ullbc_ast::BodyContents> {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        self.pretty_with(c, out, |c, out, body| {
+            pretty! {
+                for (bid, block) in body.iter_enumerated() {
+                    let kind = match block.kind {
+                        ullbc::UnwindKind::Regular => "",
+                        ullbc::UnwindKind::Cleanup => " (cleanup)",
+                        ullbc::UnwindKind::Terminate => " (terminate)",
+                    };
+                    "\n",
+                    nl, "bb", bid.index(), kind, ": {", indent { block }, nl, "}",
+                },
             }
-            Ok(())
-        }
-        self.fmt_with_ctx_and_callback(ctx, f, fmt_body::<C>)
+        })
     }
 }
 
@@ -2069,16 +1968,13 @@ impl Pretty for GlobalProvenance {
 }
 
 impl ConstantExpr {
-    fn format_as_match_pattern<'a, C: AstFormatter + 'a>(
-        &'a self,
-        ctx: &'a C,
-    ) -> impl Display + 'a {
-        std::fmt::from_fn(move |f| match self.kind() {
+    fn format_as_match_pattern(&self, c: &FmtCtx, out: &mut Output) {
+        match self.kind() {
             ConstantExprKind::Discriminant(type_ref, variant_id) => {
-                ctx.format_enum_variant(f, type_ref.id, *variant_id)
+                c.enum_variant(out, type_ref.id, *variant_id)
             }
-            _ => self.fmt_with_ctx(ctx, f),
-        })
+            _ => pretty! { self },
+        }
     }
 }
 
@@ -2463,8 +2359,8 @@ impl Pretty for IntegerValue {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for PlaceTypeConstraint {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for PlaceTypeConstraint {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         let relation = match self.variance {
             Variance::Covariant => ":<",
             Variance::Invariant => ":=",
@@ -2472,335 +2368,229 @@ impl<C: AstFormatter> FmtWithCtx<C> for PlaceTypeConstraint {
             Variance::Bivariant => panic!("bivariant place type constraint"),
             Variance::Unknown => panic!("place type constraint with unknown variance"),
         };
-        write!(
-            f,
-            "{} {relation} {}",
-            self.place.with_ctx(ctx),
-            self.ty.with_ctx(ctx)
-        )
+        pretty! { self.place, " ", relation, " ", self.ty }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for BorrowckStatement {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for BorrowckStatement {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            BorrowckStatement::FakeRead(place) => {
-                write!(f, "fake_read({})", place.with_ctx(ctx))
-            }
-            BorrowckStatement::SetType(constraint) => {
-                write!(f, "set {}", constraint.with_ctx(ctx))
-            }
-            BorrowckStatement::SetOutlives(pred) => {
-                write!(f, "set {}", pred.with_ctx(ctx))
-            }
+            BorrowckStatement::FakeRead(place) => pretty! { "fake_read(", place, ")" },
+            BorrowckStatement::SetType(constraint) => pretty! { "set ", constraint },
+            BorrowckStatement::SetOutlives(pred) => pretty! { "set ", pred },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ullbc::Statement {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tab = ctx.indent();
+impl Pretty for ullbc::Statement {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         use ullbc::StatementKind;
-        if ctx.hide_storage_statements()
+        if c.hide_storage_statements()
             && (self.kind.is_storage_live() || self.kind.is_storage_dead())
         {
-            return Ok(());
+            pretty! {}
+        } else {
+            pretty! {
+                for line in &self.comments_before { nl, "// ", line },
+                nl, safety_comment(c, out, self), match &self.kind {
+                    StatementKind::Assign(place, rvalue) => pretty! { place, " = ", rvalue },
+                    StatementKind::Borrowck(statement) => pretty! { statement },
+                    StatementKind::SetDiscriminant(place, variant_id) => {
+                        pretty! { "@discriminant(", place, ") = ", variant_id }
+                    }
+                    StatementKind::StorageLive(var_id) => pretty! { "storage_live(", var_id, ")" },
+                    StatementKind::StorageDead(var_id) => pretty! { "storage_dead(", var_id, ")" },
+                    StatementKind::PlaceMention(place) => pretty! { "_ = ", place },
+                    StatementKind::Assert { assert, on_failure } => pretty! {
+                        assert, " else ", match on_failure {
+                            AbortKind::Panic => pretty! { "panic(", assert.call, ")" },
+                            _ => pretty! { on_failure },
+                        },
+                    },
+                    StatementKind::Nop => pretty! { "nop" },
+                }, ";",
+            }
         }
-        for line in &self.comments_before {
-            writeln!(f, "{tab}// {line}")?;
-        }
-        fmt_safety_comment(ctx, f, self)?;
-        match &self.kind {
-            StatementKind::Assign(place, rvalue) => {
-                write!(f, "{tab}{} = {}", place.with_ctx(ctx), rvalue.with_ctx(ctx),)
-            }
-            StatementKind::Borrowck(statement) => {
-                write!(f, "{tab}{}", statement.with_ctx(ctx))
-            }
-            StatementKind::SetDiscriminant(place, variant_id) => write!(
-                f,
-                "{tab}@discriminant({}) = {}",
-                place.with_ctx(ctx),
-                variant_id
-            ),
-            StatementKind::StorageLive(var_id) => {
-                write!(f, "{tab}storage_live({})", var_id.with_ctx(ctx))
-            }
-            StatementKind::StorageDead(var_id) => {
-                write!(f, "{tab}storage_dead({})", var_id.with_ctx(ctx))
-            }
-            StatementKind::PlaceMention(place) => {
-                write!(f, "{tab}_ = {}", place.with_ctx(ctx))
-            }
-            StatementKind::Assert { assert, on_failure } => {
-                write!(f, "{tab}{} else ", assert.with_ctx(ctx))?;
-                match on_failure {
-                    AbortKind::Panic => write!(f, "panic({})", assert.call.with_ctx(ctx)),
-                    _ => write!(f, "{}", on_failure.with_ctx(ctx)),
-                }
-            }
-            StatementKind::Nop => write!(f, "{tab}nop"),
-        }?;
-        writeln!(f, ";")
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for llbc::Statement {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tab = ctx.indent();
+impl llbc::Statement {
+    /// Whether the statement prints anything: hidden storage statements and nops without comments
+    /// don't. Blocks only start new lines for the statements that print.
+    fn is_printed(&self, c: &FmtCtx) -> bool {
+        let hidden = c.hide_storage_statements()
+            && (self.kind.is_storage_live() || self.kind.is_storage_dead());
+        !hidden && !(self.kind.is_nop() && self.comments_before.is_empty())
+    }
+}
+
+impl Pretty for llbc::Statement {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         use llbc::StatementKind;
-        if ctx.hide_storage_statements()
-            && (self.kind.is_storage_live() || self.kind.is_storage_dead())
-        {
-            return Ok(());
-        }
-        for line in &self.comments_before {
-            writeln!(f, "{tab}// {line}")?;
-        }
         if self.kind.is_nop() {
-            return Ok(());
+            pretty! {
+                for (i, line) in self.comments_before.iter().enumerate() { if i > 0 { nl }, "// ", line }
+            }
+        } else {
+            pretty! {
+                for line in &self.comments_before { "// ", line, nl }, safety_comment(c, out, self),
+                match &self.kind {
+                    StatementKind::Assign(place, rvalue) => pretty! { place, " = ", rvalue },
+                    StatementKind::Borrowck(statement) => pretty! { statement },
+                    StatementKind::SetDiscriminant(place, variant_id) => {
+                        pretty! { "@discriminant(", place, ") = ", variant_id }
+                    }
+                    StatementKind::StorageLive(var_id) => pretty! { "storage_live(", var_id, ")" },
+                    StatementKind::StorageDead(var_id) => pretty! { "storage_dead(", var_id, ")" },
+                    StatementKind::PlaceMention(place) => pretty! { "_ = ", place },
+                    StatementKind::Drop {
+                        place,
+                        fn_ptr,
+                        kind,
+                        on_unwind,
+                    } => {
+                        let kind = match kind {
+                            DropKind::Precise => "drop",
+                            DropKind::Conditional => "conditional_drop",
+                        };
+                        pretty! { kind, "[", fn_ptr, "] ", place, unwind_block(c, out, on_unwind) }
+                    }
+                    StatementKind::DropEmptyBox { place, on_unwind } => {
+                        pretty! { "drop_empty_box ", place, unwind_block(c, out, on_unwind) }
+                    }
+                    StatementKind::Assert {
+                        assert,
+                        on_failure,
+                        on_unwind,
+                    } => pretty! {
+                        assert, " else ", match on_failure {
+                            AbortKind::Panic => pretty! { "panic(", assert.call, ")" },
+                            _ => pretty! { on_failure },
+                        },
+                        unwind_block(c, out, on_unwind),
+                    },
+                    StatementKind::InlineAsm {
+                        asm,
+                        fallthrough,
+                        labels,
+                        on_unwind,
+                    } => pretty! {
+                        asm,
+                        if fallthrough.is_some() || !labels.is_empty() {
+                            " {", indent {
+                                if let Some(target) = fallthrough {
+                                    nl, "fallthrough => {", indent { target },
+                                    nl, "}",
+                                },
+                                for (branch, target) in labels.iter_enumerated() {
+                                    nl, "label ", branch.index(), " => {", indent { target },
+                                    nl, "}",
+                                },
+                            }, nl, "}",
+                        },
+                        unwind_block(c, out, on_unwind),
+                    },
+                    StatementKind::Call {
+                        call,
+                        dest,
+                        on_unwind,
+                    } => pretty! { dest, " = ", call, unwind_block(c, out, on_unwind) },
+                    StatementKind::Panic { call, on_unwind } => {
+                        pretty! { "panic(", call, ")", unwind_block(c, out, on_unwind) }
+                    }
+                    StatementKind::UndefinedBehavior => pretty! { AbortKind::UndefinedBehavior },
+                    StatementKind::UnwindTerminate(reason, _) => {
+                        pretty! { AbortKind::UnwindTerminate(*reason) }
+                    }
+                    StatementKind::Return => pretty! { "return" },
+                    StatementKind::UnwindResume => pretty! { "unwind_continue" },
+                    StatementKind::Break(index) => pretty! { "break ", index },
+                    StatementKind::Continue(index) => pretty! { "continue ", index },
+                    StatementKind::Switch { data, branches } => match &data.scrutinee {
+                        SwitchScrutinee::Value(discr) if let Some((t, e)) = data.as_if() =>
+                            pretty! {
+                                "if ", discr, " {", indent { &branches[t] },
+                                nl, "} else {", indent { &branches[e] }, nl, "}",
+                            },
+                        SwitchScrutinee::Value(discr) => pretty! {
+                            "switch ", discr, " {",
+                            indent { switch_arms(c, out, data, branches, |c, out, value| pretty! { value }) },
+                            nl, "}",
+                        },
+                        SwitchScrutinee::Discriminant(discr) => pretty! {
+                            "match ", discr, " {",
+                            indent {
+                                switch_arms(c, out, data, branches, |c, out, value| {
+                                    value.format_as_match_pattern(c, out)
+                                }),
+                            },
+                            nl, "}",
+                        },
+                    },
+                    StatementKind::Loop(body) => pretty! { "loop {", indent { body }, nl, "}" },
+                    StatementKind::Nop => unreachable!(),
+                },
+            }
         }
-        fmt_safety_comment(ctx, f, self)?;
-        write!(f, "{tab}")?;
-        match &self.kind {
-            StatementKind::Assign(place, rvalue) => {
-                write!(f, "{} = {}", place.with_ctx(ctx), rvalue.with_ctx(ctx),)
-            }
-            StatementKind::Borrowck(statement) => write!(f, "{}", statement.with_ctx(ctx)),
-            StatementKind::SetDiscriminant(place, variant_id) => {
-                write!(f, "@discriminant({}) = {}", place.with_ctx(ctx), variant_id)
-            }
-            StatementKind::StorageLive(var_id) => {
-                write!(f, "storage_live({})", var_id.with_ctx(ctx))
-            }
-            StatementKind::StorageDead(var_id) => {
-                write!(f, "storage_dead({})", var_id.with_ctx(ctx))
-            }
-            StatementKind::PlaceMention(place) => {
-                write!(f, "_ = {}", place.with_ctx(ctx))
-            }
-            StatementKind::Drop {
-                place,
-                fn_ptr,
-                kind,
-                on_unwind,
-            } => {
-                let kind = match kind {
-                    DropKind::Precise => "drop",
-                    DropKind::Conditional => "conditional_drop",
-                };
-                write!(
-                    f,
-                    "{kind}[{}] {}",
-                    fn_ptr.with_ctx(ctx),
-                    place.with_ctx(ctx),
-                )?;
-                fmt_llbc_unwind_block(ctx, f, on_unwind)
-            }
-            StatementKind::DropEmptyBox { place, on_unwind } => {
-                write!(f, "drop_empty_box {}", place.with_ctx(ctx))?;
-                fmt_llbc_unwind_block(ctx, f, on_unwind)
-            }
-            StatementKind::Assert {
-                assert,
-                on_failure,
-                on_unwind,
-            } => {
-                write!(f, "{} else ", assert.with_ctx(ctx))?;
-                match on_failure {
-                    AbortKind::Panic => write!(f, "panic({})", assert.call.with_ctx(ctx))?,
-                    _ => write!(f, "{}", on_failure.with_ctx(ctx))?,
-                };
-                fmt_llbc_unwind_block(ctx, f, on_unwind)
-            }
-            StatementKind::InlineAsm {
-                asm,
-                fallthrough,
-                labels,
-                on_unwind,
-            } => {
-                write!(f, "{}", asm.with_ctx(ctx))?;
-                if fallthrough.is_some() || !labels.is_empty() {
-                    write!(f, " {{")?;
-                    let ctx1 = &ctx.increase_indent();
-                    if let Some(target) = fallthrough {
-                        let tab = ctx1.indent();
-                        let ctx = &ctx1.increase_indent();
-                        write!(
-                            f,
-                            "\n{tab}fallthrough => {{\n{}{tab}}}",
-                            target.with_ctx(ctx)
-                        )?;
-                    }
-                    for (branch, target) in labels.iter_enumerated() {
-                        let tab = ctx1.indent();
-                        let ctx = &ctx1.increase_indent();
-                        write!(
-                            f,
-                            "\n{tab}label {} => {{\n{}{tab}}}",
-                            branch.index(),
-                            target.with_ctx(ctx)
-                        )?;
-                    }
-                    write!(f, "\n{tab}}}")?;
-                }
-                fmt_llbc_unwind_block(ctx, f, on_unwind)?;
-                Ok(())
-            }
-            StatementKind::Call {
-                call,
-                dest,
-                on_unwind,
-            } => {
-                write!(f, "{} = {}", dest.with_ctx(ctx), call.with_ctx(ctx))?;
-                fmt_llbc_unwind_block(ctx, f, on_unwind)
-            }
-            StatementKind::Panic { call, on_unwind } => {
-                write!(f, "panic({})", call.with_ctx(ctx))?;
-                fmt_llbc_unwind_block(ctx, f, on_unwind)
-            }
-            StatementKind::UndefinedBehavior => {
-                write!(f, "{}", AbortKind::UndefinedBehavior.with_ctx(ctx))
-            }
-            StatementKind::UnwindTerminate(reason, _) => {
-                write!(f, "{}", AbortKind::UnwindTerminate(*reason).with_ctx(ctx))
-            }
-            StatementKind::Return => write!(f, "return"),
-            StatementKind::UnwindResume => write!(f, "unwind_continue"),
-            StatementKind::Break(index) => write!(f, "break {index}"),
-            StatementKind::Continue(index) => write!(f, "continue {index}"),
-            StatementKind::Switch { data, branches } => match &data.scrutinee {
-                SwitchScrutinee::Value(discr)
-                    if let Some((then_branch, else_branch)) = data.as_if() =>
-                {
-                    let true_st = &branches[then_branch];
-                    let false_st = &branches[else_branch];
-                    let ctx = &ctx.increase_indent();
-                    write!(
-                        f,
-                        "if {} {{\n{}{tab}}} else {{\n{}{tab}}}",
-                        discr.with_ctx(ctx),
-                        true_st.with_ctx(ctx),
-                        false_st.with_ctx(ctx),
-                    )
-                }
-                SwitchScrutinee::Value(discr) => {
-                    writeln!(f, "switch {} {{", discr.with_ctx(ctx))?;
-                    let ctx1 = &ctx.increase_indent();
-                    let inner_tab1 = ctx1.indent();
-                    let ctx2 = &ctx1.increase_indent();
-                    let cases_by_branch = data.group_by_branch();
-                    for (branch_id, st) in branches.iter_enumerated() {
-                        let cases = &cases_by_branch[branch_id];
-                        let cases = if cases.is_empty() && data.fallback != Some(branch_id) {
-                            "_".to_owned()
-                        } else {
-                            cases
-                                .iter()
-                                .map(|value| value.to_string_with_ctx(ctx))
-                                .chain((data.fallback == Some(branch_id)).then_some("_".to_owned()))
-                                .format(" | ")
-                                .to_string()
-                        };
-                        writeln!(
-                            f,
-                            "{inner_tab1}{} => {{\n{}{inner_tab1}}},",
-                            cases,
-                            st.with_ctx(ctx2),
-                        )?;
-                    }
-                    write!(f, "{tab}}}")
-                }
-                SwitchScrutinee::Discriminant(discr) => {
-                    writeln!(f, "match {} {{", discr.with_ctx(ctx))?;
-                    let ctx1 = &ctx.increase_indent();
-                    let inner_tab1 = ctx1.indent();
-                    let ctx2 = &ctx1.increase_indent();
-                    let cases_by_branch = data.group_by_branch();
-                    for (branch_id, st) in branches.iter_enumerated() {
-                        let cases = &cases_by_branch[branch_id];
-                        let cases = if cases.is_empty() && data.fallback != Some(branch_id) {
-                            "_".to_owned()
-                        } else {
-                            cases
-                                .iter()
-                                .map(|value| value.format_as_match_pattern(ctx).to_string())
-                                .chain((data.fallback == Some(branch_id)).then_some("_".to_owned()))
-                                .format(" | ")
-                                .to_string()
-                        };
-                        writeln!(
-                            f,
-                            "{inner_tab1}{cases} => {{\n{}{inner_tab1}}},",
-                            st.with_ctx(ctx2),
-                        )?;
-                    }
-                    write!(f, "{tab}}}")
-                }
-            },
-            StatementKind::Loop(body) => {
-                let ctx = &ctx.increase_indent();
-                write!(f, "loop {{\n{}{tab}}}", body.with_ctx(ctx))
-            }
-            StatementKind::Nop => unreachable!(),
-        }?;
-        writeln!(f)
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for SwitchScrutinee {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+/// The arms of a switch, with their cases formatted by `pretty_case`.
+fn switch_arms(
+    c: &FmtCtx,
+    out: &mut Output,
+    data: &SwitchData,
+    branches: &IndexVec<BranchId, llbc::Block>,
+    pretty_case: impl Fn(&FmtCtx, &mut Output, &ConstantExpr),
+) {
+    pretty! {
+        for (branch_id, st) in branches.iter_enumerated() {
+            let cases = data
+            .branches
+            .iter()
+            .filter(|(_, b)| *b == branch_id)
+            .collect_vec();
+            let is_fallback = data.fallback == Some(branch_id);
+            nl, for (value, _) in &cases join with " | " { pretty_case(c, out, value) },
+            if is_fallback || cases.is_empty() { if !cases.is_empty() { " | " }, "_" }, " => {",
+            indent { st }, nl, "},",
+        },
+    }
+}
+
+impl Pretty for SwitchScrutinee {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            SwitchScrutinee::Value(operand) => operand.fmt_with_ctx(ctx, f),
-            SwitchScrutinee::Discriminant(place) => place.fmt_with_ctx(ctx, f),
+            SwitchScrutinee::Value(operand) => pretty! { operand },
+            SwitchScrutinee::Discriminant(place) => pretty! { place },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Terminator {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tab = ctx.indent();
-        for line in &self.comments_before {
-            writeln!(f, "{tab}// {line}")?;
-        }
-        fmt_safety_comment(ctx, f, self)?;
-        write!(f, "{tab}")?;
-        match &self.kind {
-            TerminatorKind::Goto { target } => write!(f, "goto bb{target}"),
+impl Pretty for Terminator {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        let kind = |c: &FmtCtx, out: &mut Output| match &self.kind {
+            TerminatorKind::Goto { target } => pretty! { "goto bb", target },
             TerminatorKind::Switch { data, branches } => {
                 if let Some((then_branch, else_branch)) = data.as_if() {
                     let true_block = branches[then_branch];
                     let false_block = branches[else_branch];
-                    write!(
-                        f,
-                        "if {} -> bb{} else -> bb{}",
-                        data.scrutinee.with_ctx(ctx),
-                        true_block,
-                        false_block
-                    )
+                    pretty! {
+                        "if ", data.scrutinee, " -> bb", true_block, " else -> bb", false_block,
+                    }
                 } else {
-                    let maps = data
-                        .branches
-                        .iter()
-                        .map(|(value, branch_id)| {
-                            format!(
-                                "{}: bb{}",
-                                value.format_as_match_pattern(ctx),
-                                branches[*branch_id]
-                            )
-                        })
-                        .chain(
-                            data.fallback
-                                .map(|branch_id| format!("otherwise: bb{}", branches[branch_id])),
-                        )
-                        .format(", ");
-                    match &data.scrutinee {
-                        SwitchScrutinee::Value(discr) => {
-                            write!(f, "switch {} -> {}", discr.with_ctx(ctx), maps)
-                        }
-                        SwitchScrutinee::Discriminant(place) => {
-                            write!(f, "match {} -> {}", place.with_ctx(ctx), maps)
-                        }
+                    pretty! {
+                        match &data.scrutinee {
+                            SwitchScrutinee::Value(discr) => pretty! { "switch ", discr },
+                            SwitchScrutinee::Discriminant(place) => pretty! { "match ", place },
+                        }, " -> ",
+                        for (value, branch_id) in &data.branches join with ", " {
+                            value.format_as_match_pattern(c, out), ": bb", branches[*branch_id],
+                        },
+                        if let Some(branch_id) = data.fallback {
+                            if !data.branches.is_empty() { ", " }, "otherwise: bb",
+                            branches[branch_id],
+                        },
                     }
                 }
             }
@@ -2809,11 +2599,7 @@ impl<C: AstFormatter> FmtWithCtx<C> for Terminator {
                 dest,
                 target,
                 on_unwind,
-            } => {
-                let dest = dest.with_ctx(ctx);
-                let call = call.with_ctx(ctx);
-                write!(f, "{dest} = {call} -> bb{target} (unwind: bb{on_unwind})",)
-            }
+            } => pretty! { dest, " = ", call, " -> bb", target, " (unwind: bb", on_unwind, ")" },
             TerminatorKind::Drop {
                 kind,
                 place,
@@ -2825,63 +2611,50 @@ impl<C: AstFormatter> FmtWithCtx<C> for Terminator {
                     DropKind::Precise => "drop",
                     DropKind::Conditional => "conditional_drop",
                 };
-                write!(
-                    f,
-                    "{kind}[{}] {} -> bb{target} (unwind: bb{on_unwind})",
-                    fn_ptr.with_ctx(ctx),
-                    place.with_ctx(ctx),
-                )
+                pretty! {
+                    kind, "[", fn_ptr, "] ", place, " -> bb", target, " (unwind: bb", on_unwind,
+                    ")",
+                }
             }
             TerminatorKind::DropEmptyBox {
                 place,
                 target,
                 on_unwind,
-            } => write!(
-                f,
-                "drop_empty_box {} -> bb{target} (unwind: bb{on_unwind})",
-                place.with_ctx(ctx),
-            ),
+            } => pretty! {
+                "drop_empty_box ", place, " -> bb", target, " (unwind: bb", on_unwind, ")",
+            },
             TerminatorKind::Assert {
                 assert,
                 target,
                 on_unwind,
-            } => {
-                write!(
-                    f,
-                    "assert {} -> bb{target} (unwind: bb{on_unwind})",
-                    assert.with_ctx(ctx),
-                )
-            }
+            } => pretty! { "assert ", assert, " -> bb", target, " (unwind: bb", on_unwind, ")" },
             TerminatorKind::InlineAsm {
                 asm,
                 fallthrough,
                 labels,
                 on_unwind,
             } => {
-                let targets =
-                    fallthrough
-                        .iter()
-                        .map(|target| format!("fallthrough: bb{target}"))
-                        .chain(labels.iter_enumerated().map(|(branch, target)| {
-                            format!("label {}: bb{target}", branch.index())
-                        }))
-                        .chain([format!("unwind: bb{on_unwind}")])
-                        .format(", ");
-                write!(f, "{} -> {targets}", asm.with_ctx(ctx))
+                pretty! {
+                    asm, " -> ",
+                    if let Some(target) = fallthrough { "fallthrough: bb", target, ", " },
+                    for (branch, target) in labels.iter_enumerated() {
+                        "label ", branch.index(), ": bb", target, ", ",
+                    }, "unwind: bb", on_unwind,
+                }
             }
-            TerminatorKind::Panic { call, on_unwind } => write!(
-                f,
-                "panic({}) -> (unwind: bb{on_unwind})",
-                call.with_ctx(ctx)
-            ),
-            TerminatorKind::UndefinedBehavior => {
-                write!(f, "{}", AbortKind::UndefinedBehavior.with_ctx(ctx))
+            TerminatorKind::Panic { call, on_unwind } => {
+                pretty! { "panic(", call, ") -> (unwind: bb", on_unwind, ")" }
             }
+            TerminatorKind::UndefinedBehavior => pretty! { AbortKind::UndefinedBehavior },
             TerminatorKind::UnwindTerminate(reason, _) => {
-                write!(f, "{}", AbortKind::UnwindTerminate(*reason).with_ctx(ctx))
+                pretty! { AbortKind::UnwindTerminate(*reason) }
             }
-            TerminatorKind::Return => write!(f, "return"),
-            TerminatorKind::UnwindResume => write!(f, "unwind_continue"),
+            TerminatorKind::Return => pretty! { "return" },
+            TerminatorKind::UnwindResume => pretty! { "unwind_continue" },
+        };
+        pretty! {
+            for line in &self.comments_before { nl, "// ", line },
+            nl, safety_comment(c, out, self), kind(c, out),
         }
     }
 }
