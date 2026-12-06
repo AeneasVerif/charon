@@ -8,7 +8,7 @@ use std::{borrow::Cow, fmt::Display};
 use crate::{
     ast::*,
     errors::Level,
-    formatter::{AstFormatter, FmtCtx, IntoFormatter},
+    formatter::{AstFormatter, FmtCtx, IntoFormatter, Output},
     ids::IndexVec,
     pretty::FmtWithCtx,
     transform::utils::GenericsSource,
@@ -763,10 +763,10 @@ impl VisitAst for TypeCheckVisitor<'_> {
                 .methods
                 .iter_enumerated()
                 .map(|(id, _)| {
-                    std::fmt::from_fn(move |f| {
-                        write!(f, "- ")?;
-                        fmt1.format_method_name(f, tdecl.def_id, id)
-                    })
+                    format!(
+                        "- {}",
+                        Output::render(|out| fmt1.method_name(out, tdecl.def_id, id))
+                    )
                 })
                 .join("\n");
             self.error(format!(
