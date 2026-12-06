@@ -2,9 +2,12 @@
 use crate::{
     ast,
     formatter::*,
-    ids::IndexVec,
+    ids::{Idx, IndexVec},
     llbc_ast::{self as llbc, *},
-    pretty::print::{Pretty, pretty},
+    pretty::print::{
+        Pretty, pretty,
+        prim::{escape_char, escape_str, hex_byte},
+    },
     transform::utils::GenericsSource,
     ullbc_ast::{self as ullbc, *},
     utils::{TAB_INCR, repeat_except_first},
@@ -71,6 +74,28 @@ macro_rules! impl_debug_via_display {
         }
     };
 }
+/// Ids that are printed as their index.
+macro_rules! pretty_via_index {
+    ($($ty:ty),*) => {
+        $(impl Pretty for $ty {
+            fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+                pretty! { Idx::index(*self) }
+            }
+        })*
+    };
+}
+pretty_via_index!(
+    AssocConstId,
+    AssocTypeId,
+    ConstGenericVarId,
+    Disambiguator,
+    FieldId,
+    RegionId,
+    TraitClauseId,
+    TraitMethodId,
+    TypeVarId,
+    VariantId
+);
 
 fn fmt_where_clauses<'a, I>(clauses: I, indent: &'a str) -> impl Display + 'a
 where
@@ -110,9 +135,9 @@ impl<C: AstFormatter> FmtWithCtx<C> for AbortKind {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for from_rustc::ExternAbi {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.rust_name())
+impl Pretty for from_rustc::ExternAbi {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.rust_name() }
     }
 }
 
@@ -139,27 +164,22 @@ impl<C: AstFormatter> FmtWithCtx<C> for BuiltinAssertKind {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ItemId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match ctx.get_crate() {
-            None => write!(f, "{self}"),
-            Some(translated) => translated.item_short_name(*self).fmt_with_ctx(ctx, f),
+impl Pretty for ItemId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        match c.get_crate() {
+            None => match self {
+                ItemId::Type(x) => pretty! { "@Adt", x.index() },
+                ItemId::Fun(x) => pretty! { "@Fun", x.index() },
+                ItemId::Global(x) => pretty! { "@Global", x.index() },
+                ItemId::TraitDecl(x) => pretty! { "@TraitDecl", x.index() },
+                ItemId::TraitImpl(x) => pretty! { "@TraitImpl", x.index() },
+            },
+            Some(translated) => pretty! { translated.item_short_name(*self) },
         }
     }
 }
 
-impl Display for ItemId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        let s = match self {
-            ItemId::Type(x) => x.to_pretty_string(),
-            ItemId::Fun(x) => x.to_pretty_string(),
-            ItemId::Global(x) => x.to_pretty_string(),
-            ItemId::TraitDecl(x) => x.to_pretty_string(),
-            ItemId::TraitImpl(x) => x.to_pretty_string(),
-        };
-        f.write_str(&s)
-    }
-}
+impl_display_via_ctx!(ItemId);
 
 impl<C: AstFormatter> FmtWithCtx<C> for MaybeAssocItemId {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -496,61 +516,92 @@ impl<C: AstFormatter> FmtWithCtx<C> for InlineAsm {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for UnsizingMetadata {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for UnsizingMetadata {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            UnsizingMetadata::Length(len) => write!(f, "{}", len.with_ctx(ctx)),
-            UnsizingMetadata::VTable(_, vtable) => {
-                write!(f, "{}", vtable.with_ctx(ctx))
-            }
+            UnsizingMetadata::Length(len) => pretty! { len },
+            UnsizingMetadata::VTable(_, vtable) => pretty! { vtable },
             UnsizingMetadata::VTableUpcast(fields) => {
-                write!(f, " at [")?;
-                let fields = fields.iter().map(|x| format!("{}", x.index())).format(", ");
-                write!(f, "{fields}]")
+                pretty! { " at [", fields join with ", ", "]" }
             }
             UnsizingMetadata::UnsizeClause(tref) | UnsizingMetadata::CoerceUnsizedClause(tref) => {
-                write!(f, "{}", tref.with_ctx(ctx))
+                pretty! { tref }
             }
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for CastKind {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for CastKind {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            CastKind::Scalar(tgt) => write!(f, "cast<{tgt}>"),
-            CastKind::PtrExposeProvenance(tgt) => write!(f, "cast_expose<{tgt}>"),
-            CastKind::PtrWithExposedProvenance(tgt) => {
-                write!(f, "cast_with_exposed<{}>", tgt.with_ctx(ctx))
-            }
-            CastKind::FnDefToFnPtr => write!(f, "fn_def_to_fn_ptr"),
-            CastKind::FnPtrToUnsafe => write!(f, "fn_ptr_to_unsafe"),
-            CastKind::Subtype(tgt) => write!(f, "subtype<{}>", tgt.with_ctx(ctx)),
-            CastKind::RawPtr(tgt) => write!(f, "cast<{}>", tgt.with_ctx(ctx)),
-            CastKind::Unsize(tgt, meta, _) => write!(
-                f,
-                "unsize_cast<{}, {}>",
-                tgt.with_ctx(ctx),
-                meta.with_ctx(ctx)
-            ),
-            CastKind::Transmute(tgt) => write!(f, "transmute<{}>", tgt.with_ctx(ctx)),
-            CastKind::BoxDerefTransmute(tgt) => {
-                write!(f, "box_deref_transmute<{}>", tgt.with_ctx(ctx))
-            }
-            CastKind::Concretize(tgt, _) => write!(f, "concretize<{}>", tgt.with_ctx(ctx)),
+            CastKind::Scalar(tgt) => pretty! { "cast<", tgt, ">" },
+            CastKind::PtrExposeProvenance(tgt) => pretty! { "cast_expose<", tgt, ">" },
+            CastKind::PtrWithExposedProvenance(tgt) => pretty! { "cast_with_exposed<", tgt, ">" },
+            CastKind::FnDefToFnPtr => pretty! { "fn_def_to_fn_ptr" },
+            CastKind::FnPtrToUnsafe => pretty! { "fn_ptr_to_unsafe" },
+            CastKind::Subtype(tgt) => pretty! { "subtype<", tgt, ">" },
+            CastKind::RawPtr(tgt) => pretty! { "cast<", tgt, ">" },
+            CastKind::Unsize(tgt, meta, _) => pretty! { "unsize_cast<", tgt, ", ", meta, ">" },
+            CastKind::Transmute(tgt) => pretty! { "transmute<", tgt, ">" },
+            CastKind::BoxDerefTransmute(tgt) => pretty! { "box_deref_transmute<", tgt, ">" },
+            CastKind::Concretize(tgt, _) => pretty! { "concretize<", tgt, ">" },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ClauseDbVar {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.format_bound_var(f, *self, "TraitClause", |_| None)
+/// Writes the variable `var`: the name of its parameter, which `find` looks up in the parameters
+/// of its binder, if `name` gives one, else `prefix` and its index, followed by the depth of its
+/// binder unless that is the outermost one. Without binders, or if no binder has it, writes it raw.
+fn bound_var<Id: Pretty + Copy, Param>(
+    c: &FmtCtx,
+    out: &mut Output,
+    var: DeBruijnVar<Id>,
+    prefix: &str,
+    find: impl Fn(&GenericParams, Id) -> Option<&Param>,
+    name: impl Fn(&Param) -> Option<&str>,
+) {
+    let raw = |c: &FmtCtx, out: &mut Output| match var {
+        DeBruijnVar::Bound(dbid, varid) => {
+            pretty! { prefix, "Bound(", dbid.index(), ", ", varid, ")" }
+        }
+        DeBruijnVar::Free(varid) => pretty! { prefix, "Free(", varid, ")" },
+    };
+    if c.binder_depth() == 0 {
+        raw(c, out)
+    } else {
+        match c.bound_param(var, find) {
+            None => pretty! { "missing(", raw(c, out), ")" },
+            Some((param, varid, depth)) => match name(param) {
+                Some(name) => pretty! { name },
+                None => pretty! { prefix, varid, if depth > 0 { "_", depth } },
+            },
+        }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ConstGenericDbVar {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.format_bound_var(f, *self, "@ConstGeneric", |v| Some(v.name.clone()))
+impl Pretty for ClauseDbVar {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        bound_var(
+            c,
+            out,
+            *self,
+            "TraitClause",
+            |g, id| g.trait_clauses.get(id),
+            |_| None,
+        )
+    }
+}
+
+impl Pretty for ConstGenericDbVar {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        bound_var(
+            c,
+            out,
+            *self,
+            "@ConstGeneric",
+            |g, id| g.const_generics.get(id),
+            |v| Some(&v.name),
+        )
     }
 }
 
@@ -615,91 +666,68 @@ impl<C: AstFormatter> FmtWithCtx<C> for Discriminator {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for DynPredicate {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for DynPredicate {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         let params = &self.binder.params;
-        let ctx = &ctx.push_binder(Cow::Borrowed(params));
+        let c = &c.push_params(params);
         let GenericParams {
-            regions,
             types,
-            const_generics,
             trait_clauses,
             outlives,
             trait_type_constraints,
+            ..
         } = params;
-        assert!(regions.is_empty());
-        assert!(const_generics.is_empty());
-        assert!(outlives.iter().all(|pred| pred.skip_binder.0.is_lub()));
-        assert!(!types.is_empty());
 
-        // Format the clauses with their assoc types, e.g. `Iterator<Item = ...>`.
-        let mut cstrs_per_clause: IndexVec<TraitClauseId, Vec<String>> =
-            trait_clauses.map_ref(|_| vec![]);
-        for cstr in trait_type_constraints {
-            let mut tgt_clause = None;
-            let (_, cstr) = cstr.fmt_split_with(ctx, |ctx, cstr| {
-                let mut path = vec![];
-                let mut tref = &cstr.trait_ref;
-                loop {
-                    match &tref.kind {
-                        TraitRefKind::ParentClause(parent_trait_ref, clause_id, _) => {
-                            path.push(*clause_id);
-                            tref = parent_trait_ref;
-                        }
-                        &TraitRefKind::Clause(DeBruijnVar::Bound(_, clause_id), _) => {
-                            tgt_clause = Some(clause_id);
-                            break;
-                        }
-                        _ => unreachable!(),
+        let has_outlives = outlives.iter().any(|x| !x.skip_binder.1.is_erased());
+        pretty! {
+            if types.len() > 1 { "exists<", types.iter().skip(1) join with ", ", "> " },
+            // Format the clauses with their assoc types, e.g. `Iterator<Item = ...>`.
+            for clause in trait_clauses join with " + " {
+                let cstrs = trait_type_constraints
+                .iter()
+                .filter(|cstr| cstr.skip_binder.trait_ref.dyn_clause_id() == clause.clause_id)
+                .collect_vec();
+                let (_, pred) = clause.trait_.skip_binder.split_self();
+                let has_generics = pred.generics.has_explicits() || !cstrs.is_empty();
+                {
+                    let c = &c.push_bound_regions(&clause.trait_.regions);
+                    pretty! {
+                        clause.trait_.pretty_for(c, out), pred.id,
+                        if has_generics { "<", pred.generics.pretty_explicits(c, out) },
                     }
-                }
-                let ty = cstr.ty.with_ctx(ctx);
-                let path_fmt = path.iter().map(|id| id.format_as_implied()).format("::");
-                std::fmt::from_fn(|f| {
-                    write!(f, "{path_fmt}")?;
-                    if !path.is_empty() {
-                        write!(f, "::")?;
-                    }
-                    ctx.format_assoc_type_name(f, cstr.trait_ref.trait_id(), cstr.type_id)?;
-                    write!(f, " = {ty}")?;
-                    Ok(())
-                })
-                .to_string()
-            });
-            if let Some(cstrs) = cstrs_per_clause.get_mut(tgt_clause.unwrap()) {
-                cstrs.push(cstr);
-            }
+                },
+                if pred.generics.has_explicits() && !cstrs.is_empty() { ", " },
+                for cstr in &cstrs join with ", " {
+                    let c = &c.push_bound_regions(&cstr.regions);
+                    let cstr = &cstr.skip_binder;
+                    cstr.trait_ref.dyn_clause_path(c, out),
+                    c.assoc_type_name(out, cstr.trait_ref.trait_id(), cstr.type_id), " = ", cstr.ty,
+                },
+                if has_generics { ">" },
+            },
+            if !trait_clauses.is_empty() && has_outlives { " + " },
+            for x in outlives.iter().filter(|x| !x.skip_binder.1.is_erased()) join with " + " {
+                x.pretty_as_for_with(c, out, |c, out, outlives| pretty! { outlives.1 }),
+            },
         }
-        let trait_clauses = trait_clauses.iter().map(|clause| {
-            let cstrs = &cstrs_per_clause[clause.clause_id];
-            clause.trait_.fmt_as_for_with(ctx, |ctx, pred| {
-                let (_, pred) = pred.split_self();
-                let trait_id = pred.id.with_ctx(ctx);
-                let generics = if pred.generics.has_explicits() || !cstrs.is_empty() {
-                    let xs = pred
-                        .generics
-                        .fmt_explicits(ctx)
-                        .map(Either::Left)
-                        .chain(cstrs.iter().map(Either::Right))
-                        .format(", ");
-                    format!("<{}>", xs)
-                } else {
-                    String::new()
-                };
-                format!("{trait_id}{generics}")
-            })
-        });
+    }
+}
 
-        let outlives = outlives
-            .iter()
-            .filter(|x| !x.skip_binder.1.is_erased())
-            .map(|x| x.fmt_as_for_with(ctx, |ctx, outlives| outlives.1.to_string_with_ctx(ctx)));
-        let clauses = trait_clauses.chain(outlives).format(" + ");
-        if types.len() > 1 {
-            let existentials = types.iter().skip(1).map(|ty| ty.with_ctx(ctx)).format(", ");
-            write!(f, "exists<{existentials}> ")?;
+impl TraitRef {
+    /// The clause of a `dyn` predicate that this constraint is about.
+    fn dyn_clause_id(&self) -> TraitClauseId {
+        match &self.kind {
+            TraitRefKind::ParentClause(parent_trait_ref, ..) => parent_trait_ref.dyn_clause_id(),
+            TraitRefKind::Clause(DeBruijnVar::Bound(_, clause_id), _) => *clause_id,
+            _ => unreachable!(),
         }
-        write!(f, "{clauses}")
+    }
+
+    /// The parent clauses that lead to the clause of a `dyn` predicate, each followed by `::`.
+    fn dyn_clause_path(&self, c: &FmtCtx, out: &mut Output) {
+        if let TraitRefKind::ParentClause(parent_trait_ref, clause_id, _) = &self.kind {
+            pretty! { clause_id.format_as_implied(c, out), "::", parent_trait_ref.dyn_clause_path(c, out) }
+        }
     }
 }
 
@@ -735,11 +763,110 @@ impl Pretty for FloatTy {
     }
 }
 
-impl Display for FloatValue {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        let v = &self.value;
-        let ty = self.ty;
-        write!(f, "{v}{ty}")
+impl_display_via_ctx!(FloatValue);
+impl Pretty for FloatValue {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.value, self.ty }
+    }
+}
+
+impl<'a> FmtCtx<'a> {
+    pub fn trait_impl(&self, id: TraitImplId) -> Option<&'a TraitImpl> {
+        self.get_crate()?.trait_impls.get(id)
+    }
+
+    pub fn method_name(&self, out: &mut Output, trait_id: TraitDeclId, method_id: TraitMethodId) {
+        let c = self;
+        if let Some(tr) = c.get_crate()
+            && let Some(names) = tr.assoc_item_names.get(trait_id)
+            && let Some(name) = names.methods.get(method_id)
+        {
+            pretty! { name }
+        } else {
+            pretty! { "@TraitMethod", method_id }
+        }
+    }
+
+    pub fn assoc_type_name(&self, out: &mut Output, trait_id: TraitDeclId, type_id: AssocTypeId) {
+        let c = self;
+        if let Some(tr) = c.get_crate()
+            && let Some(names) = tr.assoc_item_names.get(trait_id)
+            && let Some(name) = names.types.get(type_id)
+        {
+            pretty! { name }
+        } else {
+            pretty! { "@AssocType", type_id }
+        }
+    }
+
+    pub fn assoc_const_name(
+        &self,
+        out: &mut Output,
+        trait_id: TraitDeclId,
+        const_id: AssocConstId,
+    ) {
+        let c = self;
+        if let Some(tr) = c.get_crate()
+            && let Some(names) = tr.assoc_item_names.get(trait_id)
+            && let Some(name) = names.consts.get(const_id)
+        {
+            pretty! { name }
+        } else {
+            pretty! { "@AssocConst", const_id }
+        }
+    }
+
+    pub fn assoc_item_name(&self, out: &mut Output, trait_id: TraitDeclId, item_id: AssocItemId) {
+        match item_id {
+            AssocItemId::Type(id) => self.assoc_type_name(out, trait_id, id),
+            AssocItemId::Method(id) => self.method_name(out, trait_id, id),
+            AssocItemId::Const(id) => self.assoc_const_name(out, trait_id, id),
+        }
+    }
+
+    pub fn enum_variant_name(&self, out: &mut Output, type_id: TypeDeclId, variant_id: VariantId) {
+        let c = self;
+        if let Some(tr) = c.get_crate()
+            && let Some(def) = tr.type_decls.get(type_id)
+        {
+            match &def.kind {
+                TypeDeclKind::Enum(variants) => pretty! { variants[variant_id].name },
+                TypeDeclKind::Struct(..) | TypeDeclKind::Union(..) => pretty! { "_" },
+                _ => pretty! { "@Variant", variant_id },
+            }
+        } else {
+            pretty! { "@Variant", variant_id }
+        }
+    }
+
+    pub fn enum_variant(&self, out: &mut Output, type_id: TypeDeclId, variant_id: VariantId) {
+        let c = self;
+        pretty! { type_id, "::", c.enum_variant_name(out, type_id, variant_id) }
+    }
+
+    pub fn field_name(
+        &self,
+        out: &mut Output,
+        type_id: TypeDeclId,
+        opt_variant_id: Option<VariantId>,
+        field_id: FieldId,
+    ) {
+        let c = self;
+        if let Some(tr) = c.get_crate()
+            && let Some(def) = tr.type_decls.get(type_id)
+        {
+            match &def.kind {
+                TypeDeclKind::Enum(variants) if let Some(variant_id) = opt_variant_id => {
+                    pretty! { variants[variant_id].fields[field_id].name }
+                }
+                TypeDeclKind::Struct(fields) | TypeDeclKind::Union(fields) => {
+                    pretty! { fields[field_id].name }
+                }
+                _ => pretty! { field_id },
+            }
+        } else {
+            pretty! { field_id }
+        }
     }
 }
 
@@ -762,16 +889,16 @@ impl<C: AstFormatter> FmtWithCtx<C> for FnOperand {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for FnPtr {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.kind.as_ref() {
-            FnPtrKind::Fun(def_id) => write!(f, "{}", def_id.with_ctx(ctx))?,
-            FnPtrKind::Trait(trait_ref, method_id) => {
-                write!(f, "{}::", trait_ref.with_ctx(ctx))?;
-                ctx.format_method_name(f, trait_ref.trait_id(), *method_id)?;
-            }
-        };
-        write!(f, "{}", self.generics.with_ctx(ctx))
+impl Pretty for FnPtr {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match &*self.kind {
+                FnPtrKind::Fun(def_id) => pretty! { def_id },
+                FnPtrKind::Trait(trait_ref, method_id) => {
+                    pretty! { trait_ref, "::", c.method_name(out, trait_ref.trait_id(), *method_id) }
+                }
+            }, self.generics,
+        }
     }
 }
 
@@ -855,24 +982,22 @@ impl<C: AstFormatter> FmtWithCtx<C> for FunDecl {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for FunDeclId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ItemId::from(*self).fmt_with_ctx(ctx, f)
+impl Pretty for FunDeclId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { ItemId::Fun(*self) }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for FunDeclRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let id = self.id.with_ctx(ctx);
-        let generics = self.generics.with_ctx(ctx);
-        write!(f, "{id}{generics}")
+impl Pretty for FunDeclRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.id, self.generics }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for RegionBinder<FunSig> {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for RegionBinder<FunSig> {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         // Update the bound regions
-        let ctx = &ctx.push_bound_regions(&self.regions);
+        let c = &c.push_bound_regions(&self.regions);
         let FunSig {
             is_unsafe,
             abi,
@@ -880,36 +1005,13 @@ impl<C: AstFormatter> FmtWithCtx<C> for RegionBinder<FunSig> {
             inputs,
             output,
         } = &self.skip_binder;
-
-        if *is_unsafe {
-            write!(f, "unsafe ")?;
+        let has_params = !self.regions.is_empty() || !self.outlives.is_empty();
+        pretty! {
+            if *is_unsafe { "unsafe " }, if !abi.is_rust() { "extern \"", abi, "\" " }, "fn",
+            if has_params { "<", self.pretty_params(c, out), ">" }, "(", inputs join with ", ",
+            if *is_variadic { if !inputs.is_empty() { ", " }, "..." }, ")",
+            if !output.is_unit() { " -> ", output },
         }
-
-        if !abi.is_rust() {
-            write!(f, "extern \"{}\" ", abi.with_ctx(ctx))?;
-        }
-
-        write!(f, "fn")?;
-        let params = self.fmt_params_with_ctx(ctx);
-        if !params.is_empty() {
-            write!(f, "<{params}>")?;
-        }
-        let is_empty = inputs.is_empty();
-        let inputs = inputs.iter().map(|x| x.with_ctx(ctx)).format(", ");
-        if *is_variadic {
-            if is_empty {
-                write!(f, "(...)")?;
-            } else {
-                write!(f, "({inputs}, ...)")?;
-            }
-        } else {
-            write!(f, "({inputs})")?;
-        }
-        if !output.is_unit() {
-            let output = output.with_ctx(ctx);
-            write!(f, " -> {output}")?;
-        }
-        Ok(())
     }
 }
 
@@ -930,50 +1032,33 @@ where
 }
 
 impl GenericArgs {
-    pub(crate) fn fmt_explicits<'a, C: AstFormatter>(
-        &'a self,
-        ctx: &'a C,
-    ) -> impl Iterator<Item = impl Display + 'a> {
-        let regions = self.regions.iter().map(|x| x.with_ctx(ctx));
-        let types = self.types.iter().map(|x| x.with_ctx(ctx));
-        let const_generics = self.const_generics.iter().map(|x| x.with_ctx(ctx));
-        regions.map(Either::Left).chain(
-            types
-                .map(Either::Left)
-                .chain(const_generics.map(Either::Right))
-                .map(Either::Right),
-        )
-    }
-
-    pub(crate) fn fmt_implicits<'a, C: AstFormatter>(
-        &'a self,
-        ctx: &'a C,
-    ) -> impl Iterator<Item = impl Display + 'a> {
-        self.trait_refs.iter().map(|x| x.with_ctx(ctx))
+    /// The regions, types and const generics, separated by commas.
+    pub(crate) fn pretty_explicits(&self, c: &FmtCtx, out: &mut Output) {
+        let has_regions = !self.regions.is_empty();
+        let has_types = !self.types.is_empty();
+        pretty! {
+            &self.regions join with ", ", if has_regions && has_types { ", " },
+            &self.types join with ", ",
+            if (has_regions || has_types) && !self.const_generics.is_empty() { ", " },
+            &self.const_generics join with ", ",
+        }
     }
 }
 
 impl_display_via_ctx!(GenericArgs);
 impl_debug_via_display!(GenericArgs);
-impl<C: AstFormatter> FmtWithCtx<C> for GenericArgs {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.has_explicits() {
-            write!(f, "<{}>", self.fmt_explicits(ctx).format(", "))?;
+impl Pretty for GenericArgs {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            if self.has_explicits() { "<", self.pretty_explicits(c, out), ">" },
+            if self.has_implicits() { "[", &self.trait_refs join with ", ", "]" },
         }
-        if self.has_implicits() {
-            write!(f, "[{}]", self.fmt_implicits(ctx).format(", "))?;
-        }
-        Ok(())
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for RegionArgs {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.is_empty() {
-            Ok(())
-        } else {
-            write!(f, "<{}>", self.iter().map(|r| r.with_ctx(ctx)).format(", "))
-        }
+impl Pretty for RegionArgs {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { if !self.regions.is_empty() { "<", &self.regions join with ", ", ">" } }
     }
 }
 
@@ -1225,58 +1310,47 @@ where
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GlobalDeclId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ItemId::from(*self).fmt_with_ctx(ctx, f)
+impl Pretty for GlobalDeclId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { ItemId::Global(*self) }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GlobalDeclRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let id = self.id.with_ctx(ctx);
-        let generics = self.generics.with_ctx(ctx);
-        write!(f, "{id}{generics}")
+impl Pretty for GlobalDeclRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.id, self.generics }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ImplElem {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{{")?;
-        match self {
-            ImplElem::Ty(bound_ty) => {
-                // Just printing the generics (not the predicates)
-                let ctx = ctx.set_generics(&bound_ty.params);
-                bound_ty.skip_binder.fmt_with_ctx(&ctx, f)?
-            }
-            ImplElem::Trait {
-                impl_trait,
-                is_negative,
-                ..
-            } => {
-                // We need to put the first type parameter aside: it is the type for which we
-                // implement the trait.
-                let ctx = &ctx.set_generics(&impl_trait.params);
-                let negative = if *is_negative { "!" } else { "" };
-                let mut impl_trait = impl_trait.skip_binder.clone();
-                match impl_trait
-                    .generics
-                    .types
-                    .remove_and_shift_ids(TypeVarId::ZERO)
-                {
-                    Some(self_ty) => {
-                        let self_ty = self_ty.with_ctx(ctx);
-                        let impl_trait = impl_trait.with_ctx(ctx);
-                        write!(f, "impl {negative}{impl_trait} for {self_ty}")?;
-                    }
-                    // TODO(mono): A monomorphized trait doesn't take arguments.
-                    None => {
-                        let impl_trait = impl_trait.with_ctx(ctx);
-                        write!(f, "impl {negative}{impl_trait}")?;
+impl Pretty for ImplElem {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            "{", match self {
+                ImplElem::Ty(bound_ty) => {
+                    // Just printing the generics (not the predicates)
+                    let c = &c.set_generics(&bound_ty.params);
+                    pretty! { bound_ty.skip_binder }
+                }
+                ImplElem::Trait {
+                    impl_trait,
+                    is_negative,
+                    ..
+                } => {
+                    // We need to put the first type parameter aside: it is the type for which we
+                    // implement the trait.
+                    let c = &c.set_generics(&impl_trait.params);
+                    let (self_ty, impl_trait) = impl_trait.skip_binder.split_self();
+                    let negative = if *is_negative { "!" } else { "" };
+                    match self_ty {
+                        Some(self_ty) => {
+                            pretty! { "impl ", negative, impl_trait, " for ", self_ty }
+                        }
+                        // TODO(mono): A monomorphized trait doesn't take arguments.
+                        None => pretty! { "impl ", negative, impl_trait },
                     }
                 }
-            }
+            }, "}",
         }
-        write!(f, "}}")
     }
 }
 
@@ -1322,8 +1396,8 @@ impl Pretty for IntegerTy {
     }
 }
 
-fn trait_impl_short_name<C: AstFormatter>(ctx: &C, impl_id: TraitImplId) -> Option<&Name> {
-    ctx.get_crate()
+fn trait_impl_short_name<'a>(c: &FmtCtx<'a>, impl_id: TraitImplId) -> Option<&'a Name> {
+    c.get_crate()
         .and_then(|tr| tr.short_names.get(&ItemId::TraitImpl(impl_id)))
         .filter(|name| matches!(name.name.first(), Some(PathElem::Ident(..))))
 }
@@ -1351,7 +1425,7 @@ impl ItemMeta {
             .name
             .iter()
             .filter_map(|ne| ne.as_impl()?.as_trait())
-            .any(|(impl_id, ..)| trait_impl_short_name(ctx, *impl_id).is_some())
+            .any(|(impl_id, ..)| trait_impl_short_name(&ctx.fmt_ctx(), *impl_id).is_some())
         {
             name_is_full = false;
         };
@@ -1519,13 +1593,12 @@ impl Display for MetadataValue {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Name {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Name {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         // Reset generics to avoid names being displayed differently depending on the current
         // binding level.
-        let ctx = &ctx.no_generics();
-        let name = self.name.iter().map(|x| x.with_ctx(ctx)).format("::");
-        write!(f, "{}", name)
+        let c = &c.no_generics();
+        pretty! { &self.name join with "::" }
     }
 }
 
@@ -1599,80 +1672,45 @@ impl<C: AstFormatter> FmtWithCtx<C> for OffsetGuarantee {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for OutlivesPred {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.0 {
-            Region::Lub(ty) => ty.fmt_with_ctx(ctx, f)?,
-            region => region.fmt_with_ctx(ctx, f)?,
+impl Pretty for OutlivesPred {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match &self.0 {
+                Region::Lub(ty) => pretty! { ty },
+                region => pretty! { region },
+            }, ": ", self.1,
         }
-        write!(f, ": {}", self.1.with_ctx(ctx))
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for PathElem {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for PathElem {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            PathElem::Ident(s, d) => {
-                write!(f, "{s}")?;
-                if !d.is_zero() {
-                    write!(f, "#{}", d)?;
-                }
-                Ok(())
-            }
+            PathElem::Ident(s, d) => pretty! { s, if !d.is_zero() { "#", d } },
             PathElem::Impl(impl_elem) => {
                 if let ImplElem::Trait { impl_id, .. } = impl_elem
-                    && let Some(short_name) = trait_impl_short_name(ctx, *impl_id)
+                    && let Some(short_name) = trait_impl_short_name(c, *impl_id)
                 {
-                    return write!(f, "{}", short_name.with_ctx(ctx));
+                    pretty! { short_name }
+                } else {
+                    pretty! { impl_elem }
                 }
-                write!(f, "{}", impl_elem.with_ctx(ctx))
             }
             PathElem::Builtin(BuiltinPathElem::Tuple(n), _) => {
-                let fields = std::iter::repeat_n("_", *n).format(", ");
-                let trailing_comma = if *n == 1 { "," } else { "" };
-                write!(f, "({fields}{trailing_comma})")
+                pretty! {
+                    "(", std::iter::repeat_n("_", *n) join with ", ", if *n == 1 { "," }, ")",
+                }
             }
-            PathElem::Builtin(elem, d) => {
-                if !elem.is_rust_name() {
-                    write!(f, "{{")?;
-                }
-                write!(f, "{}", elem.ident())?;
-                if !d.is_zero() {
-                    write!(f, "#{d}")?;
-                }
-                if !elem.is_rust_name() {
-                    write!(f, "}}")?;
-                }
-                Ok(())
-            }
+            PathElem::Builtin(elem, d) => pretty! {
+                if !elem.is_rust_name() { "{" }, elem.ident(), if !d.is_zero() { "#", d },
+                if !elem.is_rust_name() { "}" },
+            },
             PathElem::Instantiated(binder) => {
                 // Anonymize all parameters.
-                let underscore = "_".to_string();
-                let params = GenericParams {
-                    regions: binder.params.regions.map_ref(|x| RegionParam {
-                        name: Some(underscore.clone()),
-                        ..*x
-                    }),
-                    types: binder.params.types.map_ref(|x| TypeParam {
-                        name: underscore.clone(),
-                        ..*x
-                    }),
-                    const_generics: binder.params.const_generics.map_ref(|x| ConstGenericParam {
-                        name: underscore.clone(),
-                        ty: x.ty.clone(),
-                        index: x.index,
-                    }),
-                    trait_clauses: binder.params.trait_clauses.clone(),
-                    ..GenericParams::empty()
-                };
-                let ctx = &ctx.push_binder(Cow::Owned(params));
-                write!(
-                    f,
-                    "<{}>",
-                    binder.skip_binder.fmt_explicits(ctx).format(", ")
-                )
+                let c = &c.push_anonymized_params(&binder.params);
+                pretty! { "<", binder.skip_binder.pretty_explicits(c, out), ">" }
             }
-            PathElem::Target(target) => write!(f, "{target}"),
+            PathElem::Target(target) => pretty! { target },
         }
     }
 }
@@ -1730,42 +1768,62 @@ impl<C: AstFormatter> FmtWithCtx<C> for Place {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GlobalPlace {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for GlobalPlace {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match &self.kind {
-            GlobalPlaceKind::Global(prov) => prov.fmt_with_ctx(ctx, f),
-            GlobalPlaceKind::Value(value) => value.fmt_with_ctx(ctx, f),
-            GlobalPlaceKind::Projection(subplace, projection) => {
-                let sub = subplace.with_ctx(ctx);
-                match projection {
-                    ConstProjectionElem::Field(variant_id, field_id) => {
-                        fmt_field_projection(ctx, f, sub, &subplace.ty, *variant_id, *field_id)
-                    }
-                    ConstProjectionElem::Index(i) => write!(f, "{sub}[{i}]"),
-                    ConstProjectionElem::Subslice { from, to } => write!(f, "{sub}[{from}..{to}]"),
-                    ConstProjectionElem::Offset {
-                        count,
-                        ty,
-                        in_bounds,
-                        ..
-                    } => {
-                        let method = if *in_bounds {
-                            "offset"
-                        } else {
-                            "wrapping_offset"
-                        };
-                        match ty {
-                            None => write!(f, "{sub}.{method}!({count})"),
-                            Some(ty) => write!(
-                                f,
-                                "{sub}.{method}!({count} * size_of::<{}>())",
-                                ty.with_ctx(ctx)
-                            ),
-                        }
+            GlobalPlaceKind::Global(prov) => pretty! { prov },
+            GlobalPlaceKind::Value(value) => pretty! { value },
+            GlobalPlaceKind::Projection(subplace, projection) => match projection {
+                ConstProjectionElem::Field(variant_id, field_id) => {
+                    field_projection(c, out, &**subplace, &subplace.ty, *variant_id, *field_id)
+                }
+                ConstProjectionElem::Index(i) => pretty! { subplace, "[", i, "]" },
+                ConstProjectionElem::Subslice { from, to } => {
+                    pretty! { subplace, "[", from, "..", to, "]" }
+                }
+                ConstProjectionElem::Offset {
+                    count,
+                    ty,
+                    in_bounds,
+                    ..
+                } => {
+                    let method = if *in_bounds {
+                        "offset"
+                    } else {
+                        "wrapping_offset"
+                    };
+                    match ty {
+                        None => pretty! { subplace, ".", method, "!(", count, ")" },
+                        Some(ty) => pretty! {
+                            subplace, ".", method, "!(", count, " * size_of::<", ty, ">())",
+                        },
                     }
                 }
-            }
+            },
         }
+    }
+}
+
+/// Formats the projection of field `field_id` of `sub`, which has type `sub_ty`.
+fn field_projection(
+    c: &FmtCtx,
+    out: &mut Output,
+    sub: &impl Pretty,
+    sub_ty: &Ty,
+    variant_id: Option<VariantId>,
+    field_id: FieldId,
+) {
+    match sub_ty.as_adt() {
+        None => pretty! { sub, ".", field_id },
+        Some(tref) => pretty! {
+            match variant_id {
+                None => pretty! { sub, "." },
+                Some(variant_id) => {
+                    pretty! { "(", sub, " as variant ", c.enum_variant(out, tref.id, variant_id), ")." }
+                }
+            },
+            c.field_name(out, tref.id, variant_id, field_id),
+        },
     }
 }
 
@@ -1804,9 +1862,9 @@ impl PolyTraitDeclRef {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for PolyTraitRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0.fmt_as_for(ctx))
+impl Pretty for PolyTraitRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        self.0.pretty_as_for(c, out)
     }
 }
 
@@ -1819,7 +1877,9 @@ impl PolyTraitRef {
         self.0.fmt_as_for_with(ctx, |ctx, trait_ref| {
             format!(
                 "proof {}: ({}) = {}",
-                id.format_as_implied(),
+                fmt::from_fn(
+                    |f| Output::write_into(f, |out| id.format_as_implied(&ctx.fmt_ctx(), out))
+                ),
                 trait_ref.trait_decl_ref.format_as_pred(ctx),
                 trait_ref.with_ctx(ctx),
             )
@@ -2001,28 +2061,27 @@ impl Display for RawAttribute {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Byte {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Byte {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            Byte::Value(x) => write!(f, "{:#04x}", x),
-            Byte::Uninit => write!(f, "--"),
+            Byte::Value(x) => pretty! { hex_byte(*x) },
+            Byte::Uninit => pretty! { "--" },
             Byte::Provenance(frag) => {
-                write!(f, "&{}", frag.provenance.with_ctx(ctx))?;
-                if frag.offset.to_bits() != 0 {
-                    write!(f, "+{}", frag.offset.to_bits())?;
+                let offset = frag.offset.to_bits();
+                pretty! {
+                    "&", frag.provenance, if offset != 0 { "+", offset }, "[", frag.index, "]",
                 }
-                write!(f, "[{}]", frag.index)
             }
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GlobalProvenance {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for GlobalProvenance {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            GlobalProvenance::Global(g) => g.fmt_with_ctx(ctx, f),
-            GlobalProvenance::Function(func, _) => func.fmt_with_ctx(ctx, f),
-            GlobalProvenance::TypeId(ty) => write!(f, "TypeId({})", ty.with_ctx(ctx)),
+            GlobalProvenance::Global(g) => pretty! { g },
+            GlobalProvenance::Function(func, _) => pretty! { func },
+            GlobalProvenance::TypeId(ty) => pretty! { "TypeId(", ty, ")" },
         }
     }
 }
@@ -2042,130 +2101,76 @@ impl ConstantExpr {
 }
 
 impl_display_via_ctx!(ConstantExpr);
-impl<C: AstFormatter> FmtWithCtx<C> for ConstantExpr {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for ConstantExpr {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self.kind() {
-            ConstantExprKind::Integer(v) => write!(f, "{v}"),
-            ConstantExprKind::Float(v) => write!(f, "{v}"),
-            ConstantExprKind::Bool(v) => write!(f, "{v}"),
-            ConstantExprKind::Char(v) => write!(f, "'{}'", v.escape_debug()),
-            ConstantExprKind::Str(v) => {
-                write!(f, "\"{}\"", v.replace("\\", "\\\\").replace("\n", "\\n"))
-            }
-            ConstantExprKind::ByteStr(v) => write!(f, "{v:?}"),
+            ConstantExprKind::Integer(v) => pretty! { v },
+            ConstantExprKind::Float(v) => pretty! { v },
+            ConstantExprKind::Bool(v) => pretty! { v },
+            ConstantExprKind::Char(v) => pretty! { "'", escape_char(*v), "'" },
+            ConstantExprKind::Str(v) => pretty! { "\"", escape_str(v), "\"" },
+            ConstantExprKind::ByteStr(v) => pretty! { "[", v join with ", ", "]" },
             ConstantExprKind::Adt(variant_id, values) => {
                 let ty_ref = self.ty().as_adt().unwrap();
                 if ty_ref.is_tuple() {
-                    let trailing_comma = if values.len() == 1 { "," } else { "" };
-                    let values = values.iter().map(|v| v.with_ctx(ctx)).format(", ");
-                    write!(f, "({values}{trailing_comma})")
+                    pretty! { "(", values join with ", ", if values.len() == 1 { "," }, ")" }
                 } else {
-                    match variant_id {
-                        None => ty_ref.id.fmt_with_ctx(ctx, f)?,
-                        Some(variant_id) => ctx.format_enum_variant(f, ty_ref.id, *variant_id)?,
+                    pretty! {
+                        match variant_id {
+                            None => pretty! { ty_ref.id },
+                            Some(variant_id) => c.enum_variant(out, ty_ref.id, *variant_id),
+                        }, " { ",
+                        for (field_id, val) in values.iter_enumerated() join with ", " {
+                            c.field_name(out, ty_ref.id, *variant_id, field_id), ": ", val,
+                        }, " }",
                     }
-                    write!(f, " {{ ")?;
-                    for (comma, (field_id, val)) in
-                        repeat_except_first(", ").zip(values.iter_enumerated())
-                    {
-                        write!(f, "{}", comma.unwrap_or_default())?;
-                        ctx.format_field_name(f, ty_ref.id, *variant_id, field_id)?;
-                        write!(f, ": {}", val.with_ctx(ctx))?;
-                    }
-                    write!(f, " }}")
                 }
             }
-            ConstantExprKind::Array(values) => {
-                let values = values.iter().map(|v| v.with_ctx(ctx)).format(", ");
-                write!(f, "[{}]", values)
-            }
+            ConstantExprKind::Array(values) => pretty! { "[", values join with ", ", "]" },
             ConstantExprKind::Repeat { value, count, .. } => {
-                write!(f, "[{}; {}]", value.with_ctx(ctx), count.with_ctx(ctx))
+                pretty! { "[", value, "; ", count, "]" }
             }
-            ConstantExprKind::Global(global_ref) => {
-                write!(f, "{}", global_ref.with_ctx(ctx))
-            }
+            ConstantExprKind::Global(global_ref) => pretty! { global_ref },
             ConstantExprKind::TraitConst(trait_ref, const_id) => {
-                write!(f, "{}::", trait_ref.with_ctx(ctx),)?;
-                ctx.format_assoc_const_name(f, trait_ref.trait_id(), *const_id)?;
-                Ok(())
+                pretty! { trait_ref, "::", c.assoc_const_name(out, trait_ref.trait_id(), *const_id) }
             }
-            ConstantExprKind::VTableRef(trait_ref) => {
-                write!(f, "&vtable_of({})", trait_ref.with_ctx(ctx),)
-            }
+            ConstantExprKind::VTableRef(trait_ref) => pretty! { "&vtable_of(", trait_ref, ")" },
             ConstantExprKind::Discriminant(type_ref, variant_id) => {
-                write!(f, "discriminant_of(")?;
-                ctx.format_enum_variant(f, type_ref.id, *variant_id)?;
-                write!(f, ")")
+                pretty! { "discriminant_of(", c.enum_variant(out, type_ref.id, *variant_id), ")" }
             }
-            ConstantExprKind::Ref(cv, meta) => {
-                if let Some(meta) = meta {
-                    write!(
-                        f,
-                        "&{} with_metadata({})",
-                        cv.with_ctx(ctx),
-                        meta.with_ctx(ctx)
-                    )
-                } else {
-                    write!(f, "&{}", cv.with_ctx(ctx))
-                }
-            }
+            ConstantExprKind::Ref(cv, meta) => match meta {
+                Some(meta) => pretty! { "&", cv, " with_metadata(", meta, ")" },
+                None => pretty! { "&", cv },
+            },
             ConstantExprKind::Ptr(rk, cv, meta) => {
                 let rk = match rk {
                     RefKind::Mut => "&raw mut",
                     RefKind::Shared => "&raw const",
                 };
-                if let Some(meta) = meta {
-                    write!(
-                        f,
-                        "{} {} with_metadata({})",
-                        rk,
-                        cv.with_ctx(ctx),
-                        meta.with_ctx(ctx)
-                    )
-                } else {
-                    write!(f, "{} {}", rk, cv.with_ctx(ctx))
+                match meta {
+                    Some(meta) => pretty! { rk, " ", cv, " with_metadata(", meta, ")" },
+                    None => pretty! { rk, " ", cv },
                 }
             }
-            ConstantExprKind::Var(id) => write!(f, "{}", id.with_ctx(ctx)),
-            ConstantExprKind::Call(fp, args) => {
-                let args = args.iter().map(|arg| arg.with_ctx(ctx)).format(", ");
-                write!(f, "{}({args})", fp.with_ctx(ctx))
-            }
-            ConstantExprKind::FnDef(fp) => {
-                write!(f, "{}", fp.with_ctx(ctx))
-            }
-            ConstantExprKind::FnPtr(fp) => {
-                write!(f, "fnptr({})", fp.with_ctx(ctx))
-            }
-            ConstantExprKind::Cast(value, kind) => {
-                write!(f, "{}({})", kind.with_ctx(ctx), value.with_ctx(ctx))
-            }
-            ConstantExprKind::TypeId(ty) => {
-                write!(f, "TypeId({})", ty.with_ctx(ctx))
-            }
-            ConstantExprKind::SizeOf(ty) => {
-                write!(f, "size_of::<{}>()", ty.with_ctx(ctx))
-            }
-            ConstantExprKind::AlignOf(ty) => {
-                write!(f, "align_of::<{}>()", ty.with_ctx(ctx))
-            }
-            &ConstantExprKind::OffsetOf(ref ty, variant, field) => {
-                write!(f, "offset_of({}.", ty.with_ctx(ctx))?;
-                if let Some(variant) = variant {
-                    ctx.format_enum_variant_name(f, ty.id, variant)?;
-                    write!(f, ".")?;
-                }
-                ctx.format_field_name(f, ty.id, variant, field)?;
-                write!(f, ")")
-            }
-            ConstantExprKind::PtrNoProvenance(v) => write!(f, "no-provenance {v}"),
-            ConstantExprKind::ExternSymbol(name) => write!(f, "&raw const <extern:{name}>"),
+            ConstantExprKind::Var(id) => pretty! { id },
+            ConstantExprKind::Call(fp, args) => pretty! { fp, "(", args join with ", ", ")" },
+            ConstantExprKind::FnDef(fp) => pretty! { fp },
+            ConstantExprKind::FnPtr(fp) => pretty! { "fnptr(", fp, ")" },
+            ConstantExprKind::Cast(value, kind) => pretty! { kind, "(", value, ")" },
+            ConstantExprKind::TypeId(ty) => pretty! { "TypeId(", ty, ")" },
+            ConstantExprKind::SizeOf(ty) => pretty! { "size_of::<", ty, ">()" },
+            ConstantExprKind::AlignOf(ty) => pretty! { "align_of::<", ty, ">()" },
+            ConstantExprKind::OffsetOf(ty, variant, field) => pretty! {
+                "offset_of(", ty, ".",
+                if let Some(variant) = variant { c.enum_variant_name(out, ty.id, *variant), "." },
+                c.field_name(out, ty.id, *variant, *field), ")",
+            },
+            ConstantExprKind::PtrNoProvenance(v) => pretty! { "no-provenance ", v },
+            ConstantExprKind::ExternSymbol(name) => pretty! { "&raw const <extern:", name, ">" },
             ConstantExprKind::RawMemory(bytes) => {
-                let bytes = bytes.iter().map(|v| v.with_ctx(ctx)).format(", ");
-                write!(f, "RawMemory({})", bytes)
+                pretty! { "RawMemory(", bytes join with ", ", ")" }
             }
-            ConstantExprKind::Opaque(cause) => write!(f, "Opaque({cause})"),
+            ConstantExprKind::Opaque(cause) => pretty! { "Opaque(", cause, ")" },
         }
     }
 }
@@ -2251,19 +2256,47 @@ impl<C: AstFormatter> FmtWithCtx<C> for SizeExpr {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Region {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Region {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            Region::Lub(ty) => write!(f, "'lub<{}>", ty.with_ctx(ctx)),
-            Region::Static => write!(f, "'static"),
-            Region::Var(var) => write!(f, "{}", var.with_ctx(ctx)),
-            Region::Body(id) => write!(f, "'{}", id),
-            Region::Erased => write!(f, "'_"),
+            Region::Lub(ty) => pretty! { "'lub<", ty, ">" },
+            Region::Static => pretty! { "'static" },
+            Region::Var(var) => pretty! { var },
+            Region::Body(id) => pretty! { "'", id },
+            Region::Erased => pretty! { "'_" },
         }
     }
 }
 
 impl<T> RegionBinder<T> {
+    /// The bound regions and their outlives constraints, in a context where they are bound.
+    fn pretty_params(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            &self.regions join with ", ",
+            if !self.outlives.is_empty() {
+                if !self.regions.is_empty() { " " }, "where ",
+                for pred in &self.outlives join with ", " { pred.pretty_as_for(c, out) },
+            },
+        }
+    }
+
+    /// `for<params> `, if there are params, in a context where they are bound.
+    fn pretty_for(&self, c: &FmtCtx, out: &mut Output) {
+        let has_params = !self.regions.is_empty() || !self.outlives.is_empty();
+        pretty! { if has_params { "for<", self.pretty_params(c, out), "> " } }
+    }
+
+    /// Formats the binder as `for<params> value`, with `value` formatted by `pretty_inner`.
+    fn pretty_as_for_with(
+        &self,
+        c: &FmtCtx,
+        out: &mut Output,
+        pretty_inner: impl FnOnce(&FmtCtx, &mut Output, &T),
+    ) {
+        let c = &c.push_bound_regions(&self.regions);
+        pretty! { self.pretty_for(c, out), pretty_inner(c, out, &self.skip_binder) }
+    }
+
     fn fmt_params_with_ctx<C: AstFormatter>(&self, ctx: &C) -> String {
         let mut params = self
             .regions
@@ -2287,14 +2320,6 @@ impl<T> RegionBinder<T> {
         params
     }
 
-    /// Format the parameters and contents of this binder and returns the resulting strings.
-    fn fmt_split<'a, C>(&'a self, ctx: &'a C) -> (String, String)
-    where
-        C: AstFormatter,
-        T: FmtWithCtx<C::Reborrow<'a>>,
-    {
-        self.fmt_split_with(ctx, |ctx, x| x.to_string_with_ctx(ctx))
-    }
     /// Format the parameters and contents of this binder and returns the resulting strings.
     fn fmt_split_with<'a, C>(
         &'a self,
@@ -2339,28 +2364,34 @@ impl<T> RegionBinder<T> {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for RegionDbVar {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.format_bound_var(f, *self, "'_", |v| {
-            v.name.as_ref().map(|name| name.to_string())
-        })
+impl<T: Pretty> RegionBinder<T> {
+    /// Formats the binder as `for<params> value`.
+    pub fn pretty_as_for(&self, c: &FmtCtx, out: &mut Output) {
+        self.pretty_as_for_with(c, out, |c, out, x| pretty! { x })
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for RegionParam {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.mutability.is_mutable() {
-            write!(f, "mut ")?;
-        }
-        match &self.name {
-            Some(name) => write!(f, "{name}"),
-            None => {
-                write!(f, "'_{}", self.index)?;
-                if let Some(d @ 1..) = ctx.binder_depth().checked_sub(1) {
-                    write!(f, "_{d}")?;
-                }
-                Ok(())
-            }
+impl Pretty for RegionDbVar {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        bound_var(
+            c,
+            out,
+            *self,
+            "'_",
+            |g, id| g.regions.get(id),
+            |v| v.name.as_deref(),
+        )
+    }
+}
+
+impl Pretty for RegionParam {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        let depth = c.binder_depth();
+        pretty! {
+            if self.mutability.is_mutable() { "mut " }, match &self.name {
+                Some(name) => pretty! { name },
+                None => pretty! { "'_", self.index, if depth >= 2 { "_", depth - 1 } },
+            },
         }
     }
 }
@@ -2484,11 +2515,12 @@ impl<C: AstFormatter> FmtWithCtx<C> for Rvalue {
     }
 }
 
-impl Display for IntegerValue {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
+impl_display_via_ctx!(IntegerValue);
+impl Pretty for IntegerValue {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            IntegerValue::Signed(ty, v) => write!(f, "{v}{ty}"),
-            IntegerValue::Unsigned(ty, v) => write!(f, "{v}{ty}"),
+            IntegerValue::Signed(ty, v) => pretty! { v, ty },
+            IntegerValue::Unsigned(ty, v) => pretty! { v, ty },
         }
     }
 }
@@ -2918,7 +2950,13 @@ impl<C: AstFormatter> FmtWithCtx<C> for Terminator {
 
 impl<C: AstFormatter> FmtWithCtx<C> for TraitParam {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.clause_id.format_as_required())?;
+        write!(
+            f,
+            "{}",
+            fmt::from_fn(|f| Output::write_into(f, |out| self
+                .clause_id
+                .format_as_required(&ctx.fmt_ctx(), out)))
+        )?;
         if let Some(d @ 1..) = ctx.binder_depth().checked_sub(1) {
             write!(f, "_{d}")?;
         }
@@ -2927,12 +2965,12 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitParam {
 }
 
 impl TraitClauseId {
-    pub(crate) fn format_as_implied(self) -> impl Display {
-        std::fmt::from_fn(move |f| write!(f, "ImpliedClause{self}"))
+    pub(crate) fn format_as_implied(self, c: &FmtCtx, out: &mut Output) {
+        pretty! { "ImpliedClause", self }
     }
 
-    pub(crate) fn format_as_required(self) -> impl Display {
-        std::fmt::from_fn(move |f| write!(f, "TraitClause{self}"))
+    pub(crate) fn format_as_required(self, c: &FmtCtx, out: &mut Output) {
+        pretty! { "TraitClause", self }
     }
 }
 
@@ -2965,7 +3003,9 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
                 writeln!(
                     f,
                     "{TAB_INCR}proof {}: {}",
-                    c.clause_id.format_as_implied(),
+                    fmt::from_fn(|f| Output::write_into(f, |out| c
+                        .clause_id
+                        .format_as_implied(&ctx.fmt_ctx(), out))),
                     c.trait_.format_as_pred(ctx)
                 )?
             }
@@ -2984,7 +3024,9 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
                     .chain(assoc_ty.skip_binder.implied_clauses.iter().map(|clause| {
                         format!(
                             "proof {}: {}",
-                            clause.clause_id.format_as_implied(),
+                            fmt::from_fn(|f| Output::write_into(f, |out| clause
+                                .clause_id
+                                .format_as_implied(&ctx.fmt_ctx(), out))),
                             clause.trait_.format_as_pred(ctx)
                         )
                     }));
@@ -3025,17 +3067,15 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitDecl {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitDeclId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ItemId::from(*self).fmt_with_ctx(ctx, f)
+impl Pretty for TraitDeclId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { ItemId::TraitDecl(*self) }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitDeclRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let trait_id = self.id.with_ctx(ctx);
-        let generics = self.generics.with_ctx(ctx);
-        write!(f, "{trait_id}{generics}")
+impl Pretty for TraitDeclRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.id, self.generics }
     }
 }
 
@@ -3059,15 +3099,13 @@ impl TraitDeclRef {
         })
     }
 
-    fn format_as_impl<'a, C: AstFormatter>(&'a self, ctx: &'a C) -> impl Display + 'a {
-        std::fmt::from_fn(move |f| {
-            let (self_ty, pred) = self.split_self();
-            match self_ty {
-                Some(self_ty) => write!(f, "{} for {}", pred.with_ctx(ctx), self_ty.with_ctx(ctx)),
-                // Monomorphized traits don't have self types.
-                None => write!(f, "{}", pred.with_ctx(ctx)),
-            }
-        })
+    fn format_as_impl(&self, c: &FmtCtx, out: &mut Output) {
+        let (self_ty, pred) = self.split_self();
+        match self_ty {
+            Some(self_ty) => pretty! { pred, " for ", self_ty },
+            // Monomorphized traits don't have self types.
+            None => pretty! { pred },
+        }
     }
 }
 
@@ -3086,12 +3124,14 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
         let ctx = &ctx.set_generics(&self.generics);
 
         let (generics, clauses) = self.generics.fmt_with_ctx_with_trait_clauses(ctx);
-        let impl_trait = self.impl_trait.format_as_impl(ctx);
+        let impl_trait = fmt::from_fn(|f| {
+            Output::write_into(f, |out| self.impl_trait.format_as_impl(&ctx.fmt_ctx(), out))
+        });
         if self.is_unsafe {
             write!(f, "unsafe ")?;
         }
         write!(f, "impl{generics}")?;
-        if let Some(short_name) = trait_impl_short_name(ctx, self.def_id) {
+        if let Some(short_name) = trait_impl_short_name(&ctx.fmt_ctx(), self.def_id) {
             write!(f, " \"{}\"", short_name.with_ctx(ctx))?;
         }
         let negative = if self.is_negative { "!" } else { "" };
@@ -3162,17 +3202,15 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitImpl {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitImplId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ItemId::from(*self).fmt_with_ctx(ctx, f)
+impl Pretty for TraitImplId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { ItemId::TraitImpl(*self) }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitImplRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let id = self.id.with_ctx(ctx);
-        let generics = self.generics.with_ctx(ctx);
-        write!(f, "{id}{generics}")
+impl Pretty for TraitImplRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.id, self.generics }
     }
 }
 
@@ -3182,18 +3220,18 @@ impl Display for TraitItemName {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TraitRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for TraitItemName {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.0 }
+    }
+}
+
+impl Pretty for TraitRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match &self.kind {
-            TraitRefKind::SelfId => write!(f, "Self"),
+            TraitRefKind::SelfId => pretty! { "Self" },
             TraitRefKind::ParentClause(sub, clause_id, args) => {
-                let sub = sub.with_ctx(ctx);
-                write!(
-                    f,
-                    "{sub}::{}{}",
-                    clause_id.format_as_implied(),
-                    args.with_ctx(ctx)
-                )
+                pretty! { sub, "::", clause_id.format_as_implied(c, out), args }
             }
             TraitRefKind::ItemClause {
                 trait_ref,
@@ -3202,44 +3240,27 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitRef {
                 clause_id,
                 clause_args,
             } => {
-                write!(f, "{}::", trait_ref.with_ctx(ctx))?;
-                ctx.format_assoc_type_name(f, trait_ref.trait_id(), *type_id)?;
-                write!(
-                    f,
-                    "{}::{}{}",
-                    generics.with_ctx(ctx),
-                    clause_id.format_as_implied(),
-                    clause_args.with_ctx(ctx),
-                )
-            }
-            TraitRefKind::TraitImpl(impl_ref) => {
-                write!(f, "{}", impl_ref.with_ctx(ctx))
-            }
-            TraitRefKind::Clause(id, args) => {
-                write!(f, "{}{}", id.with_ctx(ctx), args.with_ctx(ctx))
-            }
-            TraitRefKind::BuiltinOrAuto { types, .. } => {
-                let impl_trait = self.trait_decl_ref.format_as_impl(ctx);
-                write!(f, "{{built_in impl {impl_trait}")?;
-                if !types.is_empty() {
-                    let trait_id = self.trait_decl_ref.id;
-                    let types = types
-                        .iter_indexed()
-                        .map(|(type_id, assoc_ty)| {
-                            std::fmt::from_fn(move |f| {
-                                ctx.format_assoc_type_name(f, trait_id, type_id)?;
-                                let ty = assoc_ty.value.with_ctx(ctx);
-                                write!(f, "  = {ty}")
-                            })
-                        })
-                        .join(", ");
-                    write!(f, " where {types}")?;
+                pretty! {
+                    trait_ref, "::", c.assoc_type_name(out, trait_ref.trait_id(), *type_id), generics,
+                    "::", clause_id.format_as_implied(c, out), clause_args,
                 }
-                write!(f, "}}")?;
-                Ok(())
             }
-            TraitRefKind::Dyn => write!(f, "{}", self.trait_decl_ref.with_ctx(ctx)),
-            TraitRefKind::Unknown(msg) => write!(f, "UNKNOWN({msg})"),
+            TraitRefKind::TraitImpl(impl_ref) => pretty! { impl_ref },
+            TraitRefKind::Clause(id, args) => pretty! { id, args },
+            TraitRefKind::BuiltinOrAuto { types, .. } => {
+                let trait_id = self.trait_decl_ref.id;
+                pretty! {
+                    "{built_in impl ", self.trait_decl_ref.format_as_impl(c, out),
+                    if !types.is_empty() {
+                        " where ",
+                        for (type_id, assoc_ty) in types.iter_indexed() join with ", " {
+                            c.assoc_type_name(out, trait_id, type_id), "  = ", assoc_ty.value,
+                        },
+                    }, "}",
+                }
+            }
+            TraitRefKind::Dyn => pretty! { self.trait_decl_ref },
+            TraitRefKind::Unknown(msg) => pretty! { "UNKNOWN(", msg, ")" },
         }
     }
 }
@@ -3254,93 +3275,67 @@ impl<C: AstFormatter> FmtWithCtx<C> for TraitTypeConstraint {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for Ty {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for Ty {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self.kind() {
             // Print tuples as `(T1, T2, ...)` instead of `(_, _, ...)<T1, T2, ...>`.
             TyKind::Adt(tref)
                 if tref.is_tuple()
-                    && let Some(krate) = ctx.get_crate() =>
+                    && let Some(krate) = c.get_crate() =>
             {
                 let fields = self.as_tuple_fields(krate);
-                let trailing_comma = if fields.len() == 1 { "," } else { "" };
-                let fields = fields.iter().map(|ty| ty.with_ctx(ctx)).format(", ");
-                write!(f, "({fields}{trailing_comma})",)
+                pretty! { "(", &fields join with ", ", if fields.len() == 1 { "," }, ")" }
             }
-            TyKind::Adt(tref) if tref.is_str() => write!(f, "str"),
-            TyKind::Adt(tref) => write!(f, "{}", tref.with_ctx(ctx)),
-            TyKind::TypeVar(id) => write!(f, "{}", id.with_ctx(ctx)),
-            TyKind::Scalar(kind) => write!(f, "{kind}"),
-            TyKind::Never => write!(f, "!"),
-            TyKind::Pattern(ty, pat) => write!(f, "{} is {}", ty.with_ctx(ctx), pat.with_ctx(ctx)),
+            TyKind::Adt(tref) if tref.is_str() => pretty! { "str" },
+            TyKind::Adt(tref) => pretty! { tref },
+            TyKind::TypeVar(id) => pretty! { id },
+            TyKind::Scalar(kind) => pretty! { kind },
+            TyKind::Never => pretty! { "!" },
+            TyKind::Pattern(ty, pat) => pretty! { ty, " is ", pat },
             TyKind::Ref(r, ty, kind) => {
-                write!(f, "&{} ", r.with_ctx(ctx))?;
-                if let RefKind::Mut = kind {
-                    write!(f, "mut ")?;
-                }
-                write!(f, "{}", ty.with_ctx(ctx))
+                pretty! { "&", r, " ", if let RefKind::Mut = kind { "mut " }, ty }
             }
             TyKind::RawPtr(ty, kind) => {
-                write!(f, "*")?;
-                match kind {
-                    RefKind::Shared => write!(f, "const")?,
-                    RefKind::Mut => write!(f, "mut")?,
-                }
-                write!(f, " {}", ty.with_ctx(ctx))
-            }
-            TyKind::Array(ty, len, _) => {
-                write!(f, "[{}; {}]", ty.with_ctx(ctx), len.with_ctx(ctx))
-            }
-            TyKind::Slice(ty, _) => {
-                write!(f, "[{}]", ty.with_ctx(ctx))
-            }
-            TyKind::TraitType(trait_ref, type_id, generics) => {
-                write!(f, "{}::", trait_ref.with_ctx(ctx))?;
-                ctx.format_assoc_type_name(f, trait_ref.trait_id(), *type_id)?;
-                write!(f, "{}", generics.with_ctx(ctx))
-            }
-            TyKind::DynTrait(pred) => {
-                write!(f, "(dyn {})", pred.with_ctx(ctx))
-            }
-            TyKind::FnPtr(io) => {
-                write!(f, "{}", io.with_ctx(ctx))
-            }
-            TyKind::FnDef(binder) => {
-                let (regions, value) = binder.fmt_split(ctx);
-                if !regions.is_empty() {
-                    write!(f, "for<{regions}> ",)?
+                let kind = match kind {
+                    RefKind::Shared => "const",
+                    RefKind::Mut => "mut",
                 };
-                write!(f, "{value}",)
+                pretty! { "*", kind, " ", ty }
             }
-            TyKind::PtrMetadata(ty) => {
-                write!(f, "PtrMetadata<{}>", ty.with_ctx(ctx))
-            }
-            TyKind::Error(msg) => write!(f, "type_error(\"{msg}\")"),
+            TyKind::Array(ty, len, _) => pretty! { "[", ty, "; ", len, "]" },
+            TyKind::Slice(ty, _) => pretty! { "[", ty, "]" },
+            TyKind::TraitType(trait_ref, type_id, generics) => pretty! {
+                trait_ref, "::", c.assoc_type_name(out, trait_ref.trait_id(), *type_id), generics,
+            },
+            TyKind::DynTrait(pred) => pretty! { "(dyn ", pred, ")" },
+            TyKind::FnPtr(io) => pretty! { io },
+            TyKind::FnDef(binder) => binder.pretty_as_for(c, out),
+            TyKind::PtrMetadata(ty) => pretty! { "PtrMetadata<", ty, ">" },
+            TyKind::Error(msg) => pretty! { "type_error(\"", msg, "\")" },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TypePattern {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for TypePattern {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            TypePattern::Range(start, end) => {
-                write!(f, "{}..={}", start.with_ctx(ctx), end.with_ctx(ctx))
-            }
-            TypePattern::OrPattern(patterns) => {
-                write!(
-                    f,
-                    "({})",
-                    patterns.iter().map(|pat| pat.with_ctx(ctx)).format(" | ")
-                )
-            }
-            TypePattern::NotNull => write!(f, "!null"),
+            TypePattern::Range(start, end) => pretty! { start, "..=", end },
+            TypePattern::OrPattern(patterns) => pretty! { "(", patterns join with " | ", ")" },
+            TypePattern::NotNull => pretty! { "!null" },
         }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TypeDbVar {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.format_bound_var(f, *self, "@Type", |v| Some(v.name.clone()))
+impl Pretty for TypeDbVar {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        bound_var(
+            c,
+            out,
+            *self,
+            "@Type",
+            |g, id| g.types.get(id),
+            |v| Some(&v.name),
+        )
     }
 }
 
@@ -3448,23 +3443,21 @@ impl<C: AstFormatter> FmtWithCtx<C> for TypeDecl {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TypeDeclId {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ItemId::from(*self).fmt_with_ctx(ctx, f)
+impl Pretty for TypeDeclId {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { ItemId::Type(*self) }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TypeDeclRef {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let id = self.id.with_ctx(ctx);
-        let generics = self.generics.with_ctx(ctx);
-        write!(f, "{id}{generics}")
+impl Pretty for TypeDeclRef {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.id, self.generics }
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TypeParam {
-    fn fmt_with_ctx(&self, _ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.name)
+impl Pretty for TypeParam {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! { self.name }
     }
 }
 

@@ -1,9 +1,9 @@
 use crate::ast::*;
-use crate::formatter::{AstFormatter, FmtCtx};
+use crate::formatter::{FmtCtx, Output};
 use crate::pretty::FmtWithCtx;
 use derive_generic_visitor::*;
 use enum_as_inner::EnumAsInner;
-use std::fmt::{self, Debug};
+use std::fmt::Debug;
 
 /// Each `GenericArgs` is meant for a corresponding `GenericParams`; this describes which one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -37,7 +37,7 @@ impl GenericsSource {
             ),
             GenericsSource::TraitType(trait_id, type_id) => {
                 let type_name =
-                    fmt::from_fn(|f| fmt_ctx.format_assoc_type_name(f, *trait_id, *type_id));
+                    Output::render(|out| fmt_ctx.assoc_type_name(out, *trait_id, *type_id));
                 format!(
                     "{}::{type_name}",
                     translated.item_name(*trait_id).to_string_with_ctx(fmt_ctx),
