@@ -167,14 +167,14 @@ impl Pretty for MaybeAssocItemId {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for ItemRef<'_> {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for ItemRef<'_> {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            ItemRef::Type(d) => write!(f, "{}", d.with_ctx(ctx)),
-            ItemRef::Fun(d) => write!(f, "{}", d.with_ctx(ctx)),
-            ItemRef::Global(d) => write!(f, "{}", d.with_ctx(ctx)),
-            ItemRef::TraitDecl(d) => write!(f, "{}", d.with_ctx(ctx)),
-            ItemRef::TraitImpl(d) => write!(f, "{}", d.with_ctx(ctx)),
+            ItemRef::Type(d) => pretty! { d },
+            ItemRef::Fun(d) => pretty! { d },
+            ItemRef::Global(d) => pretty! { d },
+            ItemRef::TraitDecl(d) => pretty! { d },
+            ItemRef::TraitImpl(d) => pretty! { d },
         }
     }
 }
@@ -530,16 +530,16 @@ impl<Id: Display> Display for DeBruijnVar<Id> {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for DeclarationGroup {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for DeclarationGroup {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         use DeclarationGroup::*;
         match self {
-            Type(g) => write!(f, "Type decls group: {}", g.with_ctx(ctx)),
-            Fun(g) => write!(f, "Fun decls group: {}", g.with_ctx(ctx)),
-            Global(g) => write!(f, "Global decls group: {}", g.with_ctx(ctx)),
-            TraitDecl(g) => write!(f, "Trait decls group: {}", g.with_ctx(ctx)),
-            TraitImpl(g) => write!(f, "Trait impls group: {}", g.with_ctx(ctx)),
-            Mixed(g) => write!(f, "Mixed group: {}", g.with_ctx(ctx)),
+            Type(g) => pretty! { "Type decls group: ", g },
+            Fun(g) => pretty! { "Fun decls group: ", g },
+            Global(g) => pretty! { "Global decls group: ", g },
+            TraitDecl(g) => pretty! { "Trait decls group: ", g },
+            TraitImpl(g) => pretty! { "Trait impls group: ", g },
+            Mixed(g) => pretty! { "Mixed group: ", g },
         }
     }
 }
@@ -885,18 +885,12 @@ impl Pretty for RegionBinder<FunSig> {
     }
 }
 
-impl<Id: Copy, C: AstFormatter> FmtWithCtx<C> for GDeclarationGroup<Id>
-where
-    Id: FmtWithCtx<C>,
-{
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl<Id: Pretty> Pretty for GDeclarationGroup<Id> {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         use GDeclarationGroup::*;
         match self {
-            NonRec(id) => write!(f, "Non rec: {}", id.with_ctx(ctx)),
-            Rec(ids) => {
-                let ids = ids.iter().map(|id| id.with_ctx(ctx)).format(", ");
-                write!(f, "Rec: {}", ids)
-            }
+            NonRec(id) => pretty! { "Non rec: ", id },
+            Rec(ids) => pretty! { "Rec: ", ids join with ", " },
         }
     }
 }
@@ -996,17 +990,16 @@ impl Display for GenericParams {
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for GenericsSource {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Pretty for GenericsSource {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            GenericsSource::Item(id) => write!(f, "{}", id.with_ctx(ctx)),
-            GenericsSource::Method(id, name) => write!(f, "{}::{name}", id.with_ctx(ctx)),
+            GenericsSource::Item(id) => pretty! { id },
+            GenericsSource::Method(id, name) => pretty! { id, "::", name },
             GenericsSource::TraitType(id, name) => {
-                write!(f, "{}::", id.with_ctx(ctx))?;
-                ctx.format_assoc_type_name(f, *id, *name)
+                pretty! { id, "::", c.assoc_type_name(out, *id, *name) }
             }
-            GenericsSource::Builtin => write!(f, "<builtin>"),
-            GenericsSource::Other => write!(f, "<unknown>"),
+            GenericsSource::Builtin => pretty! { "<builtin>" },
+            GenericsSource::Other => pretty! { "<unknown>" },
         }
     }
 }
