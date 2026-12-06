@@ -4,6 +4,7 @@ use crate::{
     formatter::*,
     ids::IndexVec,
     llbc_ast::{self as llbc, *},
+    pretty::print::Pretty,
     transform::utils::GenericsSource,
     ullbc_ast::{self as ullbc, *},
     utils::{TAB_INCR, repeat_except_first},
@@ -43,6 +44,12 @@ pub trait FmtWithCtx<C> {
 
     fn to_string_with_ctx(&self, ctx: &C) -> String {
         self.with_ctx(ctx).to_string()
+    }
+}
+
+impl<C: AstFormatter, T: Pretty + ?Sized> FmtWithCtx<C> for T {
+    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Output::write_into(f, |out| self.pretty(&ctx.fmt_ctx(), out))
     }
 }
 

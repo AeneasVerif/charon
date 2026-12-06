@@ -20,6 +20,7 @@ pub trait AstFormatter: Sized {
         Self: 'a;
 
     fn get_crate(&self) -> Option<&TranslatedCrate>;
+    fn fmt_ctx(&self) -> FmtCtx<'_>;
 
     fn include_layouts(&self) -> bool {
         false
@@ -205,6 +206,65 @@ pub struct FmtCtx<'a> {
     pub generics: BindingStack<Cow<'a, GenericParams>>,
     pub local_names: Option<Cow<'a, IndexVec<LocalId, String>>>,
     pub indent_level: usize,
+    pub line_prefix: &'a str,
+}
+
+/// Where the printers write.
+/// Errors are handled implicitly to make the printer code simpler.
+pub struct Output<'a> {
+    out: &'a mut dyn fmt::Write,
+    result: fmt::Result,
+}
+
+impl<'a> Output<'a> {
+    /// Writes the output of `print` into `out`.
+    pub fn write_into(
+        out: &'a mut dyn fmt::Write,
+        print: impl FnOnce(&mut Output<'_>),
+    ) -> fmt::Result {
+        let mut out = Output {
+            out,
+            result: Ok(()),
+        };
+        print(&mut out);
+        out.result
+    }
+
+    pub fn render(print: impl FnOnce(&mut Output<'_>)) -> String {
+        let mut text = String::new();
+        let _ = Output::write_into(&mut text, print);
+        text
+    }
+
+    pub fn write_str(&mut self, s: &str) {
+        if self.result.is_ok() {
+            self.result = self.out.write_str(s);
+        }
+    }
+
+    pub fn write_fmt(&mut self, args: fmt::Arguments<'_>) {
+        if self.result.is_ok() {
+            self.result = self.out.write_fmt(args);
+        }
+    }
+}
+
+impl FmtCtx<'_> {
+    pub fn set_line_prefix<'a>(&'a self, line_prefix: &'a str) -> FmtCtx<'a> {
+        FmtCtx {
+            line_prefix,
+            ..self.reborrow()
+        }
+    }
+
+    /// Starts a new line in `out`, with the context's line prefix and current indentation.
+    pub fn newline(&self, out: &mut Output) {
+        out.write_str("\n");
+        out.write_str(self.line_prefix);
+        for _ in 0..self.indent_level {
+            out.write_str(TAB_INCR);
+        }
+    }
 }
 
 impl<'c> AstFormatter for FmtCtx<'c> {
@@ -215,6 +275,9 @@ impl<'c> AstFormatter for FmtCtx<'c> {
 
     fn get_crate(&self) -> Option<&TranslatedCrate> {
         self.translated
+    }
+    fn fmt_ctx(&self) -> FmtCtx<'_> {
+        self.reborrow()
     }
 
     fn include_layouts(&self) -> bool {
@@ -336,6 +399,30 @@ impl<'c> AstFormatter for FmtCtx<'c> {
     }
 }
 
+impl<'c> FmtCtx<'c> {
+    pub fn get_crate(&self) -> Option<&'c TranslatedCrate> {
+        self.translated
+    }
+
+    pub fn local_name(&self, id: LocalId) -> Option<&str> {
+        Some(&self.local_names.as_ref()?[id])
+    }
+
+    /// The parameter that `var` refers to along with it's index and depth.
+    pub fn bound_param<'p, Id: Copy, Param>(
+        &'p self,
+        var: DeBruijnVar<Id>,
+        find: impl Fn(&'p GenericParams, Id) -> Option<&'p Param>,
+    ) -> Option<(&'p Param, Id, usize)> {
+        if self.generics.is_empty() {
+            return None;
+        }
+        let (dbid, varid) = self.generics.as_bound_var_with_outermost_free(var);
+        let param = find(self.generics.get(dbid)?, varid)?;
+        Some((param, varid, self.generics.depth().index() - dbid.index()))
+    }
+}
+
 impl<'a> FmtCtx<'a> {
     pub fn new() -> Self {
         FmtCtx::default()
@@ -375,6 +462,7 @@ impl<'a> FmtCtx<'a> {
             generics: self.generics.map_ref(|g| Cow::Borrowed(g.as_ref())),
             local_names: self.local_names.as_deref().map(Cow::Borrowed),
             indent_level: self.indent_level,
+            line_prefix: self.line_prefix,
         }
     }
 }
