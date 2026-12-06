@@ -4,7 +4,7 @@ use crate::{
     formatter::*,
     ids::IndexVec,
     llbc_ast::{self as llbc, *},
-    pretty::print::Pretty,
+    pretty::print::{Pretty, pretty},
     transform::utils::GenericsSource,
     ullbc_ast::{self as ullbc, *},
     utils::{TAB_INCR, repeat_except_first},
@@ -721,13 +721,16 @@ impl Display for FileName {
     }
 }
 
-impl Display for FloatTy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        match self {
-            FloatTy::F16 => write!(f, "f16"),
-            FloatTy::F32 => write!(f, "f32"),
-            FloatTy::F64 => write!(f, "f64"),
-            FloatTy::F128 => write!(f, "f128"),
+impl_display_via_ctx!(FloatTy);
+impl Pretty for FloatTy {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                FloatTy::F16 => "f16",
+                FloatTy::F32 => "f32",
+                FloatTy::F64 => "f64",
+                FloatTy::F128 => "f128",
+            },
         }
     }
 }
@@ -1277,37 +1280,44 @@ impl<C: AstFormatter> FmtWithCtx<C> for ImplElem {
     }
 }
 
-impl Display for IntTy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        match self {
-            IntTy::Isize => write!(f, "isize"),
-            IntTy::I8 => write!(f, "i8"),
-            IntTy::I16 => write!(f, "i16"),
-            IntTy::I32 => write!(f, "i32"),
-            IntTy::I64 => write!(f, "i64"),
-            IntTy::I128 => write!(f, "i128"),
+impl_display_via_ctx!(IntTy);
+impl Pretty for IntTy {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                IntTy::Isize => "isize",
+                IntTy::I8 => "i8",
+                IntTy::I16 => "i16",
+                IntTy::I32 => "i32",
+                IntTy::I64 => "i64",
+                IntTy::I128 => "i128",
+            },
         }
     }
 }
 
-impl Display for UIntTy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
-        match self {
-            UIntTy::Usize => write!(f, "usize"),
-            UIntTy::U8 => write!(f, "u8"),
-            UIntTy::U16 => write!(f, "u16"),
-            UIntTy::U32 => write!(f, "u32"),
-            UIntTy::U64 => write!(f, "u64"),
-            UIntTy::U128 => write!(f, "u128"),
+impl_display_via_ctx!(UIntTy);
+impl Pretty for UIntTy {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            match self {
+                UIntTy::Usize => "usize",
+                UIntTy::U8 => "u8",
+                UIntTy::U16 => "u16",
+                UIntTy::U32 => "u32",
+                UIntTy::U64 => "u64",
+                UIntTy::U128 => "u128",
+            },
         }
     }
 }
 
-impl Display for IntegerTy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::result::Result<(), fmt::Error> {
+impl_display_via_ctx!(IntegerTy);
+impl Pretty for IntegerTy {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            IntegerTy::Signed(int_ty) => write!(f, "{int_ty}"),
-            IntegerTy::Unsigned(uint_ty) => write!(f, "{uint_ty}"),
+            IntegerTy::Signed(int_ty) => pretty! { int_ty },
+            IntegerTy::Unsigned(uint_ty) => pretty! { uint_ty },
         }
     }
 }
@@ -1462,13 +1472,14 @@ impl<C: AstFormatter> FmtWithCtx<C> for Layout {
     }
 }
 
-impl Display for ScalarTy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl_display_via_ctx!(ScalarTy);
+impl Pretty for ScalarTy {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            ScalarTy::Integer(ty) => write!(f, "{ty}"),
-            ScalarTy::Float(ty) => write!(f, "{ty}"),
-            ScalarTy::Char => write!(f, "char"),
-            ScalarTy::Bool => write!(f, "bool"),
+            ScalarTy::Integer(ty) => pretty! { ty },
+            ScalarTy::Float(ty) => pretty! { ty },
+            ScalarTy::Char => pretty! { "char" },
+            ScalarTy::Bool => pretty! { "bool" },
         }
     }
 }
