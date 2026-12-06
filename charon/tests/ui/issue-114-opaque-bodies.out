@@ -218,6 +218,7 @@ pub fn abort_immediate() -> !
 
 // Full name: core::panicking::panic_fmt
 #[track_caller]
+#[cold]
 #[lang_item(PanicFmt)]
 pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
 {
@@ -280,6 +281,7 @@ pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(expr: &'static str) -> !
 {
