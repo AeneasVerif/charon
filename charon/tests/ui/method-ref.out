@@ -3,9 +3,9 @@
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::marker::MetaSized
@@ -59,8 +59,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::Ord

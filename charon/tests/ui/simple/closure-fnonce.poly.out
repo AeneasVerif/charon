@@ -61,7 +61,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::apply_to_zero_once
@@ -104,7 +104,7 @@ struct NotCopy {}
 
 // Full name: test_crate::main::{closure}
 struct {closure} {
-  _0: NotCopy,
+    _0: NotCopy,
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u8,)> for {closure}}::call_once

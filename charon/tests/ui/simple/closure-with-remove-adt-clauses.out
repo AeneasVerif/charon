@@ -40,7 +40,7 @@ struct test_crate::f::{closure}<'_0, '_1, T>
 where
     Outlives0: (T: '_1),
 {
-  _0: &'_1 T,
+    _0: &'_1 T,
 }
 
 // Full name: test_crate::f
@@ -93,7 +93,7 @@ struct test_crate::g::{closure}<'_0, T>
 where
     Outlives0: (T: '_0),
 {
-  _0: &'_0 T,
+    _0: &'_0 T,
 }
 
 // Full name: test_crate::g

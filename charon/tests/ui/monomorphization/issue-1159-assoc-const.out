@@ -18,8 +18,8 @@ pub trait Sized<Self>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<&'_ [u64]> {
-  None,
-  Some { _0: &'_ [u64] },
+    None,
+    Some { _0: &'_ [u64] },
 }
 
 // Full name: test_crate::Concrete

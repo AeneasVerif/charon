@@ -145,8 +145,8 @@ unsafe fn impl_Destruct_for_array::drop_glue::<String, 4usize><'_0>(_1: &'_0 mut
 }
 
 struct (_, _)::<String, String> {
-  _0: String,
-  _1: String,
+    _0: String,
+    _1: String,
 }
 
 // Full name: (_, _)::{impl Destruct for (String, String)}::drop_glue::<String, String>

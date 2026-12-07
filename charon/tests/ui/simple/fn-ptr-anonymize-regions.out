@@ -38,7 +38,7 @@ pub trait FnOnce<Self, Args>
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: {impl FnOnce<(&'_0 A,)> for fn<'_0_1 where A: '_0_1>(&'_0_1 A) -> B}::call_once
@@ -88,8 +88,8 @@ where
     TraitClause2: (F: FnOnce<(A,)>),
     TypeConstraint0: TraitClause2::Output = (),
 {
-  _0: F,
-  _1: A,
+    _0: F,
+    _1: A,
 }
 
 // Full name: test_crate::simple

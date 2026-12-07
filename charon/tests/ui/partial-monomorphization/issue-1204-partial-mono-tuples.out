@@ -39,8 +39,8 @@ pub trait Destruct<Self>
 }
 
 struct (_, _)<A, B> {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::marker::Destruct::<(&_ mut _, &_ mut _)>

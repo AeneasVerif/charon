@@ -1,8 +1,8 @@
 # Final LLBC before serialization:
 
 struct (_, _)::<usize, bool> {
-  _0: usize,
-  _1: bool,
+    _0: usize,
+    _1: bool,
 }
 
 // Full name: core::intrinsics::add_with_overflow::<usize>

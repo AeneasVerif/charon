@@ -37,11 +37,11 @@ trait Super<Self>
 }
 
 struct test_crate::Super::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)),
-  method_method: fn<'_0_1>(&'_0_1 (dyn Super)),
-  method_by_value: fn(*mut (dyn Super)),
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)),
+    method_method: fn<'_0_1>(&'_0_1 (dyn Super)),
+    method_by_value: fn(*mut (dyn Super)),
 }
 
 // Full name: test_crate::Sub
@@ -53,11 +53,11 @@ trait Sub<Self>
 }
 
 struct test_crate::Sub::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
-  method_sub_method: fn<'_0_1>(&'_0_1 (dyn Sub)),
-  super_trait_0: &'static test_crate::Super::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
+    method_sub_method: fn<'_0_1>(&'_0_1 (dyn Sub)),
+    super_trait_0: &'static test_crate::Super::{vtable},
 }
 
 // Full name: test_crate::SubSub
@@ -68,10 +68,10 @@ trait SubSub<Self>
 }
 
 struct test_crate::SubSub::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn SubSub)),
-  super_trait_0: &'static test_crate::Sub::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn SubSub)),
+    super_trait_0: &'static test_crate::Sub::{vtable},
 }
 
 // Full name: test_crate::call_with_auto_trait

@@ -20,14 +20,14 @@ pub trait Sized<Self>
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::ptr::non_null::NonNull
 #[rustc_nonnull_optimization_guaranteed]
 #[lang_item(NonNull)]
 pub struct NonNull<T> {
-  pointer: *const T is !null,
+    pointer: *const T is !null,
 }
 
 // Full name: core::marker::PhantomData
@@ -37,10 +37,10 @@ pub struct PhantomData<T> {}
 // Full name: core::panic::location::Location
 #[lang_item(PanicLocation)]
 pub struct Location<'a> {
-  filename: NonNull<str>,
-  line: u32,
-  col: u32,
-  _filename: PhantomData<&'a str>,
+    filename: NonNull<str>,
+    line: u32,
+    col: u32,
+    _filename: PhantomData<&'a str>,
 }
 
 // Full name: core::intrinsics::caller_location
@@ -65,8 +65,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
@@ -111,10 +111,10 @@ pub struct PanicInfo<'a>
 where
     Outlives0: ('a: 'a),
 {
-  message: &'a Arguments<'a>,
-  location: &'static Location<'static>,
-  can_unwind: bool,
-  force_no_backtrace: bool,
+    message: &'a Arguments<'a>,
+    location: &'static Location<'static>,
+    can_unwind: bool,
+    force_no_backtrace: bool,
 }
 
 // Full name: core::panic::panic_info::{PanicInfo<'a>}::new
@@ -157,8 +157,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::panicking::panic_nounwind_fmt::runtime::panic_impl

@@ -55,8 +55,8 @@ where
     Outlives0: (B: 'a),
     Outlives1: (B: 'a),
 {
-  Borrowed { _0: &'a B },
-  Owned { _0: TraitClause1::Owned },
+    Borrowed { _0: &'a B },
+    Owned { _0: TraitClause1::Owned },
 }
 
 // Full name: type_alias::Usize

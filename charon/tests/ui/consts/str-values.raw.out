@@ -17,7 +17,7 @@ pub trait Sized<Self>
 struct () {}
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::Wrap
@@ -25,8 +25,8 @@ struct Wrap<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  _0: u8,
-  _1: T,
+    _0: u8,
+    _1: T,
 }
 
 // Full name: test_crate::str_tail

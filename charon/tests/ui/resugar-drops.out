@@ -48,8 +48,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue
@@ -422,8 +422,8 @@ pub fn in_loop(x: NeedsDrop)
 
 // Full name: test_crate::EnumWithTwoDrops
 enum EnumWithTwoDrops {
-  Pair { _0: NeedsDrop, _1: NeedsDrop },
-  Empty,
+    Pair { _0: NeedsDrop, _1: NeedsDrop },
+    Empty,
 }
 
 // Full name: test_crate::partial_enum_move

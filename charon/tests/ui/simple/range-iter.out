@@ -31,17 +31,17 @@ pub trait PartialEq<Self, Rhs>
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::option::Option
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option<T> {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::cmp::PartialOrd
@@ -76,8 +76,8 @@ impl "impl_PartialOrd_usize_for_usize" PartialOrd<usize> for usize {
 }
 
 struct (_, _)<A, B> {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::iter::range::Step
@@ -129,8 +129,8 @@ impl "impl_Step_for_usize" Step for usize {
 // Full name: core::ops::range::Range
 #[lang_item(Range)]
 pub struct Range<Idx> {
-  start: Idx,
-  end: Idx,
+    start: Idx,
+    end: Idx,
 }
 
 // Full name: core::iter::traits::iterator::Iterator

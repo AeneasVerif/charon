@@ -35,7 +35,7 @@ static test_crate::{promoted_const}: [u8; 1usize] = [0u8]
 
 // Full name: test_crate::Wrapper
 pub struct Wrapper {
-  _0: *const [u8],
+    _0: *const [u8],
 }
 
 // Full name: test_crate::{impl Sync for Wrapper}

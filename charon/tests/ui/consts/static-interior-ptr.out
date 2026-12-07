@@ -21,9 +21,9 @@ where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
 {
-  _0: A,
-  _1: B,
-  _2: C,
+    _0: A,
+    _1: B,
+    _2: C,
 }
 
 // Full name: test_crate::ARR
@@ -37,8 +37,8 @@ static SECOND: &'static u32 = &ARR[1usize]
 
 // Full name: test_crate::S
 struct S {
-  a: u32,
-  b: u32,
+    a: u32,
+    b: u32,
 }
 
 // Full name: test_crate::S0

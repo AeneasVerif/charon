@@ -21,8 +21,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct () {}
@@ -113,7 +113,7 @@ where
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::convert::num::{impl From<i32> for i64}::from::{promoted_const#1}
@@ -126,7 +126,7 @@ pub const impl_From_i32_for_i64::from::{promoted_const}: str = "assertion failed
 #[rustc_nonnull_optimization_guaranteed]
 #[lang_item(NonNull)]
 pub struct NonNull<T> {
-  pointer: *const T is !null,
+    pointer: *const T is !null,
 }
 
 // Full name: core::marker::PhantomData
@@ -136,10 +136,10 @@ pub struct PhantomData<T> {}
 // Full name: core::panic::location::Location
 #[lang_item(PanicLocation)]
 pub struct Location<'a> {
-  filename: NonNull<str>,
-  line: u32,
-  col: u32,
-  _filename: PhantomData<&'a str>,
+    filename: NonNull<str>,
+    line: u32,
+    col: u32,
+    _filename: PhantomData<&'a str>,
 }
 
 // Full name: core::panic::panic_info::PanicInfo
@@ -148,10 +148,10 @@ pub struct PanicInfo<'a>
 where
     Outlives0: ('a: 'a),
 {
-  message: &'a Arguments<'a>,
-  location: &'static Location<'static>,
-  can_unwind: bool,
-  force_no_backtrace: bool,
+    message: &'a Arguments<'a>,
+    location: &'static Location<'static>,
+    can_unwind: bool,
+    force_no_backtrace: bool,
 }
 
 #[lang_item(PanicImpl)]
@@ -460,7 +460,7 @@ pub const core::num::{usize}::MAX: usize = core::num::{usize}::MAX()
 
 // Full name: core::num::niche_types::UsizeNoHighBit
 pub struct UsizeNoHighBit {
-  _0: usize is 0usize..=9223372036854775807usize,
+    _0: usize is 0usize..=9223372036854775807usize,
 }
 
 // Full name: alloc::alloc::Global
@@ -472,9 +472,9 @@ struct RawVecInner<A>
 where
     TraitClause0: (A: Sized),
 {
-  ptr: NonNull<u8>,
-  cap: UsizeNoHighBit,
-  alloc: A,
+    ptr: NonNull<u8>,
+    cap: UsizeNoHighBit,
+    alloc: A,
 }
 
 // Full name: alloc::raw_vec::RawVec
@@ -483,8 +483,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (A: Sized),
 {
-  inner: RawVecInner<A>[TraitClause1],
-  _marker: PhantomData<T>,
+    inner: RawVecInner<A>[TraitClause1],
+    _marker: PhantomData<T>,
 }
 
 // Full name: alloc::vec::Vec
@@ -494,8 +494,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 {
-  buf: RawVec<T, type_error("removed allocator parameter")>[TraitClause0, TraitClause1],
-  len: usize,
+    buf: RawVec<T, type_error("removed allocator parameter")>[TraitClause0, TraitClause1],
+    len: usize,
 }
 
 // Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue

@@ -21,7 +21,7 @@ struct V<T, const N : usize>
 where
     TraitClause0: (T: Sized),
 {
-  x: [T; N],
+    x: [T; N],
 }
 
 fn test_crate::{V<T, N>[TraitClause0]}::LEN<T, const N : usize>() -> usize
@@ -96,7 +96,7 @@ struct Wrapper<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl HasLen for Wrapper<T>[TraitClause0]}::LEN

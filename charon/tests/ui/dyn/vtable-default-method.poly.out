@@ -22,12 +22,12 @@ pub trait Trait<Self>
 }
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-  method_base: fn<'_0_1>(&'_0_1 (dyn Trait)) -> i32,
-  method_dflt: fn<'_0_1>(&'_0_1 (dyn Trait)) -> i32,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    method_base: fn<'_0_1>(&'_0_1 (dyn Trait)) -> i32,
+    method_dflt: fn<'_0_1>(&'_0_1 (dyn Trait)) -> i32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 pub fn test_crate::Trait::dflt<'_0, Self>(self: &'_0 Self) -> i32

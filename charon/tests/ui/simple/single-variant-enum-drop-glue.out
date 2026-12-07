@@ -39,7 +39,7 @@ where
 
 // Full name: test_crate::Thing
 pub enum Thing {
-  A { _0: Box<()>[{built_in impl MetaSized for ()}, {built_in impl Sized for Global}] },
+    A { _0: Box<()>[{built_in impl MetaSized for ()}, {built_in impl Sized for Global}] },
 }
 
 // Full name: test_crate::Thing::{impl Destruct for Thing}::drop_glue

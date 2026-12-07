@@ -45,8 +45,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::clone::{impl Clone for (A, B)}::clone
@@ -60,7 +60,7 @@ where
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: {impl Fn<(A,)> for fn(A) -> B}::call
@@ -175,7 +175,7 @@ static test_crate::{promoted_const#2}: MaybeUninit<[u8; 8usize]>[{built_in impl 
 
 // Full name: test_crate::A
 struct A {
-  _0: fn() -> u8,
+    _0: fn() -> u8,
 }
 
 // Full name: test_crate::CLOSURE_STATELESS
@@ -183,7 +183,7 @@ static CLOSURE_STATELESS: &'static A = RawMemory(&test_crate::{promoted_const}[0
 
 // Full name: test_crate::B
 struct B {
-  _0: fn<'_0_1>(&'_0_1 (u8, u8)) -> (u8, u8),
+    _0: fn<'_0_1>(&'_0_1 (u8, u8)) -> (u8, u8),
 }
 
 // Full name: test_crate::BUILTIN_IMPL
@@ -191,7 +191,7 @@ static BUILTIN_IMPL: &'static B = RawMemory(&test_crate::{promoted_const#1}[0], 
 
 // Full name: test_crate::C
 struct C {
-  _0: extern "rust-call" fn<'_0_1>(&'_0_1 fn(u8) -> u8, (u8,)) -> u8,
+    _0: extern "rust-call" fn<'_0_1>(&'_0_1 fn(u8) -> u8, (u8,)) -> u8,
 }
 
 // Full name: test_crate::FN_PTR_CALL

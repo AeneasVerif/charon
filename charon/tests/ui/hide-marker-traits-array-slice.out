@@ -16,8 +16,8 @@ where
     TraitClause0: (T: Destruct),
     Outlives0: (T: 'a),
 {
-  array: [T; 2usize],
-  slice: &'a [T],
+    array: [T; 2usize],
+    slice: &'a [T],
 }
 
 

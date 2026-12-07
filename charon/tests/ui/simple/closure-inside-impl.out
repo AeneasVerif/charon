@@ -17,7 +17,7 @@ pub trait Sized<Self>
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Foo
@@ -25,7 +25,7 @@ pub struct Foo<F>
 where
     TraitClause0: (F: Sized),
 {
-  _0: F,
+    _0: F,
 }
 
 // Full name: test_crate::{Foo<F>[TraitClause0]}::method::{closure}

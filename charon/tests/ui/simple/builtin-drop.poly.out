@@ -246,8 +246,8 @@ where
     TraitClause1: (A: Destruct),
     TraitClause2: (B: Destruct),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue

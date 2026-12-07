@@ -32,8 +32,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::ptr::non_null::NonNull
@@ -65,7 +65,7 @@ pub trait Borrow<Self, Borrowed>
 pub opaque type Arguments<'a>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::fmt::{Arguments<'a>}::from_str
@@ -140,8 +140,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::panicking::panic_fmt
@@ -221,8 +221,8 @@ where
     Outlives0: (B: 'a),
     Outlives1: (B: 'a),
 {
-  Borrowed { _0: &'a B },
-  Owned { _0: TraitClause1::Owned },
+    Borrowed { _0: &'a B },
+    Owned { _0: TraitClause1::Owned },
 }
 
 // Full name: alloc::rcs::arc::Arc
@@ -268,66 +268,66 @@ pub opaque type Bencher
 
 // Full name: test::types::NamePadding
 pub enum NamePadding {
-  PadNone,
-  PadOnRight,
+    PadNone,
+    PadOnRight,
 }
 
 // Full name: test::types::TestName
 pub enum TestName {
-  StaticTestName { _0: &'static str },
-  DynTestName { _0: String },
-  AlignedTestName { _0: Cow<'static, str>[{built_in impl MetaSized for str}, impl_ToOwned_for_str], _1: NamePadding },
+    StaticTestName { _0: &'static str },
+    DynTestName { _0: String },
+    AlignedTestName { _0: Cow<'static, str>[{built_in impl MetaSized for str}, impl_ToOwned_for_str], _1: NamePadding },
 }
 
 // Full name: test::types::TestType
 pub enum TestType {
-  UnitTest,
-  IntegrationTest,
-  DocTest,
-  Unknown,
+    UnitTest,
+    IntegrationTest,
+    DocTest,
+    Unknown,
 }
 
 // Full name: test::options::ShouldPanic
 pub enum ShouldPanic {
-  No,
-  Yes,
-  YesWithMessage { _0: &'static str },
+    No,
+    Yes,
+    YesWithMessage { _0: &'static str },
 }
 
 // Full name: test::types::TestDesc
 pub struct TestDesc {
-  name: TestName,
-  ignore: bool,
-  ignore_message: Option<&'static str>[{built_in impl Sized for &'static str}],
-  source_file: &'static str,
-  start_line: usize,
-  start_col: usize,
-  end_line: usize,
-  end_col: usize,
-  should_panic: ShouldPanic,
-  compile_fail: bool,
-  no_run: bool,
-  test_type: TestType,
+    name: TestName,
+    ignore: bool,
+    ignore_message: Option<&'static str>[{built_in impl Sized for &'static str}],
+    source_file: &'static str,
+    start_line: usize,
+    start_col: usize,
+    end_line: usize,
+    end_col: usize,
+    should_panic: ShouldPanic,
+    compile_fail: bool,
+    no_run: bool,
+    test_type: TestType,
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test::types::TestFn
 pub enum TestFn {
-  StaticTestFn { _0: fn() -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
-  StaticBenchFn { _0: fn<'_0_1>(&'_0_1 mut Bencher) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
-  StaticBenchAsTestFn { _0: fn<'_0_1>(&'_0_1 mut Bencher) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
-  DynTestFn { _0: Arc<(dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
-  DynBenchFn { _0: Arc<(dyn for<'_0_2> Fn<(&'_0_2 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
-  DynBenchAsTestFn { _0: Arc<(dyn for<'_0_2> Fn<(&'_0_2 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
+    StaticTestFn { _0: fn() -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
+    StaticBenchFn { _0: fn<'_0_1>(&'_0_1 mut Bencher) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
+    StaticBenchAsTestFn { _0: fn<'_0_1>(&'_0_1 mut Bencher) -> Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}] },
+    DynTestFn { _0: Arc<(dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
+    DynBenchFn { _0: Arc<(dyn for<'_0_2> Fn<(&'_0_2 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
+    DynBenchAsTestFn { _0: Arc<(dyn for<'_0_2> Fn<(&'_0_2 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut Bencher,), ImpliedClause1::ImpliedClause1::Output = Result<(), String>[{built_in impl Sized for ()}, {built_in impl Sized for String}]> + Send + Sync + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global] },
 }
 
 // Full name: test::types::TestDescAndFn
 pub struct TestDescAndFn {
-  desc: TestDesc,
-  testfn: TestFn,
+    desc: TestDesc,
+    testfn: TestFn,
 }
 
 // Full name: test::test_main_env_args

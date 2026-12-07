@@ -101,7 +101,7 @@ impl "impl_Clone_for_unit" Clone for () {
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::addr_of
@@ -509,8 +509,8 @@ struct Struct<T>
 where
     TraitClause0: (T: Sized),
 {
-  a: u8,
-  b: T,
+    a: u8,
+    b: T,
 }
 
 // Full name: test_crate::nullary_ops

@@ -44,8 +44,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::slice::index::SliceIndex
@@ -241,8 +241,8 @@ fn array_pattern_end<'_0>(x: &'_0 [u32; 3usize]) -> u32
 
 // Full name: test_crate::Tail
 struct Tail {
-  prefix: u8,
-  values: [u32],
+    prefix: u8,
+    values: [u32],
 }
 
 // Full name: test_crate::field_pattern_end

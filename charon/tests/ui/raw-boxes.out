@@ -12,15 +12,15 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::ptr::non_null::NonNull
 #[rustc_nonnull_optimization_guaranteed]
 #[lang_item(NonNull)]
 pub struct NonNull<T> {
-  pointer: *const T is !null,
+    pointer: *const T is !null,
 }
 
 // Full name: core::alloc::Allocator
@@ -172,7 +172,7 @@ where
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 pub const core::ptr::write_bytes::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: ptr::write_bytes requires that the destination pointer is aligned and non-null\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(228usize)
@@ -230,75 +230,75 @@ fn core::ptr::write_bytes::precondition_check(addr: *const (), align: usize, zer
 
 // Full name: core::mem::alignment::AlignmentEnum
 enum AlignmentEnum {
-  _Align1Shl0,
-  _Align1Shl1,
-  _Align1Shl2,
-  _Align1Shl3,
-  _Align1Shl4,
-  _Align1Shl5,
-  _Align1Shl6,
-  _Align1Shl7,
-  _Align1Shl8,
-  _Align1Shl9,
-  _Align1Shl10,
-  _Align1Shl11,
-  _Align1Shl12,
-  _Align1Shl13,
-  _Align1Shl14,
-  _Align1Shl15,
-  _Align1Shl16,
-  _Align1Shl17,
-  _Align1Shl18,
-  _Align1Shl19,
-  _Align1Shl20,
-  _Align1Shl21,
-  _Align1Shl22,
-  _Align1Shl23,
-  _Align1Shl24,
-  _Align1Shl25,
-  _Align1Shl26,
-  _Align1Shl27,
-  _Align1Shl28,
-  _Align1Shl29,
-  _Align1Shl30,
-  _Align1Shl31,
-  _Align1Shl32,
-  _Align1Shl33,
-  _Align1Shl34,
-  _Align1Shl35,
-  _Align1Shl36,
-  _Align1Shl37,
-  _Align1Shl38,
-  _Align1Shl39,
-  _Align1Shl40,
-  _Align1Shl41,
-  _Align1Shl42,
-  _Align1Shl43,
-  _Align1Shl44,
-  _Align1Shl45,
-  _Align1Shl46,
-  _Align1Shl47,
-  _Align1Shl48,
-  _Align1Shl49,
-  _Align1Shl50,
-  _Align1Shl51,
-  _Align1Shl52,
-  _Align1Shl53,
-  _Align1Shl54,
-  _Align1Shl55,
-  _Align1Shl56,
-  _Align1Shl57,
-  _Align1Shl58,
-  _Align1Shl59,
-  _Align1Shl60,
-  _Align1Shl61,
-  _Align1Shl62,
-  _Align1Shl63,
+    _Align1Shl0,
+    _Align1Shl1,
+    _Align1Shl2,
+    _Align1Shl3,
+    _Align1Shl4,
+    _Align1Shl5,
+    _Align1Shl6,
+    _Align1Shl7,
+    _Align1Shl8,
+    _Align1Shl9,
+    _Align1Shl10,
+    _Align1Shl11,
+    _Align1Shl12,
+    _Align1Shl13,
+    _Align1Shl14,
+    _Align1Shl15,
+    _Align1Shl16,
+    _Align1Shl17,
+    _Align1Shl18,
+    _Align1Shl19,
+    _Align1Shl20,
+    _Align1Shl21,
+    _Align1Shl22,
+    _Align1Shl23,
+    _Align1Shl24,
+    _Align1Shl25,
+    _Align1Shl26,
+    _Align1Shl27,
+    _Align1Shl28,
+    _Align1Shl29,
+    _Align1Shl30,
+    _Align1Shl31,
+    _Align1Shl32,
+    _Align1Shl33,
+    _Align1Shl34,
+    _Align1Shl35,
+    _Align1Shl36,
+    _Align1Shl37,
+    _Align1Shl38,
+    _Align1Shl39,
+    _Align1Shl40,
+    _Align1Shl41,
+    _Align1Shl42,
+    _Align1Shl43,
+    _Align1Shl44,
+    _Align1Shl45,
+    _Align1Shl46,
+    _Align1Shl47,
+    _Align1Shl48,
+    _Align1Shl49,
+    _Align1Shl50,
+    _Align1Shl51,
+    _Align1Shl52,
+    _Align1Shl53,
+    _Align1Shl54,
+    _Align1Shl55,
+    _Align1Shl56,
+    _Align1Shl57,
+    _Align1Shl58,
+    _Align1Shl59,
+    _Align1Shl60,
+    _Align1Shl61,
+    _Align1Shl62,
+    _Align1Shl63,
 }
 
 // Full name: core::mem::alignment::Alignment
 pub struct Alignment {
-  _inner_repr_trick: AlignmentEnum,
+    _inner_repr_trick: AlignmentEnum,
 }
 
 // Full name: core::mem::SizedTypeProperties
@@ -406,8 +406,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 pub const core::mem::alignment::{Alignment}::new_unchecked::precondition_check::{promoted_const}: str = "unsafe precondition(s) violated: Alignment::new_unchecked requires a power of two\n\nThis indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety." with_metadata(198usize)
@@ -717,8 +717,8 @@ where
     TraitClause0: (B: Sized),
     TraitClause1: (C: Sized),
 {
-  Continue { _0: C },
-  Break { _0: B },
+    Continue { _0: C },
+    Break { _0: B },
 }
 
 // Full name: core::alloc::Allocator::allocate_zeroed
@@ -1592,7 +1592,7 @@ pub struct ManuallyDrop<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  value: T,
+    value: T,
 }
 
 #[rustc_no_writable]
@@ -1677,7 +1677,7 @@ where
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 #[diagnostic_item("const_ptr_cast")]
@@ -1915,8 +1915,8 @@ struct BoxRaw<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  pointer: NonNull<T>,
-  _marker: PhantomData<T>,
+    pointer: NonNull<T>,
+    _marker: PhantomData<T>,
 }
 
 unsafe fn alloc::boxed::{BoxRaw<T>[TraitClause0]}::new_unchecked<T>(ptr: *mut T) -> BoxRaw<T>[TraitClause0]
@@ -2026,8 +2026,8 @@ where
     TraitClause1: (A: Sized),
     TraitClause2: (A: Allocator),
 {
-  _0: BoxRaw<T>[TraitClause0],
-  _1: A,
+    _0: BoxRaw<T>[TraitClause0],
+    _1: A,
 }
 
 // Full name: alloc::boxed::{impl Drop for Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop
@@ -2408,8 +2408,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: alloc::boxed::{Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::into_raw_with_allocator

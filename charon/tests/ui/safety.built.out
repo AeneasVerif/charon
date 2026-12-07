@@ -91,9 +91,9 @@ pub trait Eq<Self>
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::option::Option
@@ -103,8 +103,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::cmp::PartialOrd
@@ -535,8 +535,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::S
@@ -587,7 +587,7 @@ struct MayDangle<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl Drop for MayDangle<T>[TraitClause0]}::drop
@@ -742,8 +742,8 @@ static mut COUNTER: usize = COUNTER()
 
 // Full name: test_crate::Foo
 union Foo {
-  one: u64,
-  two: [u32; 2usize],
+    one: u64,
+    two: [u32; 2usize],
 }
 
 // Full name: test_crate::{impl Clone for Foo}::clone
@@ -783,7 +783,7 @@ impl "impl_Copy_for_Foo" Copy for Foo {
 
 // Full name: test_crate::Bar
 union Bar {
-  foo: Foo,
+    foo: Foo,
 }
 
 // Full name: test_crate::dangerous
@@ -816,12 +816,12 @@ trait DynTrait<Self>
 }
 
 struct test_crate::DynTrait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTrait)),
-  method_unsafe_method: unsafe fn<'_0_1>(&'_0_1 (dyn DynTrait)),
-  method_safe_method: fn<'_0_1>(&'_0_1 (dyn DynTrait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTrait)),
+    method_unsafe_method: unsafe fn<'_0_1>(&'_0_1 (dyn DynTrait)),
+    method_safe_method: fn<'_0_1>(&'_0_1 (dyn DynTrait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::unsafe_deref_raw_ptr

@@ -21,14 +21,14 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 struct (_, _, _)<A, B, C>
@@ -36,16 +36,16 @@ where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
 {
-  _0: A,
-  _1: B,
-  _2: C,
+    _0: A,
+    _1: B,
+    _2: C,
 }
 
 struct test_crate::local_annotation::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 // Full name: test_crate::local_annotation::{impl Fn<()> for test_crate::local_annotation::{closure}<'a, '_1, '_2>}::call
@@ -155,14 +155,14 @@ struct test_crate::nested::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 struct test_crate::nested::{closure}::{closure}<'a, '_1, '_2, '_3, '_4>
 where
     Outlives0: ('_4: '_3),
 {
-  _0: &'_3 &'_4 u32,
+    _0: &'_3 &'_4 u32,
 }
 
 // Full name: test_crate::nested::{closure}::{impl Fn<()> for test_crate::nested::{closure}::{closure}<'a, '_1, '_2, '_3, '_4>}::call
@@ -263,7 +263,7 @@ struct test_crate::enclosing_closure::{closure}::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 // Full name: test_crate::enclosing_closure::{closure}::{impl Fn<()> for test_crate::enclosing_closure::{closure}::{closure}<'a, '_1, '_2>}::call
@@ -369,8 +369,8 @@ where
     Outlives3: ('_5: '_4),
     Outlives4: (T: '_5),
 {
-  _0: &'_2 &'_3 T,
-  _1: &'_4 &'_5 T,
+    _0: &'_2 &'_3 T,
+    _1: &'_4 &'_5 T,
 }
 
 struct test_crate::mixed_regions::{closure}::{closure}<'early, 'late, '_2, '_3, '_4, '_5, 'inner, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14, '_15, T>
@@ -384,9 +384,9 @@ where
     Outlives5: ('_15: '_14),
     Outlives6: (T: '_15),
 {
-  _0: &'_10 &'_11 T,
-  _1: &'_12 &'_13 T,
-  _2: &'_14 &'_15 T,
+    _0: &'_10 &'_11 T,
+    _1: &'_12 &'_13 T,
+    _2: &'_14 &'_15 T,
 }
 
 // Full name: test_crate::mixed_regions::{closure}::{impl Fn<()> for test_crate::mixed_regions::{closure}::{closure}<'early, 'late, '_2, '_3, '_4, '_5, 'inner, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14, '_15, T>[TraitClause0]}::call

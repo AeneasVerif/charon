@@ -18,11 +18,11 @@ pub trait Processor<'x, Self>
 }
 
 struct test_crate::Processor::{vtable}<'x> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Processor<'x>)),
-  method_process: fn<'a, '_1_1>(&'_1_1 (dyn Processor<'x>), &'a u32) -> &'a u32,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Processor<'x>)),
+    method_process: fn<'a, '_1_1>(&'_1_1 (dyn Processor<'x>), &'a u32) -> &'a u32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::call

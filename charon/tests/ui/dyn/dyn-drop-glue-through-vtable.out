@@ -42,8 +42,8 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (E: Destruct),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::ptr::non_null::NonNull
@@ -118,15 +118,15 @@ trait T<Self>
 }
 
 struct test_crate::T::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn T)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn T)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::A
 struct A {
-  _0: (dyn T + 'static),
+    _0: (dyn T + 'static),
 }
 
 // Full name: test_crate::A::{impl Destruct for A}::drop_glue

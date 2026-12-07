@@ -153,8 +153,8 @@ fn reborrow<'_0>(b: &'_0 mut Box<String>[{built_in impl MetaSized for String}, {
 
 // Full name: test_crate::Struct
 struct Struct {
-  a: i32,
-  b: String,
+    a: i32,
+    b: String,
 }
 
 // Full name: test_crate::field

@@ -2,7 +2,7 @@
 
 // Full name: issue_1298_absolute_path_for_generated_files::generated::Generated
 pub struct Generated {
-  value: u32,
+    value: u32,
 }
 
 // Full name: issue_1298_absolute_path_for_generated_files::get_value

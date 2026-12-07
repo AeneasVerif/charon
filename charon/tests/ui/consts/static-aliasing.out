@@ -34,8 +34,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 static test_crate::{promoted_const}: [u8; 8usize] = [1u8, 0u8, 0u8, 0u8, 2u8, 0u8, 0u8, 0u8]
@@ -46,7 +46,7 @@ struct test_crate::Sync<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl core::marker::Sync for test_crate::Sync<T>[TraitClause0]}
@@ -77,8 +77,8 @@ static BEFORE: test_crate::Sync<*const u32>[{built_in impl Sized for *const u32}
 
 // Full name: test_crate::E
 enum E {
-  A { _0: u8 },
-  B { _0: u16, _1: u32 },
+    A { _0: u8 },
+    B { _0: u16, _1: u32 },
 }
 
 // Full name: test_crate::E0
@@ -102,11 +102,11 @@ trait Trait<Self>
 }
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::marker::Sync::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::marker::Sync::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for u8}::{vtable_drop_shim}

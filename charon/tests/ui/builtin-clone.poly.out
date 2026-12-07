@@ -91,8 +91,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::clone::{impl Clone for (A, B)}::clone
@@ -137,7 +137,7 @@ where
 }
 
 struct test_crate::closure::{closure} {
-  _0: u32,
+    _0: u32,
 }
 
 // Full name: test_crate::closure::{closure}::{impl Clone for test_crate::closure::{closure}}::clone_from
@@ -231,7 +231,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::closure_generic::{closure}::{impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone

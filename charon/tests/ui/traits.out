@@ -80,8 +80,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
@@ -108,8 +108,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: alloc::string::String
@@ -117,15 +117,15 @@ where
 pub opaque type String
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue
@@ -546,7 +546,7 @@ pub struct Wrapper<T>
 where
     TraitClause0: (T: Sized),
 {
-  x: T,
+    x: T,
 }
 
 // Full name: test_crate::Wrapper::{impl Destruct for Wrapper<T>[TraitClause0]}::drop_glue
@@ -777,12 +777,12 @@ pub struct TestType<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{TestType<T>[TraitClause0]}::test::TestType1
 struct TestType1 {
-  _0: u64,
+    _0: u64,
 }
 
 // Full name: test_crate::{TestType<T>[TraitClause0]}::test::{impl TestTrait for TestType1}::test
@@ -893,7 +893,7 @@ impl "impl_TestTrait_for_TestType1" TestTrait for TestType1 {
 
 // Full name: test_crate::BoolWrapper
 pub struct BoolWrapper {
-  _0: bool,
+    _0: bool,
 }
 
 // Full name: test_crate::{impl ToType<T> for BoolWrapper}::to_type
@@ -1459,8 +1459,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (U: Sized),
 {
-  x: T,
-  y: U,
+    x: T,
+    y: U,
 }
 
 // Full name: test_crate::{Foo<T, U>[TraitClause0, TraitClause1]}::FOO

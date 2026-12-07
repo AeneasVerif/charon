@@ -25,7 +25,7 @@ pub trait Destruct<Self>
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic
@@ -100,8 +100,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::Pair
@@ -110,8 +110,8 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  x: T1,
-  y: T2,
+    x: T1,
+    y: T2,
 }
 
 // Full name: test_crate::List
@@ -119,8 +119,8 @@ pub enum List<T>
 where
     TraitClause0: (T: Sized),
 {
-  Cons { _0: T, _1: Box<List<T>[TraitClause0]>[{built_in impl MetaSized for List<T>[TraitClause0]}, {built_in impl Sized for Global}] },
-  Nil,
+    Cons { _0: T, _1: Box<List<T>[TraitClause0]>[{built_in impl MetaSized for List<T>[TraitClause0]}, {built_in impl Sized for Global}] },
+    Nil,
 }
 
 // Full name: test_crate::List::{impl Destruct for List<T>[TraitClause0]}::drop_glue
@@ -158,18 +158,18 @@ pub enum One<T1>
 where
     TraitClause0: (T1: Sized),
 {
-  One { _0: T1 },
+    One { _0: T1 },
 }
 
 // Full name: test_crate::EmptyEnum
 pub enum EmptyEnum {
-  Empty,
+    Empty,
 }
 
 // Full name: test_crate::Enum
 pub enum Enum {
-  Variant1,
-  Variant2,
+    Variant1,
+    Variant2,
 }
 
 // Full name: test_crate::EmptyStruct
@@ -181,8 +181,8 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  Left { _0: T1 },
-  Right { _0: T2 },
+    Left { _0: T1 },
+    Right { _0: T2 },
 }
 
 // Full name: test_crate::Tuple
@@ -191,8 +191,8 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  _0: T1,
-  _1: T2,
+    _0: T1,
+    _1: T2,
 }
 
 // Full name: test_crate::use_tuple_struct
@@ -257,7 +257,7 @@ pub struct IdType<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::IdType::{impl Destruct for IdType<T>[TraitClause0]}::drop_glue
@@ -743,8 +743,8 @@ pub enum Tree<T>
 where
     TraitClause0: (T: Sized),
 {
-  Leaf { _0: T },
-  Node { _0: T, _1: NodeElem<T>[TraitClause0], _2: Box<Tree<T>[TraitClause0]>[{built_in impl MetaSized for Tree<T>[TraitClause0]}, {built_in impl Sized for Global}] },
+    Leaf { _0: T },
+    Node { _0: T, _1: NodeElem<T>[TraitClause0], _2: Box<Tree<T>[TraitClause0]>[{built_in impl MetaSized for Tree<T>[TraitClause0]}, {built_in impl Sized for Global}] },
 }
 
 // Full name: test_crate::NodeElem
@@ -752,8 +752,8 @@ pub enum NodeElem<T>
 where
     TraitClause0: (T: Sized),
 {
-  Cons { _0: Box<Tree<T>[TraitClause0]>[{built_in impl MetaSized for Tree<T>[TraitClause0]}, {built_in impl Sized for Global}], _1: Box<NodeElem<T>[TraitClause0]>[{built_in impl MetaSized for NodeElem<T>[TraitClause0]}, {built_in impl Sized for Global}] },
-  Nil,
+    Cons { _0: Box<Tree<T>[TraitClause0]>[{built_in impl MetaSized for Tree<T>[TraitClause0]}, {built_in impl Sized for Global}], _1: Box<NodeElem<T>[TraitClause0]>[{built_in impl MetaSized for NodeElem<T>[TraitClause0]}, {built_in impl Sized for Global}] },
+    Nil,
 }
 
 // Full name: test_crate::even
@@ -944,7 +944,7 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  p: (T1, T2),
+    p: (T1, T2),
 }
 
 // Full name: test_crate::new_tuple1
@@ -995,7 +995,7 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  p: Pair<T1, T2>[TraitClause0, TraitClause1],
+    p: Pair<T1, T2>[TraitClause0, TraitClause1],
 }
 
 // Full name: test_crate::new_pair1

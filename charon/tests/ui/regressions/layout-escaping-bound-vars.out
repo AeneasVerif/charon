@@ -38,8 +38,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to((offset_of(Option<T>[TraitClause0].Some._0) + size_of::<T>()), align_of::<T>()))),
@@ -85,11 +85,11 @@ pub trait MyError<Self>
 }
 
 struct test_crate::MyError::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError)),
-  method_source: fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}],
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError)),
+    method_source: fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}],
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 // layout:
 //     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::MyError::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>()), (offset_of(test_crate::MyError::{vtable}.method_source) + size_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>()), (offset_of(test_crate::MyError::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>())))),

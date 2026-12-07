@@ -116,8 +116,8 @@ pub struct Range<Idx>
 where
     TraitClause0: (Idx: Sized),
 {
-  start: Idx,
-  end: Idx,
+    start: Idx,
+    end: Idx,
 }
 
 // Full name: core::option::Option
@@ -127,12 +127,12 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic
@@ -496,8 +496,8 @@ where
 
 // Full name: test_crate::AB
 pub enum AB {
-  A,
-  B,
+    A,
+    B,
 }
 
 // Full name: test_crate::incr

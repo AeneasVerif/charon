@@ -34,10 +34,10 @@ pub fn index::<u32, RangeFull, 2usize><'_0>(_1: &'_0 [u32; 2usize], _2: RangeFul
 pub opaque type DynMetadata::<(dyn Trait)>
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Trait

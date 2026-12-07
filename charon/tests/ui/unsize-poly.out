@@ -118,7 +118,7 @@ pub struct Wrapper<P>
 where
     TraitClause0: (P: Sized),
 {
-  _0: P,
+    _0: P,
 }
 
 // Full name: test_crate::Wrapper::{impl Destruct for Wrapper<P>[TraitClause0]}::drop_glue

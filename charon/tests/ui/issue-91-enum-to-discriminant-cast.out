@@ -47,8 +47,8 @@ struct () {}
 
 // Full name: test_crate::Foo
 enum Foo {
-  A,
-  B,
+    A,
+    B,
 }
 
 // Full name: test_crate::{impl Clone for Foo}::clone
@@ -87,9 +87,9 @@ unsafe impl "impl_TrivialClone_for_Foo" TrivialClone for Foo {
 
 // Full name: test_crate::Ordering
 enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: test_crate::main

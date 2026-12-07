@@ -36,7 +36,7 @@ pub trait Copy<Self>
 struct () {}
 
 struct (_,)::<&'_ u8> {
-  _0: &'_ u8,
+    _0: &'_ u8,
 }
 
 // Full name: test_crate::main::{closure}

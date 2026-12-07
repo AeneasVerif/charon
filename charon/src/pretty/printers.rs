@@ -2716,15 +2716,16 @@ impl Pretty for TypeDecl {
             self.generics.pretty_bracketed(c, out), self.generics.pretty_where(c, out), match &self.kind {
                 TypeDeclKind::Struct(fields) => pretty! {
                     nl_or_space(c, out), "{",
-                    if !fields.is_empty() { "\n", for field in fields { "  ", field, ",\n" } },
+                    if !fields.is_empty() { indent { for field in fields { nl, field, "," } }, nl },
                     "}",
                 },
-                TypeDeclKind::Union(fields) => {
-                    pretty! { nl_or_space(c, out), "{\n", for field in fields { "  ", field, ",\n" }, "}" }
-                }
+                TypeDeclKind::Union(fields) => pretty! {
+                    nl_or_space(c, out), "{", indent { for field in fields { nl, field, "," } },
+                    nl, "}",
+                },
                 TypeDeclKind::Enum(variants) => pretty! {
-                    nl_or_space(c, out), "{\n",
-                    for variant in variants { "  ", variant, ",\n" }, "}",
+                    nl_or_space(c, out), "{", indent { for variant in variants { nl, variant, "," } },
+                    nl, "}",
                 },
                 TypeDeclKind::Alias(ty) => pretty! { " = ", ty },
                 TypeDeclKind::Opaque => pretty! {},

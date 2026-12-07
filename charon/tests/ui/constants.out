@@ -40,8 +40,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::X0
@@ -150,8 +150,8 @@ where
     TraitClause0: (T1: Sized),
     TraitClause1: (T2: Sized),
 {
-  x: T1,
-  y: T2,
+    x: T1,
+    y: T2,
 }
 
 // Full name: test_crate::mk_pair1
@@ -235,7 +235,7 @@ pub struct Wrap<T>
 where
     TraitClause0: (T: Sized),
 {
-  value: T,
+    value: T,
 }
 
 // Full name: test_crate::{Wrap<T>[TraitClause0]}::new
@@ -484,7 +484,7 @@ pub struct V<T, const N : usize>
 where
     TraitClause0: (T: Sized),
 {
-  x: [T; N],
+    x: [T; N],
 }
 
 // Full name: test_crate::{V<T, N>[TraitClause0]}::LEN

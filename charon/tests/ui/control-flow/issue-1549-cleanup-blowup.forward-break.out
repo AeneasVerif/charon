@@ -29,7 +29,7 @@ fn panic_in_cleanup() -> !
 
 // Full name: test_crate::Ticket
 pub struct Ticket {
-  _0: u8,
+    _0: u8,
 }
 
 // Full name: test_crate::{impl Drop for Ticket}::drop

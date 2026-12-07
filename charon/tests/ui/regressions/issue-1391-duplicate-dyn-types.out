@@ -13,10 +13,10 @@ struct () {}
 vtable impl_MetaSized_for_D::{vtable}::<D>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 struct test_crate::Sub::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Sub
@@ -56,7 +56,7 @@ impl "impl_Sub_for_D" Sub for D {
 
 // Full name: test_crate::Wrapper::<(dyn Sub)>
 struct Wrapper::<(dyn Sub)> {
-  _0: *const (dyn Sub),
+    _0: *const (dyn Sub),
 }
 
 // Full name: test_crate::generic_context1::<u8>

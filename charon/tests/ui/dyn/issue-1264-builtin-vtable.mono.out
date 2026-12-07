@@ -3,9 +3,9 @@
 struct () {}
 
 struct core::marker::Send::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
+    size: usize,
+    align: usize,
+    drop: *const (),
 }
 
 // Full name: core::marker::Send

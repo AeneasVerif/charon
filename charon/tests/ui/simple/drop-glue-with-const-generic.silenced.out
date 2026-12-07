@@ -43,8 +43,8 @@ struct KeccakState {}
 
 // Full name: test_crate::PortableHash
 struct PortableHash<const K : usize> {
-  shake128_state: [KeccakState; K],
-  make_non_trivial: Box<u32>[{built_in impl MetaSized for u32}, {built_in impl Sized for Global}, {built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
+    shake128_state: [KeccakState; K],
+    make_non_trivial: Box<u32>[{built_in impl MetaSized for u32}, {built_in impl Sized for Global}, {built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
 }
 
 // Full name: test_crate::PortableHash::{impl Destruct for PortableHash<K>}::drop_glue

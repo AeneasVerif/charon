@@ -28,14 +28,14 @@ where
 
 // Full name: test_crate::A
 struct A<mut 'a, mut 'b> {
-  x: &'a mut u32,
-  y: &'b u32,
-  z: Box<&'b mut u32>[{built_in impl MetaSized for &'b mut u32}, {built_in impl Sized for Global}],
+    x: &'a mut u32,
+    y: &'b u32,
+    z: Box<&'b mut u32>[{built_in impl MetaSized for &'b mut u32}, {built_in impl Sized for Global}],
 }
 
 // Full name: test_crate::B
 struct B<mut 'a, mut 'b> {
-  _0: A<'a, 'b>,
+    _0: A<'a, 'b>,
 }
 
 

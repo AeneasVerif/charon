@@ -51,8 +51,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
@@ -210,11 +210,11 @@ pub trait FnOnce<Self, Args>
 }
 
 struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
+    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -267,8 +267,8 @@ struct BoxRaw<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  pointer: NonNull<T>,
-  _marker: PhantomData<T>,
+    pointer: NonNull<T>,
+    _marker: PhantomData<T>,
 }
 
 fn alloc::boxed::{BoxRaw<T>[TraitClause0]}::cast<T, U>(self: BoxRaw<T>[TraitClause0]) -> BoxRaw<U>[TraitClause1::ImpliedClause0]
@@ -354,8 +354,8 @@ where
     TraitClause1: (A: Sized),
     TraitClause2: (A: Allocator),
 {
-  _0: BoxRaw<T>[TraitClause0],
-  _1: A,
+    _0: BoxRaw<T>[TraitClause0],
+    _1: A,
 }
 
 // Full name: alloc::boxed::{impl Drop for Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop

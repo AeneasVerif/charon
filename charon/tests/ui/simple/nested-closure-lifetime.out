@@ -32,7 +32,7 @@ where
     TraitClause1: (T: Clone),
     Outlives0: (T: '_5),
 {
-  _0: &'_5 T,
+    _0: &'_5 T,
 }
 
 struct test_crate::foo::{closure}<'a, '_1, '_2, '_3, T>
@@ -41,7 +41,7 @@ where
     TraitClause1: (T: Clone),
     Outlives0: (T: '_3),
 {
-  _0: &'_3 T,
+    _0: &'_3 T,
 }
 
 // Full name: test_crate::foo::{impl Fn<()> for test_crate::foo::{closure}<'a, '_1, '_2, '_3, T>[TraitClause0, TraitClause1]}::call

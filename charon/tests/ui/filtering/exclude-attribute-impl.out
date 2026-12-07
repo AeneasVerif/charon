@@ -29,7 +29,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Trait),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::foo
