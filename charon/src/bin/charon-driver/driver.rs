@@ -318,7 +318,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
                 MirLevel::Elaborated => rustc_bodysnatcher::MirLevel::Elaborated,
                 MirLevel::Optimized => rustc_bodysnatcher::MirLevel::Optimized,
             };
-            rustc_bodysnatcher::start_reading(tcx, level)
+            rustc_bodysnatcher::start_snatching(tcx, level)
         });
 
         self.transform_ctx = charon_lib::timing::time("translate-crate", || {

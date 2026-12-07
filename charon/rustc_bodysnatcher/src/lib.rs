@@ -4,19 +4,16 @@
 //! is reading that same MIR. To not have to worry about this, we override the queries that get
 //! bodies and store copies. This allows peacefully reading any MIR phase, without fear of stealing.
 //!
-//! More precisely: say we configure [`start_reading`] to use [`MirLevel::Promoted`], which is followed
-//! by [`MirLevel::Elaborated`] (i.e. queries that return elaborated MIR steal promoted bodies). To avoid
-//! stealing issues, we thus override `mir_drops_elaborated_and_const_checked` to always keep a copy of the
-//! body that is about to be stolen in the cache. This means this cache is lazy: if throughout the runtime of
-//! bodysnatcher we do not ever invoke a query that would steal promoted MIR, the cache is never used, and
-//! superfluous copies are avoided.
-//!
-//! To use, first override queries with [`override_providers`]. Then start reading the MIR phase you
-//! want with [`start_reading`]. Then, [`read_body`]/[`read_promoted`] do what they say on the tin! The
-//! copies are freed when the guard that [`start_reading`] returns is dropped.
+//! This crate has three components. [`override_providers`] sets up the query overrides, that for now
+//! have no effect. Then, once [`start_snatching`] is called and until the returned guard is dropped,
+//! any attempt at stealing the selected MIR level will first clone the body into the bodysnatcher's cache.
+//! Finally, [`read_body`]/[`read_promoted`] can be used during that time to get the selected body,
+//! guaranteed to always be available (if [`start_snatching`] got called before any stealing happened).
+//! Once the `start_snatching` guard is dropped, the body cache is discarded and the queries return
+//! to their normal stealing behavior.
 //!
 //! Note that for now this only allows caching one MIR level at a time. [`read_body`] uses the level
-//! that [`start_reading`] was configured with.
+//! that [`start_snatching`] was configured with.
 #![feature(rustc_private)]
 
 extern crate rustc_data_structures;
@@ -45,11 +42,13 @@ pub enum MirLevel {
 }
 
 /// The copies of the MIR rustc stole while we read it.
-/// The `'static` stands for the `'tcx` of the `TyCtxt` held by the guard of `start_reading`.
+/// The `'static` stands for the `'tcx` of the `TyCtxt` held by the guard of `start_snatching`.
 struct Stolen {
     /// The level of the bodies we read.
     level: MirLevel,
     /// The bodies at `level` (and their promoted constants).
+    /// Note promoted constants are only cached at level `MirLevel::Promoted`, since
+    /// as don't exist as `Built`/`Optimized`, and never get stolen as `Elaborated`.
     bodies: FxHashMap<(LocalDefId, Option<Promoted>), Body<'static>>,
 }
 
@@ -68,7 +67,7 @@ static STOLEN: RwLock<Option<Stolen>> = RwLock::new(None);
 /// Start reading the MIR of local items at `level`, until the returned guard is dropped. The guard
 /// holds `tcx` so that it can't outlive it, which would leave copies pointing into its freed arenas
 /// (don't leak it!).
-pub fn start_reading<'tcx>(
+pub fn start_snatching<'tcx>(
     tcx: TyCtxt<'tcx>,
     level: MirLevel,
 ) -> DropGuard<TyCtxt<'tcx>, impl FnOnce(TyCtxt<'tcx>)> {
@@ -103,7 +102,7 @@ fn stealable_mir<'tcx>(
     }
 }
 
-/// The body of an item, at the level configured in [`start_reading`].
+/// The body of an item, at the level configured in [`start_snatching`].
 pub fn read_body<'tcx>(tcx: TyCtxt<'tcx>, def: LocalDefId) -> Option<Body<'tcx>> {
     let level = STOLEN.read().unwrap().as_ref()?.level;
     match level {
@@ -117,7 +116,7 @@ pub fn read_body<'tcx>(tcx: TyCtxt<'tcx>, def: LocalDefId) -> Option<Body<'tcx>>
     }
 }
 
-/// The body of a promoted, at the level configured in [`start_reading`].
+/// The body of a promoted, at the level configured in [`start_snatching`].
 pub fn read_promoted<'tcx>(
     tcx: TyCtxt<'tcx>,
     def: LocalDefId,
@@ -125,7 +124,7 @@ pub fn read_promoted<'tcx>(
 ) -> Option<Body<'tcx>> {
     let level = STOLEN.read().unwrap().as_ref()?.level;
     match level {
-        // Rustc doesn't steal the promoted MIR of promoteds. Additionally, they have no optimized MIR.
+        // Rustc doesn't steal the elaborated MIR of promoteds. Additionally, they have no optimized MIR.
         MirLevel::Elaborated | MirLevel::Optimized => Some(tcx.promoted_mir(def)[promoted].clone()),
         // Otherwise, read the body using the cache.
         MirLevel::Built | MirLevel::Promoted => {
