@@ -1,4 +1,18 @@
-//! Utilities for pretty-printing (u)llbc.
+//! The pretty-printers for (U)LLBC.
+//! The aim is to write these in a functional subset of Rust, as we will soon translate them
+//! to OCaml, avoiding having to sync two pretty-printing implementations.
+//! To make this easier, use the `pretty!` macro; it makes the code easier to read and write,
+//! and desugars into efficient code that can easily be translated to a functional language.
+//! Namely, these features are not allowed here (this is not exhaustive):
+//! - loops; prefer pretty!'s `join with`
+//! - mutable state
+//! - indexing/slice patterns (use `.get(i)`, `.first()`, `.split_first()`)
+//! - accessing the fields of `FmtCtx`
+//! - `format!`/`write!`
+//!
+//! If these are absolutely needed, add a function to `print/prim.rs`; this function then becomes
+//! a printing primitive, that needs a handwritten implementation in the languages we compile the
+//! printer to.
 use crate::{
     ast,
     formatter::*,
