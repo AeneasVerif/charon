@@ -272,6 +272,7 @@ dependencies = [
  "reqwest",
  "rustc-hash",
  "rustc_apfloat",
+ "rustc_bodysnatcher",
  "rustc_const_uneval",
  "rustc_trait_elaboration",
  "serde",
@@ -1938,10 +1939,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustc_bodysnatcher"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+]
+
+[[package]]
 name = "rustc_const_uneval"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "rustc_bodysnatcher",
  "rustc_trait_elaboration",
 ]
 

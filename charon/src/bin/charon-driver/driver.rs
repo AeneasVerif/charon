@@ -99,14 +99,7 @@ fn setup_compiler(
 
         config.override_queries = Some(|_sess, providers| {
             skip_borrowck_if_set(providers);
-
-            // TODO: catch the MIR in-flight to avoid stealing issues?
-            // providers.mir_built = |tcx, def_id| {
-            //     let mir = (rustc_interface::DEFAULT_QUERY_PROVIDERS.mir_built)(tcx, def_id);
-            //     let mut mir = mir.steal();
-            //     // use the mir
-            //     tcx.alloc_steal_mir(mir)
-            // };
+            rustc_bodysnatcher::override_providers(providers);
         });
 
         config.opts.unstable_opts.no_codegen = !codegen;
@@ -158,24 +151,6 @@ fn precheck_rustc_errors(tcx: TyCtxt<'_>) -> bool {
     });
 
     tcx.dcx().has_errors().is_some()
-}
-
-/// Compute, in parallel, the MIR of the local bodies at the level the translation reads them.
-/// rustc computes them after the translation anyway.
-fn prefetch_local_mir(tcx: TyCtxt<'_>, level: MirLevel) {
-    tcx.par_hir_body_owners(|def_id| {
-        if tcx.is_intrinsic_that_must_be_overridden(def_id) {
-            return;
-        }
-        match level {
-            MirLevel::Built => tcx.ensure_done().mir_built(def_id),
-            MirLevel::Promoted => tcx.ensure_done().mir_promoted(def_id),
-            MirLevel::Elaborated => tcx
-                .ensure_done()
-                .mir_drops_elaborated_and_const_checked(def_id),
-            MirLevel::Optimized => {}
-        }
-    });
 }
 
 /// Run rustc checks that normally happen close to codegen, so that we get all the post-mono errors
@@ -333,11 +308,18 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
         rustc_hir::def_id::DEF_ID_DEBUG
             .swap(&(def_id_debug as fn(_, &mut fmt::Formatter<'_>) -> _));
 
+        let level = match self.options.mir_level() {
+            MirLevel::Built => rustc_bodysnatcher::MirLevel::Built,
+            MirLevel::Promoted => rustc_bodysnatcher::MirLevel::Promoted,
+            MirLevel::Elaborated => rustc_bodysnatcher::MirLevel::Elaborated,
+            MirLevel::Optimized => rustc_bodysnatcher::MirLevel::Optimized,
+        };
+        let snatching_guard = rustc_bodysnatcher::start_snatching(tcx, level);
         if charon_lib::timing::time("rustc-precheck-errors", || precheck_rustc_errors(tcx)) {
             return Compilation::Continue;
         }
         charon_lib::timing::time("rustc-prefetch-mir", || {
-            prefetch_local_mir(tcx, self.options.mir_level())
+            rustc_bodysnatcher::prefetch_bodies(tcx)
         });
 
         self.transform_ctx = charon_lib::timing::time("translate-crate", || {
@@ -349,6 +331,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
             )
         })
         .ok();
+        drop(snatching_guard);
 
         Compilation::Continue
     }

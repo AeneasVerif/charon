@@ -1,0 +1,73 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::mem::size_of
+#[diagnostic_item("mem_size_of")]
+pub fn size_of<T>() -> usize
+where
+    TraitClause0: (T: Sized),
+= <opaque>
+
+struct () {}
+
+// Full name: test_crate::S
+struct S<T>
+where
+    TraitClause0: (T: Sized),
+{
+  _0: T,
+}
+
+// Full name: test_crate::{S<T>[TraitClause0]}::X
+fn X<T>() -> usize
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: usize; // return
+    let mut _1: &'1 usize; // anonymous local
+    let mut _2: &'2 usize; // anonymous local
+    let mut _3: &'3 usize; // anonymous local
+    let mut _4: &'4 usize; // anonymous local
+    let mut _5: usize; // anonymous local
+    let mut _6: usize; // anonymous local
+
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = size_of<T>[TraitClause0]()
+    ↳⚡ undefined_behavior
+    _5 = move _6 wrap.+ const 1usize
+    _4 = &_5
+    _3 = move _4
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_1)
+    _2 = move _3
+    _1 = &(*_2)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{S<T>[TraitClause0]}::X
+const X<T>: usize
+where
+    TraitClause0: (T: Sized),
+ = X<T>[TraitClause0]()
+
+
+

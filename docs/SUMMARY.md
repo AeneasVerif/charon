@@ -45,6 +45,7 @@
 - [Limitations](limitations.md)
 - [Internals](internals.md)
   - [`rustc_trait_elaboration`](internals/rustc_trait_elaboration.md)
+  - [`rustc_bodysnatcher`](internals/rustc_bodysnatcher.md)
   - [`rustc_const_uneval`](internals/rustc_const_uneval.md)
   - [`frontend`](internals/frontend.md)
   - [`charon_lib`](internals/charon_lib.md)
