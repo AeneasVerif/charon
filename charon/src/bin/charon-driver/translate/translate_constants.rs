@@ -1,6 +1,5 @@
 //! Functions to translate constants to LLBC.
 use crate::frontend as front;
-use crate::frontend::state::UnderOwnerState;
 use itertools::Itertools;
 use rustc_middle::ty;
 
@@ -269,24 +268,18 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 ConstantExprKind::FnDef(fn_ptr)
             }
             front::ConstantExprKind::FnPtr(target) => {
-                let rustc_sig = match target {
+                let source_ty = match target {
                     front::FnPtrTarget::Fn(item) => {
-                        let args = item.rustc_args(self.frontend_state_with_id());
-                        let sig = self.tcx.fn_sig(item.def_id.real_rust_def_id());
-                        front::inst_binder(
-                            self.tcx,
-                            self.frontend_state_with_id().typing_env(),
-                            Some(args),
-                            sig,
-                        )
+                        let sig = item.fn_sig(self.frontend_state_with_id());
+                        TyKind::FnPtr(self.translate_poly_fun_sig(span, &sig)?).into_ty()
                     }
                     front::FnPtrTarget::ClosureAsFn(closure) => {
                         let args = closure.item.rustc_args(self.frontend_state_with_id());
-                        front::closure_sig(self.tcx, args.as_closure())
+                        let sig = front::closure_sig(self.tcx, args.as_closure());
+                        let rustc_fn_ptr = ty::Ty::new_fn_ptr(self.tcx, sig);
+                        self.translate_rustc_ty(span, &rustc_fn_ptr)?
                     }
                 };
-                let rustc_fn_ptr = ty::Ty::new_fn_ptr(self.tcx, rustc_sig);
-                let source_ty = self.translate_rustc_ty(span, &rustc_fn_ptr)?;
                 let fn_ptr = self.translate_bound_fn_ptr_target(span, target)?;
                 let fn_def = ConstantExpr::new(
                     ConstantExprKind::FnDef(self.erase_region_binder(fn_ptr.clone())),

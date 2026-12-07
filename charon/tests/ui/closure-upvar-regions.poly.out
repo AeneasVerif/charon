@@ -184,7 +184,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::captured_closure::{closure}<'a, '_1, '_2>}::call<'32, '33, '34, '48>(move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::captured_closure::{closure}<'a, '_1, '_2>}::call<'27, '28, '29, '35>(move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue
@@ -285,7 +285,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'105, &'65 u8>[{built_in impl Sized for &'65 u8}, impl_Copy_for_ref<'65, u8>](move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'69, &'50 u8>[{built_in impl Sized for &'50 u8}, impl_Copy_for_ref<'50, u8>](move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue
@@ -518,7 +518,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::generic_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'31, '32, '33, '47, ()>[{built_in impl Sized for ()}, impl_WithItem_for_unit](move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::generic_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'26, '27, '28, '34, ()>[{built_in impl Sized for ()}, impl_WithItem_for_unit](move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue
@@ -644,7 +644,7 @@ where
     _3 = &(*_1)._0
     storage_live(_4)
     _4 = ()
-    _0 = {impl Fn<()> for test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'42, '43, '44, '63, T>[TraitClause0, TraitClause1](move _3, move _4)
+    _0 = {impl Fn<()> for test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'35, '36, '37, '45, T>[TraitClause0, TraitClause1](move _3, move _4)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue

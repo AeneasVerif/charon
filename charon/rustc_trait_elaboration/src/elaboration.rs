@@ -1,7 +1,7 @@
 //! Trait resolution: given a trait reference, we track which local clause caused it to be true.
 
 use crate::*;
-use itertools::{Either, Itertools};
+use itertools::Itertools;
 use rustc_hash::FxHashMap as HashMap;
 use std::collections::hash_map::Entry;
 
@@ -543,7 +543,66 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             Ok(ImplSource::Builtin(BuiltinImplSource::Object { .. }, _)) => {
                 TraitProofKind::Dyn(self.resolve_dyn_trait(state, tref))
             }
-            Ok(ImplSource::Builtin(_, _)) => {
+            Ok(ImplSource::Builtin(_, _)) => 'proof_kind: {
+                let trait_data = if trait_def_id == destruct_trait {
+                    let ty = erased_tref.skip_binder().args[0].as_type().unwrap();
+                    // Source of truth are `ty::needs_drop_components` and `tcx.needs_drop_raw`.
+                    let destruct_data = match ty.kind() {
+                        // Every `dyn` has a `drop_in_place` in its vtable, ergo we pretend that every
+                        // `dyn` has `Destruct` in its list of traits.
+                        ty::Dynamic(..) => {
+                            break 'proof_kind TraitProofKind::Dyn(
+                                self.resolve_dyn_trait(state, tref),
+                            );
+                        }
+                        ty::Param(..) | ty::Alias(..) | ty::Bound(..) => {
+                            if self.elab_ctx.bounds_options().add_destruct_bounds {
+                                // We've added `Destruct` impls on everything, we should be able to resolve
+                                // it.
+                                match self.resolve_local(state, erased_tref.upcast(tcx)) {
+                                    Some(candidate) => {
+                                        break 'proof_kind candidate.proof.kind.clone();
+                                    }
+                                    None => {
+                                        let msg = format!(
+                                            "Cannot find virtual `Destruct` clause: `{tref:?}`"
+                                        );
+                                        return error(msg);
+                                    }
+                                }
+                            } else {
+                                DestructData::Implicit
+                            }
+                        }
+                        ty::Placeholder(..) | ty::Infer(..) | ty::Error(..) => {
+                            let msg = format!(
+                                "Cannot resolve clause `{tref:?}` \
+                                because of a type error"
+                            );
+                            return error(msg);
+                        }
+                        _ => {
+                            if ty.needs_drop(tcx, self.typing_env) {
+                                DestructData::Glue { ty }
+                            } else {
+                                DestructData::Noop
+                            }
+                        }
+                    };
+                    BuiltinTraitData::Destruct(destruct_data)
+                } else {
+                    if tcx.trait_is_auto(trait_def_id) {
+                        BuiltinTraitData::Auto
+                    } else if tcx.trait_is_alias(trait_def_id) {
+                        BuiltinTraitData::Alias
+                    } else if let Some(li) = tcx.as_trait_lang_item(trait_def_id) {
+                        BuiltinTraitData::Other(li)
+                    } else {
+                        let msg = format!("`{tref:?}` implements an unknown builtin trait");
+                        return error(msg);
+                    }
+                };
+
                 // Resolve the predicates implied by the trait.
                 let trait_proofs = self.resolve_item_implied_predicates(
                     state,
@@ -588,96 +647,10 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                         Some((assoc.def_id, ty, trait_proofs))
                     })
                     .collect();
-
-                let trait_data = if trait_def_id == destruct_trait {
-                    let ty = erased_tref.skip_binder().args[0].as_type().unwrap();
-                    // Source of truth are `ty::needs_drop_components` and `tcx.needs_drop_raw`.
-                    let destruct_data = match ty.kind() {
-                        // TODO: Does `UnsafeBinder` drop its contents?
-                        ty::Bool
-                        | ty::Char
-                        | ty::Int(..)
-                        | ty::Uint(..)
-                        | ty::Float(..)
-                        | ty::Foreign(..)
-                        | ty::Str
-                        | ty::RawPtr(..)
-                        | ty::Ref(..)
-                        | ty::FnDef(..)
-                        | ty::FnPtr(..)
-                        | ty::UnsafeBinder(..)
-                        | ty::Never => Either::Left(DestructData::Noop),
-                        ty::Tuple(tys) if tys.is_empty() => Either::Left(DestructData::Noop),
-                        ty::Array(..)
-                        | ty::Pat(..)
-                        | ty::Slice(..)
-                        | ty::Tuple(..)
-                        | ty::Adt(..)
-                        | ty::Closure(..)
-                        | ty::Coroutine(..)
-                        | ty::CoroutineClosure(..)
-                        | ty::CoroutineWitness(..) => {
-                            if ty.needs_drop(tcx, self.typing_env) {
-                                Either::Left(DestructData::Glue { ty })
-                            } else {
-                                Either::Left(DestructData::Noop)
-                            }
-                        }
-                        // Every `dyn` has a `drop_in_place` in its vtable, ergo we pretend that every
-                        // `dyn` has `Destruct` in its list of traits.
-                        ty::Dynamic(..) => {
-                            Either::Right(TraitProofKind::Dyn(self.resolve_dyn_trait(state, tref)))
-                        }
-                        ty::Param(..) | ty::Alias(..) | ty::Bound(..) => {
-                            if self.elab_ctx.bounds_options().add_destruct_bounds {
-                                // We've added `Destruct` impls on everything, we should be able to resolve
-                                // it.
-                                match self.resolve_local(state, erased_tref.upcast(tcx)) {
-                                    Some(candidate) => Either::Right(candidate.proof.kind.clone()),
-                                    None => {
-                                        let msg = format!(
-                                            "Cannot find virtual `Destruct` clause: `{tref:?}`"
-                                        );
-                                        return error(msg);
-                                    }
-                                }
-                            } else {
-                                Either::Left(DestructData::Implicit)
-                            }
-                        }
-
-                        // TODO: rustc doesn't support dropping view types yet.
-                        ty::View(..) => {
-                            return error(format!("Unsupported view type in `{tref:?}`"));
-                        }
-                        ty::Placeholder(..) | ty::Infer(..) | ty::Error(..) => {
-                            let msg = format!(
-                                "Cannot resolve clause `{tref:?}` \
-                                because of a type error"
-                            );
-                            return error(msg);
-                        }
-                    };
-                    destruct_data.map_left(BuiltinTraitData::Destruct)
-                } else {
-                    Either::Left(if tcx.trait_is_auto(trait_def_id) {
-                        BuiltinTraitData::Auto
-                    } else if tcx.trait_is_alias(trait_def_id) {
-                        BuiltinTraitData::Alias
-                    } else if let Some(li) = tcx.as_trait_lang_item(trait_def_id) {
-                        BuiltinTraitData::Other(li)
-                    } else {
-                        let msg = format!("`{tref:?}` implements an unknown builtin trait");
-                        return error(msg);
-                    })
-                };
-                match trait_data {
-                    Either::Left(trait_data) => TraitProofKind::Builtin {
-                        trait_data,
-                        proofs: trait_proofs,
-                        types,
-                    },
-                    Either::Right(atom) => atom,
+                TraitProofKind::Builtin {
+                    trait_data,
+                    proofs: trait_proofs,
+                    types,
                 }
             }
             Err(e) => {

@@ -87,6 +87,8 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
+error[E0277]: the trait bound `B: Yokeable<'_>` is not satisfied
+
 error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
   |
@@ -292,4 +294,7 @@ error: Thread panicked when extracting item `<fn_ptr>::ShimImpl(Clone)::BuiltinA
 1 | //@ known-failure
   | ^
 
-ERROR Charon failed to translate this code (45 errors)
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.
+ERROR Code failed to compile

@@ -643,6 +643,18 @@ impl<'tcx> ItemRef<'tcx> {
         let args = self.rustc_args(s);
         crate::frontend::drop_glue_shim(s, &self.def_id, Some(args))
     }
+
+    /// Get the function signature of this item if it has one.
+    pub fn fn_sig<S: UnderOwnerState<'tcx>>(&self, s: &S) -> PolyFnSig<'tcx> {
+        let def = self.def_id.full_def(s);
+        let sig = match def.kind() {
+            FullDefKind::Fn(f) => f.rustc_sig,
+            FullDefKind::AssocFn(f) => f.rustc_sig,
+            FullDefKind::Ctor(f) => f.rustc_sig,
+            _ => panic!("expected a function item"),
+        };
+        substitute(s.base().tcx, s.typing_env(), Some(self.rustc_args(s)), sig).sinto(s)
+    }
 }
 
 /// The combination of type generics and related predicates.

@@ -171,7 +171,30 @@ impl<'tcx> ItemRef<'tcx> {
         });
 
         let content: ItemRefContents<'tcx> = item_ref.sinto(s);
-        let item = content.intern(s);
+        // Translating the trait proof can turn builtin proofs into one of our fictitious impls; we
+        // must therefore re-resolve associated types.
+        let item = if assoc_item_resolution == AssocItemResolution::ImplItem
+            && let Some(in_trait) = &content.in_trait
+            && let TraitProofKind::Concrete(impl_item) = &in_trait.kind
+            && let Some((def_id, impl_args, _)) = content.def_id.find_in_impl(
+                &s.base_state(),
+                s.typing_env(),
+                &impl_item.def_id,
+                impl_item.rustc_args(s),
+            ) {
+            let trait_def_id = in_trait
+                .pred
+                .frontend_skip_binder_ref()
+                .def_id
+                .real_rust_def_id();
+            let args = content
+                .rustc_args
+                .rebase_onto(s.base().tcx, trait_def_id, impl_args);
+            Self::translate_from_frontend_def_id(s, def_id, args)
+        } else {
+            content.intern(s)
+        };
+
         s.with_cache(|cache| {
             cache.item_refs.insert(key, item.clone());
         });

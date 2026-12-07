@@ -249,7 +249,7 @@ extern "rust-call" fn call_once<'_0>(_1: {closure}, _2: (&'_0 mut u32,)) -> bool
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = call_mut<'_0, '15>(move _3, move _2)
+    _0 = call_mut<'_0, '10>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
