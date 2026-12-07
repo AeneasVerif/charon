@@ -228,7 +228,7 @@ impl<'tcx> ItemRef<'tcx> {
     /// For an `ItemRef` that refers to a trait, this returns values for each of the non-gat
     /// associated types of this trait and its parents, in a fixed order.
     pub fn trait_associated_types<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Vec<Ty<'tcx>> {
-        if !matches!(self.def_id.kind, DefKind::Trait | DefKind::TraitAlias) {
+        if !matches!(self.def_id.kind, DefKind::Trait) {
             panic!("`ItemRef::trait_associated_types` expected a trait")
         }
         let tcx = s.base().tcx;

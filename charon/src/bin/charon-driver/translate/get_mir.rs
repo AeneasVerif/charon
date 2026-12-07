@@ -72,7 +72,11 @@ fn get_mir_for_def_id<'tcx>(
             // generic or inlineable functions.
             let is_global = matches!(
                 def_id.kind,
-                front::DefKind::Const | front::DefKind::AnonConst | front::DefKind::AssocConst
+                front::DefKind::Const(
+                    front::ConstKind::TopLevel
+                        | front::ConstKind::AnonConst
+                        | front::ConstKind::Assoc
+                )
             );
             let is_static = matches!(def_id.kind, front::DefKind::Static { .. });
             let mir_available = tcx.is_mir_available(rust_def_id);

@@ -120,24 +120,6 @@ impl<'tcx> VariantDef<'tcx> {
     }
 }
 
-/// Reflects [`ty::AdtKind`]
-#[derive(Debug, Copy, Clone)]
-pub enum AdtKind {
-    Struct,
-    Union,
-    Enum,
-    /// We sometimes pretend arrays are an ADT and generate a `FullDef` for them.
-    Array,
-    /// We sometimes pretend slices are an ADT and generate a `FullDef` for them.
-    Slice,
-    /// Tuples get a type declaration of their own, we always generate a `FullDef` for them.
-    Tuple,
-    /// `str` gets a type declaration of its own, we always generate a `FullDef` for it.
-    Str,
-    /// The struct that represents the vtable for a trait.
-    VTable,
-}
-
 impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, AdtKind> for ty::AdtKind {
     fn sinto(&self, _s: &S) -> AdtKind {
         match self {
