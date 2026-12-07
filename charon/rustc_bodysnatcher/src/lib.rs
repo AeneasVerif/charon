@@ -78,17 +78,23 @@ pub fn start_snatching<'tcx>(
         level,
         bodies: Default::default(),
     });
-    let guard = DropGuard::new(tcx, |_| {
+    DropGuard::new(tcx, |_| {
         // Tolerate poisoned locks, as we may be unwinding.
         *STOLEN.write().unwrap_or_else(|e| e.into_inner()) = None;
-    });
-    // Compute the bodies in parallel, rustc computes them later anyway.
+    })
+}
+
+/// Compute the bodies at the level configured in [`start_snatching`], in parallel.
+/// This is purely an optimisation.
+pub fn prefetch_bodies(tcx: TyCtxt<'_>) {
+    let Some(level) = STOLEN.read().unwrap().as_ref().map(|stolen| stolen.level) else {
+        return;
+    };
     tcx.par_hir_body_owners(|def| {
         if !tcx.is_intrinsic_that_must_be_overridden(def) {
             stealable_mir(tcx, def, level);
         }
     });
-    guard
 }
 
 /// The body of `def` at `level`, if rustc steals bodies at that level.

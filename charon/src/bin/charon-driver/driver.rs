@@ -308,17 +308,18 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
         rustc_hir::def_id::DEF_ID_DEBUG
             .swap(&(def_id_debug as fn(_, &mut fmt::Formatter<'_>) -> _));
 
+        let level = match self.options.mir_level() {
+            MirLevel::Built => rustc_bodysnatcher::MirLevel::Built,
+            MirLevel::Promoted => rustc_bodysnatcher::MirLevel::Promoted,
+            MirLevel::Elaborated => rustc_bodysnatcher::MirLevel::Elaborated,
+            MirLevel::Optimized => rustc_bodysnatcher::MirLevel::Optimized,
+        };
+        let snatching_guard = rustc_bodysnatcher::start_snatching(tcx, level);
         if charon_lib::timing::time("rustc-precheck-errors", || precheck_rustc_errors(tcx)) {
             return Compilation::Continue;
         }
-        let snatching_guard = charon_lib::timing::time("rustc-prefetch-mir", || {
-            let level = match self.options.mir_level() {
-                MirLevel::Built => rustc_bodysnatcher::MirLevel::Built,
-                MirLevel::Promoted => rustc_bodysnatcher::MirLevel::Promoted,
-                MirLevel::Elaborated => rustc_bodysnatcher::MirLevel::Elaborated,
-                MirLevel::Optimized => rustc_bodysnatcher::MirLevel::Optimized,
-            };
-            rustc_bodysnatcher::start_snatching(tcx, level)
+        charon_lib::timing::time("rustc-prefetch-mir", || {
+            rustc_bodysnatcher::prefetch_bodies(tcx)
         });
 
         self.transform_ctx = charon_lib::timing::time("translate-crate", || {

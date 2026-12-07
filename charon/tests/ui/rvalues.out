@@ -42,6 +42,23 @@ impl "impl_Clone_for_u32" Clone for u32 {
     non-dyn-compatible
 }
 
+#[rustc_intrinsic]
+#[diagnostic_item("transmute")]
+pub unsafe fn core::intrinsics::transmute<Src, Dst>(src_1: Src) -> Dst
+where
+    TraitClause0: (Src: Sized),
+    TraitClause1: (Dst: Sized),
+= <intrinsic:transmute>
+
+// Full name: core::intrinsics::ub_checks::{fallback}
+fn {fallback}() -> bool
+= <opaque>
+
+// Full name: core::intrinsics::ub_checks
+#[rustc_intrinsic]
+pub fn ub_checks() -> bool
+= <intrinsic:ub_checks> with fallback {fallback}
+
 // Full name: core::mem::size_of
 #[diagnostic_item("mem_size_of")]
 pub fn size_of<T>() -> usize
@@ -451,8 +468,7 @@ fn STEAL() -> [(); 1usize]
 // Full name: test_crate::STEAL
 static STEAL: [(); 1usize] = STEAL()
 
-// Full name: test_crate::transmute
-fn transmute(x: [u32; 2usize]) -> u64
+fn test_crate::transmute(x: [u32; 2usize]) -> u64
 {
     let mut _0: u64; // return
     let x: [u32; 2usize]; // arg #1
@@ -462,7 +478,9 @@ fn transmute(x: [u32; 2usize]) -> u64
     storage_live(_2)
     // When optimized, this becomes a built-in cast. Otherwise this is just a call to `transmute`.
     _2 = copy x
-    _0 = transmute<u64>(move _2)
+    _0 = core::intrinsics::transmute<[u32; 2usize], u64>[{built_in impl Sized for [u32; 2usize]}, {built_in impl Sized for u64}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
     storage_dead(_2)
     storage_dead(x)
     return
@@ -515,9 +533,8 @@ where
     let mut _12: usize; // anonymous local
     let mut _13: usize; // anonymous local
     let mut _14: usize; // anonymous local
-    let mut _15: bool; // anonymous local
+    let mut _15: usize; // anonymous local
     let mut _16: usize; // anonymous local
-    let mut _17: usize; // anonymous local
 
     storage_live(_0)
     storage_live(_9)
@@ -525,33 +542,39 @@ where
     storage_live(_14)
     storage_live(size)
     size = size_of<T>[TraitClause0]()
-    ↳⚡ storage_dead(_15)
-        storage_dead(_14)
+    ↳⚡ storage_dead(_14)
         storage_dead(_12)
         storage_dead(_9)
-        storage_dead(_17)
         storage_dead(_16)
+        storage_dead(_15)
         unwind_continue
+    fake_read(size)
     storage_live(align)
     align = align_of<T>[TraitClause0]()
-    ↳⚡ storage_dead(_15)
-        storage_dead(_14)
+    ↳⚡ storage_dead(_14)
         storage_dead(_12)
         storage_dead(_9)
-        storage_dead(_17)
         storage_dead(_16)
+        storage_dead(_15)
         unwind_continue
-    storage_live(_16)
-    storage_live(_17)
-    // This is `const (false)` in the MIR we get, but `true` in const evaluation.
-    _17 = noretag const offset_of(Struct<T>[TraitClause0].b)
-    _16 = move _17
+    fake_read(align)
     storage_live(ub)
+    // This is `const (false)` in the MIR we get, but `true` in const evaluation.
+    ub = ub_checks()
+    ↳⚡ storage_dead(_14)
+        storage_dead(_12)
+        storage_dead(_9)
+        storage_dead(_16)
+        storage_dead(_15)
+        unwind_continue
     storage_live(_15)
-    _15 = ub_checks
-    ub = move _15
+    storage_live(_16)
+    _16 = noretag const offset_of(Struct<T>[TraitClause0].b)
+    _15 = move _16
+    fake_read(ub)
     storage_live(offset)
-    offset = move _16
+    offset = move _15
+    fake_read(offset)
     storage_live(_5)
     storage_live(_6)
     storage_live(_7)
@@ -581,12 +604,11 @@ where
     storage_dead(ub)
     storage_dead(align)
     storage_dead(size)
-    storage_dead(_15)
     storage_dead(_14)
     storage_dead(_12)
     storage_dead(_9)
-    storage_dead(_17)
     storage_dead(_16)
+    storage_dead(_15)
     return
 }
 
