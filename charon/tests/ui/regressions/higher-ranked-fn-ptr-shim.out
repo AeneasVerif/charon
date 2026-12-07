@@ -16,6 +16,18 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
 note: the error occurred when translating `{impl core::ops::function::FnOnce<(&'_0 A,)> for fn<'_0_1>(&'_0_1 A) -> UNKNOWN(Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`)::Output}`, which is (transitively) used at the following location(s):
   --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:18:5
    |
@@ -135,6 +147,65 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
+note: the error occurred when translating `{impl core::clone::Clone for fn<'_0_1>(&'_0_1 A) -> UNKNOWN(Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`)::Output}`, which is (transitively) used at the following location(s):
+  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:18:31
+   |
+18 |     attach_to_cart::<Y, T, _>(f)
+   |                               -
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <<B as Yokeable<'_>>::Output as std::marker::Sized>, bound_vars: [Region(BrAnon)] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
 note: the error occurred when translating `{impl core::ops::function::FnOnce<(&'_0 A,)> for fn<'_0_1>(&'_0_1 A) -> UNKNOWN(Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`)::Output}::call_once`, which is (transitively) used at the following location(s):
   --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:18:5
    |
@@ -182,4 +253,43 @@ error: Item `<fn_ptr>::FnImpl(FnOnce)::BuiltinAssocItemImpl(core::ops::function:
 1 | //@ known-failure
   | ^
 
-ERROR Charon failed to translate this code (29 errors)
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+note: the error occurred when translating `{impl core::clone::Clone for fn<'_0_1>(&'_0_1 A) -> UNKNOWN(Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`)::Output}::clone`, which is (transitively) used at the following location(s):
+  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:18:31
+   |
+18 |     attach_to_cart::<Y, T, _>(f)
+   |                               -
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <<B as Yokeable<'_>>::Output as std::marker::Sized>, bound_vars: [Region(BrAnon)] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/translate/translate_items.rs:653:26:
+`ShimImpl`s have a shim
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: Thread panicked when extracting item `<fn_ptr>::ShimImpl(Clone)::BuiltinAssocItemImpl(core::clone::Clone::clone)`.
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+ERROR Charon failed to translate this code (45 errors)
