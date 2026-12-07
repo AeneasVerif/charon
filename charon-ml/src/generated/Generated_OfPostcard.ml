@@ -1116,11 +1116,15 @@ and region_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 1 ->
          let* _0 = ty_of_postcard ctx st in
          Ok (RLlo _0)
-     | 2 -> Ok RStatic
-     | 3 ->
+     | 2 ->
+         let* _0 = region_of_postcard ctx st in
+         let* _1 = region_of_postcard ctx st in
+         Ok (RIntersection (_0, _1))
+     | 3 -> Ok RStatic
+     | 4 ->
          let* _0 = region_id_of_postcard ctx st in
          Ok (RBody _0)
-     | 4 -> Ok RErased
+     | 5 -> Ok RErased
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and region_args_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

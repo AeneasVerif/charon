@@ -697,6 +697,10 @@ and region =
   | RLlo of ty
       (** The longest lifetime outlived by [T]. ['llo<T>: 'a] is equivalent to
           [T: 'a] for all ['a]. *)
+  | RIntersection of region * region
+      (** The longest lifetime outlived by both arguments. ['a ∩ 'b: 'x] is
+          equivalent to ['a: 'x] and ['b: 'x] for all ['x]. ['a ∩ 'b] is also
+          equal to ['llo<&'a &'b ()>]. *)
   | RStatic  (** Static region *)
   | RBody of region_id
       (** Body-local region, considered existentially-bound at the level of a

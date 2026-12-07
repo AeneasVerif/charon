@@ -370,9 +370,16 @@ let trait_db_var_to_string (env : fmt_env) (var : trait_db_var) : string =
   | None -> trait_db_var_to_pretty_string var
   | Some _ -> trait_clause_var_to_string env var
 
-let region_to_string_with ty_to_string (env : fmt_env) (r : region) : string =
+let rec region_to_string_with ty_to_string (env : fmt_env) (r : region) : string
+    =
   match r with
   | RLlo ty -> "'llo<" ^ ty_to_string env ty ^ ">"
+  | RIntersection (a, b) ->
+      "("
+      ^ region_to_string_with ty_to_string env a
+      ^ " ∩ "
+      ^ region_to_string_with ty_to_string env b
+      ^ ")"
   | RStatic -> "'static"
   | RErased -> "'_"
   | RBody id -> "'" ^ RegionId.to_string id

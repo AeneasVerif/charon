@@ -198,15 +198,23 @@ impl VisitAstMut for OutlivesGatherer<'_> {
             _ => {}
         }
         match ty.kind() {
-            TyKind::Ref(region @ (Region::Static | Region::Var(_) | Region::Llo(_)), _, _) => {
-                self.with_shorter_region(region.clone(), |this| this.visit_inner(ty))
-            }
+            TyKind::Ref(
+                region @ (Region::Static
+                | Region::Var(_)
+                | Region::Llo(_)
+                | Region::Intersection(_)),
+                _,
+                _,
+            ) => self.with_shorter_region(region.clone(), |this| this.visit_inner(ty)),
             _ => self.visit_inner(ty),
         }
     }
 
     fn enter_region(&mut self, region: &mut Region) {
-        if matches!(region, Region::Var(_) | Region::Llo(_)) {
+        if matches!(
+            region,
+            Region::Var(_) | Region::Llo(_) | Region::Intersection(_)
+        ) {
             self.add_outliving_region(region);
         }
     }

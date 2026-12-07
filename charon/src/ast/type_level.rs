@@ -279,8 +279,8 @@ impl OutlivesPred {
     /// Normalize an outlives bound if it can be (e.g. `&'a T: 'b` becomes `'a: 'b` and `T: 'b`).
     pub fn normalize(&self) -> impl Iterator<Item = Self> + use<'_> {
         let Self(longer, shorter) = self;
-        let longers: SeqHashSet<_> = if let Region::Llo(ty) = longer
-            && !matches!(ty.kind(), TyKind::TypeVar(_) | TyKind::TraitType(..))
+        let longers: SeqHashSet<_> = if matches!(longer, Region::Intersection(_))
+            || matches!(longer, Region::Llo(ty) if !matches!(ty.kind(), TyKind::TypeVar(_) | TyKind::TraitType(..)))
         {
             // Collect the regions and param types visible from the outside of this type.
             #[derive(Visitor, Default)]
@@ -300,16 +300,26 @@ impl OutlivesPred {
                     VisitWithBinderDepth::new(self).visit(value)
                 }
 
-                fn enter_region(&mut self, region: &Region) {
-                    if let Some(region) = region.clone().move_from_under_binders(self.binder_depth)
-                    {
-                        self.regions.insert(region);
+                fn visit_region(&mut self, region: &Region) -> ControlFlow<Self::Break> {
+                    match region {
+                        Region::Intersection(_) => self.visit_inner(region),
+                        Region::Llo(ty) => self.visit(ty),
+                        _ => {
+                            if let Some(region) =
+                                region.clone().move_from_under_binders(self.binder_depth)
+                            {
+                                self.regions.insert(region);
+                            }
+                            ControlFlow::Continue(())
+                        }
                     }
                 }
 
                 fn visit_ty(&mut self, ty: &Ty) -> ControlFlow<Self::Break> {
                     if matches!(ty.kind(), TyKind::TypeVar(_) | TyKind::TraitType(..)) {
-                        self.enter_region(&Region::Llo(ty.clone()));
+                        if let Some(ty) = ty.clone().move_from_under_binders(self.binder_depth) {
+                            self.regions.insert(Region::Llo(ty));
+                        }
                         // `T::Assoc: 'a` does not imply `T: 'a`.
                         return ControlFlow::Continue(());
                     }
@@ -318,7 +328,7 @@ impl OutlivesPred {
             }
 
             RequireTypeOutlives::default()
-                .visit_by_val_infallible(ty)
+                .visit_by_val_infallible(longer)
                 .regions
         } else {
             SeqHashSet::from_iter([longer.clone()])
@@ -788,6 +798,11 @@ impl<T> RegionBinder<T> {
 
             fn visit_region(&mut self, source: &Region, target: &Region) -> ControlFlow<()> {
                 if let (Region::Llo(source), Region::Llo(target)) = (source, target) {
+                    return self.visit(source, target);
+                }
+                if let (Region::Intersection(source), Region::Intersection(target)) =
+                    (source, target)
+                {
                     return self.visit(source, target);
                 }
                 // We're only concerned with mapping bound variables.

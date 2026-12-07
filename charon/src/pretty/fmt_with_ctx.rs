@@ -2237,6 +2237,14 @@ impl<C: AstFormatter> FmtWithCtx<C> for Region {
     fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Region::Llo(ty) => write!(f, "'llo<{}>", ty.with_ctx(ctx)),
+            Region::Intersection(regions) => {
+                write!(
+                    f,
+                    "({} ∩ {})",
+                    regions.0.with_ctx(ctx),
+                    regions.1.with_ctx(ctx)
+                )
+            }
             Region::Static => write!(f, "'static"),
             Region::Var(var) => write!(f, "{}", var.with_ctx(ctx)),
             Region::Body(id) => write!(f, "'{}", id),
