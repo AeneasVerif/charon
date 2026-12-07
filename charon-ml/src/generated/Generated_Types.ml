@@ -663,8 +663,8 @@ and lifetime_mutability =
 (** The predicate that the left region outlives the right region, i.e. ['l: 'r].
     The left one is longer, and also contains fewer loans.
 
-    This can also represent [T: 'r], by using [Region::Lub] for the left region.
-    The right region may not be [Region::Lub]. *)
+    This can also represent [T: 'r], by using [Region::Llo] for the left region.
+    The right region may not be [Region::Llo]. *)
 and outlives_pred = region * region
 
 (** A byte that is part of a pointer with provenance. Note that we do not have
@@ -694,9 +694,13 @@ and ref_kind = RMut | RShared
 and region =
   | RVar of region_id de_bruijn_var
       (** Region variable. See [DeBruijnVar] for details. *)
-  | RLub of ty
-      (** The least upper bound, in the outlives ordering, of the regions in
-          this type. ['lub<T>: 'a] is equivalent to [T: 'a]. *)
+  | RLlo of ty
+      (** The longest lifetime outlived by [T]. ['llo<T>: 'a] is equivalent to
+          [T: 'a] for all ['a]. *)
+  | RIntersection of region * region
+      (** The longest lifetime outlived by both arguments. ['a ∩ 'b: 'x] is
+          equivalent to ['a: 'x] and ['b: 'x] for all ['x]. ['a ∩ 'b] is also
+          equal to ['llo<&'a &'b ()>]. *)
   | RStatic  (** Static region *)
   | RBody of region_id
       (** Body-local region, considered existentially-bound at the level of a

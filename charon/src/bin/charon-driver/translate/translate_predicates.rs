@@ -199,7 +199,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let pred = self.translate_region_binder(span, &clause.kind, |ctx, _| {
                     let ty = ctx.translate_ty(span, &p.lhs)?;
                     let r = ctx.translate_region(span, &p.rhs)?;
-                    Ok(OutlivesPred(Region::Lub(ty), r))
+                    Ok(OutlivesPred(Region::Llo(ty), r))
                 })?;
                 self.innermost_generics_mut().outlives.push(pred);
             }

@@ -1240,9 +1240,13 @@ and region_of_json (ctx : of_json_ctx) (js : json) : (region, string) result =
     | `Assoc [ ("Var", _0) ] ->
         let* _0 = de_bruijn_var_of_json region_id_of_json ctx _0 in
         Ok (RVar _0)
-    | `Assoc [ ("Lub", _0) ] ->
+    | `Assoc [ ("Llo", _0) ] ->
         let* _0 = ty_of_json ctx _0 in
-        Ok (RLub _0)
+        Ok (RLlo _0)
+    | `Assoc [ ("Intersection", `List [ _0; _1 ]) ] ->
+        let* _0 = region_of_json ctx _0 in
+        let* _1 = region_of_json ctx _1 in
+        Ok (RIntersection (_0, _1))
     | `String "Static" -> Ok RStatic
     | `Assoc [ ("Body", _0) ] ->
         let* _0 = region_id_of_json ctx _0 in

@@ -205,7 +205,7 @@ fn translate_user_annotation<'tcx>(
                             ctx.translate_region(span, &p.rhs)?,
                         ),
                         front::ClauseKind::TypeOutlives(p) => OutlivesPred(
-                            Region::Lub(ctx.translate_ty(span, &p.lhs)?),
+                            Region::Llo(ctx.translate_ty(span, &p.lhs)?),
                             ctx.translate_region(span, &p.rhs)?,
                         ),
                         _ => unreachable!("recovered ascription contains a non-region constraint"),

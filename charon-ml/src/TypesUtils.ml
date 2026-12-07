@@ -319,7 +319,7 @@ let region_in_set ?(allow_erased = false) (r : region) (rset : RegionId.Set.t) :
       else
         raise
           (Failure "region_in_set shouldn't be called on erased or body regions")
-  | RLub _ ->
+  | RLlo _ | RIntersection _ ->
       raise (Failure "region_in_set should only be called on region variables")
   | RVar (Bound _) ->
       raise (Failure "region_in_set shouldn't be called on bound regions")

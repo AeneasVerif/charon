@@ -167,7 +167,7 @@ impl VisitAstMut for OutlivesGatherer<'_> {
         }
         match ty.kind() {
             TyKind::TypeVar(_) | TyKind::TraitType(..) => {
-                self.add_outliving_region(&Region::Lub(ty.clone()));
+                self.add_outliving_region(&Region::Llo(ty.clone()));
                 // `T::Assoc: 'a` does not imply `T: 'a`. We temporarily remove `shorter_region`
                 // from all binders while we visit the type.
                 let shorter_regions = self
@@ -198,15 +198,23 @@ impl VisitAstMut for OutlivesGatherer<'_> {
             _ => {}
         }
         match ty.kind() {
-            TyKind::Ref(region @ (Region::Static | Region::Var(_) | Region::Lub(_)), _, _) => {
-                self.with_shorter_region(region.clone(), |this| this.visit_inner(ty))
-            }
+            TyKind::Ref(
+                region @ (Region::Static
+                | Region::Var(_)
+                | Region::Llo(_)
+                | Region::Intersection(_)),
+                _,
+                _,
+            ) => self.with_shorter_region(region.clone(), |this| this.visit_inner(ty)),
             _ => self.visit_inner(ty),
         }
     }
 
     fn enter_region(&mut self, region: &mut Region) {
-        if matches!(region, Region::Var(_) | Region::Lub(_)) {
+        if matches!(
+            region,
+            Region::Var(_) | Region::Llo(_) | Region::Intersection(_)
+        ) {
             self.add_outliving_region(region);
         }
     }

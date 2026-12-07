@@ -107,7 +107,7 @@ impl TypeInfo {
                         .insert(TypeFlags::HAS_ERASED_OR_BODY_REGIONS),
                     Region::Static => self.info.flags.insert(TypeFlags::HAS_STATIC_REGION),
                     Region::Var(..) => self.info.flags.insert(TypeFlags::HAS_REGION_VAR),
-                    Region::Lub(..) => {}
+                    Region::Llo(..) | Region::Intersection(..) => {}
                 }
             }
 
