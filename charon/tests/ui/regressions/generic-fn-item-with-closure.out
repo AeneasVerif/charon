@@ -54,12 +54,12 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: core::option::{Option<T>[TraitClause0]}::map

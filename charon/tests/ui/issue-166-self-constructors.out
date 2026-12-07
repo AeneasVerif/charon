@@ -2,8 +2,8 @@
 
 // Full name: test_crate::Foo
 enum Foo {
-  A,
-  B { _0: usize },
+    A,
+    B { _0: usize },
 }
 
 // Full name: test_crate::{Foo}::b
@@ -18,7 +18,7 @@ pub fn b() -> Foo
 
 // Full name: test_crate::Bar
 struct Bar<'a> {
-  r: &'a i32,
+    r: &'a i32,
 }
 
 // Full name: test_crate::{Bar<'a>}::new

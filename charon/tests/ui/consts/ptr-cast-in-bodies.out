@@ -19,7 +19,7 @@ pub struct Sync<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 struct () {}

@@ -64,15 +64,15 @@ pub trait Fn<Self, Args>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<Arguments::<'_>> {
-  None,
-  Some { _0: Arguments::<'_> },
+    None,
+    Some { _0: Arguments::<'_> },
 }
 
 // Full name: core::panicking::AssertKind
 pub enum AssertKind {
-  Eq,
-  Ne,
-  Match,
+    Eq,
+    Ne,
+    Match,
 }
 
 // Full name: core::panicking::assert_failed::<i32, i32>
@@ -81,7 +81,7 @@ pub fn assert_failed::<i32, i32><'_0, '_1, '_2>(_1: AssertKind, _2: &'_0 i32, _3
 = <opaque>
 
 struct (_,)::<i32> {
-  _0: i32,
+    _0: i32,
 }
 
 struct () {}
@@ -116,8 +116,8 @@ impl Fn<(i32,)> for fn(i32) {
 }
 
 struct (_, _)::<&'_ i32, &'_ i32> {
-  _0: &'_ i32,
-  _1: &'_ i32,
+    _0: &'_ i32,
+    _1: &'_ i32,
 }
 
 struct test_crate::BAR::{closure} {}

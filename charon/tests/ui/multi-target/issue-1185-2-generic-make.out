@@ -15,7 +15,7 @@ fn panic_in_cleanup() -> !
 
 // Full name: test_crate::State
 pub struct State<H> {
-  _h: H,
+    _h: H,
 }
 
 // Full name: test_crate::State::{impl Destruct for State<H>}::drop_glue

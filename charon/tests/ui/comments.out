@@ -95,15 +95,15 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::panicking::AssertKind
 pub enum AssertKind {
-  Eq,
-  Ne,
-  Match,
+    Eq,
+    Ne,
+    Match,
 }
 
 // Full name: core::panicking::assert_failed
@@ -236,12 +236,12 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::function_call
@@ -432,8 +432,8 @@ pub fn sum<'_0>(s: &'_0 [u32]) -> u32
 
 // Full name: test_crate::Foo
 struct Foo {
-  x: u32,
-  y: u32,
+    x: u32,
+    y: u32,
 }
 
 // Full name: test_crate::{impl Default for Foo}::default
@@ -466,8 +466,8 @@ impl "impl_Default_for_Foo" Default for Foo {
 
 // Full name: test_crate::Bar
 struct Bar {
-  x: u32,
-  super_long_field_name: u32,
+    x: u32,
+    super_long_field_name: u32,
 }
 
 // Full name: test_crate::{impl Default for Bar}::default

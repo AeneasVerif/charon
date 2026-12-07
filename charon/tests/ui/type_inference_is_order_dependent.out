@@ -54,7 +54,7 @@ pub fn _print<'_0>(_1: Arguments<'_0>)
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Left

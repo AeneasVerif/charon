@@ -3,9 +3,9 @@
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::cmp::impls::{impl Ord for i32}::cmp

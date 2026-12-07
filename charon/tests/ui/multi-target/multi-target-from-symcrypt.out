@@ -188,9 +188,9 @@ pub trait PartialEq<Self, Rhs>
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::option::Option
@@ -200,8 +200,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::cmp::PartialOrd
@@ -239,8 +239,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::iter::range::Step
@@ -297,8 +297,8 @@ pub struct Range<Idx>
 where
     TraitClause0: (Idx: Sized),
 {
-  start: Idx,
-  end: Idx,
+    start: Idx,
+    end: Idx,
 }
 
 // Full name: core::iter::traits::iterator::Iterator

@@ -36,12 +36,12 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 pub const core::result::{Result<T, E>[TraitClause0, TraitClause1]}::unwrap::{promoted_const}: str = "called `Result::unwrap()` on an `Err` value" with_metadata(43usize)

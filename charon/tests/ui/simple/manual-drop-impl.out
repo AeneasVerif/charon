@@ -61,7 +61,7 @@ struct Foo<T>
 where
     TraitClause0: (T: Sized),
 {
-  vec: Vec<T>[TraitClause0, {built_in impl Sized for Global}],
+    vec: Vec<T>[TraitClause0, {built_in impl Sized for Global}],
 }
 
 // Full name: test_crate::{impl Drop for Foo<T>[TraitClause0]}::drop

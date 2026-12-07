@@ -2,8 +2,8 @@
 
 // Full name: test_crate::UnsizedStruct
 struct UnsizedStruct {
-  x: usize,
-  y: (dyn Debug + 'static),
+    x: usize,
+    y: (dyn Debug + 'static),
 }
 
 

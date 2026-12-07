@@ -31,12 +31,12 @@ trait Tr<Self>
 }
 
 struct test_crate::Tr::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr)),
-  method_inherited: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
-  method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr)),
+    method_inherited: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
+    method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::{impl Tr for T}::overridden

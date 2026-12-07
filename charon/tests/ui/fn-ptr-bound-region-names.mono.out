@@ -1,7 +1,7 @@
 # Final LLBC before serialization:
 
 struct (_,)::<&'_ u8> {
-  _0: &'_ u8,
+    _0: &'_ u8,
 }
 
 // Full name: {impl FnOnce<(&'_ u8,)> for fn<'_0_1>(&'_0_1 u8) -> &'_0_1 u8}::call_once::<u8, u8>

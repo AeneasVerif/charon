@@ -122,15 +122,15 @@ type Test = i32
 // Full name: test_crate::SimpleEnum
 #[charon::rename("VariantsTest")]
 enum SimpleEnum {
-  FirstVariant,
-  SecondVariant,
-  ThirdVariant,
+    FirstVariant,
+    SecondVariant,
+    ThirdVariant,
 }
 
 // Full name: test_crate::Foo
 #[charon::rename("StructTest")]
 struct Foo {
-  field1: u32,
+    field1: u32,
 }
 
 // Full name: test_crate::C

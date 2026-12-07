@@ -24,7 +24,7 @@ where
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::call_fn::{closure}
@@ -32,7 +32,7 @@ struct {closure}<'_0, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 [u8],
+    _0: &'_1 &'_2 [u8],
 }
 
 // Full name: test_crate::call_fn::{impl Fn<(usize,)> for {closure}<'_0, '_1, '_2>}::call

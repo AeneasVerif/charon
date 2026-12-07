@@ -8,11 +8,11 @@ pub trait MetaSized<Self>
 struct () {}
 
 struct (_,)::<&'_ u8> {
-  _0: &'_ u8,
+    _0: &'_ u8,
 }
 
 struct test_crate::captured_ref::{closure}<'a, '_1, '_2> {
-  _0: &'_2 u8,
+    _0: &'_2 u8,
 }
 
 // Full name: test_crate::captured_ref
@@ -46,11 +46,11 @@ where
 }
 
 struct test_crate::captured_closure::{closure}<'a, '_1, '_2> {
-  _0: &'_2 u8,
+    _0: &'_2 u8,
 }
 
 struct test_crate::captured_closure::{closure#1}<'a, '_1, '_2, '_3> {
-  _0: test_crate::captured_closure::{closure}<'_, '_2, '_3>,
+    _0: test_crate::captured_closure::{closure}<'_, '_2, '_3>,
 }
 
 // Full name: test_crate::captured_closure
@@ -123,7 +123,7 @@ where
 }
 
 struct test_crate::generic_closure::{closure}::<&'_ u8> {
-  _0: &'_ u8,
+    _0: &'_ u8,
 }
 
 // Full name: test_crate::generic_closure::<&'_ u8>
@@ -153,7 +153,7 @@ extern "rust-call" fn {impl Fn<()> for test_crate::generic_closure::{closure}::<
 }
 
 struct test_crate::captured_generic_closure::{closure}<'a, '_1, '_2> {
-  _0: test_crate::generic_closure::{closure}::<&'_ u8>,
+    _0: test_crate::generic_closure::{closure}::<&'_ u8>,
 }
 
 // Full name: test_crate::captured_generic_closure
@@ -213,7 +213,7 @@ where
 }
 
 struct test_crate::captured_fn_ptr::{closure} {
-  _0: fn<'a>(&'a u8) -> &'a u8,
+    _0: fn<'a>(&'a u8) -> &'a u8,
 }
 
 // Full name: test_crate::captured_fn_ptr
@@ -263,7 +263,7 @@ extern "rust-call" fn {impl Fn<(&'_ u8,)> for test_crate::captured_fn_ptr::{clos
 }
 
 struct test_crate::captured_fn_ptr_with_free_region::{closure}<'a, '_1, '_2> {
-  _0: fn<'b>(&'b u8) -> &'_2 u8,
+    _0: fn<'b>(&'b u8) -> &'_2 u8,
 }
 
 // Full name: test_crate::captured_fn_ptr_with_free_region
@@ -326,7 +326,7 @@ impl "impl_WithItem_for_unit" WithItem for () {
 }
 
 struct test_crate::generic_assoc_closure::{closure}::<()><'a, '_1, '_2> {
-  _0: &'_2 u8,
+    _0: &'_2 u8,
 }
 
 // Full name: test_crate::generic_assoc_closure::<()>
@@ -360,7 +360,7 @@ where
 }
 
 struct test_crate::captured_assoc_closure::{closure}<'a, '_1, '_2> {
-  _0: test_crate::generic_assoc_closure::{closure}::<()><'_, '_2, '_2>,
+    _0: test_crate::generic_assoc_closure::{closure}::<()><'_, '_2, '_2>,
 }
 
 // Full name: test_crate::captured_assoc_closure

@@ -48,7 +48,7 @@ pub trait FnOnce<Self, Args>
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Wrapper
@@ -56,7 +56,7 @@ enum Wrapper<T>
 where
     TraitClause0: (T: Sized),
 {
-  Value { _0: T },
+    Value { _0: T },
 }
 
 // Full name: test_crate::Wrapper::Value

@@ -25,7 +25,7 @@ unsafe fn drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: alloc::string::{impl ToString for str}::to_string::<str>

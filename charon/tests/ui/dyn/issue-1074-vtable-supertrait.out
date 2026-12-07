@@ -34,12 +34,12 @@ where
 }
 
 struct test_crate::MyTrait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyTrait)),
-  method_foo: fn<'_0_1>(&'_0_1 (dyn MyTrait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::marker::Send::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyTrait)),
+    method_foo: fn<'_0_1>(&'_0_1 (dyn MyTrait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::marker::Send::{vtable},
 }
 
 // Full name: test_crate::MyStruct

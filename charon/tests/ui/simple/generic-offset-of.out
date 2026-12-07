@@ -21,8 +21,8 @@ struct B<T>
 where
     TraitClause0: (T: Sized),
 {
-  y: u32,
-  t: T,
+    y: u32,
+    t: T,
 }
 
 // Full name: test_crate::A
@@ -30,7 +30,7 @@ struct A<T>
 where
     TraitClause0: (T: Sized),
 {
-  x: B<T>[TraitClause0],
+    x: B<T>[TraitClause0],
 }
 
 // Full name: test_crate::foo

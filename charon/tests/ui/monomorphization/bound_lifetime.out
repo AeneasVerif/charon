@@ -4,8 +4,8 @@
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<&'_ u32> {
-  None,
-  Some { _0: &'_ u32 },
+    None,
+    Some { _0: &'_ u32 },
 }
 
 struct () {}

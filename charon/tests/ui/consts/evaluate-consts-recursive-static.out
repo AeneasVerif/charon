@@ -26,8 +26,8 @@ struct () {}
 
 // Full name: test_crate::Node
 pub struct Node {
-  value: u32,
-  next: Cell<&'static Node>[{built_in impl MetaSized for &'static Node}],
+    value: u32,
+    next: Cell<&'static Node>[{built_in impl MetaSized for &'static Node}],
 }
 
 // Full name: test_crate::{impl Sync for Node}

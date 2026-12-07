@@ -89,8 +89,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::option::{impl Clone for Option<T>[TraitClause0]}::clone
@@ -140,8 +140,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 trait test_crate::Foo<'a, Self, Self_Item>
@@ -453,8 +453,8 @@ where
     Outlives0: (B: 'a),
     Outlives1: (B: 'a),
 {
-  Borrowed { _0: &'a B },
-  Owned { _0: Clause1_Owned },
+    Borrowed { _0: &'a B },
+    Owned { _0: Clause1_Owned },
 }
 
 trait test_crate::params::Foo<'a, Self, T, Self_X, Self_Item>

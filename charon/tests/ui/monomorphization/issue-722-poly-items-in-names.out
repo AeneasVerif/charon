@@ -15,7 +15,7 @@ pub trait Sized<Self>
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic
@@ -28,9 +28,9 @@ struct () {}
 
 // Full name: test_crate::Point::<i32>
 struct Point::<i32> {
-  x: i32,
-  y: u64,
-  z: i32,
+    x: i32,
+    y: u64,
+    z: i32,
 }
 
 // Full name: test_crate::{impl SomeTrait for Point::<i32>}::some_method::{promoted_const}

@@ -41,12 +41,12 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 static test_crate::{promoted_const}: MaybeUninit<[u8; 12usize]>[{built_in impl Sized for [u8; 12usize]}] = RawMemory(0x01, 0x00, 0x00, 0x00, 0x02, --, 0x03, 0x00, 0x04, 0x00, --, --)
@@ -66,8 +66,8 @@ pub struct Wrap<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  a: u8,
-  b: T,
+    a: u8,
+    b: T,
 }
 
 // Full name: test_crate::Outer
@@ -75,8 +75,8 @@ pub struct Outer<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  x: u32,
-  w: Wrap<T>[TraitClause0],
+    x: u32,
+    w: Wrap<T>[TraitClause0],
 }
 
 // Full name: test_crate::OUTER
@@ -115,11 +115,11 @@ pub trait Trait<Self>
 }
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::marker::Sync::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::marker::Sync::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for u8}::{vtable_drop_shim}
@@ -150,7 +150,7 @@ impl "impl_Trait_for_u8" Trait for u8 {
 
 // Full name: test_crate::RawPtr
 pub struct RawPtr {
-  _0: *const (dyn Trait + 'static),
+    _0: *const (dyn Trait + 'static),
 }
 
 // Full name: test_crate::{impl Sync for RawPtr}

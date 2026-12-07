@@ -97,8 +97,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -110,8 +110,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::foo
@@ -337,7 +337,7 @@ pub struct WithConst<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{WithConst<T>[TraitClause0]}::NONE
@@ -483,8 +483,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Copy),
 {
-  borrowed: &'a u32,
-  value: T,
+    borrowed: &'a u32,
+    value: T,
 }
 
 // Full name: test_crate::Choice
@@ -492,12 +492,12 @@ pub enum Choice<T>
 where
     TraitClause0: (T: Sized),
 {
-  Item { value: T },
+    Item { value: T },
 }
 
 // Full name: test_crate::Union
 pub union Union<'a> {
-  value: &'a u32,
+    value: &'a u32,
 }
 
 // Full name: test_crate::explicit_aggregates

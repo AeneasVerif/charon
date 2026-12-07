@@ -19,7 +19,7 @@ fn next_u64<'_0>(self: &'_0 mut Rng)
 
 // Full name: test_crate::new::{closure}
 struct {closure}<'_0, '_1> {
-  _0: &'_1 mut Rng,
+    _0: &'_1 mut Rng,
 }
 
 // Full name: test_crate::new

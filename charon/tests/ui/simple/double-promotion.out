@@ -22,7 +22,7 @@ where
     TraitClause0: (B: Sized),
     Outlives0: (B: 'a),
 {
-  _0: &'a B,
+    _0: &'a B,
 }
 
 // Full name: test_crate::main

@@ -20,12 +20,12 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 static test_crate::{promoted_const}: i32 = 42i32
@@ -220,8 +220,8 @@ pub fn promoted_str() -> &'static str
 
 // Full name: test_crate::P
 pub struct P {
-  a: u8,
-  b: u16,
+    a: u8,
+    b: u16,
 }
 
 // Full name: test_crate::PADDED

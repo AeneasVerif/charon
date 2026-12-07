@@ -1538,19 +1538,19 @@ let pp_type_decl (env : fmt_env) (fmt : Format.formatter) (def : type_decl) :
       if fields <> [] then (
         pp_string fmt "\n";
         List.iter
-          (fun field -> Format.fprintf fmt "  %a,\n" (pp_field env) field)
+          (fun field -> Format.fprintf fmt "    %a,\n" (pp_field env) field)
           fields);
       pp_string fmt "}"
   | Enum variants ->
       Format.fprintf fmt "%s%s%s%s{\n" intro params clauses nl_or_space;
       List.iter
-        (fun variant -> Format.fprintf fmt "  %a,\n" (pp_variant env) variant)
+        (fun variant -> Format.fprintf fmt "    %a,\n" (pp_variant env) variant)
         variants;
       pp_string fmt "}"
   | Union fields ->
       Format.fprintf fmt "%s%s%s%s{\n" intro params clauses nl_or_space;
       List.iter
-        (fun field -> Format.fprintf fmt "  %a,\n" (pp_field env) field)
+        (fun field -> Format.fprintf fmt "    %a,\n" (pp_field env) field)
         fields;
       pp_string fmt "}"
   | Alias ty ->

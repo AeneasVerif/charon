@@ -83,11 +83,11 @@ where
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 struct test_crate::captured_ref::{closure}<'a, '_1, '_2> {
-  _0: &'_2 u8,
+    _0: &'_2 u8,
 }
 
 // Full name: test_crate::captured_ref
@@ -121,11 +121,11 @@ where
 }
 
 struct test_crate::captured_closure::{closure}<'a, '_1, '_2> {
-  _0: &'_2 u8,
+    _0: &'_2 u8,
 }
 
 struct test_crate::captured_closure::{closure#1}<'a, '_1, '_2, '_3> {
-  _0: test_crate::captured_closure::{closure}<'_, '_2, '_3>,
+    _0: test_crate::captured_closure::{closure}<'_, '_2, '_3>,
 }
 
 // Full name: test_crate::captured_closure
@@ -202,7 +202,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Copy),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::generic_closure
@@ -239,7 +239,7 @@ where
 }
 
 struct test_crate::captured_generic_closure::{closure}<'a, '_1, '_2> {
-  _0: test_crate::generic_closure::{closure}<&'_2 u8>[{built_in impl Sized for &'_2 u8}, impl_Copy_for_ref<'_, u8>],
+    _0: test_crate::generic_closure::{closure}<&'_2 u8>[{built_in impl Sized for &'_2 u8}, impl_Copy_for_ref<'_, u8>],
 }
 
 // Full name: test_crate::captured_generic_closure
@@ -299,7 +299,7 @@ where
 }
 
 struct test_crate::captured_fn_ptr::{closure} {
-  _0: fn<'a>(&'a u8) -> &'a u8,
+    _0: fn<'a>(&'a u8) -> &'a u8,
 }
 
 // Full name: test_crate::captured_fn_ptr
@@ -349,7 +349,7 @@ extern "rust-call" fn {impl Fn<(&'_0 u8,)> for test_crate::captured_fn_ptr::{clo
 }
 
 struct test_crate::captured_fn_ptr_with_free_region::{closure}<'a, '_1, '_2> {
-  _0: fn<'b>(&'b u8) -> &'_2 u8,
+    _0: fn<'b>(&'b u8) -> &'_2 u8,
 }
 
 // Full name: test_crate::captured_fn_ptr_with_free_region
@@ -423,7 +423,7 @@ where
     TraitClause1: (T: WithItem),
     Outlives0: (TraitClause1::Item: '_2),
 {
-  _0: &'_2 TraitClause1::Item,
+    _0: &'_2 TraitClause1::Item,
 }
 
 // Full name: test_crate::generic_assoc_closure
@@ -469,7 +469,7 @@ struct test_crate::captured_assoc_closure::{closure}<'a, '_1, '_2>
 where
     Outlives0: (u8: '_2),
 {
-  _0: test_crate::generic_assoc_closure::{closure}<'_, '_2, '_2, ()>[{built_in impl Sized for ()}, impl_WithItem_for_unit],
+    _0: test_crate::generic_assoc_closure::{closure}<'_, '_2, '_2, ()>[{built_in impl Sized for ()}, impl_WithItem_for_unit],
 }
 
 // Full name: test_crate::captured_assoc_closure
@@ -546,7 +546,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: WithLifetimeItem<'a>),
 {
-  _0: TraitClause1::Item,
+    _0: TraitClause1::Item,
 }
 
 // Full name: test_crate::lifetime_assoc_closure
@@ -591,7 +591,7 @@ where
     TraitClause1: (T: WithLifetimeItem<'a>),
     TypeConstraint0: TraitClause1::Item = &'a (),
 {
-  _0: test_crate::lifetime_assoc_closure::{closure}<'_3, '_, '_, T>[TraitClause0, TraitClause1],
+    _0: test_crate::lifetime_assoc_closure::{closure}<'_3, '_, '_, T>[TraitClause0, TraitClause1],
 }
 
 // Full name: test_crate::captured_lifetime_assoc_closure

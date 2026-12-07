@@ -45,7 +45,7 @@ fn main()
 }
 
 struct test_crate::main::{closure}::{closure}<'_0, '_1, '_2, '_3> {
-  _0: bar<&'_3 ()>[{built_in impl Sized for &'_3 ()}],
+    _0: bar<&'_3 ()>[{built_in impl Sized for &'_3 ()}],
 }
 
 // Full name: test_crate::main::{impl Fn<()> for test_crate::main::{closure}<'_0, '_1>}::call

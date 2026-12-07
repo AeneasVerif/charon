@@ -72,22 +72,22 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 struct test_crate::foo::{closure}<'a, '_1, '_2, '_3, '_4, '_5, T>
@@ -96,7 +96,7 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: '_5),
 {
-  _0: &'_5 T,
+    _0: &'_5 T,
 }
 
 // Full name: test_crate::foo

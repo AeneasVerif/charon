@@ -74,7 +74,7 @@ unsafe fn {impl Destruct for Vec::<i32>}::drop_glue::<i32, Global><'_0>(_1: &'_0
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::use_string
@@ -139,8 +139,8 @@ fn skip_drop_scalar(_1: i32)
 
 // Full name: test_crate::Point
 struct Point {
-  x: Box::<i32>,
-  y: Box::<i32>,
+    x: Box::<i32>,
+    y: Box::<i32>,
 }
 
 // Full name: test_crate::{impl Drop for Point}::drop::{promoted_const}

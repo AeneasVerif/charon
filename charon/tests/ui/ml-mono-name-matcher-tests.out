@@ -17,15 +17,15 @@ pub trait Sized<Self>
 // Full name: core::ops::range::RangeFrom::<usize>
 #[lang_item(RangeFrom)]
 pub struct RangeFrom::<usize> {
-  start: usize,
+    start: usize,
 }
 
 // Full name: core::option::Option::<i32>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<i32> {
-  None,
-  Some { _0: i32 },
+    None,
+    Some { _0: i32 },
 }
 
 // Full name: core::option::{Option::<i32>}::is_some::<i32>
@@ -39,7 +39,7 @@ pub fn index::<bool, RangeFrom::<usize>><'_0>(_1: &'_0 [bool], _2: RangeFrom::<u
 struct () {}
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::foo::bar
@@ -192,12 +192,12 @@ fn funs_with_disambiguator(b: bool) -> u32
 
 // Full name: test_crate::MonoContainer::<&'_ str>
 struct MonoContainer::<&'_ str> {
-  item: &'_ str,
+    item: &'_ str,
 }
 
 // Full name: test_crate::MonoContainer::<i32>
 struct MonoContainer::<i32> {
-  item: i32,
+    item: i32,
 }
 
 #[pattern::pass("test_crate::{test_crate::MonoContainer<@T>}::create<@T>")]

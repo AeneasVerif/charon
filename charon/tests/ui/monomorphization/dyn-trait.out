@@ -38,7 +38,7 @@ impl "impl_Display_for_String" Display for String {
 vtable impl_Display_for_String::{vtable}: core::fmt::Display::{vtable} = Opaque(VTable was chosen to be opaque)
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: alloc::string::{impl ToString for str}::to_string::<str>

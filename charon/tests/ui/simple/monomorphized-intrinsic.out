@@ -4,14 +4,14 @@ struct () {}
 
 // Full name: test_crate::E1
 enum E1 {
-  A,
-  B,
+    A,
+    B,
 }
 
 // Full name: test_crate::E2
 enum E2 {
-  A,
-  B,
+    A,
+    B,
 }
 
 // Full name: test_crate::main

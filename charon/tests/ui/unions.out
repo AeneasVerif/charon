@@ -18,8 +18,8 @@ struct () {}
 
 // Full name: test_crate::Foo
 union Foo {
-  one: u64,
-  two: [u32; 2usize],
+    one: u64,
+    two: [u32; 2usize],
 }
 
 // Full name: test_crate::use_union

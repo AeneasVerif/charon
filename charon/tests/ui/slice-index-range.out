@@ -44,8 +44,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::num::{usize}::checked_sub
@@ -58,8 +58,8 @@ pub struct Range<Idx>
 where
     TraitClause0: (Idx: Sized),
 {
-  start: Idx,
-  end: Idx,
+    start: Idx,
+    end: Idx,
 }
 
 // Full name: core::panicking::panic_fmt
@@ -74,7 +74,7 @@ pub fn panic_nounwind_fmt<'_0>(_1: Arguments<'_0>, _2: bool) -> !
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic
@@ -171,8 +171,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 struct () {}

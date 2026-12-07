@@ -4,8 +4,8 @@
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option<T> {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 struct () {}

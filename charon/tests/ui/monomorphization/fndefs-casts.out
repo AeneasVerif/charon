@@ -3,7 +3,7 @@
 struct () {}
 
 struct (_,)::<&'_ u32> {
-  _0: &'_ u32,
+    _0: &'_ u32,
 }
 
 // Full name: test_crate::foo::<char>

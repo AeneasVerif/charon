@@ -35,10 +35,10 @@ pub trait Trait<Self, Self_Output>
 }
 
 struct test_crate::Trait::{vtable}<Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<Ty0>)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<Ty0>)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Deref
@@ -61,7 +61,7 @@ pub struct Wrap<P>
 where
     TraitClause0: (P: Sized),
 {
-  _0: P,
+    _0: P,
 }
 
 // Full name: test_crate::{impl Trait<Clause2_Output> for Wrap<P>[TraitClause0]}

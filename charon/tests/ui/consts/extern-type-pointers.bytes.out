@@ -24,7 +24,7 @@ struct test_crate::Sync<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl core::marker::Sync for test_crate::Sync<T>[TraitClause0]}

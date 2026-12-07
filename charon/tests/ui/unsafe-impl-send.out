@@ -9,7 +9,7 @@ struct () {}
 
 // Full name: test_crate::Foo
 struct Foo {
-  _0: *const (),
+    _0: *const (),
 }
 
 // Full name: test_crate::{impl Send for Foo}

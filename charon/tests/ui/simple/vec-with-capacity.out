@@ -92,8 +92,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 {
-  buf: RawVec<T, type_error("removed allocator parameter")>[TraitClause0, TraitClause1],
-  len: usize,
+    buf: RawVec<T, type_error("removed allocator parameter")>[TraitClause0, TraitClause1],
+    len: usize,
 }
 
 // Full name: {impl Destruct for [T]}::drop_glue

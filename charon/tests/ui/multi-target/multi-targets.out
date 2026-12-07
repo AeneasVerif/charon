@@ -1,7 +1,7 @@
 // Full name: test_crate::StructTargetIndep
 pub struct StructTargetIndep {
-  x: u64,
-  y: u64,
+    x: u64,
+    y: u64,
 }
 
 // Full name: test_crate::make_pair_same

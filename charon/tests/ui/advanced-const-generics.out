@@ -74,20 +74,20 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 struct () {}
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::Foo
 enum Foo {
-  A,
-  B,
+    A,
+    B,
 }
 
 // Full name: test_crate::{impl PartialEq<Foo> for Foo}::eq

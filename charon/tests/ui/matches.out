@@ -26,9 +26,9 @@ pub trait Destruct<Self>
 
 // Full name: test_crate::E1
 pub enum E1 {
-  V1,
-  V2,
-  V3,
+    V1,
+    V2,
+    V3,
 }
 
 // Full name: test_crate::test1
@@ -71,9 +71,9 @@ where
 
 // Full name: test_crate::E2
 pub enum E2 {
-  V1 { _0: u32 },
-  V2 { _0: u32 },
-  V3,
+    V1 { _0: u32 },
+    V2 { _0: u32 },
+    V3,
 }
 
 // Full name: test_crate::test2

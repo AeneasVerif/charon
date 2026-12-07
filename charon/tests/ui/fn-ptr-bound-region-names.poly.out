@@ -53,7 +53,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: {impl FnOnce<(&'_0 A,)> for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B}::call_once

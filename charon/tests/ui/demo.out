@@ -213,8 +213,8 @@ pub enum CList<T>
 where
     TraitClause0: (T: Sized),
 {
-  CCons { _0: T, _1: Box<CList<T>[TraitClause0]>[{built_in impl MetaSized for CList<T>[TraitClause0]}, {built_in impl Sized for Global}] },
-  CNil,
+    CCons { _0: T, _1: Box<CList<T>[TraitClause0]>[{built_in impl MetaSized for CList<T>[TraitClause0]}, {built_in impl Sized for Global}] },
+    CNil,
 }
 
 // Full name: test_crate::list_nth

@@ -53,7 +53,7 @@ pub trait FnMut<Self, Args>
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Iterator
@@ -80,7 +80,7 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
-  _0: &'a T,
+    _0: &'a T,
 }
 
 // Full name: test_crate::{impl Iterator for Iter<'a, T>[TraitClause0]}::rposition

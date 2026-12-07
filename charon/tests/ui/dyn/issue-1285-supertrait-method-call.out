@@ -18,11 +18,11 @@ pub trait Supertrait<Self>
 }
 
 struct test_crate::Supertrait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Supertrait)),
-  method_super_method: fn<'_0_1>(&'_0_1 (dyn Supertrait)) -> u32,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Supertrait)),
+    method_super_method: fn<'_0_1>(&'_0_1 (dyn Supertrait)) -> u32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Subtrait
@@ -34,11 +34,11 @@ pub trait Subtrait<Self>
 }
 
 struct test_crate::Subtrait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Subtrait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Supertrait::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Subtrait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Supertrait::{vtable},
 }
 
 // Full name: test_crate::call_super

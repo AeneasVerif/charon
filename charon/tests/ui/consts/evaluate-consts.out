@@ -20,8 +20,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::SIMPLE
@@ -41,7 +41,7 @@ pub static STATIC: u32 = 100u32
 
 // Full name: test_crate::Node
 pub struct Node {
-  _0: &'static Node,
+    _0: &'static Node,
 }
 
 // Full name: test_crate::REC_A

@@ -53,7 +53,7 @@ pub trait FnMut<Self, Args>
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::S
@@ -62,7 +62,7 @@ where
     TraitClause0: (K: Sized),
     Outlives0: (K: 'a),
 {
-  x: &'a K,
+    x: &'a K,
 }
 
 pub fn test_crate::{S<'a, K>[TraitClause0]}::f<'a, K, F>()

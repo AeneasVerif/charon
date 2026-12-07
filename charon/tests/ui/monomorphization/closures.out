@@ -11,11 +11,11 @@ pub fn drop::<Thing>(_1: Thing)
 = <opaque>
 
 struct (_,)::<u8> {
-  _0: u8,
+    _0: u8,
 }
 
 struct test_crate::main::{closure}<'_0> {
-  _0: &'_0 u8,
+    _0: &'_0 u8,
 }
 
 // Full name: test_crate::main::{impl Fn<(u8,)> for test_crate::main::{closure}<'_0>}::call
@@ -73,7 +73,7 @@ fn apply_to_zero::<test_crate::main::{closure}<'_>>(f: test_crate::main::{closur
 }
 
 struct test_crate::main::{closure#1}<'_0> {
-  _0: &'_0 mut u8,
+    _0: &'_0 mut u8,
 }
 
 // Full name: test_crate::main::{impl FnMut<(u8,)> for test_crate::main::{closure#1}<'_0>}::call_mut
@@ -136,7 +136,7 @@ fn apply_to_zero_mut::<test_crate::main::{closure#1}<'_>>(f: test_crate::main::{
 }
 
 struct test_crate::main::{closure#2} {
-  _0: Thing,
+    _0: Thing,
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u8,)> for test_crate::main::{closure#2}}::call_once

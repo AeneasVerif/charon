@@ -69,7 +69,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Foo
@@ -264,7 +264,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::wrap::{closure}

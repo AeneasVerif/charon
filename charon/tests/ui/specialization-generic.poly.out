@@ -22,8 +22,8 @@ where
     TraitClause0: (X: Sized),
     TraitClause1: (Y: Sized),
 {
-  _0: X,
-  _1: Y,
+    _0: X,
+    _1: Y,
 }
 
 // Full name: test_crate::Tr

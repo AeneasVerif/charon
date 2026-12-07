@@ -49,7 +49,7 @@ where
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::convert::num::{impl From<u32> for u64}::from::{promoted_const#1}
@@ -171,8 +171,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::option::{Option<T>[TraitClause0]}::is_some
