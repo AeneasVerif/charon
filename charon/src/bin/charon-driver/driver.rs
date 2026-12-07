@@ -311,7 +311,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
         if charon_lib::timing::time("rustc-precheck-errors", || precheck_rustc_errors(tcx)) {
             return Compilation::Continue;
         }
-        let reading_guard = charon_lib::timing::time("rustc-prefetch-mir", || {
+        let snatching_guard = charon_lib::timing::time("rustc-prefetch-mir", || {
             let level = match self.options.mir_level() {
                 MirLevel::Built => rustc_bodysnatcher::MirLevel::Built,
                 MirLevel::Promoted => rustc_bodysnatcher::MirLevel::Promoted,
@@ -330,7 +330,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
             )
         })
         .ok();
-        drop(reading_guard);
+        drop(snatching_guard);
 
         Compilation::Continue
     }

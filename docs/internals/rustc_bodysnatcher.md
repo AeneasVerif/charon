@@ -1,18 +1,13 @@
 # rustc_body_snatcher
 
-`rustc_body_snatcher` is a subcrate of Charon which handles keeping copies of all bodies that can get [stolen]. Like [`rustc_trait_elaboration`], this is meant to be a sort of extension of rustc.
+`rustc_body_snatcher` is a subcrate of Charon which works around ["MIR body stealing"]. Like [`rustc_trait_elaboration`], this is meant to be a sort of extension of rustc compiler internals.
 
-Stealing enforces a rigid structure on the compiler: all work that uses earlier phases of a body must be done before the work that needs the later phases. This can become hard to manage if we need to do work in an unordered fashion (if Charon were parallel), and for specific things like coroutines, were the same MIR is used for many things. This crate alleviates us of this effort.
+MIR bodies are a large datastructure that gets updated over several phases during the process of compilation. Rustc's query system is normally immutable, so to avoid each phase needing to clone the result of the previous one, the output of a phase is stored in an interior-mutable `Option` called [`Steal`], which is moved out of when the next phase runs (we call this "stealing").
 
-[MIR bodies's phases] are, in order, _built_, _promoted_, _elaborated_ and _optimised_. Each phase steals the preceding one. Typically, we only care about one "phase" for the whole translation, e.g. promoted. So we would setup bodysnatcher with `start_snatching` with `MirLevel::Promoted`, while Charon runs. It will then override query (with `override_providers`) that could steal the promoted phase, i.e. the phase that returns elaborated MIR: `mir_drops_elaborated_and_const_checked`.
+Charon and other analysis tools may however need to access these previous phases, which exposes us to nasty ordering bugs, where e.g. evaluating a constant triggers some stealing which later makes a MIR body inaccessible.
 
-So long as bodysnatcher is running, all such queries get the promoted body copied, so that future accesses can use it despite it being stolen. This makes this cache _lazy_: if we never run a query that needs elaborated MIR, we never have to copy a body into the cache!
+`rustc_body_snatcher` alleviates this issue by cloning the bodies we care about just before they get stolen. We know from the structure of the compiler which queries may steal which bodies, so `rustc_body_snatcher` overrides these queries to preserve the needed bodies. Since those ordering problems are rare, few bodies ever need to be cloned. See the docs of the crate for details of how it proceeds.
 
-To access a MIR body, we can use `read_body` and `read_promoted`, which will check if the body is cached (i.e. it was stolen); if it is we copy from the cache, otherwise we just copy whatever the compiler gives us for the configured MIR level.
-
-`start_snatching` returns a [`DropGuard`]; once this guard is dropped (at the end of translation, once Charon has fetched all it needs) the cache is dropped and we stop copying bodies. The rest of the rustc pipeline can proceed, without bodysnatcher in the way.
-
-[stolen]: https://rustc-dev-guide.rust-lang.org/mir/passes.html#stealing
+["MIR body stealing"]: https://doc.rust-lang.org/nightly/nightly-rustc/rustc_data_structures/steal/struct.Steal.html
 [`rustc_trait_elaboration`]: ./rustc_trait_elaboration.md
-[MIR bodies's phases]: https://doc.rust-lang.org/beta/nightly-rustc/rustc_middle/mir/enum.MirPhase.html
-[`DropGuard`]: https://doc.rust-lang.org/beta/std/mem/struct.DropGuard.html
+[`Steal`]: https://doc.rust-lang.org/nightly/nightly-rustc/rustc_data_structures/steal/struct.Steal.html

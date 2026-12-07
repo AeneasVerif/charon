@@ -58,12 +58,11 @@ fn get_mir_for_def_id<'tcx>(
 ) -> Option<mir::Body<'tcx>> {
     match def_id.base {
         front::DefIdBase::Real(rust_def_id) => {
-            if let Some(local_def_id) = rust_def_id.as_local()
-                && let Some(body) = rustc_bodysnatcher::read_body(tcx, local_def_id)
-            {
-                return Some(body);
+            if let Some(local_def_id) = rust_def_id.as_local() {
+                let body = rustc_bodysnatcher::read_body(tcx, local_def_id);
+                assert!(body.is_some(), "rustc_bodysnatcher missed a body");
+                return body;
             }
-            // We fall back to the final MIR if the body was stolen before we started reading it.
 
             // There are only two MIRs we can fetch for non-local bodies: CTFE mir for globals and const
             // fns, and optimized MIR for functions.

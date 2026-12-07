@@ -1,8 +1,9 @@
 //@ charon-args=--mir=promoted
 #![feature(core_intrinsics)]
 #![allow(internal_features)]
-// Matching on `X` evaluates it, which steals its promoted MIR before we translate it! 
-// We want it at the right level, where the intrinsic call isn't lowered.
+// We use `wrapping_add` as an indicator for what level this const is translated in:
+// it remains a function in promoted MIR, but is inlined in elaborated MIR.
+// We want to make sure that with `--mir promoted` we get promoted MIR.
 struct S<T>(T);
 impl<T> S<T> {
     const X: usize = *&std::intrinsics::wrapping_add(size_of::<T>(), 1);

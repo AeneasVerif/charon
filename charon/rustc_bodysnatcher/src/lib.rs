@@ -41,6 +41,9 @@ pub enum MirLevel {
     Optimized,
 }
 
+/// What identifies a body.
+type BodyId = (LocalDefId, Option<Promoted>);
+
 /// The copies of the MIR rustc stole while we read it.
 /// The `'static` stands for the `'tcx` of the `TyCtxt` held by the guard of `start_snatching`.
 struct Stolen {
@@ -49,14 +52,14 @@ struct Stolen {
     /// The bodies at `level` (and their promoted constants).
     /// Note promoted constants are only cached at level `MirLevel::Promoted`, since
     /// as don't exist as `Built`/`Optimized`, and never get stolen as `Elaborated`.
-    bodies: FxHashMap<(LocalDefId, Option<Promoted>), Body<'static>>,
+    bodies: FxHashMap<BodyId, Body<'static>>,
 }
 
 impl Stolen {
-    fn insert<'tcx>(&mut self, key: (LocalDefId, Option<Promoted>), body: &Body<'tcx>) {
+    fn insert<'tcx>(&mut self, id: BodyId, body: &Body<'tcx>) {
         // SAFETY: see `Stolen`.
         let body = unsafe { std::mem::transmute::<Body<'tcx>, Body<'static>>(body.clone()) };
-        self.bodies.insert(key, body);
+        self.bodies.insert(id, body);
     }
 }
 
