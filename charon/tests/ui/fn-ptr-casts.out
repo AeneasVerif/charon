@@ -111,14 +111,14 @@ fn from_fn_def<'a>(x: &'a u8) -> &'a u8
     _9 = copy f
     storage_live(_10)
     _10 = &(*x)
-    _8 = (move _9)<'66>(move _10)
+    _8 = (move _9)<'87>(move _10)
     ↳⚡ storage_dead(_11)
         storage_dead(x)
         unwind_continue
     _7 = &(*_8)
     storage_dead(_10)
     storage_dead(_9)
-    _4 = (move _5)<'67>(move _6, move _7)
+    _4 = (move _5)<'88>(move _6, move _7)
     ↳⚡ storage_dead(_11)
         storage_dead(x)
         unwind_continue
@@ -156,7 +156,7 @@ fn from_inline_const<'a>(x: &'a u8) -> &'a u8
     _4 = copy f
     storage_live(_5)
     _5 = &(*x)
-    _3 = (move _4)<'7>(move _5)
+    _3 = (move _4)<'18>(move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     _0 = &(*_3)
@@ -301,7 +301,7 @@ fn from_closure<'a>(x: &'a u8) -> &'a u8
     _6 = copy x
     storage_live(_7)
     _7 = &(*x)
-    _4 = (move _5)<'48>(move _6, move _7)
+    _4 = (move _5)<'58>(move _6, move _7)
     ↳⚡ storage_dead(_8)
         storage_dead(x)
         unwind_continue

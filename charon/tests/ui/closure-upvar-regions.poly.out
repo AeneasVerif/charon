@@ -333,7 +333,7 @@ extern "rust-call" fn {impl Fn<(&'_0 u8,)> for test_crate::captured_fn_ptr::{clo
     _5 = copy (*_1)._0
     storage_live(_6)
     _6 = &(*x)
-    _4 = (move _5)<'7>(move _6)
+    _4 = (move _5)<'18>(move _6)
     ↳⚡ storage_dead(x)
         storage_dead(tupled_args)
         storage_dead(_1)
@@ -385,7 +385,7 @@ where
     _4 = copy (*_1)._0
     storage_live(_5)
     _5 = &(*x)
-    _0 = (move _4)<'34>(move _5)
+    _0 = (move _4)<'39>(move _5)
     ↳⚡ storage_dead(x)
         storage_dead(tupled_args)
         storage_dead(_1)
