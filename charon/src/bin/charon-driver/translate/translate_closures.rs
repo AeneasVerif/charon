@@ -327,10 +327,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub fn translate_closure_adt(
         &mut self,
         span: Span,
-        closure: &front::Closure<'tcx>,
+        upvar_tys: &[front::Ty<'tcx>],
     ) -> Result<TypeDeclKind, Error> {
-        let fields = closure
-            .upvar_tys()
+        let fields = upvar_tys
             .iter()
             .enumerate()
             .map(|(field_id, ty)| -> Result<_, Error> {
@@ -357,14 +356,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(self.frontend_state(), def).unwrap();
         match callable.kind() {
-            CallableKind::Closure(source_kind) => self.translate_closure_method_body(
-                span,
-                def,
-                source_kind,
-                target_kind,
-                &callable.item().derived_base(self.frontend_state()),
-                signature,
-            ),
+            CallableKind::Closure(source_kind) => {
+                self.translate_closure_method_body(span, def, source_kind, target_kind, signature)
+            }
             CallableKind::FnDef | CallableKind::FnPtr => {
                 let method = method_def.kind().as_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
@@ -381,10 +375,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
         source_kind: ClosureKind,
         target_kind: ClosureKind,
-        closure: &front::ItemRef<'tcx>,
         signature: &FunSig,
     ) -> Result<Body, Error> {
         use ClosureKind::*;
+        let closure = def.this();
         Ok(match (target_kind, source_kind) {
             (Fn, Fn) | (FnMut, FnMut) | (FnOnce, FnOnce) => {
                 // Translate the function's body normally
