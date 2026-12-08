@@ -1,0 +1,54 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::HasAssoc
+pub trait HasAssoc<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::NeedsAssoc
+pub struct NeedsAssoc<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: HasAssoc),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl HasAssoc for ()}
+impl "impl_HasAssoc_for_unit" HasAssoc for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    proof ImpliedClause1: (NeedsAssoc<u8>[{built_in impl Sized for u8}, impl_HasAssoc_for_u8]: Sized) = {built_in impl Sized for NeedsAssoc<u8>[{built_in impl Sized for u8}, impl_HasAssoc_for_u8]}
+    type Assoc = NeedsAssoc<u8>[{built_in impl Sized for u8}, impl_HasAssoc_for_u8]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl HasAssoc for u8}
+impl "impl_HasAssoc_for_u8" HasAssoc for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    proof ImpliedClause1: (NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]: Sized) = {built_in impl Sized for NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]}
+    type Assoc = NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]
+    vtable: lazy
+}
+
+
+

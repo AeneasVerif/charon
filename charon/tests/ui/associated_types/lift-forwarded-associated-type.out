@@ -1,0 +1,85 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+    None,
+    Some { _0: T },
+}
+
+struct () {}
+
+// Full name: test_crate::HasAssoc
+pub trait HasAssoc<Self, Self_Assoc>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self_Assoc: Sized)
+    vtable: test_crate::HasAssoc::{vtable}<Self_Assoc>
+}
+
+// Full name: test_crate::Forward
+pub struct Forward<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl HasAssoc<Option<Clause1_Assoc>[TraitClause1::ImpliedClause1]> for Forward<T>[TraitClause0]}
+impl<T, Clause1_Assoc> "impl_HasAssoc_Option_for_Forward" HasAssoc<Option<Clause1_Assoc>[TraitClause1::ImpliedClause1]> for Forward<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: HasAssoc<Clause1_Assoc>),
+{
+    proof ImpliedClause0: (Forward<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Forward<T>[TraitClause0]}
+    proof ImpliedClause1: (Option<Clause1_Assoc>[TraitClause1::ImpliedClause1]: Sized) = {built_in impl Sized for Option<Clause1_Assoc>[TraitClause1::ImpliedClause1]}
+    vtable: lazy
+}
+
+// Full name: test_crate::HasGat
+pub trait HasGat<Self, Self_Assoc>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self_Assoc: Sized)
+    type Gat<T>
+    where
+        TraitClause0_1: (T: Sized),
+        proof ImpliedClause0: (Self::Gat<T>[TraitClause0_1]: Sized);
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl HasGat<Option<TraitClause1::Gat<()>[{built_in impl Sized for ()}]>[TraitClause1::Gat<()>[{built_in impl Sized for ()}]::ImpliedClause0]> for Forward<I>[TraitClause0]}
+impl<I, Clause1_Assoc> "impl_HasGat_Option_for_Forward" HasGat<Option<TraitClause1::Gat<()>[{built_in impl Sized for ()}]>[TraitClause1::Gat<()>[{built_in impl Sized for ()}]::ImpliedClause0]> for Forward<I>[TraitClause0]
+where
+    TraitClause0: (I: Sized),
+    TraitClause1: (I: HasGat<Clause1_Assoc>),
+{
+    proof ImpliedClause0: (Forward<I>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Forward<I>[TraitClause0]}
+    proof ImpliedClause1: (Option<TraitClause1::Gat<()>[{built_in impl Sized for ()}]>[TraitClause1::Gat<()>[{built_in impl Sized for ()}]::ImpliedClause0]: Sized) = {built_in impl Sized for Option<TraitClause1::Gat<()>[{built_in impl Sized for ()}]>[TraitClause1::Gat<()>[{built_in impl Sized for ()}]::ImpliedClause0]}
+    type Gat<T> = TraitClause1::Gat<T>[TraitClause0_1]
+    where
+        TraitClause0_1: (T: Sized),
+        proof ImpliedClause0: (TraitClause1::Gat<T>[TraitClause0_1]: Sized) = TraitClause1::Gat<T>[TraitClause0_1]::ImpliedClause0;
+    non-dyn-compatible
+}
+
+
+

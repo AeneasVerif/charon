@@ -1,10 +1,46 @@
-error: Stack depth limit exceeded while expanding associated types
-  --> tests/ui/associated_types/issue-1519-recursive-lifting.rs:9:1
-   |
- 9 | / impl HasAssoc for () {
-10 | |     // Lifting this type visits NeedsAssoc<()>, which requires (): HasAssoc again.
-11 | |     type Assoc = NeedsAssoc<()>;
-12 | | }
-   | |_^
+# Final LLBC before serialization:
 
-ERROR Charon failed to translate this code (1 errors)
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::HasAssoc
+pub trait HasAssoc<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::NeedsAssoc
+pub struct NeedsAssoc<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: HasAssoc),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl HasAssoc for ()}
+impl "impl_HasAssoc_for_unit" HasAssoc for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    proof ImpliedClause1: (NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]: Sized) = {built_in impl Sized for NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]}
+    type Assoc = NeedsAssoc<()>[{built_in impl Sized for ()}, impl_HasAssoc_for_unit]
+    vtable: lazy
+}
+
+
+
