@@ -658,7 +658,13 @@ impl CliOpts {
                     }
                     self.duplicate_defaulted_methods = true;
                     self.deallocate_all_locals = true;
-                    self.rustc_args.push("--edition=2021".to_owned());
+                    if !self
+                        .rustc_args
+                        .iter()
+                        .any(|arg| arg.starts_with("--edition"))
+                    {
+                        self.rustc_args.push("--edition=2021".to_owned());
+                    }
                     self.rustc_args
                         .push("-Zcrate-attr=feature(register_tool)".to_owned());
                     self.rustc_args
