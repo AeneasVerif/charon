@@ -51,6 +51,7 @@ Concretely: if a module is annotated `#[charon::opaque]`, a function inside it t
 - **`--opaque <PATTERN>`** — Set matched items to **opaque**.
 - **`--exclude <PATTERN>`** — Set matched items to **invisible**.
 - **`--extract-opaque-bodies`** — Makes all items transparent. Internally changes the base pattern from `_ → Foreign` to `_ → Transparent` (see Pattern list below), so it affects all items including external ones.
+- **`--extract-foreign-types`** — Translate the fields of foreign structs, enums, and unions even when they have private fields (treats `Foreign` types as having public contents; items explicitly marked `Opaque` stay opaque).
 - **`--translate-all-methods`** — Include provided trait methods even if unused. Equivalent to making all trait declarations transparent.  
 
 ### Pattern list
