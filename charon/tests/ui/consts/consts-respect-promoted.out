@@ -74,7 +74,7 @@ struct S<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{S<T>[TraitClause0]}::X

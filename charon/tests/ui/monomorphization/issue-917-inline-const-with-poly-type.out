@@ -3,7 +3,7 @@
 struct () {}
 
 struct (_,)::<()> {
-  _0: (),
+    _0: (),
 }
 
 // Full name: test_crate::foo::{closure}::<()>

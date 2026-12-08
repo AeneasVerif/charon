@@ -28,7 +28,7 @@ struct (_,)<A>
 where
     TraitClause0: (A: Destruct),
 {
-  _0: A,
+    _0: A,
 }
 
 struct (_, _)<A, B>
@@ -37,8 +37,8 @@ where
     TraitClause1: (A: Destruct),
     TraitClause2: (B: Destruct),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::with_call_lifetime::{closure}
@@ -47,8 +47,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Destruct),
 {
-  _0: T,
-  _1: &'_1 u8,
+    _0: T,
+    _1: &'_1 u8,
 }
 
 // Full name: test_crate::with_call_lifetime::{closure}::{impl Destruct for {closure}<'a, '_1, T>[TraitClause0, TraitClause1]}::drop_glue

@@ -60,8 +60,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::fmt::Display
@@ -107,7 +107,7 @@ pub fn hello() -> u32
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: issue_396_lib_bin::main

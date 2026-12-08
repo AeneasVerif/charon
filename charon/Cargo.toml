@@ -3,6 +3,7 @@ exclude = ["tests/popular-crates"]
 members = [
     "adt-into",
     "rustc_bodysnatcher",
+    "pretty-macro",
     "rustc_const_uneval",
     "rustc_trait_elaboration",
 ]
@@ -73,6 +74,7 @@ required-features = ["minirust"]
 [dependencies]
 hax-adt-into = { path = "./adt-into" }
 rustc_bodysnatcher = { path = "./rustc_bodysnatcher", optional = true }
+charon-pretty-macro = { path = "./pretty-macro" }
 rustc_const_uneval = { path = "./rustc_const_uneval", optional = true }
 rustc_trait_elaboration = { path = "./rustc_trait_elaboration", optional = true }
 

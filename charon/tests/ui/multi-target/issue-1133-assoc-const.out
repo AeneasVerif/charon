@@ -42,8 +42,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::slice::index::SliceIndex
@@ -155,11 +155,11 @@ where
 struct () {}
 
 pub struct test_crate::Foo::x86_64-pc-windows-msvc {
-  x: u64,
+    x: u64,
 }
 
 pub struct test_crate::Foo::i686-unknown-linux-gnu {
-  x: u32,
+    x: u32,
 }
 
 fn test_crate::{test_crate::Foo::i686-unknown-linux-gnu}::uses_const::TABLE::i686-unknown-linux-gnu() -> [u32; 4usize]

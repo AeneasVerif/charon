@@ -72,7 +72,7 @@ pub trait FnMut<Self, Args>
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::S

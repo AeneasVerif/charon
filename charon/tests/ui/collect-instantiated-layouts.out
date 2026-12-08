@@ -28,8 +28,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to((offset_of(Option<T>[TraitClause0].Some._0) + size_of::<T>()), align_of::<T>()))),
@@ -139,7 +139,7 @@ where
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 // layout:
 //     size: slice_length (guaranteed: at_least(align_to((offset_of(str._0) + size_of::<[u8]>()), align_of::<[u8]>()))),
@@ -165,8 +165,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
@@ -202,7 +202,7 @@ struct Wrap<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: Option<T>[TraitClause0],
+    _0: Option<T>[TraitClause0],
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to((offset_of(Wrap<T>[TraitClause0]._0) + size_of::<Option<T>[TraitClause0]>()), align_of::<Option<T>[TraitClause0]>()))),
@@ -249,8 +249,8 @@ struct Grow<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
-  _1: *const Grow<(T, T)>[{built_in impl Sized for (T, T)}],
+    _0: T,
+    _1: *const Grow<(T, T)>[{built_in impl Sized for (T, T)}],
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to(max((offset_of(Grow<T>[TraitClause0]._0) + size_of::<T>()), (offset_of(Grow<T>[TraitClause0]._1) + size_of::<*const Grow<(T, T)>[{built_in impl Sized for (T, T)}]>())), max(align_of::<T>(), align_of::<*const Grow<(T, T)>[{built_in impl Sized for (T, T)}]>())))),
@@ -283,7 +283,7 @@ where
 
 // Full name: test_crate::Ref
 struct Ref<'a> {
-  _0: &'a u8,
+    _0: &'a u8,
 }
 // layout:
 //     size: 8usize (guaranteed: at_least(align_to((offset_of(Ref<'a>._0) + size_of::<&'a u8>()), align_of::<&'a u8>()))),
@@ -301,7 +301,7 @@ struct Ref<'a> {
 
 // Full name: test_crate::Holder
 struct Holder<'a> {
-  _0: Wrap<&'a u16>[{built_in impl Sized for &'a u16}],
+    _0: Wrap<&'a u16>[{built_in impl Sized for &'a u16}],
 }
 // layout:
 //     size: 8usize (guaranteed: at_least(align_to((offset_of(Holder<'a>._0) + size_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>()), align_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>()))),
@@ -502,7 +502,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Tr),
 {
-  _0: TraitClause1::A,
+    _0: TraitClause1::A,
 }
 // layout:
 //     size: ? (guaranteed: at_least(align_to((offset_of(S<T>[TraitClause0, TraitClause1]._0) + size_of::<TraitClause1::A>()), align_of::<TraitClause1::A>()))),

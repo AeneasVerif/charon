@@ -22,7 +22,7 @@ pub trait Sized<Self>
 struct () {}
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 static test_crate::{promoted_const}: [u8; 5usize] = [104u8, 101u8, 108u8, 108u8, 111u8]
@@ -43,8 +43,8 @@ pub struct W<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  _0: u8,
-  _1: T,
+    _0: u8,
+    _1: T,
 }
 
 // Full name: test_crate::WS

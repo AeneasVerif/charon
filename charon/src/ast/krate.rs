@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
 
 use crate::ast::*;
-use crate::formatter::{AstFormatter, FmtCtx, IntoFormatter};
+use crate::formatter::{FmtCtx, IntoFormatter, Output};
 use crate::ids::{IndexMap, IndexVec};
-use crate::pretty::FmtWithCtx;
+use crate::pretty::print::{Pretty, pretty};
 use crate::utils::serialize_map_to_array::SeqHashMapToArray;
 use enum_as_inner::EnumAsInner;
 
@@ -302,49 +302,39 @@ impl TranslatedCrate {
 impl fmt::Display for TranslatedCrate {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let fmt: &FmtCtx = &self.into_fmt();
-        self.fmt_with_ctx(fmt, f)
+        Output::write_into(f, |out| self.pretty(fmt, out))
     }
 }
 
-impl<C: AstFormatter> FmtWithCtx<C> for TranslatedCrate {
-    fn fmt_with_ctx(&self, fmt: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Some(entry_point) = &self.entry_point {
-            writeln!(f, "// Entry point: {}\n", entry_point.with_ctx(fmt))?
+impl Pretty for TranslatedCrate {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        pretty! {
+            if let Some(entry_point) = &self.entry_point {
+                "// Entry point: ", entry_point, "\n\n",
+            },
         }
         match &self.ordered_decls {
             None => {
                 // We do simple: types, globals, traits, functions
-                for d in &self.type_decls {
-                    writeln!(f, "{}\n", d.with_ctx(fmt))?
-                }
-                for d in &self.global_decls {
-                    writeln!(f, "{}\n", d.with_ctx(fmt))?
-                }
-                for d in &self.trait_decls {
-                    writeln!(f, "{}\n", d.with_ctx(fmt))?
-                }
-                for d in &self.trait_impls {
-                    writeln!(f, "{}\n", d.with_ctx(fmt))?
-                }
-                for d in &self.fun_decls {
-                    writeln!(f, "{}\n", d.with_ctx(fmt))?
+                pretty! {
+                    for d in self.type_decls.iter() { d, "\n\n" },
+                    for d in self.global_decls.iter() { d, "\n\n" },
+                    for d in self.trait_decls.iter() { d, "\n\n" },
+                    for d in self.trait_impls.iter() { d, "\n\n" },
+                    for d in self.fun_decls.iter() { d, "\n\n" },
                 }
             }
-            Some(ordered_decls) => {
+            Some(ordered_decls) => pretty! {
                 for gr in ordered_decls {
                     for id in gr.get_ids() {
                         match self.get_item(id) {
-                            Some(decl) => writeln!(f, "{}\n", decl.with_ctx(fmt))?,
-                            None => {
-                                let name = self.item_short_name(id).with_ctx(fmt);
-                                writeln!(f, "Missing decl: {id:?} ({name})\n")?;
-                            }
-                        }
-                    }
-                }
-            }
+                            Some(decl) => pretty! { decl, "\n\n" },
+                            None => pretty! { "Missing decl: ", id, "\n\n" },
+                        },
+                    },
+                },
+            },
         }
-        fmt::Result::Ok(())
     }
 }
 

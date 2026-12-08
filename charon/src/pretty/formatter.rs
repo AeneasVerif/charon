@@ -4,192 +4,12 @@ use std::fmt;
 
 use crate::ast::*;
 use crate::ids::IndexVec;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::utils::TAB_INCR;
 
 pub trait IntoFormatter {
-    type C: AstFormatter;
+    type C;
     fn into_fmt(self) -> Self::C;
-}
-
-/// An [`AstFormatter`] contains the context required to pretty-print the ast. An ast type can then
-/// be pretty-printed using the [`FmtWithCtx`] trait.
-pub trait AstFormatter: Sized {
-    type Reborrow<'a>: AstFormatter + 'a
-    where
-        Self: 'a;
-
-    fn get_crate(&self) -> Option<&TranslatedCrate>;
-
-    fn include_layouts(&self) -> bool {
-        false
-    }
-    fn include_safety(&self) -> bool {
-        false
-    }
-    fn hide_storage_statements(&self) -> bool {
-        false
-    }
-
-    fn no_generics<'a>(&'a self) -> Self::Reborrow<'a>;
-    fn set_generics<'a>(&'a self, generics: &'a GenericParams) -> Self::Reborrow<'a>;
-    fn set_current_type<'a>(&'a self, type_id: TypeDeclId) -> Self::Reborrow<'a>;
-    fn set_locals<'a>(&'a self, locals: &'a Locals) -> Self::Reborrow<'a>;
-    fn push_binder<'a>(&'a self, new_params: Cow<'a, GenericParams>) -> Self::Reborrow<'a>;
-    fn push_bound_regions<'a>(
-        &'a self,
-        regions: &'a IndexVec<RegionId, RegionParam>,
-    ) -> Self::Reborrow<'a> {
-        self.push_binder(Cow::Owned(GenericParams {
-            regions: regions.clone(),
-            ..Default::default()
-        }))
-    }
-    /// Return the depth of binders we're under.
-    fn binder_depth(&self) -> usize;
-
-    fn increase_indent<'a>(&'a self) -> Self::Reborrow<'a>;
-    fn reset_indent<'a>(&'a self) -> Self::Reborrow<'a>;
-    fn indent(&self) -> String;
-
-    fn format_local_id(&self, f: &mut fmt::Formatter<'_>, id: LocalId) -> fmt::Result;
-    fn format_bound_var<Id: TypeLevelVar>(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        var: DeBruijnVar<Id>,
-        var_prefix: &str,
-        fmt_var: impl Fn(&Id::Param) -> Option<String>,
-    ) -> fmt::Result;
-
-    fn format_method_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        method_id: TraitMethodId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.methods.get(method_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", method_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_type_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        type_id: AssocTypeId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.types.get(type_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", type_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_const_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        const_id: AssocConstId,
-    ) -> fmt::Result {
-        if let Some(translated) = self.get_crate()
-            && let Some(names) = translated.assoc_item_names.get(trait_id)
-            && let Some(name) = names.consts.get(const_id).copied()
-        {
-            write!(f, "{name}")
-        } else {
-            write!(f, "{}", const_id.to_pretty_string())
-        }
-    }
-    fn format_assoc_item_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        trait_id: TraitDeclId,
-        item_id: AssocItemId,
-    ) -> fmt::Result {
-        match item_id {
-            AssocItemId::Type(id) => self.format_assoc_type_name(f, trait_id, id),
-            AssocItemId::Method(id) => self.format_method_name(f, trait_id, id),
-            AssocItemId::Const(id) => self.format_assoc_const_name(f, trait_id, id),
-        }
-    }
-
-    fn format_enum_variant_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        variant_id: VariantId,
-    ) -> fmt::Result {
-        let variant = if let Some(translated) = self.get_crate()
-            && let Some(def) = translated.type_decls.get(type_id)
-        {
-            match &def.kind {
-                TypeDeclKind::Enum(variants) => &variants.get(variant_id).unwrap().name,
-                TypeDeclKind::Struct(..) | TypeDeclKind::Union(..) => "_",
-                TypeDeclKind::Opaque | TypeDeclKind::Alias(..) | TypeDeclKind::Error(..) => {
-                    &variant_id.to_pretty_string()
-                }
-            }
-        } else {
-            &variant_id.to_pretty_string()
-        };
-        write!(f, "{variant}")
-    }
-    fn format_current_variant_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        variant_id: VariantId,
-    ) -> fmt::Result;
-    fn format_enum_variant(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        variant_id: VariantId,
-    ) -> fmt::Result {
-        write!(f, "{}::", type_id.with_ctx(self))?;
-        self.format_enum_variant_name(f, type_id, variant_id)?;
-        Ok(())
-    }
-
-    fn format_field_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        type_id: TypeDeclId,
-        opt_variant_id: Option<VariantId>,
-        field_id: FieldId,
-    ) -> fmt::Result {
-        let field_name = if let Some(translated) = self.get_crate()
-            && let Some(def) = translated.type_decls.get(type_id)
-        {
-            match (&def.kind, opt_variant_id) {
-                (TypeDeclKind::Enum(variants), Some(variant_id)) => {
-                    Some(&variants[variant_id].fields[field_id].name)
-                }
-                (TypeDeclKind::Struct(fields) | TypeDeclKind::Union(fields), _) => {
-                    Some(&fields[field_id].name)
-                }
-                _ => None,
-            }
-        } else {
-            None
-        };
-        if let Some(field_name) = field_name {
-            write!(f, "{field_name}")
-        } else {
-            write!(f, "{field_id}")
-        }
-    }
-    fn format_current_field_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        _variant_id: VariantId,
-        field_id: FieldId,
-    ) -> fmt::Result;
 }
 
 /// Context for formatting.
@@ -205,138 +25,188 @@ pub struct FmtCtx<'a> {
     pub generics: BindingStack<Cow<'a, GenericParams>>,
     pub local_names: Option<Cow<'a, IndexVec<LocalId, String>>>,
     pub indent_level: usize,
+    pub line_prefix: &'a str,
 }
 
-impl<'c> AstFormatter for FmtCtx<'c> {
-    type Reborrow<'a>
-        = FmtCtx<'a>
-    where
-        Self: 'a;
+/// Where the printers write.
+/// Errors are handled implicitly to make the printer code simpler.
+pub struct Output<'a> {
+    out: &'a mut dyn fmt::Write,
+    result: fmt::Result,
+}
 
-    fn get_crate(&self) -> Option<&TranslatedCrate> {
+impl<'a> Output<'a> {
+    /// Writes the output of `print` into `out`.
+    pub fn write_into(
+        out: &'a mut dyn fmt::Write,
+        print: impl FnOnce(&mut Output<'_>),
+    ) -> fmt::Result {
+        let mut out = Output {
+            out,
+            result: Ok(()),
+        };
+        print(&mut out);
+        out.result
+    }
+
+    pub fn render(print: impl FnOnce(&mut Output<'_>)) -> String {
+        let mut text = String::new();
+        let _ = Output::write_into(&mut text, print);
+        text
+    }
+
+    pub fn write_str(&mut self, s: &str) {
+        if self.result.is_ok() {
+            self.result = self.out.write_str(s);
+        }
+    }
+
+    pub fn write_fmt(&mut self, args: fmt::Arguments<'_>) {
+        if self.result.is_ok() {
+            self.result = self.out.write_fmt(args);
+        }
+    }
+}
+
+impl<'c> FmtCtx<'c> {
+    pub fn get_crate(&self) -> Option<&'c TranslatedCrate> {
         self.translated
     }
 
-    fn include_layouts(&self) -> bool {
+    pub fn include_layouts(&self) -> bool {
         self.include_layouts
     }
-    fn include_safety(&self) -> bool {
+    pub fn include_safety(&self) -> bool {
         self.include_safety
     }
-    fn hide_storage_statements(&self) -> bool {
+    pub fn hide_storage_statements(&self) -> bool {
         self.hide_storage_statements
     }
 
-    fn no_generics<'a>(&'a self) -> Self::Reborrow<'a> {
+    pub fn no_generics<'a>(&'a self) -> FmtCtx<'a> {
         FmtCtx {
             generics: BindingStack::empty(),
             ..self.reborrow()
         }
     }
-    fn set_generics<'a>(&'a self, generics: &'a GenericParams) -> Self::Reborrow<'a> {
+    pub fn set_generics<'a>(&'a self, generics: &'a GenericParams) -> FmtCtx<'a> {
         FmtCtx {
             generics: BindingStack::new(Cow::Borrowed(generics)),
             ..self.reborrow()
         }
     }
-    fn set_current_type<'a>(&'a self, type_id: TypeDeclId) -> Self::Reborrow<'a> {
+    pub fn set_current_type<'a>(&'a self, type_id: TypeDeclId) -> FmtCtx<'a> {
         FmtCtx {
             current_type: Some(type_id),
             ..self.reborrow()
         }
     }
-    fn set_locals<'a>(&'a self, locals: &'a Locals) -> Self::Reborrow<'a> {
+    pub fn set_locals<'a>(&'a self, locals: &'a Locals) -> FmtCtx<'a> {
         FmtCtx {
             local_names: Some(Cow::Owned(compute_local_names(locals))),
             ..self.reborrow()
         }
     }
-    fn push_binder<'a>(&'a self, new_params: Cow<'a, GenericParams>) -> Self::Reborrow<'a> {
+    pub fn push_binder<'a>(&'a self, new_params: Cow<'a, GenericParams>) -> FmtCtx<'a> {
         let mut ret = self.reborrow();
         ret.generics.push(new_params);
         ret
     }
-    fn binder_depth(&self) -> usize {
+    pub fn push_bound_regions<'a>(
+        &'a self,
+        regions: &'a IndexVec<RegionId, RegionParam>,
+    ) -> FmtCtx<'a> {
+        self.push_binder(Cow::Owned(GenericParams {
+            regions: regions.clone(),
+            ..Default::default()
+        }))
+    }
+    /// The context inside the binder of `params`.
+    pub fn push_params<'a>(&'a self, params: &'a GenericParams) -> FmtCtx<'a> {
+        self.push_binder(Cow::Borrowed(params))
+    }
+    /// The context inside the binder of `params`, with all its parameters printed as `_`.
+    pub fn push_anonymized_params(&self, params: &GenericParams) -> FmtCtx<'_> {
+        let underscore = "_".to_string();
+        let params = GenericParams {
+            regions: params.regions.map_ref(|x| RegionParam {
+                name: Some(underscore.clone()),
+                ..*x
+            }),
+            types: params.types.map_ref(|x| TypeParam {
+                name: underscore.clone(),
+                ..*x
+            }),
+            const_generics: params.const_generics.map_ref(|x| ConstGenericParam {
+                name: underscore.clone(),
+                ty: x.ty.clone(),
+                index: x.index,
+            }),
+            trait_clauses: params.trait_clauses.clone(),
+            ..GenericParams::empty()
+        };
+        self.push_binder(Cow::Owned(params))
+    }
+    /// Return the depth of binders we're under.
+    pub fn binder_depth(&self) -> usize {
         self.generics.len()
     }
 
-    fn increase_indent<'a>(&'a self) -> Self::Reborrow<'a> {
+    pub fn increase_indent<'a>(&'a self) -> FmtCtx<'a> {
         FmtCtx {
             indent_level: self.indent_level + 1,
             ..self.reborrow()
         }
     }
-    fn reset_indent<'a>(&'a self) -> Self::Reborrow<'a> {
+
+    pub fn set_line_prefix<'a>(&'a self, line_prefix: &'a str) -> FmtCtx<'a> {
         FmtCtx {
-            indent_level: 0,
+            line_prefix,
             ..self.reborrow()
         }
     }
-    fn indent(&self) -> String {
-        TAB_INCR.repeat(self.indent_level)
-    }
 
-    fn format_local_id(&self, f: &mut fmt::Formatter<'_>, id: LocalId) -> fmt::Result {
-        if let Some(local_names) = &self.local_names {
-            write!(f, "{}", local_names[id])
-        } else {
-            write!(f, "_{id}")
+    /// Starts a new line in `out`, with the context's line prefix and current indentation.
+    pub fn newline(&self, out: &mut Output) {
+        out.write_str("\n");
+        out.write_str(self.line_prefix);
+        for _ in 0..self.indent_level {
+            out.write_str(TAB_INCR);
         }
     }
 
-    fn format_current_variant_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        variant_id: VariantId,
-    ) -> fmt::Result {
+    pub fn local_name(&self, id: LocalId) -> Option<&str> {
+        Some(&self.local_names.as_ref()?[id])
+    }
+
+    pub fn current_variant_name(&self, out: &mut Output, variant_id: VariantId) {
         match self.current_type {
-            Some(type_id) => self.format_enum_variant_name(f, type_id, variant_id),
-            None => write!(f, "{variant_id}"),
+            Some(type_id) => self.enum_variant_name(out, type_id, variant_id),
+            None => write!(out, "{variant_id}"),
         }
     }
 
-    fn format_current_field_name(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        variant_id: VariantId,
-        field_id: FieldId,
-    ) -> fmt::Result {
+    pub fn current_field_name(&self, out: &mut Output, variant_id: VariantId, field_id: FieldId) {
         match self.current_type {
-            Some(type_id) => self.format_field_name(f, type_id, Some(variant_id), field_id),
-            None => write!(f, "{field_id}"),
+            Some(type_id) => self.field_name(out, type_id, Some(variant_id), field_id),
+            None => write!(out, "{field_id}"),
         }
     }
 
-    fn format_bound_var<Id: TypeLevelVar>(
-        &self,
-        f: &mut fmt::Formatter<'_>,
+    /// The parameter that `var` refers to along with it's index and depth.
+    pub fn bound_param<'p, Id: Copy, Param>(
+        &'p self,
         var: DeBruijnVar<Id>,
-        var_prefix: &str,
-        fmt_var: impl Fn(&Id::Param) -> Option<String>,
-    ) -> fmt::Result {
+        find: impl Fn(&'p GenericParams, Id) -> Option<&'p Param>,
+    ) -> Option<(&'p Param, Id, usize)> {
         if self.generics.is_empty() {
-            return write!(f, "{var_prefix}{var}");
+            return None;
         }
-        match self.generics.get_var_with_outermost_free(var) {
-            None => write!(f, "missing({var_prefix}{var})"),
-            Some(v) => match fmt_var(v) {
-                Some(name) => write!(f, "{name}"),
-                None => {
-                    write!(f, "{var_prefix}")?;
-                    let (dbid, varid) = self.generics.as_bound_var_with_outermost_free(var);
-                    let depth = self.generics.depth().index() - dbid.index();
-                    if depth == 0 {
-                        write!(f, "{varid}")
-                    } else {
-                        write!(f, "{varid}_{depth}")
-                    }
-                }
-            },
-        }
+        let (dbid, varid) = self.generics.as_bound_var_with_outermost_free(var);
+        let param = find(self.generics.get(dbid)?, varid)?;
+        Some((param, varid, self.generics.depth().index() - dbid.index()))
     }
-}
 
-impl<'a> FmtCtx<'a> {
     pub fn new() -> Self {
         FmtCtx::default()
     }
@@ -375,7 +245,100 @@ impl<'a> FmtCtx<'a> {
             generics: self.generics.map_ref(|g| Cow::Borrowed(g.as_ref())),
             local_names: self.local_names.as_deref().map(Cow::Borrowed),
             indent_level: self.indent_level,
+            line_prefix: self.line_prefix,
         }
+    }
+
+    /// Writes `f(x)` for each element `x` of `xs`, separated by `sep`.
+    pub fn join_with<X>(
+        &self,
+        out: &mut Output,
+        xs: impl IntoIterator<Item = X>,
+        sep: &str,
+        f: impl Fn(&FmtCtx<'_>, &mut Output<'_>, X),
+    ) {
+        for (i, x) in xs.into_iter().enumerate() {
+            if i > 0 {
+                out.write_str(sep);
+            }
+            f(self, out, x);
+        }
+    }
+
+    pub fn list<'x, T: Pretty + ?Sized + 'x>(
+        &self,
+        out: &mut Output,
+        sep: &str,
+        xs: impl IntoIterator<Item = &'x T>,
+    ) {
+        self.join_with(out, xs, sep, |c, out, x| x.pretty(c, out))
+    }
+
+    /// Writes what `print` writes, as a Rust string literal.
+    pub fn quoted(&self, out: &mut Output, print: impl FnOnce(&FmtCtx, &mut Output)) {
+        let text = Output::render(|out| print(self, out));
+        write!(out, "{text:?}")
+    }
+}
+
+/// `x` in hexadecimal, e.g. `0x2a`.
+pub fn hex_byte(x: u8) -> String {
+    format!("{x:#04x}")
+}
+
+/// The character as it is written in a Rust character literal.
+pub fn escape_char(c: char) -> String {
+    c.escape_debug().to_string()
+}
+
+/// The string as it is written in a Rust string literal.
+pub fn escape_str(s: &str) -> String {
+    s.replace("\\", "\\\\").replace("\n", "\\n")
+}
+
+impl Pretty for str {
+    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+        out.write_str(self)
+    }
+}
+
+impl Pretty for String {
+    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+        out.write_str(self)
+    }
+}
+
+impl Pretty for () {
+    fn pretty(&self, _c: &FmtCtx, _out: &mut Output) {}
+}
+
+impl<T: Pretty + ?Sized> Pretty for &T {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        (**self).pretty(c, out)
+    }
+}
+
+/// Types that are printed by their `Display` impl.
+macro_rules! pretty_via_display {
+    ($($ty:ty),*) => {
+        $(impl Pretty for $ty {
+            fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+                write!(out, "{self}")
+            }
+        })*
+    };
+}
+pretty_via_display!(bool, char, u8, u16, u64, u128, usize, i128);
+
+impl Pretty for ustr::Ustr {
+    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+        out.write_str(self.as_str())
+    }
+}
+
+impl Pretty for from_rustc::LangItem {
+    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+        write!(out, "{self:?}")
     }
 }
 

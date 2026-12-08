@@ -39,8 +39,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::marker::Copy
@@ -501,7 +501,7 @@ fn neg(x: i32) -> i32
 
 // Full name: test_crate::E
 enum E {
-  A,
+    A,
 }
 
 // Full name: test_crate::transmute

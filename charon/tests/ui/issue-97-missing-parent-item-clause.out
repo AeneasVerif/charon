@@ -33,7 +33,7 @@ pub struct AVLTree<T>
 where
     TraitClause0: (T: Sized),
 {
-  x: T,
+    x: T,
 }
 
 // Full name: test_crate::{AVLTree<T>[TraitClause0]}::insert

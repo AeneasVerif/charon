@@ -4,8 +4,8 @@ struct () {}
 
 // Full name: test_crate::Pair::<&'_ u8, bool>
 struct Pair::<&'_ u8, bool> {
-  _0: &'_ u8,
-  _1: bool,
+    _0: &'_ u8,
+    _1: bool,
 }
 
 // Full name: test_crate::{impl Tr<u32> for Pair::<&'_ u8, bool>}::inherited::<u32, Pair::<&'_ u8, bool>>

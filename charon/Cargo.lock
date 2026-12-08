@@ -242,6 +242,7 @@ dependencies = [
  "anyhow",
  "assert_cmd",
  "bitflags",
+ "charon-pretty-macro",
  "clap",
  "convert_case",
  "crates_io_api",
@@ -297,6 +298,15 @@ dependencies = [
  "wait-timeout",
  "walkdir",
  "which",
+]
+
+[[package]]
+name = "charon-pretty-macro"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 1.0.109",
 ]
 
 [[package]]

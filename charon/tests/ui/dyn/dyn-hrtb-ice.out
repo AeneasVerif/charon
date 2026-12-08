@@ -70,7 +70,7 @@ pub trait Fn<Self, Args>
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::dyn_fn_arg
@@ -121,10 +121,10 @@ pub trait Obj<'a, Self>
 }
 
 struct test_crate::Obj::{vtable}<'a, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Obj<'a, V = Ty0>)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Obj<'a, V = Ty0>)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::f

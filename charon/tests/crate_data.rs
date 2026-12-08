@@ -1,7 +1,7 @@
 use charon_lib::ast::from_rustc;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::llbc_ast::*;
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use itertools::Itertools;
 use std::collections::HashMap;
 

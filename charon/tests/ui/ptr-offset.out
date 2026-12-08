@@ -35,8 +35,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::num::{isize}::checked_mul
@@ -47,8 +47,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::num::{usize}::overflowing_add_signed
@@ -61,7 +61,7 @@ pub fn panic_nounwind_fmt<'_0>(_1: Arguments<'_0>, _2: bool) -> !
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic
@@ -92,9 +92,9 @@ where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
 {
-  _0: A,
-  _1: B,
-  _2: C,
+    _0: A,
+    _1: B,
+    _2: C,
 }
 
 // Full name: core::ptr::const_ptr::{*const T}::offset::runtime_offset_nowrap::runtime

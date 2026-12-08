@@ -21,11 +21,11 @@ trait Feline<Self>
 }
 
 struct test_crate::Feline::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Feline)),
-  method_hunt: fn<'_0_1>(&'_0_1 (dyn Feline)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Feline)),
+    method_hunt: fn<'_0_1>(&'_0_1 (dyn Feline)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Pettable
@@ -37,11 +37,11 @@ trait Pettable<Self>
 }
 
 struct test_crate::Pettable::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Pettable)),
-  method_pet: fn<'_0_1>(&'_0_1 (dyn Pettable)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Pettable)),
+    method_pet: fn<'_0_1>(&'_0_1 (dyn Pettable)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Cat
@@ -55,13 +55,13 @@ trait Cat<Self>
 }
 
 struct test_crate::Cat::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Cat)),
-  method_meow: fn<'_0_1>(&'_0_1 (dyn Cat)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Feline::{vtable},
-  super_trait_2: &'static test_crate::Pettable::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Cat)),
+    method_meow: fn<'_0_1>(&'_0_1 (dyn Cat)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Feline::{vtable},
+    super_trait_2: &'static test_crate::Pettable::{vtable},
 }
 
 // Full name: test_crate::HouseCat

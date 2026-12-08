@@ -8,9 +8,9 @@ struct () {}
 pub unsafe auto trait Send<Self>
 
 struct core::marker::Send::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Send)),
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Send)),
 }
 
 // Full name: core::marker::Destruct

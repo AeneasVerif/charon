@@ -1,6 +1,6 @@
 // Full name: test_crate::Inner
 pub struct Inner {
-  x: u32,
+    x: u32,
 }
 
 

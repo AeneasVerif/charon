@@ -30,7 +30,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: (_,)::{impl Destruct for (A,)}::drop_glue

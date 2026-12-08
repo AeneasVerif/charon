@@ -31,8 +31,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::iter::traits::iterator::Iterator
@@ -126,20 +126,20 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::foo

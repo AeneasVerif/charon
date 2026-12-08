@@ -22,7 +22,7 @@ pub fn MAX() -> u32
 pub const MAX: u32 = MAX()
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic

@@ -11,12 +11,12 @@ pub fn drop::<NotCopy>(_1: NotCopy)
 = <opaque>
 
 struct (_,)::<u8> {
-  _0: u8,
+    _0: u8,
 }
 
 // Full name: test_crate::main::{closure}
 struct {closure} {
-  _0: NotCopy,
+    _0: NotCopy,
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u8,)> for {closure}}::call_once

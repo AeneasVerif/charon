@@ -31,8 +31,8 @@ pub opaque type Box::<(dyn Error)>
 // Full name: core::result::Result::<(), Box::<(dyn Error)>>
 #[diagnostic_item("Result")]
 pub enum Result::<(), Box::<(dyn Error)>> {
-  Ok { _0: () },
-  Err { _0: Box::<(dyn Error)> },
+    Ok { _0: () },
+    Err { _0: Box::<(dyn Error)> },
 }
 
 // Full name: std::env::Args

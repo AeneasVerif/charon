@@ -21,10 +21,10 @@ static {promoted_const}: [u8; 4usize] = [1u8, 0u8, 0u8, 0u8]
 
 // Full name: test_crate::U
 union U {
-  a: u32,
-  b: f64,
-  c: u8,
-  p: &'static u32,
+    a: u32,
+    b: f64,
+    c: u8,
+    p: &'static u32,
 }
 
 // Full name: test_crate::Z
@@ -47,8 +47,8 @@ static P2: U = RawMemory(&{promoted_const}[0], &{promoted_const}[1], &{promoted_
 
 // Full name: test_crate::Same
 union Same {
-  a: u32,
-  b: u32,
+    a: u32,
+    b: u32,
 }
 
 // Full name: test_crate::SAME

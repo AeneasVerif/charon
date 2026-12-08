@@ -59,8 +59,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: core::fmt::Debug
@@ -88,8 +88,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::marker::Copy
@@ -124,8 +124,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::panicking::panic_const::panic_const_add_overflow
@@ -136,9 +136,9 @@ pub fn panic_const_add_overflow() -> !
 
 // Full name: core::panicking::AssertKind
 pub enum AssertKind {
-  Eq,
-  Ne,
-  Match,
+    Eq,
+    Ne,
+    Match,
 }
 
 // Full name: core::panicking::assert_failed

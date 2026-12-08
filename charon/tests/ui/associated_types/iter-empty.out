@@ -81,7 +81,7 @@ struct Empty<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: [T; 0usize],
+    _0: [T; 0usize],
 }
 
 // Full name: test_crate::{impl Iter<T> for Empty<T>[TraitClause0]}::map

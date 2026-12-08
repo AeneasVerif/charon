@@ -21,7 +21,7 @@ pub trait Sized<Self>
 }
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::fmt::{Arguments<'a>}::from_str

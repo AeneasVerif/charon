@@ -39,8 +39,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 opaque type core::iter::traits::iterator::Iterator::{vtable}<Ty0>
@@ -94,8 +94,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: std::env::Args

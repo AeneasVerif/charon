@@ -1,9 +1,9 @@
 use crate::ast::*;
 use crate::errors::{ErrorCtx, Level};
-use crate::formatter::{FmtCtx, IntoFormatter};
+use crate::formatter::{FmtCtx, IntoFormatter, Output};
 use crate::llbc_ast;
 use crate::options::TranslateOptions;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use crate::register_error;
 use crate::transform::CowBox;
 use crate::ullbc_ast;
@@ -232,7 +232,7 @@ impl<'a> IntoFormatter for &'a TransformCtx {
 
 impl fmt::Display for TransformCtx {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        self.translated.fmt_with_ctx(&self.into_fmt(), f)
+        Output::write_into(f, |out| self.translated.pretty(&self.into_fmt(), out))
     }
 }
 

@@ -20,7 +20,7 @@ pub trait Copy<Self>
 
 // Full name: test_crate::S
 pub struct S {
-  x: u32,
+    x: u32,
 }
 
 // Full name: test_crate::{impl Clone for S}::clone

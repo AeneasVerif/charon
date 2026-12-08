@@ -30,8 +30,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 static test_crate::{promoted_const}: [u8; 4usize] = [1u8, 2u8, 3u8, 4u8]
@@ -48,7 +48,7 @@ struct test_crate::Sync<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl core::marker::Sync for test_crate::Sync<T>[TraitClause0]}

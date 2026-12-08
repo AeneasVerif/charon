@@ -45,9 +45,9 @@ pub trait Eq<Self>
 // Full name: core::cmp::Ordering
 #[lang_item(OrderingEnum)]
 pub enum Ordering {
-  Less,
-  Equal,
-  Greater,
+    Less,
+    Equal,
+    Greater,
 }
 
 // Full name: core::option::Option
@@ -57,8 +57,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::cmp::PartialOrd
@@ -323,8 +323,8 @@ fn access_mutable_static()
 
 // Full name: test_crate::Foo
 union Foo {
-  one: u64,
-  two: [u32; 2usize],
+    one: u64,
+    two: [u32; 2usize],
 }
 
 // Full name: test_crate::access_union_field

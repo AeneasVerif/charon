@@ -4,27 +4,27 @@
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<&'_ u32> {
-  None,
-  Some { _0: &'_ u32 },
+    None,
+    Some { _0: &'_ u32 },
 }
 
 struct () {}
 
 struct (_,)::<&'_ u32> {
-  _0: &'_ u32,
+    _0: &'_ u32,
 }
 
 struct (_, _, _)::<&'_ u32, &'_ u32, &'_ u32> {
-  _0: &'_ u32,
-  _1: &'_ u32,
-  _2: &'_ u32,
+    _0: &'_ u32,
+    _1: &'_ u32,
+    _2: &'_ u32,
 }
 
 struct test_crate::local_annotation::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 // Full name: test_crate::local_annotation::{impl Fn<()> for test_crate::local_annotation::{closure}<'a, '_1, '_2>}::call
@@ -134,14 +134,14 @@ struct test_crate::nested::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 struct test_crate::nested::{closure}<'a, '_1, '_2, '_3, '_4>
 where
     Outlives0: ('_4: '_3),
 {
-  _0: &'_3 &'_4 u32,
+    _0: &'_3 &'_4 u32,
 }
 
 // Full name: test_crate::nested::{impl Fn<()> for test_crate::nested::{closure}<'a, '_1, '_2, '_3, '_4>}::call
@@ -242,7 +242,7 @@ struct test_crate::enclosing_closure::{closure}<'a, '_1, '_2>
 where
     Outlives0: ('_2: '_1),
 {
-  _0: &'_1 &'_2 u32,
+    _0: &'_1 &'_2 u32,
 }
 
 // Full name: test_crate::enclosing_closure::{impl Fn<()> for test_crate::enclosing_closure::{closure}<'a, '_1, '_2>}::call
@@ -344,8 +344,8 @@ where
     Outlives0: ('_2: '_1),
     Outlives1: ('_4: '_3),
 {
-  _0: &'_1 &'_2 u32,
-  _1: &'_3 &'_4 u32,
+    _0: &'_1 &'_2 u32,
+    _1: &'_3 &'_4 u32,
 }
 
 struct test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4, 'inner, '_6, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14>
@@ -354,9 +354,9 @@ where
     Outlives1: ('_12: '_11),
     Outlives2: ('_14: '_13),
 {
-  _0: &'_9 &'_10 u32,
-  _1: &'_11 &'_12 u32,
-  _2: &'_13 &'_14 u32,
+    _0: &'_9 &'_10 u32,
+    _1: &'_11 &'_12 u32,
+    _2: &'_13 &'_14 u32,
 }
 
 // Full name: test_crate::mixed_regions::{impl Fn<()> for test_crate::mixed_regions::{closure}::<'_, u32><'late, '_1, '_2, '_3, '_4, 'inner, '_6, '_7, '_8, '_9, '_10, '_11, '_12, '_13, '_14>}::call::<'_, u32>

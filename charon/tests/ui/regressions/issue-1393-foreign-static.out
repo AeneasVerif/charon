@@ -31,7 +31,7 @@ pub static mut MUTABLE: u8 = MUTABLE()
 
 // Full name: issue_1393_foreign_static_aux::Wrapper
 pub struct Wrapper {
-  _0: *const u8,
+    _0: *const u8,
 }
 
 // Full name: issue_1393_foreign_static_aux::DANGLING
@@ -73,9 +73,9 @@ where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
 {
-  _0: A,
-  _1: B,
-  _2: C,
+    _0: A,
+    _1: B,
+    _2: C,
 }
 
 // Full name: test_crate::foo

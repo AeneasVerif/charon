@@ -53,11 +53,11 @@ pub trait FnOnce<Self, Args>
 }
 
 struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-  method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
+    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: core::ops::function::FnMut
@@ -74,12 +74,12 @@ pub trait FnMut<Self, Args>
 }
 
 struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
-  method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
+    method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::ops::function::Fn
@@ -96,12 +96,12 @@ pub trait Fn<Self, Args>
 }
 
 struct core::ops::function::Fn::{vtable}<Args, Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
-  method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
+    method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -110,7 +110,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: {impl FnOnce<(A,)> for fn(A) -> B}::{vtable_drop_shim}
@@ -387,8 +387,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: {impl FnOnce<(&'_0 A, &'_1 B)> for fn<'_0_1, '_1_1 where A: '_0_1, B: '_1_1, C: '_1_1, D: '_0_1>(&'_0_1 A, &'_1_1 B) -> (&'_1_1 C, &'_0_1 D)}::call_once
@@ -488,7 +488,7 @@ where
     TraitClause1: (T: Trait),
     Outlives0: (T: 'a),
 {
-  _0: &'a T,
+    _0: &'a T,
 }
 
 // Full name: {impl FnOnce<(Adt<'_0, A>[TraitClause2, TraitClause3],)> for fn<'_0_1 where A: '_0_1, B: '_0_1>(Adt<'_0_1, A>[TraitClause2, TraitClause3]) -> Adt<'_0_1, B>[TraitClause4, TraitClause5]}::call_once
@@ -967,7 +967,7 @@ pub fn test<'a>(x: &'a u32) -> &'a u32
 
 // Full name: test_crate::ConstAdt
 struct ConstAdt<const N : usize> {
-  _0: [u8; N],
+    _0: [u8; N],
 }
 
 // Full name: test_crate::const_identity
@@ -1061,7 +1061,7 @@ struct Plain<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::ignore_plain

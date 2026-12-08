@@ -78,8 +78,8 @@ pub trait Destruct::<&_ mut _><'_0, T0>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option<T> {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::marker::Destruct::<Option<&_ mut _>>

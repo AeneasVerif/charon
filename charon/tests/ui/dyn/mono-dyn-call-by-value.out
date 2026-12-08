@@ -68,7 +68,7 @@ pub fn alloc::boxed::{Box::<(), Global>}::new::<()>(_1: ()) -> Box::<(), Global>
 
 // Full name: test_crate::Foo::<()>
 struct Foo::<()> {
-  _0: (),
+    _0: (),
 }
 
 #[track_caller]
@@ -77,12 +77,12 @@ pub fn alloc::boxed::{Box::<Foo::<()>, Global>}::new::<Foo::<()>>(_1: Foo::<()>)
 = <opaque>
 
 struct test_crate::T::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  method_by_ref: *const (),
-  method_by_val: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    method_by_ref: *const (),
+    method_by_val: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::T
@@ -169,7 +169,7 @@ impl "impl_T_for_unit" T for () {
 
 // Full name: test_crate::Foo::<(dyn T)>
 struct Foo::<(dyn T)> {
-  _0: (dyn T),
+    _0: (dyn T),
 }
 
 // Full name: test_crate::main

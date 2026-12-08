@@ -1,7 +1,7 @@
 # Final LLBC before serialization:
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: test_crate::ret_str::{promoted_const}

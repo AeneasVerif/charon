@@ -68,8 +68,8 @@ struct (_, _)::<&_ mut _, _><'_0, T0, T1>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: &'_0 mut T0,
-  _1: T1,
+    _0: &'_0 mut T0,
+    _1: T1,
 }
 
 // Full name: core::marker::Destruct::<(&_ mut _, _)>

@@ -17,10 +17,10 @@ trait Base<Self>
 }
 
 struct test_crate::Base::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Base)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Base)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Alias
@@ -32,11 +32,11 @@ trait Alias<Self>
 }
 
 struct test_crate::Alias::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Base::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Base::{vtable},
 }
 
 // Full name: test_crate::Sub
@@ -48,11 +48,11 @@ trait Sub<Self>
 }
 
 struct test_crate::Sub::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Alias::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Alias::{vtable},
 }
 
 // Full name: test_crate::needs_alias

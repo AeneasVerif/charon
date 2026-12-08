@@ -72,8 +72,8 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
 {
-  Ok { _0: T },
-  Err { _0: E },
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: alloc::alloc::Global
@@ -91,7 +91,7 @@ where
 struct () {}
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::Manager
@@ -119,7 +119,7 @@ where
     TraitClause0: (M: Sized),
     TraitClause1: (M: Manager),
 {
-  Fn { _0: Box<(dyn for<'_0_2> Fn<(&'_0_2 mut TraitClause1::Type,), ImpliedClause1::ImpliedClause1::Output = Result<(), TraitClause1::Error>[{built_in impl Sized for ()}, TraitClause1::ImpliedClause2]> + 'static)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut TraitClause1::Type,), ImpliedClause1::ImpliedClause1::Output = Result<(), TraitClause1::Error>[{built_in impl Sized for ()}, TraitClause1::ImpliedClause2]> + 'static)}, {built_in impl Sized for Global}] },
+    Fn { _0: Box<(dyn for<'_0_2> Fn<(&'_0_2 mut TraitClause1::Type,), ImpliedClause1::ImpliedClause1::Output = Result<(), TraitClause1::Error>[{built_in impl Sized for ()}, TraitClause1::ImpliedClause2]> + 'static)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut TraitClause1::Type,), ImpliedClause1::ImpliedClause1::Output = Result<(), TraitClause1::Error>[{built_in impl Sized for ()}, TraitClause1::ImpliedClause2]> + 'static)}, {built_in impl Sized for Global}] },
 }
 
 

@@ -30,8 +30,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::Super
@@ -44,11 +44,11 @@ trait Super<Self, T>
 }
 
 struct test_crate::Super::{vtable}<T> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<T>)),
-  method_super_method: fn<'_0_1>(&'_0_1 (dyn Super<T>), T) -> i32,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<T>)),
+    method_super_method: fn<'_0_1>(&'_0_1 (dyn Super<T>), T) -> i32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Internal
@@ -62,11 +62,11 @@ trait Internal<Self>
 }
 
 struct test_crate::Internal::{vtable}<Ty0> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Internal<Internal = Ty0>)),
-  method_internal_method: fn<'_0_1>(&'_0_1 (dyn Internal<Internal = Ty0>)) -> Ty0,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Internal<Internal = Ty0>)),
+    method_internal_method: fn<'_0_1>(&'_0_1 (dyn Internal<Internal = Ty0>)) -> Ty0,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::Left
@@ -81,12 +81,12 @@ trait Left<Self>
 }
 
 struct test_crate::Left::{vtable}<Ty0, Ty1> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)),
-  method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)) -> Ty1,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)),
+    method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)) -> Ty1,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
 }
 
 // Full name: test_crate::Right
@@ -103,13 +103,13 @@ trait Right<Self, T>
 }
 
 struct test_crate::Right::{vtable}<T, Ty0, Ty1> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)),
-  method_right_method: fn<'_0_1>(&'_0_1 (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)) -> Ty1,
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
-  super_trait_2: &'static test_crate::Super::{vtable}<T>,
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)),
+    method_right_method: fn<'_0_1>(&'_0_1 (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)) -> Ty1,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
+    super_trait_2: &'static test_crate::Super::{vtable}<T>,
 }
 
 // Full name: test_crate::Join
@@ -124,13 +124,13 @@ trait Join<Self, T>
 }
 
 struct test_crate::Join::{vtable}<T, Ty0, Ty1, Ty2> {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)),
-  method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)) -> (Ty1, Ty2),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static test_crate::Left::{vtable}<Ty1, Ty0>,
-  super_trait_2: &'static test_crate::Right::{vtable}<T, Ty2, Ty0>,
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)),
+    method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)) -> (Ty1, Ty2),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static test_crate::Left::{vtable}<Ty1, Ty0>,
+    super_trait_2: &'static test_crate::Right::{vtable}<T, Ty2, Ty0>,
 }
 
 // Full name: test_crate::{impl Super<i32> for i32}::super_method

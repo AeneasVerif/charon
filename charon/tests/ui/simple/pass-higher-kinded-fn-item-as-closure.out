@@ -73,7 +73,7 @@ pub trait Fn<Self, Args, Self_Clause1_Clause1_Output>
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::flabada

@@ -192,7 +192,7 @@ struct MyPtr<T>
 where
     TraitClause0: (T: MetaSized),
 {
-  _0: Box<T>[TraitClause0, {built_in impl Sized for Global}],
+    _0: Box<T>[TraitClause0, {built_in impl Sized for Global}],
 }
 
 // Full name: test_crate::{impl CoercePointeeValidated for MyPtr<T>[TraitClause0]}

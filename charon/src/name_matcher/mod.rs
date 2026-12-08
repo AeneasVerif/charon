@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ast::*, formatter::IntoFormatter, pretty::FmtWithCtx};
+use crate::{ast::*, formatter::IntoFormatter, pretty::Pretty};
 
 mod parser;
 

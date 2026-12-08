@@ -34,7 +34,7 @@ pub struct Nested<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::{impl Bound for Nested<T>[TraitClause0]}
@@ -53,7 +53,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Bound),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::Parent

@@ -37,8 +37,8 @@ pub trait Copy<Self>
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option::<u8> {
-  None,
-  Some { _0: u8 },
+    None,
+    Some { _0: u8 },
 }
 
 // Full name: core::option::{impl Clone for Option::<u8>}

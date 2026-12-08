@@ -1,7 +1,7 @@
 //! Utilities to generate error reports about the external dependencies.
 use crate::ast::*;
 use crate::formatter::IntoFormatter;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 pub use annotate_snippets::Level;
 use itertools::Itertools;
 use petgraph::algo::dijkstra::dijkstra;

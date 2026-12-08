@@ -8,9 +8,9 @@ use std::{borrow::Cow, fmt::Display};
 use crate::{
     ast::*,
     errors::Level,
-    formatter::{AstFormatter, FmtCtx, IntoFormatter},
+    formatter::{FmtCtx, IntoFormatter, Output},
     ids::IndexVec,
-    pretty::FmtWithCtx,
+    pretty::Pretty,
     transform::utils::GenericsSource,
 };
 
@@ -314,20 +314,19 @@ impl TypeCheckVisitor<'_> {
         fmt
     }
 
-    fn zip_assert_match<'a, I, A, B, FmtA>(
-        &'a mut self,
+    fn zip_assert_match<I, A, B>(
+        &mut self,
         a: &IndexVec<I, A>,
         b: &IndexVec<I, B>,
-        a_fmt: &FmtA,
+        a_fmt: &FmtCtx,
         kind: &str,
         target: &GenericsSource,
         check_inner: impl Fn(&mut Self, &A, &B),
     ) -> ControlFlow<()>
     where
         I: Idx,
-        FmtA: AstFormatter,
-        A: FmtWithCtx<FmtA>,
-        B: FmtWithCtx<FmtCtx<'a>>,
+        A: Pretty,
+        B: Pretty,
     {
         if a.len() == b.len() {
             a.iter()
@@ -763,10 +762,10 @@ impl VisitAst for TypeCheckVisitor<'_> {
                 .methods
                 .iter_enumerated()
                 .map(|(id, _)| {
-                    std::fmt::from_fn(move |f| {
-                        write!(f, "- ")?;
-                        fmt1.format_method_name(f, tdecl.def_id, id)
-                    })
+                    format!(
+                        "- {}",
+                        Output::render(|out| fmt1.method_name(out, tdecl.def_id, id))
+                    )
                 })
                 .join("\n");
             self.error(format!(

@@ -20,8 +20,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::HasLifetimeAssoc
@@ -109,7 +109,7 @@ where
     TraitClause0: (B: Sized),
     TraitClause1: (B: HasLifetimeAssoc<'a>),
 {
-  _0: TraitClause1::Assoc,
+    _0: TraitClause1::Assoc,
 }
 
 // Full name: test_crate::AdtFnAlias

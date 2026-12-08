@@ -38,8 +38,8 @@ static test_crate::{promoted_const#6}: MaybeUninit<[u8; 16usize]>[{built_in impl
 
 // Full name: test_crate::S
 struct S {
-  a: u8,
-  b: u64,
+    a: u8,
+    b: u64,
 }
 
 // Full name: test_crate::U8

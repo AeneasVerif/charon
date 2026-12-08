@@ -193,8 +193,8 @@ pub enum Option::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  None,
-  Some { _0: &'_0 mut T0 },
+    None,
+    Some { _0: &'_0 mut T0 },
 }
 
 // Full name: core::marker::Destruct::<Option::<&_ mut _><_, _>[TraitClause0]>
@@ -215,8 +215,8 @@ where
     TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
     TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
-  None,
-  Some { _0: Option::<&_ mut _><'_0, T0>[TraitClause1] },
+    None,
+    Some { _0: Option::<&_ mut _><'_0, T0>[TraitClause1] },
 }
 
 // Full name: core::marker::Destruct::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
@@ -260,8 +260,8 @@ pub enum Option<T>
 where
     TraitClause0: (T: Sized),
 {
-  None,
-  Some { _0: T },
+    None,
+    Some { _0: T },
 }
 
 // Full name: core::option::Option::<&_ mut &_ mut _>
@@ -271,8 +271,8 @@ pub enum Option::<&_ mut &_ mut _><'_0, '_1, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut &_ mut _><'_0, '_1>),
 {
-  None,
-  Some { _0: &'_0 mut &'_1 mut T0 },
+    None,
+    Some { _0: &'_0 mut &'_1 mut T0 },
 }
 
 // Full name: test_crate::Iter
@@ -281,8 +281,8 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
-  head: &'a mut T,
-  tail: Option::<&_ mut _><'a, T>[{built_in impl Sized::<&_ mut _><'a> for T}],
+    head: &'a mut T,
+    tail: Option::<&_ mut _><'a, T>[{built_in impl Sized::<&_ mut _><'a> for T}],
 }
 
 // Full name: core::option::Option::<Iter<_, _>[TraitClause1]>
@@ -294,8 +294,8 @@ where
     TraitClause1: (T0: Sized),
     Outlives0: (T0: '_0),
 {
-  None,
-  Some { _0: Iter<'_0, T0>[TraitClause1] },
+    None,
+    Some { _0: Iter<'_0, T0>[TraitClause1] },
 }
 
 // Full name: test_crate::IterWrapper
@@ -304,7 +304,7 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
-  _0: Iter<'a, T>[TraitClause0],
+    _0: Iter<'a, T>[TraitClause0],
 }
 
 // Full name: core::option::Option::<IterWrapper<_, _>[TraitClause1]>
@@ -316,12 +316,12 @@ where
     TraitClause1: (T0: Sized),
     Outlives0: (T0: '_0),
 {
-  None,
-  Some { _0: IterWrapper<'_0, T0>[TraitClause1] },
+    None,
+    Some { _0: IterWrapper<'_0, T0>[TraitClause1] },
 }
 
 struct (_,)<A> {
-  _0: A,
+    _0: A,
 }
 
 // Full name: core::option::{Option<T>[TraitClause0]}::map
@@ -817,7 +817,7 @@ struct Foo1<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: T,
+    _0: T,
 }
 
 // Full name: test_crate::Foo1::<&_ mut _>
@@ -825,7 +825,7 @@ struct Foo1::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: &'_0 mut T0,
+    _0: &'_0 mut T0,
 }
 
 // Full name: test_crate::Foo2
@@ -833,7 +833,7 @@ struct Foo2<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: Foo1<T>[TraitClause0],
+    _0: Foo1<T>[TraitClause0],
 }
 
 // Full name: test_crate::Foo2::<&_ mut _>
@@ -841,7 +841,7 @@ struct Foo2::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: Foo1::<&_ mut _><'_0, T0>[TraitClause0],
+    _0: Foo1::<&_ mut _><'_0, T0>[TraitClause0],
 }
 
 // Full name: test_crate::Foo3
@@ -849,7 +849,7 @@ struct Foo3<T>
 where
     TraitClause0: (T: Sized),
 {
-  _0: Foo2<T>[TraitClause0],
+    _0: Foo2<T>[TraitClause0],
 }
 
 // Full name: test_crate::Foo3::<&_ mut _>
@@ -857,7 +857,7 @@ struct Foo3::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: Foo2::<&_ mut _><'_0, T0>[TraitClause0],
+    _0: Foo2::<&_ mut _><'_0, T0>[TraitClause0],
 }
 
 // Full name: test_crate::use_foo
@@ -879,9 +879,9 @@ where
     TraitClause1: (B: Sized),
     TraitClause2: (C: Sized),
 {
-  _0: A,
-  _1: B,
-  _2: C,
+    _0: A,
+    _1: B,
+    _2: C,
 }
 
 // Full name: test_crate::Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]>
@@ -892,9 +892,9 @@ where
     TraitClause2: (T2: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_2>[TraitClause3]),
     TraitClause3: (T2: Sized::<&_ mut _><'_2>),
 {
-  _0: T0,
-  _1: &'_0 mut &'_1 mut T1,
-  _2: Option::<&_ mut _><'_2, T2>[TraitClause3],
+    _0: T0,
+    _1: &'_0 mut &'_1 mut T1,
+    _2: Option::<&_ mut _><'_2, T2>[TraitClause3],
 }
 
 // Full name: test_crate::Example
@@ -927,8 +927,8 @@ enum List<T>
 where
     TraitClause0: (T: Sized),
 {
-  Nil,
-  Cons { _0: ListNode<T>[TraitClause0] },
+    Nil,
+    Cons { _0: ListNode<T>[TraitClause0] },
 }
 
 // Full name: test_crate::ListNode
@@ -936,8 +936,8 @@ struct ListNode<T>
 where
     TraitClause0: (T: Sized),
 {
-  val: T,
-  next: Box<List<T>[TraitClause0]>[{built_in impl MetaSized for List<T>[TraitClause0]}, {built_in impl Sized for Global}],
+    val: T,
+    next: Box<List<T>[TraitClause0]>[{built_in impl MetaSized for List<T>[TraitClause0]}, {built_in impl Sized for Global}],
 }
 
 // Full name: test_crate::List::<&_ mut _>
@@ -945,8 +945,8 @@ enum List::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  Nil,
-  Cons { _0: ListNode::<&_ mut _><'_0, T0>[TraitClause0] },
+    Nil,
+    Cons { _0: ListNode::<&_ mut _><'_0, T0>[TraitClause0] },
 }
 
 // Full name: test_crate::ListNode::<&_ mut _>
@@ -954,8 +954,8 @@ struct ListNode::<&_ mut _><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  val: &'_0 mut T0,
-  next: Box::<List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>[{built_in impl MetaSized::<List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0] for T0}, {built_in impl Sized for Global}, TraitClause0],
+    val: &'_0 mut T0,
+    next: Box::<List::<&_ mut _><_, _>[TraitClause2]><'_0, T0>[{built_in impl MetaSized::<List::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0] for T0}, {built_in impl Sized for Global}, TraitClause0],
 }
 
 // Full name: test_crate::use_list_mut
@@ -978,8 +978,8 @@ where
     TraitClause0: (T0: Sized::<&_ mut _><'_1>),
     Outlives0: (&'_1 mut T0: '_0),
 {
-  head: &'_0 mut &'_1 mut T0,
-  tail: Option::<&_ mut &_ mut _><'_0, '_1, T0>[{built_in impl Sized::<&_ mut &_ mut _><'_0, '_1> for T0}],
+    head: &'_0 mut &'_1 mut T0,
+    tail: Option::<&_ mut &_ mut _><'_0, '_1, T0>[{built_in impl Sized::<&_ mut &_ mut _><'_0, '_1> for T0}],
 }
 
 // Full name: test_crate::use_iter
@@ -1033,7 +1033,7 @@ struct ArrayWrapper<T, const N : usize>
 where
     TraitClause0: (T: Sized),
 {
-  _0: [T; N],
+    _0: [T; N],
 }
 
 // Full name: test_crate::ArrayWrapper::<&_ mut _, 1usize>
@@ -1041,7 +1041,7 @@ struct ArrayWrapper::<&_ mut _, 1usize><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: [&'_0 mut T0; 1usize],
+    _0: [&'_0 mut T0; 1usize],
 }
 
 // Full name: test_crate::ArrayWrapper::<&_ mut _, 2usize>
@@ -1049,7 +1049,7 @@ struct ArrayWrapper::<&_ mut _, 2usize><'_0, T0>
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-  _0: [&'_0 mut T0; 2usize],
+    _0: [&'_0 mut T0; 2usize],
 }
 
 // Full name: test_crate::use_const_generic

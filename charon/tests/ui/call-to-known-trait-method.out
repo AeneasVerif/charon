@@ -92,8 +92,8 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::Struct
@@ -101,7 +101,7 @@ struct Struct<A>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
+    _0: A,
 }
 
 // Full name: test_crate::{impl Default for Struct<A>[TraitClause0]}::default

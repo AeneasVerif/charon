@@ -106,7 +106,7 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: 'a),
 {
-  _0: &'a T,
+    _0: &'a T,
 }
 
 // Full name: test_crate::substituted_type

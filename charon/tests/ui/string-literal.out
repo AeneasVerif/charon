@@ -40,7 +40,7 @@ where
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 pub const test_crate::FOO::{promoted_const}: str = "hello" with_metadata(5usize)

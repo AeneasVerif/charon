@@ -74,7 +74,7 @@ pub fn panic_fmt<'_0>(_1: Arguments<'_0>) -> !
 = <opaque>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::panicking::panic

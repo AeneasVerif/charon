@@ -56,9 +56,9 @@ where
 
 // Full name: test_crate::Foo
 struct Foo {
-  x: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
-  y: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
-  z: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
+    x: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
+    y: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
+    z: Box<u32>[{built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
 }
 
 // Full name: test_crate::foo

@@ -12,7 +12,7 @@ pub trait Clone<Self>
 pub opaque type Arguments<'a>
 
 struct str {
-  _0: [u8],
+    _0: [u8],
 }
 
 // Full name: core::fmt::{Arguments<'a>}::from_str

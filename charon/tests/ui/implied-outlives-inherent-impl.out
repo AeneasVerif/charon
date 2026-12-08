@@ -7,7 +7,7 @@ pub struct Foo<'a, 'b>
 where
     Outlives0: ('b: 'a),
 {
-  _0: &'a &'b u32,
+    _0: &'a &'b u32,
 }
 
 // Full name: test_crate::{Foo<'a, 'b>}::shorten

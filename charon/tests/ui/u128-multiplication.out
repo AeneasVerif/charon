@@ -110,8 +110,8 @@ impl "impl_Clone_for_u128" Clone for u128 {
 }
 
 struct (_, _)<A, B> {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: core::num::{u64}::MAX

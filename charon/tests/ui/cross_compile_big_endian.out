@@ -43,8 +43,8 @@ const S: [u8; 16usize] = S()
 
 // Full name: test_crate::HasBEDiscr
 enum HasBEDiscr {
-  First,
-  Second,
+    First,
+    Second,
 }
 
 // Full name: test_crate::main

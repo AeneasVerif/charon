@@ -3,7 +3,7 @@
 struct () {}
 
 struct (_,)::<i32> {
-  _0: i32,
+    _0: i32,
 }
 
 // Full name: test_crate::plain

@@ -18,8 +18,8 @@ struct () {}
 
 // Full name: test_crate::A
 struct A<mut 'a, 'b> {
-  x: &'a mut u32,
-  y: &'b u32,
+    x: &'a mut u32,
+    y: &'b u32,
 }
 
 // Full name: test_crate::choose

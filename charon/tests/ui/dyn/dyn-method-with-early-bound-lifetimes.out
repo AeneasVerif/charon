@@ -18,11 +18,11 @@ trait Trait<Self>
 }
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-  method_foo: fn<'_0_1>(&'_0_1 (dyn Trait)),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    method_foo: fn<'_0_1>(&'_0_1 (dyn Trait)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::foo

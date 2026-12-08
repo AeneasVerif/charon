@@ -15,7 +15,7 @@ use crate::{
     errors::{Error, ErrorContext},
     formatter::{FmtCtx, IntoFormatter},
     ids::Generator,
-    pretty::FmtWithCtx,
+    pretty::Pretty,
     ullbc_ast::{BlockId, START_BLOCK_ID},
 };
 use intrinsics::FunctionBuilder;

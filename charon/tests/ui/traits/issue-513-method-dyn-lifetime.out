@@ -6,9 +6,9 @@ struct () {}
 trait Trait<Self>
 
 struct test_crate::Trait::{vtable} {
-  size: usize,
-  align: usize,
-  drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
 }
 
 // Full name: test_crate::Use

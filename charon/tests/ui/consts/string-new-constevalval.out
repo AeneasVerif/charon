@@ -8,14 +8,14 @@ where
     TraitClause1: (A: Sized),
     TraitClause2: (A: Allocator),
 {
-  buf: RawVec<T, A>[TraitClause0, TraitClause1, TraitClause2],
-  len: usize,
+    buf: RawVec<T, A>[TraitClause0, TraitClause1, TraitClause2],
+    len: usize,
 }
 
 // Full name: alloc::string::String
 #[lang_item(String)]
 pub struct String {
-  vec: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global],
+    vec: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, impl_Allocator_for_Global],
 }
 
 struct () {}

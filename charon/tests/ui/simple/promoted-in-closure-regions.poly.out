@@ -20,13 +20,13 @@ struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
 {
-  _0: A,
-  _1: B,
+    _0: A,
+    _1: B,
 }
 
 // Full name: test_crate::foo::{closure}
 struct {closure}<'a, '_1, '_2, '_3> {
-  _0: &'_3 u8,
+    _0: &'_3 u8,
 }
 
 // Full name: test_crate::foo

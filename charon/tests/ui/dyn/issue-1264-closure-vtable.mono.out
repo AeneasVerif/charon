@@ -51,11 +51,11 @@ pub trait Drop<Self>
 }
 
 struct core::ops::function::FnOnce::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  method_call_once: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    method_call_once: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: core::ops::function::FnOnce
@@ -70,12 +70,12 @@ pub trait FnOnce<Self, Args>
 }
 
 struct core::ops::function::FnMut::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  method_call_mut: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnOnce::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    method_call_mut: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::ops::function::FnOnce::{vtable},
 }
 
 // Full name: core::ops::function::FnMut
@@ -91,12 +91,12 @@ pub trait FnMut<Self, Args>
 }
 
 struct core::ops::function::Fn::{vtable} {
-  size: usize,
-  align: usize,
-  drop: *const (),
-  method_call: *const (),
-  super_trait_0: &'static core::marker::MetaSized::{vtable},
-  super_trait_1: &'static core::ops::function::FnMut::{vtable},
+    size: usize,
+    align: usize,
+    drop: *const (),
+    method_call: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    super_trait_1: &'static core::ops::function::FnMut::{vtable},
 }
 
 // Full name: core::ops::function::Fn
@@ -154,11 +154,11 @@ unsafe fn {impl Destruct for Box::<test_crate::wrap::{closure}::<u32>>}::drop_gl
 
 // Full name: test_crate::Droppable
 struct Droppable {
-  _0: u32,
+    _0: u32,
 }
 
 struct test_crate::main::{closure#2} {
-  _0: Droppable,
+    _0: Droppable,
 }
 
 #[track_caller]
@@ -167,7 +167,7 @@ pub fn alloc::boxed::{Box::<test_crate::main::{closure#2}>}::new::<test_crate::m
 = <opaque>
 
 struct test_crate::wrap::{closure}::<u32> {
-  _0: u32,
+    _0: u32,
 }
 
 #[track_caller]
@@ -176,11 +176,11 @@ pub fn alloc::boxed::{Box::<test_crate::wrap::{closure}::<u32>>}::new::<test_cra
 = <opaque>
 
 struct (_,)::<&'_ u32> {
-  _0: &'_ u32,
+    _0: &'_ u32,
 }
 
 struct (_,)::<u32> {
-  _0: u32,
+    _0: u32,
 }
 
 // Full name: test_crate::{impl Drop for Droppable}::drop
@@ -620,7 +620,7 @@ impl "impl_FnOnce_unit_for_closure" FnOnce<()> for test_crate::main::{closure#2}
 }
 
 struct test_crate::main::{closure#1}<'_0> {
-  _0: &'_0 u32,
+    _0: &'_0 u32,
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
