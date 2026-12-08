@@ -10,7 +10,7 @@
 //! - accessing the fields of `FmtCtx`
 //! - `format!`/`write!`
 //!
-//! If these are absolutely needed, add a function to `print/prim.rs`; this function then becomes
+//! If these are absolutely needed, add a function to `formatter.rs`; this function then becomes
 //! a printing primitive, that needs a handwritten implementation in the languages we compile the
 //! printer to.
 use crate::{
@@ -18,10 +18,7 @@ use crate::{
     formatter::*,
     ids::{Idx, IndexVec},
     llbc_ast::{self as llbc, *},
-    pretty::print::{
-        Pretty, pretty,
-        prim::{escape_char, escape_str, hex_byte},
-    },
+    pretty::print::{Pretty, pretty},
     transform::utils::GenericsSource,
     ullbc_ast::{self as ullbc, *},
 };
