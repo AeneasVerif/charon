@@ -1,0 +1,219 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+opaque type core::error::Error::{vtable}
+
+// Full name: core::error::Error
+#[diagnostic_item("Error")]
+pub trait Error<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Debug)
+    proof ImpliedClause2: (Self: Display)
+    vtable: core::error::Error::{vtable}
+}
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::iter::sources::once::Once
+#[diagnostic_item("IterOnce")]
+pub opaque type Once<T>
+where
+    TraitClause0: (T: Sized),
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+  None,
+  Some { _0: T },
+}
+
+opaque type core::iter::traits::iterator::Iterator::{vtable}<Ty0>
+
+// Full name: core::iter::traits::iterator::Iterator
+#[lang_item(Iterator)]
+#[diagnostic_item("Iterator")]
+pub trait Iterator<Self, Self_Item>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self_Item: Sized)
+    fn next<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self_Item>
+}
+
+// Full name: core::iter::sources::once::{impl Iterator<T> for Once<T>[TraitClause0]}::next
+pub fn impl_Iterator_for_Once::next<'_0, T>(_1: &'_0 mut Once<T>[TraitClause0]) -> Option<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+struct () {}
+
+// Full name: core::iter::sources::once::{impl Iterator<T> for Once<T>[TraitClause0]}::{vtable}
+vtable impl_Iterator_for_Once::{vtable}<T>: core::iter::traits::iterator::Iterator::{vtable}<T>
+where
+    TraitClause0: (T: Sized),
+ = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::iter::sources::once::{impl Iterator<T> for Once<T>[TraitClause0]}
+impl<T> "impl_Iterator_for_Once" Iterator<T> for Once<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (Once<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Once<T>[TraitClause0]}
+    proof ImpliedClause1: (T: Sized) = TraitClause0
+    fn next<'_0_1> = impl_Iterator_for_Once::next<'_0_1, T>[TraitClause0]
+    vtable: impl_Iterator_for_Once::{vtable}<T>[TraitClause0]
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: core::result::Result
+#[diagnostic_item("Result")]
+pub enum Result<T, E>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (E: Sized),
+{
+  Ok { _0: T },
+  Err { _0: E },
+}
+
+// Full name: std::env::Args
+pub opaque type Args
+
+// Full name: std::env::Args::{impl Destruct for Args}::drop_glue
+unsafe fn drop_glue<'_0>(_1: &'_0 mut Args)
+= <opaque>
+
+// Full name: std::env::args
+pub fn args() -> Args
+= <opaque>
+
+// Full name: alloc::string::String
+#[lang_item(String)]
+pub opaque type String
+
+// Full name: std::env::{impl Iterator<String> for Args}::next
+pub fn impl_Iterator_String_for_Args::next<'_0>(_1: &'_0 mut Args) -> Option<String>[{built_in impl Sized for String}]
+= <opaque>
+
+// Full name: std::env::{impl Iterator<String> for Args}::{vtable}
+vtable impl_Iterator_String_for_Args::{vtable}: core::iter::traits::iterator::Iterator::{vtable}<String> = Opaque(VTable was chosen to be opaque)
+
+// Full name: std::env::{impl Iterator<String> for Args}
+impl "impl_Iterator_String_for_Args" Iterator<String> for Args {
+    proof ImpliedClause0: (Args: MetaSized) = {built_in impl MetaSized for Args}
+    proof ImpliedClause1: (String: Sized) = {built_in impl Sized for String}
+    fn next<'_0_1> = impl_Iterator_String_for_Args::next<'_0_1>
+    vtable: impl_Iterator_String_for_Args::{vtable}
+}
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::boxed::Box
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box<T>
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (type_error("removed allocator parameter"): Sized),
+
+// Full name: test_crate::main_my
+pub fn main_my<'_0>(_args: &'_0 mut (dyn Iterator<String> + '_0)) -> Result<(), Box<(dyn Error + 'static)>[{built_in impl MetaSized for (dyn Error + 'static)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Error + 'static)>[{built_in impl MetaSized for (dyn Error + 'static)}, {built_in impl Sized for Global}]}]
+{
+    let mut _0: Result<(), Box<(dyn Error + '36)>[{built_in impl MetaSized for (dyn Error + '38)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Error + '45)>[{built_in impl MetaSized for (dyn Error + '47)}, {built_in impl Sized for Global}]}]; // return
+    let _args: &'51 mut (dyn Iterator<String> + '52); // arg #1
+    let mut _2: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = ()
+    _0 = Result::Ok { _0: move _2 }
+    storage_dead(_2)
+    storage_dead(_args)
+    return
+}
+
+// Full name: test_crate::main
+fn main() -> Result<(), Box<(dyn Error + 'static)>[{built_in impl MetaSized for (dyn Error + 'static)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Error + 'static)>[{built_in impl MetaSized for (dyn Error + 'static)}, {built_in impl Sized for Global}]}]
+{
+    let mut _0: Result<(), Box<(dyn Error + '36)>[{built_in impl MetaSized for (dyn Error + '38)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Error + '45)>[{built_in impl MetaSized for (dyn Error + '47)}, {built_in impl Sized for Global}]}]; // return
+    let mut _1: &'51 mut (dyn Iterator<String> + '52); // anonymous local
+    let mut _2: &'54 mut Args; // anonymous local
+    let mut _3: &'55 mut Args; // anonymous local
+    let mut _4: Args; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = args()
+    ↳⚡ unwind_continue
+    _3 = &mut _4
+    _2 = &mut (*_3)
+    _1 = unsize_cast<&'56 mut (dyn Iterator<String> + '57), &impl_Iterator_String_for_Args::{vtable}>(move _2)
+    storage_dead(_2)
+    _0 = main_my<'61>(move _1)
+    ↳⚡ conditional_drop[drop_glue<'62>] _4
+        ↳⚡ unwind_terminate(in_cleanup)
+        unwind_continue
+    storage_dead(_1)
+    conditional_drop[drop_glue<'63>] _4
+    ↳⚡ unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    return
+}
+
+// Full name: test_crate::generic
+pub fn generic<'_0, T>(iter: &'_0 mut Once<T>[TraitClause0]) -> &'_0 mut (dyn Iterator<T> + '_0)
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: &'3 mut (dyn Iterator<T> + '4); // return
+    let iter: &'6 mut Once<T>[TraitClause0]; // arg #1
+    let mut _2: &'7 mut (dyn Iterator<T> + '8); // anonymous local
+    let mut _3: &'9 mut (dyn Iterator<T> + '10); // anonymous local
+    let mut _4: &'11 mut Once<T>[TraitClause0]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &mut (*iter)
+    _3 = unsize_cast<&'12 mut (dyn Iterator<T> + '13), &impl_Iterator_for_Once::{vtable}<T>[TraitClause0]>(move _4)
+    storage_dead(_4)
+    _2 = &mut (*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'15 mut (dyn Iterator<T> + '16),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(iter)
+    return
+}
+
+
+

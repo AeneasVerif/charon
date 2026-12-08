@@ -1387,7 +1387,7 @@ impl VisitAstMut for UpdateItemBody<'_> {
 
     fn enter_global_source(&mut self, kind: &mut GlobalSource) {
         match kind {
-            GlobalSource::Normal | GlobalSource::VTableInstance { .. } => {}
+            GlobalSource::Normal | GlobalSource::VTableInstance { impl_ref: None, .. } => {}
             // Inside trait default values, the implicit `Self` clause is the first clause.
             GlobalSource::TraitDefault { trait_ref, .. } => self.process_trait_decl_ref(
                 trait_ref,
@@ -1398,6 +1398,11 @@ impl VisitAstMut for UpdateItemBody<'_> {
             ),
             GlobalSource::TraitImpl {
                 impl_ref,
+                trait_ref,
+                ..
+            }
+            | GlobalSource::VTableInstance {
+                impl_ref: Some(impl_ref),
                 trait_ref,
                 ..
             } => self.process_trait_decl_ref(trait_ref, TraitRefKind::TraitImpl(impl_ref.clone())),
