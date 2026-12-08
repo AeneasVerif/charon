@@ -77,6 +77,25 @@ Guidance for AI agents working on Charon.
 - Keep algorithmic complexity under control: generally avoid iterating over the whole crate or
   a whole body too many times.
 
+## Writing Useful Comments
+
+This repo has a high bar for the quality of comments and documentation. It's of course hard to put
+into words what makes a good comment, but if I were to try I'd say: a good comment answers
+a question the reader might be asking themselves. Examples of such questions:
+- What about the world/compiler/etc made us decide to do this?
+- Why are we doing this here instead of where I'd expect it?
+- What is being done here?
+- How do I read/get to understand this code?
+
+Non-exhaustive of course, but hopefully inspiring! Don't take it as a hint to try and preempt all
+questions though: while I've found LLMs typically write unhelpful comments, y'all are decent at
+knowing when a comment is needed. In this repo, I'd say err a little bit on the side of not adding
+one.
+
+Final thought: knowing what the reader may wonder requires deciding what kind of reader we're
+writing for. This can depend a lot on which part of the codebase we're in; I don't have good advice
+for this yet.
+
 ## Testing
 
 - Every fix should have a reproducer whenever feasible. The test suite is quite flexible, use it.
