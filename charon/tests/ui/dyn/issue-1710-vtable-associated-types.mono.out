@@ -1,0 +1,111 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+opaque type core::iter::traits::iterator::Iterator::{vtable}
+
+// Full name: core::iter::traits::iterator::Iterator
+#[lang_item(Iterator)]
+#[diagnostic_item("Iterator")]
+pub trait Iterator<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: core::iter::traits::iterator::Iterator::{vtable}
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+struct () {}
+
+// Full name: alloc::boxed::Box::<(dyn Error)>
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box::<(dyn Error)>
+
+// Full name: core::result::Result::<(), Box::<(dyn Error)>>
+#[diagnostic_item("Result")]
+pub enum Result::<(), Box::<(dyn Error)>> {
+  Ok { _0: () },
+  Err { _0: Box::<(dyn Error)> },
+}
+
+// Full name: std::env::Args
+pub opaque type Args
+
+// Full name: std::env::Args::{impl Destruct for Args}::drop_glue
+unsafe fn drop_glue<'_0>(_1: &'_0 mut Args)
+= <opaque>
+
+// Full name: std::env::args
+pub fn args() -> Args
+= <opaque>
+
+// Full name: std::env::{impl Iterator for Args}::{vtable}
+vtable impl_Iterator_for_Args::{vtable}: core::iter::traits::iterator::Iterator::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: std::env::{impl Iterator for Args}
+impl "impl_Iterator_for_Args" Iterator for Args {
+    proof ImpliedClause0: (Args: MetaSized) = {built_in impl MetaSized for Args}
+    vtable: impl_Iterator_for_Args::{vtable}
+}
+
+// Full name: alloc::string::String
+#[lang_item(String)]
+pub opaque type String
+
+// Full name: test_crate::main_my
+pub fn main_my<'_0>(_args: &'_0 mut (dyn Iterator<Item = String> + '_0)) -> Result::<(), Box::<(dyn Error)>>
+{
+    let mut _0: Result::<(), Box::<(dyn Error)>>; // return
+    let _args: &'3 mut (dyn Iterator<Item = String> + '4); // arg #1
+    let mut _2: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = ()
+    _0 = Result::<(), Box::<(dyn Error)>>::Ok { _0: move _2 }
+    storage_dead(_2)
+    storage_dead(_args)
+    return
+}
+
+// Full name: test_crate::main
+fn main() -> Result::<(), Box::<(dyn Error)>>
+{
+    let mut _0: Result::<(), Box::<(dyn Error)>>; // return
+    let mut _1: &'3 mut (dyn Iterator<Item = String> + '4); // anonymous local
+    let mut _2: &'6 mut Args; // anonymous local
+    let mut _3: &'7 mut Args; // anonymous local
+    let mut _4: Args; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = args()
+    ↳⚡ unwind_continue
+    _3 = &mut _4
+    _2 = &mut (*_3)
+    _1 = unsize_cast<&'8 mut (dyn Iterator<Item = String> + '9), &impl_Iterator_for_Args::{vtable}>(move _2)
+    storage_dead(_2)
+    _0 = main_my<'13>(move _1)
+    ↳⚡ conditional_drop[drop_glue<'14>] _4
+        ↳⚡ unwind_terminate(in_cleanup)
+        unwind_continue
+    storage_dead(_1)
+    conditional_drop[drop_glue<'15>] _4
+    ↳⚡ unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    return
+}
+
+
+
