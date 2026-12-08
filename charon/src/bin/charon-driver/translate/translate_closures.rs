@@ -389,63 +389,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             (Fn, Fn) | (FnMut, FnMut) | (FnOnce, FnOnce) => {
                 // Translate the function's body normally
                 let mut body = self.translate_def_body(span, def);
-                // The body is translated as if the locals are: ret value, state, arg-1,
-                // ..., arg-N, rest...
-                // However, there is only one argument with the tupled closure arguments;
-                // we must thus shift all locals with index >=2 by 1, and add a new local
-                // for the tupled arg, giving us: ret value, state, args, arg-1, ...,
-                // arg-N, rest...
-                // We then add N statements of the form `locals[N+3] := move locals[2].N`,
-                // to destructure the arguments.
-                let Body::Unstructured(inner_body) = &mut body else {
-                    return Ok(body);
-                };
-
-                inner_body.dyn_visit_in_body_mut(|local: &mut LocalId| {
-                    if local.index() >= 2 {
-                        *local += 1;
-                    }
-                });
-
-                let GExprBody {
-                    locals,
-                    body: blocks,
-                    ..
-                } = inner_body;
-
-                // The (Arg1, Arg2, ..) type.
-                let tupled_ty = &signature.inputs[1];
-
-                // Remember how many arguments there are
-                let closure_arg_count = locals.arg_count - 1;
-                let mut old_locals = mem::take(&mut locals.locals).into_iter();
-                locals.arg_count = 2;
-                locals.locals.push(old_locals.next().unwrap()); // ret
-                locals.locals.push(old_locals.next().unwrap()); // state
-                let tupled_arg = locals.new_var(Some("tupled_args".to_string()), tupled_ty.clone());
-                locals.locals.extend(old_locals);
-
-                let untupled_args = locals
-                    .locals
-                    .iter()
-                    .skip(3)
-                    .take(closure_arg_count)
-                    .map(|l| &l.ty)
-                    .cloned();
-                let new_stts = untupled_args.enumerate().map(|(i, ty)| {
-                    let nth_field = tupled_arg
-                        .clone()
-                        .project(ProjectionElem::Field(None, FieldId::new(i)), ty);
-                    let local_id = LocalId::new(i + 3);
-                    Statement::new(
-                        span,
-                        StatementKind::Assign(
-                            locals.place_for_var(local_id),
-                            Rvalue::Use(Operand::Move(nth_field), WithRetag::No),
-                        ),
-                    )
-                });
-                blocks[BlockId::ZERO].statements.splice(0..0, new_stts);
+                tuple_closure_args(span, &mut body, &signature.inputs[1]);
 
                 body
             }
@@ -618,4 +562,63 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         Ok(Body::Unstructured(builder.build()))
     }
+}
+
+/// Closure bodies take their arguments untupled, but the `Fn*` methods take them as a tuple. This
+/// adds the tupled arguments as a parameter and destructures it into the original arguments.
+fn tuple_closure_args(span: Span, body: &mut Body, tupled_ty: &Ty) {
+    // The body is translated as if the locals are: ret value, state, arg-1,
+    // ..., arg-N, rest...
+    // However, there is only one argument with the tupled closure arguments;
+    // we must thus shift all locals with index >=2 by 1, and add a new local
+    // for the tupled arg, giving us: ret value, state, args, arg-1, ...,
+    // arg-N, rest...
+    // We then add N statements of the form `locals[N+3] := move locals[2].N`,
+    // to destructure the arguments.
+    let Body::Unstructured(inner_body) = body else {
+        return;
+    };
+
+    inner_body.dyn_visit_in_body_mut(|local: &mut LocalId| {
+        if local.index() >= 2 {
+            *local += 1;
+        }
+    });
+
+    let GExprBody {
+        locals,
+        body: blocks,
+        ..
+    } = inner_body;
+
+    // Remember how many arguments there are
+    let closure_arg_count = locals.arg_count - 1;
+    let mut old_locals = mem::take(&mut locals.locals).into_iter();
+    locals.arg_count = 2;
+    locals.locals.push(old_locals.next().unwrap()); // ret
+    locals.locals.push(old_locals.next().unwrap()); // state
+    let tupled_arg = locals.new_var(Some("tupled_args".to_string()), tupled_ty.clone());
+    locals.locals.extend(old_locals);
+
+    let untupled_args = locals
+        .locals
+        .iter()
+        .skip(3)
+        .take(closure_arg_count)
+        .map(|l| &l.ty)
+        .cloned();
+    let new_stts = untupled_args.enumerate().map(|(i, ty)| {
+        let nth_field = tupled_arg
+            .clone()
+            .project(ProjectionElem::Field(None, FieldId::new(i)), ty);
+        let local_id = LocalId::new(i + 3);
+        Statement::new(
+            span,
+            StatementKind::Assign(
+                locals.place_for_var(local_id),
+                Rvalue::Use(Operand::Move(nth_field), WithRetag::No),
+            ),
+        )
+    });
+    blocks[BlockId::ZERO].statements.splice(0..0, new_stts);
 }
