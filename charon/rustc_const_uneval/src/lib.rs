@@ -57,11 +57,28 @@ enum AllocKey {
 }
 
 /// Evaluates and reads constants in a given typing environment.
+#[derive(Clone)]
 pub struct ConstReader<'tcx> {
     pub tcx: TyCtxt<'tcx>,
     pub typing_env: ty::TypingEnv<'tcx>,
     pub config: Config,
     pub state: ReaderState<'tcx>,
+}
+
+impl<'tcx> ConstReader<'tcx> {
+    pub fn new(
+        tcx: TyCtxt<'tcx>,
+        typing_env: ty::TypingEnv<'tcx>,
+        config: Config,
+        state: ReaderState<'tcx>,
+    ) -> Self {
+        ConstReader {
+            tcx,
+            typing_env,
+            config,
+            state,
+        }
+    }
 }
 
 /// A constant that we can ask rustc to evaluate.

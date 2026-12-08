@@ -116,12 +116,12 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, ConstantExpr<'tcx>> for ty::Value<
 
 /// The reader for constants evaluated in the current context.
 fn const_reader<'tcx, S: UnderOwnerState<'tcx>>(s: &S) -> ConstReader<'tcx> {
-    ConstReader {
-        tcx: s.base().tcx,
-        typing_env: s.typing_env(),
-        config: s.base().options.consts,
-        state: s.with_global_cache(|cache| cache.const_reader_state.clone()),
-    }
+    ConstReader::new(
+        s.base().tcx,
+        s.typing_env(),
+        s.base().options.consts,
+        s.with_global_cache(|cache| cache.const_reader_state.clone()),
+    )
 }
 
 /// The global standing for `self`.
