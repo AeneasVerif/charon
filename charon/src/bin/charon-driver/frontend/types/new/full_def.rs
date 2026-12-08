@@ -51,6 +51,20 @@ impl ShimTrait {
     }
 }
 
+/// The lang items of the trait implemented by a coroutine of this kind, and of the required method
+/// of that trait, which we implement with the body of the coroutine.
+pub fn coroutine_lang_items(kind: hir::CoroutineKind) -> (LangItem, LangItem) {
+    use hir::CoroutineDesugaring::*;
+    match kind {
+        hir::CoroutineKind::Coroutine(_) => (LangItem::Coroutine, LangItem::CoroutineResume),
+        hir::CoroutineKind::Desugared(Async, _) => (LangItem::Future, LangItem::FuturePoll),
+        hir::CoroutineKind::Desugared(Gen, _) => (LangItem::Iterator, LangItem::IteratorNext),
+        hir::CoroutineKind::Desugared(AsyncGen, _) => {
+            (LangItem::AsyncIterator, LangItem::AsyncIteratorPollNext)
+        }
+    }
+}
+
 /// Construct the `FullDef` for this item. If `args` is `Some`, the returned `FullDef` will be
 /// instantiated with the provided generics.
 fn translate_full_def<'tcx, S>(
@@ -305,6 +319,7 @@ where
                 }
                 DerivedItemKind::FnImpl(_)
                 | DerivedItemKind::DestructImpl
+                | DerivedItemKind::CoroutineImpl
                 | DerivedItemKind::ShimImpl(_) => {
                     let lang_item = match derived_kind {
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
@@ -312,6 +327,9 @@ where
                         DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
                         DerivedItemKind::DestructImpl => LangItem::Destruct,
                         DerivedItemKind::ShimImpl(shim) => shim.lang_item(),
+                        DerivedItemKind::CoroutineImpl => {
+                            coroutine_lang_items(base_def.kind().as_coroutine().unwrap().kind).0
+                        }
                         _ => unreachable!(),
                     };
                     let trait_def_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
@@ -342,6 +360,12 @@ where
                                 ),
                                 _ => panic!("{:?} is not callable", base_def.this.def_id),
                             });
+                        }
+                        if let DerivedItemKind::CoroutineImpl = derived_kind
+                            && lang_item == LangItem::Coroutine
+                        {
+                            // `Coroutine` takes the resume type as parameter.
+                            trait_args.push(base_def.kind().as_coroutine().unwrap().resume_ty);
                         }
 
                         ty::TraitRef::new(tcx, trait_def_id, trait_args)
@@ -762,8 +786,11 @@ pub enum FullDefKind<'tcx> {
     /// Associated function: `impl MyStruct { fn associated() {} }` or `trait Foo { fn associated()
     /// {} }`
     AssocFn(AssocFn<'tcx>),
-    /// A closure, coroutine, or coroutine-closure.
+    /// A closure or coroutine-closure.
     Closure(Closure<'tcx>),
+    /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
+    /// `gen` block.
+    Coroutine(Coroutine<'tcx>),
 
     // Constants
     Const(Const<'tcx>),
@@ -1320,7 +1347,7 @@ impl<'tcx> FnPointer<'tcx> {
     }
 }
 
-/// A closure, coroutine, or coroutine-closure.
+/// A closure or coroutine-closure.
 #[derive(Debug, Clone)]
 pub struct Closure<'tcx> {
     /// `[closure_ty, tupled_args_ty]`: the args of the `Fn*` traits for this closure.
@@ -1361,6 +1388,33 @@ impl<'tcx> Closure<'tcx> {
     }
     pub fn inline(&self) -> &InlineAttr {
         &self.inline
+    }
+}
+
+/// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
+/// `gen` block.
+#[derive(Debug, Clone)]
+pub struct Coroutine<'tcx> {
+    /// The coroutine type.
+    self_ty: ty::Ty<'tcx>,
+    kind: hir::CoroutineKind,
+    /// The type of the values passed to `Coroutine::resume`.
+    resume_ty: ty::Ty<'tcx>,
+    /// Like closures, coroutines inherit their generics from their parent.
+    param_env: ParamEnv<'tcx>,
+    /// The captured variables.
+    upvar_tys: Vec<Ty<'tcx>>,
+}
+
+impl<'tcx> Coroutine<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
+    pub fn kind(&self) -> hir::CoroutineKind {
+        self.kind
+    }
+    pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
+        &self.upvar_tys
     }
 }
 
@@ -1721,6 +1775,16 @@ where
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
             })
         }
+        RDefKind::Closure { .. } if let Some(kind) = tcx.coroutine_kind(def_id) => {
+            let coroutine = args_or_default.as_coroutine();
+            FullDefKind::Coroutine(Coroutine {
+                self_ty: ty::Ty::new_coroutine(tcx, def_id, args_or_default),
+                kind,
+                resume_ty: coroutine.resume_ty(),
+                param_env,
+                upvar_tys: coroutine.upvar_tys().sinto(s),
+            })
+        }
         RDefKind::Closure { .. } => {
             let closure_ty = ty::Ty::new_closure(tcx, def_id, args_or_default);
             let closure = args_or_default.as_closure();
@@ -1920,6 +1984,7 @@ impl<'tcx> FullDef<'tcx> {
         Some(match &self.kind {
             FullDefKind::Adt(adt) => adt.rustc_self_ty?,
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
+            FullDefKind::Coroutine(coroutine) => coroutine.self_ty,
             _ => {
                 let def_id = self.def_id().derived_base();
                 let args = self.this().rustc_args(s);
@@ -1990,6 +2055,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::FnPtr(d) => Some(d.param_env()),
             FullDefKind::AssocFn(d) => Some(d.param_env()),
             FullDefKind::Closure(d) => Some(d.param_env()),
+            FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
             FullDefKind::Ctor(d) => Some(d.param_env()),
             FullDefKind::Variant(param_env) => Some(param_env),

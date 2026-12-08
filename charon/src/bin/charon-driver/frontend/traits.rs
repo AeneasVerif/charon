@@ -120,6 +120,7 @@ impl<'tcx> BuiltinTraitData<'tcx> {
                 let item = match ty.kind() {
                     TyKind::Adt(adt) => &adt.item,
                     TyKind::Closure(closure) => &closure.item,
+                    TyKind::Coroutine(coroutine) => &coroutine.item,
                     TyKind::Array(array) => &array.item,
                     TyKind::Slice(slice) => &slice.item,
                     TyKind::Tuple(tuple) => &tuple.item,
@@ -138,11 +139,21 @@ impl<'tcx> BuiltinTraitData<'tcx> {
                 let ty: Ty<'tcx> = pred.self_ty().sinto(s);
                 let item = match ty.kind() {
                     TyKind::Tuple(tuple) => tuple.item.erase(s),
+                    TyKind::Coroutine(coroutine) => coroutine.item.erase(s),
                     // The other supported types with builtin impls are closures, fn pointers
-                    // and fn defs. Coroutines are not supported yet.
+                    // and fn defs.
                     _ => ty.callable_item()?.erase(s),
                 };
                 Some(item.make_derived(s, DerivedItemKind::ShimImpl(shim)))
+            }
+            Self::Other(Coroutine | Future | Iterator | AsyncIterator) => {
+                let pred = elaboration::erase_binder(s.base().tcx, pred);
+                let ty: Ty<'tcx> = pred.self_ty().sinto(s);
+                let TyKind::Coroutine(coroutine) = ty.kind() else {
+                    return None;
+                };
+                let item = coroutine.item.erase(s);
+                Some(item.make_derived(s, DerivedItemKind::CoroutineImpl))
             }
             Self::Other(lang_item @ (FnOnce | FnMut | Fn)) => {
                 let kind = match lang_item {

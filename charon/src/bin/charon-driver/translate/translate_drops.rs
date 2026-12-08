@@ -44,14 +44,28 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         let base = def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
-        let (front::FullDefKind::Adt(_) | front::FullDefKind::Closure(_)) = def.kind() else {
+        let (front::FullDefKind::Adt(_)
+        | front::FullDefKind::Closure(_)
+        | front::FullDefKind::Coroutine(_)) = def.kind()
+        else {
             return Ok(Body::Missing);
         };
 
-        let body = def
-            .this()
-            .derived_base(self.frontend_state())
-            .drop_glue_shim(self.frontend_state());
+        let body = if let front::FullDefKind::Coroutine(_) = def.kind() {
+            // Coroutine drop glue is handled via its body -- `drop_glue_shim` panics for it.
+            let Some(body) = self.get_mir(def.this(), span)? else {
+                return Ok(Body::Missing);
+            };
+            let Some(drop_glue) = body.coroutine_drop() else {
+                // can happen with async drops or if we're in MIR pre-elaboration.
+                raise_error!(self, span, "Unsupported coroutine drop");
+            };
+            drop_glue.clone()
+        } else {
+            def.this()
+                .derived_base(self.frontend_state())
+                .drop_glue_shim(self.frontend_state())
+        };
         Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
     }
 
