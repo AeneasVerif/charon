@@ -1,3 +1,7 @@
+error: Unsupported type: cyclic trait requirements when translating `<T as HasAssoc>::Assoc`: translating the predicates of its required trait proofs leads back to this type.
+ --> tests/ui/traits/impossible-recursive-trait-proof.rs:8:11
+  |
+8 | fn foo<T: Trait<<T as HasAssoc>::Assoc>>() {}
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-thread 'rustc' has overflowed its stack
-fatal runtime error: stack overflow, aborting
+ERROR Charon failed to translate this code (1 errors)

@@ -355,7 +355,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 raise_error!(self, span, "Type checking error")
             }
             front::TyKind::Todo(s) => {
-                raise_error!(self, span, "Unsupported type: {:?}", s)
+                raise_error!(self, span, "Unsupported type: {}", s)
             }
         };
         Ok(kind.into_ty())

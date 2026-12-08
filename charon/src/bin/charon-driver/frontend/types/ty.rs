@@ -43,13 +43,23 @@ impl<'tcx> Ty<'tcx> {
 
 impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, Ty<'tcx>> for rustc_middle::ty::Ty<'tcx> {
     fn sinto(&self, s: &S) -> Ty<'tcx> {
-        if let Some(ty) = s.with_cache(|cache| cache.tys.get(self).cloned()) {
-            return ty;
+        if let Some(opt_ty) = s.with_cache(|cache| cache.tys.get(self).cloned()) {
+            return match opt_ty {
+                Some(ty) => ty,
+                None => Ty::new(
+                    s,
+                    TyKind::Todo(format!(
+                        "cyclic trait requirements when translating `{self}`: \
+                        translating the predicates of its required trait proofs leads back to this type."
+                    )),
+                ),
+            };
         }
+        s.with_cache(|cache| cache.tys.insert(*self, None));
         let kind: TyKind<'tcx> = self.kind().sinto(s);
         let ty = Ty::new(s, kind);
         s.with_cache(|cache| {
-            cache.tys.insert(*self, ty.clone());
+            cache.tys.insert(*self, Some(ty.clone()));
         });
         ty
     }

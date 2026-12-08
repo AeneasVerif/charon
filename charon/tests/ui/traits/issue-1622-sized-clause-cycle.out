@@ -1,0 +1,60 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::W
+pub struct W<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+
+// Full name: test_crate::Op
+pub trait Op<Self, F>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (F: Sized)
+    proof ImpliedClause2: (Self::Out: Sized)
+    type Out
+    vtable: test_crate::Op::{vtable}<F, Self::Out>
+}
+
+// Full name: test_crate::Tr
+pub trait Tr<Self, R>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (R: Sized)
+    vtable: test_crate::Tr::{vtable}<R>
+}
+
+// Full name: test_crate::f
+pub fn f<F>()
+where
+    TraitClause0: (F: Sized),
+    TraitClause1: (W<u8>[{built_in impl Sized for u8}]: Op<F>),
+    TraitClause2: (u8: Tr<TraitClause1::Out>),
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+
+
