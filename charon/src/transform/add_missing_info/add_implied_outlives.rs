@@ -339,7 +339,7 @@ impl TransformPass for Transform {
         // Names contain copies of the trait impl headers, which also need to be updated.
         let mut item_names = mem::take(&mut ctx.translated.item_names);
         for name in item_names.values_mut() {
-            name.map_elems(|elem| {
+            name.map_elems(&mut |elem| {
                 if let PathElem::Impl(ImplElem::Trait { impl_trait, .. }) = elem {
                     let impl_trait = &mut *impl_trait.0.as_mut();
                     let mut visitor =

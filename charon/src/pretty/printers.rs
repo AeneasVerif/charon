@@ -1159,7 +1159,7 @@ impl ItemMeta {
     ) {
         let short_name = c.short_name(id);
         let name_is_full = short_name.is_none()
-            && !self.name.elems().any(|elem| {
+            && !self.name.elems_rev().any(|elem| {
                 matches!(elem, PathElem::Impl(ImplElem::Trait { impl_id, .. })
                     if trait_impl_short_name(c, *impl_id).is_some())
             });

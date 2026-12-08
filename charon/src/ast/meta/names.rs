@@ -202,20 +202,22 @@ impl Name {
     }
 
     /// The path elements of this name, starting with the crate name.
+    /// This function allocates. If possible, prefer using [`elems_rev`]!
     pub fn elems(&self) -> impl DoubleEndedIterator<Item = &PathElem> + ExactSizeIterator {
         // Most names are short, so we avoid allocating!
-        let mut elems: SmallVec<[&PathElem; 8]> = SmallVec::new();
-        let mut name = self;
-        while let Some(node) = &name.0 {
-            elems.push(&node.elem);
-            name = &node.parent;
-        }
+        let elems: SmallVec<[&PathElem; 8]> = self.elems_rev().collect();
         elems.into_iter().rev()
+    }
+
+    /// The path elements of this name, starting with the last one.
+    /// Unlike [`elems`], this doesn't allocate -- prefer it when possible.
+    pub fn elems_rev(&self) -> impl Iterator<Item = &PathElem> {
+        std::iter::successors(self.0.as_ref(), |node| node.parent.0.as_ref()).map(|node| &node.elem)
     }
 
     #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> usize {
-        self.parent().map_or(0, |parent| parent.len() + 1)
+        self.elems_rev().count()
     }
 
     /// If this item comes from monomorphization, return the arguments used.
@@ -248,20 +250,22 @@ impl Name {
         Some(node.elem.clone())
     }
 
+    /// Modify the last path element of this name, if any.
+    pub fn with_last_mut<R>(&mut self, f: impl FnOnce(&mut PathElem) -> R) -> Option<R> {
+        Some(f(&mut self.0.as_mut()?.as_mut().elem))
+    }
+
     /// Modify each path element of this name.
-    pub fn map_elems(&mut self, mut f: impl FnMut(&mut PathElem)) {
+    pub fn map_elems(&mut self, f: &mut impl FnMut(&mut PathElem)) {
         // Doing it this way avoids re-interning :D
         // This is desirable as visitors use this.
-        fn go(name: &mut Name, f: &mut dyn FnMut(&mut PathElem)) {
-            if let Some(node) = &mut name.0 {
-                let mut node = node.as_mut();
-                // Iterate through the parent first so that if mutating A::B to A'::B',
-                // we don't also intern A::B'.
-                go(&mut node.parent, f);
-                f(&mut node.elem);
-            }
+        if let Some(node) = &mut self.0 {
+            let mut node = node.as_mut();
+            // Iterate through the parent first so that if mutating A::B to A'::B',
+            // we don't also intern A::B'.
+            node.parent.map_elems(f);
+            f(&mut node.elem);
         }
-        go(self, &mut f)
     }
 
     /// Strip the trailing `PathElem::Target` from a name, if any.
@@ -356,7 +360,7 @@ impl Name {
             .zip(other.elems())
             .map(cmp_elems)
             .find(|ord| ord.is_ne())
-            .unwrap_or_else(|| self.elems().len().cmp(&other.elems().len()))
+            .unwrap_or_else(|| self.len().cmp(&other.len()))
     }
 
     /// Get the last identifier of the name, if any. This is useful for error messages and such.
@@ -422,7 +426,7 @@ impl FromIterator<PathElem> for Name {
 // Visitors see a name as the list of its path elements, like a `Vec<PathElem>`.
 impl<'s, V: Visit<'s, PathElem>> Drive<'s, V> for Name {
     fn drive_inner(&'s self, v: &mut V) -> ControlFlow<V::Break> {
-        for elem in self.elems() {
+        for elem in self.elems_rev() {
             v.visit(elem)?;
         }
         ControlFlow::Continue(())
@@ -431,7 +435,7 @@ impl<'s, V: Visit<'s, PathElem>> Drive<'s, V> for Name {
 impl<'s, V: for<'a> VisitMut<'a, PathElem>> DriveMut<'s, V> for Name {
     fn drive_inner_mut(&'s mut self, v: &mut V) -> ControlFlow<V::Break> {
         let mut res = ControlFlow::Continue(());
-        self.map_elems(|elem| {
+        self.map_elems(&mut |elem| {
             if res.is_continue() {
                 res = v.visit(elem);
             }

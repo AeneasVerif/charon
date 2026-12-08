@@ -369,7 +369,7 @@ fn discover_groups<K: Clone + Eq + Hash>(
 
 /// Normalize a name for grouping across crates.
 fn normalize_impl_elems(mut name: Name) -> Name {
-    name.map_elems(|elem| {
+    name.map_elems(&mut |elem| {
         if let PathElem::Impl(ImplElem::Trait { impl_id, .. }) = elem {
             // Erase the impl id so that comparing names for equality compares the implemented
             // trait instead.
