@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796748314108,
+  "lastUpdate": 1796749242320,
   "repoUrl": "https://github.com/AeneasVerif/charon",
   "entries": {
     "Benchmark": [
@@ -28930,6 +28930,150 @@ window.BENCHMARK_DATA = {
           {
             "name": "libsignal-crypto (aeneas)",
             "value": 275.7,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "libsignal-crypto (aeneas)",
+            "value": 6,
+            "unit": "output-size(MB)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Nadrieril@users.noreply.github.com",
+            "name": "Nadrieril",
+            "username": "Nadrieril"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0a4c81990d98b0895bb6cea9deb1d91a56f1528b",
+          "message": "Merge pull request #1713 from Nadrieril/fix-1622\n\nCatch recursive type translation",
+          "timestamp": "2026-12-08T16:34:29Z",
+          "tree_id": "9adad42c020558b5af398b698241e4df63af49b9",
+          "url": "https://github.com/AeneasVerif/charon/commit/0a4c81990d98b0895bb6cea9deb1d91a56f1528b"
+        },
+        "date": 1796749240387,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "SparsePostQuantumRatchet (fast)",
+            "value": 50894348763,
+            "unit": "instructions"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (fast)",
+            "value": 6.04,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (fast)",
+            "value": 371.8,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (fast)",
+            "value": 22.8,
+            "unit": "output-size(MB)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (soteria)",
+            "value": 61232636109,
+            "unit": "instructions"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (soteria)",
+            "value": 10.26,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (soteria)",
+            "value": 619.1,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (soteria)",
+            "value": 107.7,
+            "unit": "output-size(MB)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (aeneas)",
+            "value": 63038797261,
+            "unit": "instructions"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (aeneas)",
+            "value": 7.04,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (aeneas)",
+            "value": 366.3,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "SparsePostQuantumRatchet (aeneas)",
+            "value": 44.6,
+            "unit": "output-size(MB)"
+          },
+          {
+            "name": "libsignal-crypto (fast)",
+            "value": 7845159483,
+            "unit": "instructions"
+          },
+          {
+            "name": "libsignal-crypto (fast)",
+            "value": 1.77,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "libsignal-crypto (fast)",
+            "value": 275.6,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "libsignal-crypto (fast)",
+            "value": 5.2,
+            "unit": "output-size(MB)"
+          },
+          {
+            "name": "libsignal-crypto (soteria)",
+            "value": 12166296831,
+            "unit": "instructions"
+          },
+          {
+            "name": "libsignal-crypto (soteria)",
+            "value": 3.28,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "libsignal-crypto (soteria)",
+            "value": 413.6,
+            "unit": "max-rss(MB)"
+          },
+          {
+            "name": "libsignal-crypto (soteria)",
+            "value": 51.5,
+            "unit": "output-size(MB)"
+          },
+          {
+            "name": "libsignal-crypto (aeneas)",
+            "value": 93979263856,
+            "unit": "instructions"
+          },
+          {
+            "name": "libsignal-crypto (aeneas)",
+            "value": 11.23,
+            "unit": "wall-clock(s)"
+          },
+          {
+            "name": "libsignal-crypto (aeneas)",
+            "value": 275.8,
             "unit": "max-rss(MB)"
           },
           {
