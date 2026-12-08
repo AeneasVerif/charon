@@ -168,10 +168,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn translate_callable_bound_ref_with_late_bound(
         &mut self,
         span: Span,
-        callable: Callable<'tcx, '_>,
+        item: &front::ItemRef<'tcx>,
+        late_bound: front::Binder<()>,
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
-            callable.item().def_id.as_derived(),
+            item.def_id.as_derived(),
             Some(front::DerivedItemKind::FnImpl(_) | front::DerivedItemKind::ClosureAsFnCast)
         ) {
             raise_error!(
@@ -179,11 +180,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 span,
                 "Called `translate_callable_bound_ref_with_late_bound` on `{:?}`; \
                 use `translate_closure_ref_with_upvars` instead",
-                callable.item().def_id
+                item.def_id
             )
         }
-        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item())?;
-        self.translate_region_binder(span, callable.sig(), |ctx, _| {
+        let dref: DeclRef<ItemId> = self.translate_item(span, item)?;
+        self.translate_region_binder(span, &late_bound, |ctx, ()| {
             let mut dref = dref.move_under_binder();
             // The regions for these item kinds have the fn late bound regions at the end.
             dref.generics
@@ -220,7 +221,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &item,
             ..Callable::for_closure(self.frontend_state(), closure, &sig)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            callable.item(),
+            callable.sig().rebind(()),
+        )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -241,7 +246,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &impl_item,
             ..Callable::for_closure_def(self.frontend_state(), def)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            callable.item(),
+            callable.sig().rebind(()),
+        )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
