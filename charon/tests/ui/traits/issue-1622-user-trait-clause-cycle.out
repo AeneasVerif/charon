@@ -1,0 +1,13 @@
+error: Unsupported type: cyclic trait requirements when translating `W<F>`: translating the predicates of its required trait proofs leads back to this type.
+  --> tests/ui/traits/issue-1622-user-trait-clause-cycle.rs:16:11
+   |
+16 |     W<F>: Op,
+   |           ^^
+
+error: Unsupported type: cyclic trait requirements when translating `W<F>`: translating the predicates of its required trait proofs leads back to this type.
+  --> tests/ui/traits/issue-1622-user-trait-clause-cycle.rs:17:9
+   |
+17 |     u8: Tr<F, <W<F> as Op>::Out>,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)

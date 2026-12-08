@@ -1,3 +1,13 @@
+error: Unsupported type: cyclic trait requirements when translating `Wrap<<T as HasVal>::Val>`: translating the predicates of its required trait proofs leads back to this type.
+  --> tests/ui/traits/incorrect-cyclic-wf.rs:23:24
+   |
+23 | pub fn f<T: HasVal, A: Trait<Wrap<T::Val>>>() {}
+   |                        ^^^^^^^^^^^^^^^^^^^
 
-thread 'rustc' has overflowed its stack
-fatal runtime error: stack overflow, aborting
+error: Unsupported type: cyclic trait requirements when translating `Wrap<<T as HasVal>::Val>`: translating the predicates of its required trait proofs leads back to this type.
+  --> tests/ui/traits/incorrect-cyclic-wf.rs:23:24
+   |
+23 | pub fn f<T: HasVal, A: Trait<Wrap<T::Val>>>() {}
+   |                        ^^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)
