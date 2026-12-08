@@ -1,0 +1,72 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::First
+pub trait First<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::First::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::Second
+pub trait Second<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Assoc: Sized)
+    type Assoc
+    vtable: test_crate::Second::{vtable}<Self::Assoc>
+}
+
+// Full name: test_crate::NeedsFirst
+pub struct NeedsFirst<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: First),
+{
+    _0: T,
+}
+
+// Full name: test_crate::NeedsSecond
+pub struct NeedsSecond<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Second),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl First for ()}
+impl "impl_First_for_unit" First for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    proof ImpliedClause1: (NeedsSecond<()>[{built_in impl Sized for ()}, impl_Second_for_unit]: Sized) = {built_in impl Sized for NeedsSecond<()>[{built_in impl Sized for ()}, impl_Second_for_unit]}
+    type Assoc = NeedsSecond<()>[{built_in impl Sized for ()}, impl_Second_for_unit]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Second for ()}
+impl "impl_Second_for_unit" Second for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    proof ImpliedClause1: (NeedsFirst<()>[{built_in impl Sized for ()}, impl_First_for_unit]: Sized) = {built_in impl Sized for NeedsFirst<()>[{built_in impl Sized for ()}, impl_First_for_unit]}
+    type Assoc = NeedsFirst<()>[{built_in impl Sized for ()}, impl_First_for_unit]
+    vtable: lazy
+}
+
+
+

@@ -724,24 +724,112 @@ impl<'a> ComputeItemModifications<'a> {
                 .trait_impls
                 .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
         };
-        // The graph of the traits that each trait mentions in its clauses.
-        let mut graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher> =
-            DiGraphMap::default();
-        for tdecl in ctx.translated.trait_decls.iter() {
-            graph.add_node(tdecl.def_id);
-            for clause in tdecl
-                .generics
-                .trait_clauses
-                .iter()
-                .chain(&tdecl.implied_clauses)
-            {
-                graph.add_edge(tdecl.def_id, clause.trait_.skip_binder.id, ());
+
+        // Lifting the assoc types of a trait requires lifting its clauses and the values of its
+        // associated types in all impls. This may not always be possible, e.g. `impl Trait for T {
+        // type Assoc = NeedsTrait<T>; }` (if `NeedsTrait` has a `T: Trait` bound) cannot be
+        // lifted. We collect all dependencies here to decide which types can be lifted.
+        let trait_dep_graph = {
+            #[derive(Visitor)]
+            struct CollectDependencies {
+                graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher>,
+                source: Option<TraitDeclId>,
             }
-        }
+            impl VisitAst for CollectDependencies {
+                fn visit_trait_decl(&mut self, tdecl: &TraitDecl) -> ControlFlow<Self::Break> {
+                    self.graph.add_node(tdecl.def_id);
+                    self.source = Some(tdecl.def_id);
+                    self.visit(&tdecl.generics)?;
+                    self.visit(&tdecl.implied_clauses)?;
+                    self.source = None;
+                    Continue(())
+                }
+                fn visit_trait_impl(&mut self, timpl: &TraitImpl) -> ControlFlow<Self::Break> {
+                    self.visit(&timpl.generics)?;
+                    self.source = Some(timpl.impl_trait.id);
+                    for assoc_ty in &timpl.types {
+                        if let Some(assoc_ty) = assoc_ty.get_if_binds_nothing() {
+                            self.visit(&assoc_ty.value)?;
+                        }
+                    }
+                    self.source = None;
+                    Continue(())
+                }
+                fn visit_type_decl(&mut self, decl: &TypeDecl) -> ControlFlow<Self::Break> {
+                    self.visit(&decl.generics)
+                }
+                fn visit_fun_decl(&mut self, decl: &FunDecl) -> ControlFlow<Self::Break> {
+                    self.visit(&decl.generics)
+                }
+                fn visit_global_decl(&mut self, decl: &GlobalDecl) -> ControlFlow<Self::Break> {
+                    self.visit(&decl.generics)
+                }
+
+                fn enter_trait_decl_ref(&mut self, tref: &TraitDeclRef) {
+                    if let Some(source) = self.source {
+                        self.graph.add_edge(source, tref.id, ());
+                    }
+                }
+
+                fn visit_trait_ref_kind(
+                    &mut self,
+                    kind: &TraitRefKind,
+                ) -> ControlFlow<Self::Break> {
+                    // A proofs that's only used as a projection doesn't add new dependencies, so
+                    // we skip their base predicate. E.g. `Option<I::Item>` requires `I::Item:
+                    // Sized`; proving this through `I: Iterator` shouldn't introduce an `Iterator`
+                    // dependency.
+                    match kind {
+                        TraitRefKind::ParentClause(parent, ..) => self.visit(&parent.kind),
+                        TraitRefKind::ItemClause {
+                            trait_ref,
+                            generics,
+                            ..
+                        } => {
+                            self.visit(&trait_ref.kind)?;
+                            self.visit(generics)
+                        }
+                        _ => self.visit_inner(kind),
+                    }
+                }
+
+                fn visit_ty_kind(&mut self, ty: &TyKind) -> ControlFlow<Self::Break> {
+                    // Projections like `I::Item` become parameters, they don't introduce
+                    // dependencies.
+                    if matches!(ty, TyKind::TraitType(..)) {
+                        Continue(())
+                    } else {
+                        self.visit_inner(ty)
+                    }
+                }
+
+                fn visit_trait_type_constraint(
+                    &mut self,
+                    constraint: &TraitTypeConstraint,
+                ) -> ControlFlow<Self::Break> {
+                    // An equality constraint is a bit like an impl: it's a problem if the trait
+                    // being constrained is also needed in the constraint value, e.g. in `T:
+                    // Trait<Assoc = NeedsTrait<T>>`.
+                    let old_source = self.source;
+                    self.source = Some(constraint.trait_ref.trait_id());
+                    self.visit(&constraint.ty);
+                    self.source = old_source;
+                    Continue(())
+                }
+            }
+            let mut visitor = CollectDependencies {
+                graph: DiGraphMap::default(),
+                source: None,
+            };
+            ctx.translated.drive(&mut visitor);
+            visitor.graph
+        };
+
         // We want to make sure this pass is stable, i.e. doesn't depend on IDs.
         // The SCCs come in postorder, so the traits a trait mentions come before it, which is stable.
-        for scc in tarjan_scc(&graph) {
-            let is_self_referential = scc.len() > 1 || graph.contains_edge(scc[0], scc[0]);
+        for scc in tarjan_scc(&trait_dep_graph) {
+            let is_self_referential =
+                scc.len() > 1 || trait_dep_graph.contains_edge(scc[0], scc[0]);
             // If here we have >1 trait, it's a cycle and so we must sort them to be stable.
             let traits = scc
                 .iter()
