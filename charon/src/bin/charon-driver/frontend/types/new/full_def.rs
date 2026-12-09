@@ -261,7 +261,7 @@ impl<'tcx> FullDef<'tcx> {
                             fields: variant
                                 .fields
                                 .iter()
-                                .map(|f| FieldDef::sfrom(s, f, this.rustc_args(s)))
+                                .map(|f| this.with_def_id(s, &f.did.sinto(s)))
                                 .collect(),
                         })
                     }
@@ -781,6 +781,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
             FullDefKind::Variant(v) => Some(v.param_env()),
+            FullDefKind::Field(f) => Some(f.param_env()),
             FullDefKind::Static(d) => Some(d.param_env()),
             FullDefKind::TraitImpl(d) => Some(d.param_env()),
             FullDefKind::InherentImpl(d) => Some(d.param_env()),
@@ -842,7 +843,8 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Adt(adt) if matches!(adt.adt_kind(), AdtKind::Enum) => adt
                 .variants()
                 .iter()
-                .map(|variant| {
+                .map(|variant_item| {
+                    let variant = &variant_item.def_id;
                     let name = s.base().tcx.item_name(variant.real_rust_def_id()).sinto(s);
                     (name, variant.clone())
                 })
@@ -939,7 +941,7 @@ pub enum FullDefKind<'tcx> {
     /// A field in a struct, enum or union. e.g.
     /// - `bar` in `struct Foo { bar: u8 }`
     /// - `Foo::Bar::0` in `enum Foo { Bar(u8) }`
-    Field,
+    Field(Field<'tcx>),
 
     // Others
     /// Macros
@@ -982,12 +984,10 @@ where
             let variants = if def.is_enum() {
                 def.variants()
                     .iter()
-                    .map(|variant| variant.def_id.sinto(s))
+                    .map(|variant| this.with_def_id(s, &variant.def_id.sinto(s)))
                     .collect()
             } else {
-                let single_variant = frontend_def_id
-                    .clone()
-                    .make_derived(DerivedItemKind::SingleVariant);
+                let single_variant = this.make_derived(s, DerivedItemKind::SingleVariant);
                 [single_variant].into_iter().collect()
             };
 
@@ -1136,11 +1136,15 @@ where
                 fields: variant
                     .fields
                     .iter()
-                    .map(|f| FieldDef::sfrom(s, f, args_or_default))
+                    .map(|f| this.with_def_id(s, &f.did.sinto(s)))
                     .collect(),
             })
         }
-        DefKind::AdtField => FullDefKind::Field,
+        DefKind::AdtField => FullDefKind::Field(Field {
+            def_id: frontend_def_id.clone(),
+            param_env,
+            ty: type_of_self().sinto(s),
+        }),
         DefKind::Macro => FullDefKind::Macro,
         DefKind::GlobalAsm => FullDefKind::GlobalAsm,
         DefKind::SyntheticCoroutineBody => FullDefKind::SyntheticCoroutineBody,
@@ -1232,7 +1236,7 @@ pub struct Adt<'tcx> {
     rustc_self_ty: Option<ty::Ty<'tcx>>,
     param_env: ParamEnv<'tcx>,
     adt_kind: AdtKind,
-    variants: IndexVec<VariantIdx, DefId>,
+    variants: IndexVec<VariantIdx, ItemRef<'tcx>>,
     repr: ReprOptions<'tcx>,
 }
 
@@ -1244,7 +1248,7 @@ impl<'tcx> Adt<'tcx> {
         self.adt_kind
     }
     /// The variants, in definition order.
-    pub fn variants(&self) -> &IndexVec<VariantIdx, DefId> {
+    pub fn variants(&self) -> &IndexVec<VariantIdx, ItemRef<'tcx>> {
         &self.variants
     }
     pub fn repr(&self) -> &ReprOptions<'tcx> {
@@ -1949,7 +1953,7 @@ pub struct Variant<'tcx> {
     def_id: DefId,
     param_env: ParamEnv<'tcx>,
     variant_idx: VariantIdx,
-    fields: IndexVec<FieldIdx, FieldDef<'tcx>>,
+    fields: IndexVec<FieldIdx, ItemRef<'tcx>>,
 }
 
 impl<'tcx> Variant<'tcx> {
@@ -1986,8 +1990,37 @@ impl<'tcx> Variant<'tcx> {
     }
 
     /// The fields in definition order. Fields of tuple structs and variants are anonymous.
-    pub fn fields(&self) -> &IndexVec<FieldIdx, FieldDef<'tcx>> {
+    pub fn fields(&self) -> &IndexVec<FieldIdx, ItemRef<'tcx>> {
         &self.fields
+    }
+}
+
+/// A field of a struct, enum variant, or union.
+#[derive(Debug, Clone)]
+pub struct Field<'tcx> {
+    def_id: DefId,
+    param_env: ParamEnv<'tcx>,
+    ty: Ty<'tcx>,
+}
+
+impl<'tcx> Field<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
+
+    /// The name of the field. The fields of tuple structs and tuple variants are anonymous; in
+    /// this case we return `None`.
+    pub fn name(&self, s: &impl BaseState<'tcx>) -> Option<Symbol> {
+        let name = s.tcx().item_name(self.def_id.real_rust_def_id());
+        // rustc names anonymous fields with their index.
+        name.as_str()
+            .parse::<usize>()
+            .is_err()
+            .then(|| name.sinto(s))
+    }
+
+    pub fn ty(&self) -> &Ty<'tcx> {
+        &self.ty
     }
 }
 

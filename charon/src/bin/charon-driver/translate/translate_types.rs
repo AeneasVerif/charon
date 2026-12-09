@@ -3,7 +3,7 @@ use rustc_middle::ty;
 use rustc_trait_elaboration::{ItemId, erase_free_regions};
 
 use super::translate_ctx::*;
-use crate::frontend::{self as front, UnderOwnerState, Visibility};
+use crate::frontend::{self as front, UnderOwnerState};
 use charon_lib::ast::*;
 use charon_lib::ids::IndexVec;
 
@@ -1245,10 +1245,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let variants: Vec<_> = adt
             .variants()
             .iter()
-            .map(|variant_id| {
-                let item = def.this().with_def_id(self.frontend_state(), variant_id);
-                self.frontend_def(&item)
-            })
+            .map(|variant| self.frontend_def(variant))
             .try_collect()?;
         let contents_are_public = self.t_ctx.options.extract_foreign_types
             || match adt_kind {
@@ -1262,7 +1259,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         .unwrap()
                         .fields()
                         .iter()
-                        .all(|f| matches!(f.vis, Visibility::Public))
+                        .all(|f| f.def_id.visibility(self.tcx) == Some(true))
                 }
                 // The rest are fake adt kinds that won't reach here.
                 _ => unreachable!(),
@@ -1283,21 +1280,21 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             trace!("variant {i}: {var_def:?}");
 
             let mut fields: IndexVec<FieldId, Field> = Default::default();
-            for (j, field_def) in var_def.fields().iter().enumerate() {
+            for (j, field_item) in var_def.fields().iter().enumerate() {
+                let field_full_def = self.frontend_def(field_item)?;
+                let field_def = field_full_def.kind().as_field().unwrap();
                 trace!("variant {i}: field {j}: {field_def:?}");
                 let field_span = self
                     .t_ctx
-                    .translate_span(&field_def.span(self.frontend_state()));
+                    .translate_span(&field_full_def.span(self.frontend_state()));
                 // Translate the field type
-                let ty = self.translate_ty(field_span, &field_def.ty)?;
-                let field_full_def = self.poly_frontend_def(&field_def.did)?;
+                let ty = self.translate_ty(field_span, field_def.ty())?;
                 let field_attrs = self.t_ctx.translate_attr_info(&field_full_def);
 
                 // Retrieve the field name.
-                let is_positional = field_def.name.is_none();
-                let field_name = field_def
-                    .name
-                    .map_or_else(|| format!("_{j}"), |name| name.to_string());
+                let name = field_def.name(self.frontend_state());
+                let is_positional = name.is_none();
+                let field_name = name.map_or_else(|| format!("_{j}"), |name| name.to_string());
 
                 // Store the field
                 let field = Field {

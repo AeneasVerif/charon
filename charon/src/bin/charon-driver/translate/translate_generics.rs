@@ -546,6 +546,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         match def.kind() {
             FullDefKind::Adt(_)
             | FullDefKind::Variant(_)
+            | FullDefKind::Field(_)
             | FullDefKind::TyAlias(_)
             | FullDefKind::AssocTy(_) => PredicateOrigin::WhereClauseOnType,
             FullDefKind::Fn(_)

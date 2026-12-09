@@ -398,8 +398,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let args: Vec<_> = variant
             .fields()
             .iter()
-            .map(|field| -> Result<Operand, Error> {
-                let ty = self.translate_ty(span, &field.ty)?;
+            .map(|field_item| -> Result<Operand, Error> {
+                let field_def = self.frontend_def(field_item)?;
+                let field = field_def.kind().as_field().unwrap();
+                let ty = self.translate_ty(span, field.ty())?;
                 let place = builder.new_var(None, ty);
                 Ok(Operand::Move(place))
             })

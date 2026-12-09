@@ -563,7 +563,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::Real(_)
                 if matches!(
                     self.kind,
-                    DefKind::Fn(FnKind::Ctor(_)) | DefKind::Const(ConstKind::Ctor(_))
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
                 ) =>
             {
                 self.parent(s)
@@ -899,14 +901,19 @@ impl DefId {
             DefIdBase::Real(def_id)
                 if matches!(
                     self.kind,
-                    DefKind::Fn(FnKind::Ctor(CtorOf::Struct))
-                        | DefKind::Const(ConstKind::Ctor(CtorOf::Struct))
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
                 ) =>
             {
-                // For rustc, the parent of struct constructors is the struct itself. For use, it's
-                // the single variant of the struct.
+                // For rustc, the parent of struct/union constructors/fields is the adt itself. We
+                // instead make a derived item to represent the single variant.
                 let parent: DefId = s.tcx().parent(*def_id).sinto(s);
-                Some(parent.make_derived(DerivedItemKind::SingleVariant))
+                if matches!(parent.kind, DefKind::Adt(AdtKind::Struct | AdtKind::Union)) {
+                    Some(parent.make_derived(DerivedItemKind::SingleVariant))
+                } else {
+                    Some(parent)
+                }
             }
             DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
             DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
@@ -942,7 +949,8 @@ impl DefId {
             | DefKind::Closure => base.generics_of(s).parent,
             DefKind::Fn(FnKind::Ctor(_))
             | DefKind::Const(ConstKind::Ctor(_))
-            | DefKind::AdtVariant => Some(self.parent(s).unwrap()),
+            | DefKind::AdtVariant
+            | DefKind::AdtField => Some(self.parent(s).unwrap()),
             _ => None,
         }
     }
@@ -972,7 +980,9 @@ impl DefId {
                     GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id));
                 if matches!(
                     self.kind,
-                    DefKind::Fn(FnKind::Ctor(_)) | DefKind::Const(ConstKind::Ctor(_))
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
                 ) {
                     generics.parent = self.parent(s);
                 }
