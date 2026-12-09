@@ -25,9 +25,9 @@ enum VtableMethodValue {
 /// context of its vtable definition, i.e. no longer mentions the `Self` type or `Self` clause. If
 /// `new_self` is `Some`, we replace any mention of the `Self` type with it; otherwise we panic if
 /// `Self` is mentioned.
-/// If `for_method` is true, we're handling a value coming from a `AssocFn`, which takes the `Self`
-/// clause as its first clause parameter. Otherwise we're in trait scope, where the `Self` clause
-/// is represented with `TraitRefKind::SelfId`.
+/// If `for_method` is true, we're handling a value coming from an associated function, which takes
+/// the `Self` clause as its first clause parameter. Otherwise we're in trait scope, where the
+/// `Self` clause is represented with `TraitRefKind::SelfId`.
 fn dynify<T: TyVisitable>(mut x: T, new_self: Option<Ty>, for_method: bool) -> T {
     struct ReplaceSelfVisitor {
         new_self: Option<Ty>,
@@ -294,7 +294,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let item_def_id = &item.def_id;
                 // This is ok because dyn-compatible methods don't have generics.
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
-                if let front::FullDefKind::AssocFn(f) = poly_item_def.kind()
+                if let front::FullDefKind::Fn(f) = poly_item_def.kind()
                     && let Some(sig) = f.vtable_sig(self.frontend_state())
                 {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
@@ -978,7 +978,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let method_ref = def.this().peel_derived(s);
         let method_def = self.frontend_def(&method_ref)?;
-        let front::FullDefKind::AssocFn(f) = method_def.kind() else {
+        let front::FullDefKind::Fn(f) = method_def.kind() else {
             raise_error!(
                 self,
                 span,

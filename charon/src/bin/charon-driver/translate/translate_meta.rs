@@ -578,9 +578,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Free items inside a function body aren't in the `nameable_children`.
                     if matches!(
                         parent_def.kind(),
-                        front::FullDefKind::Fn(_)
-                            | front::FullDefKind::AssocFn(_)
-                            | front::FullDefKind::Closure(_)
+                        front::FullDefKind::Fn(_) | front::FullDefKind::Closure(_)
                     ) && let Some(parent_local_id) =
                         parent_id.as_real_def_id().and_then(|id| id.as_local())
                         && let Some(body_id) =
@@ -916,7 +914,6 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_inline(&self, def: &front::FullDef<'tcx>) -> Option<InlineAttr> {
         let inline = match def.kind() {
             front::FullDefKind::Fn(f) => f.inline(),
-            front::FullDefKind::AssocFn(f) => f.inline(),
             front::FullDefKind::Closure(c) => c.inline(),
             _ => return None,
         };

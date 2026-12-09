@@ -135,7 +135,6 @@ impl<'tcx, 'a> Callable<'tcx, 'a> {
         let (kind, sig) = match def.kind() {
             front::FullDefKind::Closure(_) => return Some(Self::for_closure_def(def)),
             front::FullDefKind::Fn(f) => (CallableKind::FnDef, f.sig()),
-            front::FullDefKind::AssocFn(f) => (CallableKind::FnDef, f.sig()),
             front::FullDefKind::Ctor(f) => (CallableKind::FnDef, f.sig()),
             front::FullDefKind::FnPtr(f) => (CallableKind::FnPtr, f.sig()),
             _ => return None,
@@ -359,7 +358,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 signature,
             ),
             CallableKind::FnDef | CallableKind::FnPtr => {
-                let method = method_def.kind().as_assoc_fn().unwrap();
+                let method = method_def.kind().as_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
                     raise_error!(self, span, "missing shim for function item or pointer");
                 };
@@ -456,7 +455,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let method_item = closure
                     .make_derived_fn_call_method(self.frontend_state_with_id(), FnOnce.into());
                 let method_def = self.frontend_def(&method_item)?;
-                let method = method_def.kind().as_assoc_fn().unwrap();
+                let method = method_def.kind().as_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
                     raise_error!(self, span, "missing shim for closure");
                 };

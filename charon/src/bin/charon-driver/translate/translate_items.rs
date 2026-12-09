@@ -298,10 +298,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         def: &front::FullDef<'tcx>,
     ) -> Result<Option<TraitItemSource>, Error> {
-        let assoc = match def.kind() {
-            front::FullDefKind::AssocConst(c) => c.associated_item(),
-            front::FullDefKind::AssocFn(f) => f.associated_item(),
-            _ => return Ok(None),
+        let Some(assoc) = def.associated_item() else {
+            return Ok(None);
         };
         Ok(Some(match &assoc.container {
             // E.g.:
@@ -325,7 +323,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
                 let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
+                if matches!(def.kind(), front::FullDefKind::Fn(_)) {
                     // If the implementation is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -350,7 +348,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // don't have associated items.
                 let trait_ref = self.translate_trait_ref(span, trait_ref)?;
                 let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), front::FullDefKind::AssocFn(_)) {
+                if matches!(def.kind(), front::FullDefKind::Fn(_)) {
                     // If the method fundecl is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -483,9 +481,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             FunSource::VTableShim
         } else if matches!(def.kind(), front::FullDefKind::Ctor(_)) {
             FunSource::AdtConstructor
-        } else if let front::FullDefKind::AssocFn(f) = def.kind()
+        } else if let Some(assoc) = def.associated_item()
             && let front::AssocItemContainer::InherentImplContainer { self_ty, .. } =
-                &f.associated_item().container
+                &assoc.container
         {
             FunSource::InherentImpl {
                 self_ty: self.translate_ty(span, self_ty)?,
@@ -543,7 +541,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         trace!("Translating function signature");
         let signature = match def.kind() {
             front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
-            front::FullDefKind::AssocFn(f) => self.translate_fun_sig(span, &f.sig().value)?,
             _ => panic!("Unexpected definition for function: {def:?}"),
         };
 
@@ -651,7 +648,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.translate_drop_glue_method_body(span, def)?
                 }
                 Some(DerivedItemKind::ShimImpl(_)) => {
-                    let method = def.kind().as_assoc_fn().unwrap();
+                    let method = def.kind().as_fn().unwrap();
                     let body = method
                         .shim_body(self.frontend_state())
                         .expect("`ShimImpl`s have a shim");
@@ -947,7 +944,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let attr_info = self.translate_attr_info(&item_def);
 
             match item_def.kind() {
-                front::FullDefKind::AssocFn(f) => {
+                front::FullDefKind::Fn(f) => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
                     let method_name = self.translate_name(&item_src)?;
                     let method_opacity = self.opacity_for_name(&method_name);
@@ -967,7 +964,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             method_containment_id,
                         );
                     }
-                    let default_fun_id = f.associated_item().has_value.then(|| {
+                    let default_fun_id = frontend_item.has_value.then(|| {
                         let fun_id = self.register_no_enqueue(item_span, &item_src);
                         // Register this method.
                         self.register_method_impl(trait_decl_id, trait_method_id, fun_id);

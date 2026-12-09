@@ -113,7 +113,6 @@ impl<'tcx> ItemRef<'tcx> {
         let def = self.def_id.full_def(s);
         let sig = match def.kind() {
             FullDefKind::Fn(f) => f.rustc_sig,
-            FullDefKind::AssocFn(f) => f.rustc_sig,
             FullDefKind::Ctor(f) => f.rustc_sig,
             _ => panic!("expected a function item"),
         };
@@ -262,9 +261,10 @@ impl<'tcx> FullDef<'tcx> {
                         let rustc_sig =
                             ty::Binder::dummy(tcx.mk_fn_sig([], output, ty::FnSigKind::dummy()));
                         FullDefKind::Fn(Fn {
+                            param_env: base_def.param_env().unwrap().clone(),
+                            associated_item: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(s),
-                            param_env: base_def.param_env().unwrap().clone(),
                             inline: InlineAttr::None,
                         })
                     }
@@ -276,8 +276,6 @@ impl<'tcx> FullDef<'tcx> {
                             hir::Safety::Safe,
                         );
                         FullDefKind::Fn(Fn {
-                            rustc_sig,
-                            sig: closure.sig.clone(),
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: closure.sig.rebind(()),
@@ -285,17 +283,22 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..closure.param_env.clone()
                             },
+                            associated_item: None,
+                            rustc_sig,
+                            sig: closure.sig.clone(),
                             inline: closure.inline,
                         })
                     }
                     DerivedItemKind::VTableMethodShim => {
-                        let method = base_def.kind().as_assoc_fn().unwrap();
-                        let (sig_state, rustc_sig) = gen_vtable_sig(s, &method.associated_item)
-                            .expect("a vtable shim requires a vtable-safe method");
+                        let method = base_def.kind().as_fn().unwrap();
+                        let (sig_state, rustc_sig) =
+                            gen_vtable_sig(s, method.associated_item().unwrap())
+                                .expect("a vtable shim requires a vtable-safe method");
                         FullDefKind::Fn(Fn {
+                            param_env: method.param_env.clone(),
+                            associated_item: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(&sig_state),
-                            param_env: method.param_env.clone(),
                             inline: InlineAttr::None,
                         })
                     }
@@ -312,11 +315,10 @@ impl<'tcx> FullDef<'tcx> {
                             tcx,
                             s.typing_env(),
                             Some(tcx.mk_args(&[dyn_self.into()])),
-                            drop_method.kind().as_assoc_fn().unwrap().rustc_sig,
+                            drop_method.kind().as_fn().unwrap().rustc_sig,
                         );
                         let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                         FullDefKind::Fn(Fn {
-                            rustc_sig,
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: sig.rebind(()),
@@ -324,6 +326,8 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..ParamEnv::empty(s, Some(base_def.this()))
                             },
+                            associated_item: None,
+                            rustc_sig,
                             sig,
                             inline: InlineAttr::None,
                         })
@@ -384,7 +388,6 @@ impl<'tcx> FullDef<'tcx> {
                                 trait_args.push(match base_def.kind() {
                                     FullDefKind::Closure(c) => c.fn_trait_args[1],
                                     FullDefKind::Fn(Fn { rustc_sig, .. })
-                                    | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
                                     | FullDefKind::Ctor(Ctor { rustc_sig, .. })
                                     | FullDefKind::FnPtr(FnPointer { rustc_sig, .. }) => {
                                         tupled_inputs(
@@ -473,7 +476,7 @@ impl<'tcx> FullDef<'tcx> {
                             )
                         };
                         let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
-                        FullDefKind::AssocFn(AssocFn {
+                        FullDefKind::Fn(Fn {
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: sig.rebind(()),
@@ -481,7 +484,7 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..get_param_env(s, args, Some(parent.clone()))
                             },
-                            associated_item: AssocItem {
+                            associated_item: Some(AssocItem {
                                 def_id: def_id.clone(),
                                 name: Some(name),
                                 kind: AssocKind::Fn {
@@ -492,7 +495,7 @@ impl<'tcx> FullDef<'tcx> {
                                     trait_ref: parent.clone(),
                                 },
                                 has_value: false,
-                            },
+                            }),
                             rustc_sig,
                             sig,
                             inline: InlineAttr::None,
@@ -523,7 +526,7 @@ impl<'tcx> FullDef<'tcx> {
                         };
                         let param_env = ParamEnv::empty(s, Some(parent));
                         match decl_def.kind() {
-                            FullDefKind::AssocFn(method_decl) => {
+                            FullDefKind::Fn(method_decl) => {
                                 let rustc_sig = substitute(
                                     tcx,
                                     s.typing_env(),
@@ -536,14 +539,13 @@ impl<'tcx> FullDef<'tcx> {
                                         let base_def = base.peel_derived().full_def(s);
                                         match base_def.kind() {
                                             FullDefKind::Fn(f) => *f.inline(),
-                                            FullDefKind::AssocFn(f) => *f.inline(),
                                             FullDefKind::Closure(c) => *c.inline(),
                                             _ => InlineAttr::None,
                                         }
                                     } else {
                                         InlineAttr::None
                                     };
-                                FullDefKind::AssocFn(AssocFn {
+                                FullDefKind::Fn(Fn {
                                     param_env: ParamEnv {
                                         late_bound: Some(LateBinder {
                                             binder: sig.rebind(()),
@@ -551,7 +553,7 @@ impl<'tcx> FullDef<'tcx> {
                                         }),
                                         ..param_env
                                     },
-                                    associated_item,
+                                    associated_item: Some(associated_item),
                                     rustc_sig,
                                     sig,
                                     inline,
@@ -748,7 +750,7 @@ impl<'tcx> FullDef<'tcx> {
     /// Associated-item metadata for methods, associated constants, and associated types.
     pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
         match self.kind() {
-            FullDefKind::AssocFn(f) => Some(f.associated_item()),
+            FullDefKind::Fn(f) => f.associated_item(),
             FullDefKind::AssocConst(c) => Some(c.associated_item()),
             FullDefKind::AssocTy(t) => Some(t.associated_item()),
             _ => None,
@@ -765,7 +767,6 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::AssocTy(d) => Some(d.param_env()),
             FullDefKind::Fn(d) => Some(d.param_env()),
             FullDefKind::FnPtr(d) => Some(d.param_env()),
-            FullDefKind::AssocFn(d) => Some(d.param_env()),
             FullDefKind::Closure(d) => Some(d.param_env()),
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
@@ -801,7 +802,9 @@ impl<'tcx> FullDef<'tcx> {
         match self.param_env() {
             Some(p) => {
                 let has_predicates =
-                    if let FullDefKind::AssocFn(_) | FullDefKind::AssocConst(_) = self.kind() {
+                    if matches!(self.kind(), FullDefKind::Fn(_) | FullDefKind::AssocConst(_))
+                        && self.associated_item().is_some()
+                    {
                         // Assoc fns and consts have a special `Self: Trait` predicate inserted, which
                         // we don't want to consider as an "own predicate".
                         p.predicates.predicates.len() > 1
@@ -890,9 +893,6 @@ pub enum FullDefKind<'tcx> {
     /// item `for<'a> fn(&'a A) -> Adt<'a, B>` with `A=B=u32`. Note how the item can therefore
     /// have trait clauses if some Adt does.
     FnPtr(FnPointer<'tcx>),
-    /// Associated function: `impl MyStruct { fn associated() {} }` or `trait Foo { fn associated()
-    /// {} }`
-    AssocFn(AssocFn<'tcx>),
     /// A closure or coroutine-closure.
     Closure(Closure<'tcx>),
     /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
@@ -1060,28 +1060,22 @@ where
                 })
             }
         }
-        RDefKind::Fn { .. } => {
-            let sig = tcx.fn_sig(def_id);
-            let sig = inst_binder(tcx, s.typing_env(), args, sig);
-            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
-            FullDefKind::Fn(Fn {
-                rustc_sig: sig,
-                param_env: ParamEnv {
-                    late_bound: Some(LateBinder {
-                        binder: frontend_sig.rebind(()),
-                        def_id: frontend_def_id.clone(),
-                    }),
-                    ..param_env
-                },
-                inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
-                sig: frontend_sig,
-            })
-        }
-        RDefKind::AssocFn { .. } => {
-            let item = tcx.associated_item(def_id);
-            let rustc_sig = get_method_sig(tcx, s.typing_env(), def_id, args);
+        RDefKind::Fn | RDefKind::AssocFn => {
+            let (rustc_sig, associated_item) = if frontend_def_id.kind == DefKind::Fn(FnKind::Assoc)
+            {
+                let item = tcx.associated_item(def_id);
+                (
+                    get_method_sig(tcx, s.typing_env(), def_id, args),
+                    Some(AssocItem::sfrom_instantiated(s, &item, args)),
+                )
+            } else {
+                (
+                    inst_binder(tcx, s.typing_env(), args, tcx.fn_sig(def_id)),
+                    None,
+                )
+            };
             let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
-            FullDefKind::AssocFn(AssocFn {
+            FullDefKind::Fn(Fn {
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
                         binder: sig.rebind(()),
@@ -1089,7 +1083,7 @@ where
                     }),
                     ..param_env
                 },
-                associated_item: AssocItem::sfrom_instantiated(s, &item, args),
+                associated_item,
                 rustc_sig,
                 sig,
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
@@ -1486,7 +1480,7 @@ pub struct TraitImpl<'tcx> {
 pub struct ImplAssocItem<'tcx> {
     /// This is `None` for RPTITs.
     pub name: Option<Symbol>,
-    /// The definition of the item from the trait declaration. This is an `AssocTy`, `AssocFn` or
+    /// The definition of the item from the trait declaration. This is an `AssocTy`, `Fn` or
     /// `AssocConst`.
     pub decl_def_id: DefId,
     /// The value of the implemented item, if any.
@@ -1505,7 +1499,7 @@ pub struct TraitItemBinder<'tcx, T> {
 /// The item is provided by the trait impl.
 #[derive(Debug, Clone)]
 pub struct ImplAssocItemValue<'tcx> {
-    /// The definition of the item in the trait impl. This is an `AssocTy`, `AssocFn` or
+    /// The definition of the item in the trait impl. This is an `AssocTy`, `Fn` or
     /// `AssocConst`.
     pub item: ItemRef<'tcx>,
     /// Value of the associated type, if carried directly. `None` for methods and consts.
@@ -1696,8 +1690,7 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
             .owner()
             .make_derived(DerivedItemKind::DropGlueMethodDef)
             .full_def_maybe_instantiated(s, args);
-        let method = method.kind().as_assoc_fn().unwrap();
-        return vec![method.associated_item().clone()];
+        return vec![method.associated_item().unwrap().clone()];
     }
     tcx.associated_items(def_id)
         .in_definition_order()
@@ -1714,64 +1707,50 @@ fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
 
 sinto_reexport!(rustc_attr_ir::InlineAttr);
 
+/// Standalone or associated function: `fn foo() {}` or `impl MyStruct { fn associated() {} }` or
+/// `trait Foo { fn associated() {} }`
 #[derive(Debug, Clone)]
 pub struct Fn<'tcx> {
-    /// The signature, instantiated with `args` if relevant.
-    rustc_sig: ty::PolyFnSig<'tcx>,
     param_env: ParamEnv<'tcx>,
-    inline: InlineAttr,
+    /// If this is an associated function, contains details about the relationship to its
+    /// container.
+    associated_item: Option<AssocItem<'tcx>>,
+    rustc_sig: ty::PolyFnSig<'tcx>,
     sig: PolyFnSig<'tcx>,
+    inline: InlineAttr,
 }
 
 impl<'tcx> Fn<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
-    pub fn inline(&self) -> &InlineAttr {
-        &self.inline
+    /// If this is an associated function, contains details about the relationship to its
+    /// container.
+    pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
+        self.associated_item.as_ref()
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
-    }
-}
-
-/// Associated function: `impl MyStruct { fn associated() {} }` or `trait Foo { fn associated()
-/// {} }`
-#[derive(Debug, Clone)]
-pub struct AssocFn<'tcx> {
-    param_env: ParamEnv<'tcx>,
-    associated_item: AssocItem<'tcx>,
-    /// The signature, instantiated with the item's arguments if relevant.
-    rustc_sig: ty::PolyFnSig<'tcx>,
-    sig: PolyFnSig<'tcx>,
-    inline: InlineAttr,
-}
-
-impl<'tcx> AssocFn<'tcx> {
-    pub fn param_env(&self) -> &ParamEnv<'tcx> {
-        &self.param_env
-    }
-    pub fn sig(&self) -> &PolyFnSig<'tcx> {
-        &self.sig
-    }
-    pub fn associated_item(&self) -> &AssocItem<'tcx> {
-        &self.associated_item
     }
     pub fn inline(&self) -> &InlineAttr {
         &self.inline
     }
 
-    /// The function signature when this method is used in a vtable. `None` if this method is not
-    /// vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait method declaration's
-    /// signature with `Self` replaced by `dyn Trait` and associated types normalized.
+    /// The function signature when this method is used in a vtable. `None` if this function is not
+    /// a method or is not vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait
+    /// method declaration's signature with `Self` replaced by `dyn Trait` and associated types
+    /// normalized.
     pub fn vtable_sig(&self, s: &impl BaseState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let (s, sig) = gen_vtable_sig(s, &self.associated_item)?;
+        let (s, sig) = gen_vtable_sig(s, self.associated_item()?)?;
         Some(sig.sinto(&s))
     }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl BaseState<'tcx>) -> Vec<FieldIdx> {
-        let Some((s, vtable_sig)) = gen_vtable_sig(s, &self.associated_item) else {
+        let Some(assoc) = self.associated_item() else {
+            return vec![];
+        };
+        let Some((s, vtable_sig)) = gen_vtable_sig(s, assoc) else {
             return vec![];
         };
         let tcx = s.base().tcx;
@@ -1782,31 +1761,35 @@ impl<'tcx> AssocFn<'tcx> {
         // which doesn't panic if `Source: ?Sized`.
         compute_unsizing_metadata(&s, receiver, receiver).0
     }
-    /// Whether the trait method declaration takes `self: Self` by value.
+    /// Whether this is a method that takes `self: Self` by value.
     pub fn vtable_receiver_is_by_value(&self, s: &impl BaseState<'tcx>) -> bool {
-        let decl_id = match &self.associated_item.container {
+        let Some(assoc) = self.associated_item() else {
+            return false;
+        };
+        let decl_id = match &assoc.container {
             AssocItemContainer::InherentImplContainer { .. } => return false,
-            _ => self.associated_item.implemented_trait_item_id(),
+            _ => assoc.implemented_trait_item_id(),
         };
         let decl = decl_id.full_def(s);
-        let decl = decl.kind().as_assoc_fn().unwrap();
+        let decl = decl.kind().as_fn().unwrap();
         matches!(
-            decl.associated_item.kind,
+            decl.associated_item().unwrap().kind,
             AssocKind::Fn { has_self: true, .. }
         ) && decl.rustc_sig.input(0).skip_binder().is_param(0)
     }
 
-    /// The body that rustc generates for this method implementation, if that is a shim (e.g.
-    /// `call_once` for a `Fn` closure). Returns `None` if the method has no rustc shim.
+    /// The body that rustc generates for this function, if there is one (e.g. `call_once` for a
+    /// `Fn` closure).
     pub fn shim_body(&self, s: &impl BaseState<'tcx>) -> Option<mir::Body<'tcx>> {
+        let assoc = self.associated_item()?;
         let AssocItemContainer::TraitImplContainer {
             implemented_trait_item,
             ..
-        } = &self.associated_item.container
+        } = &assoc.container
         else {
             return None;
         };
-        let s = &s.with_frontend_owner(&self.associated_item.def_id);
+        let s = &s.with_frontend_owner(&assoc.def_id);
         let tcx = s.base().tcx;
         let method = implemented_trait_item.def_id.as_real_def_id()?;
         let args = implemented_trait_item.rustc_args(s);
@@ -2077,7 +2060,7 @@ fn gen_vtable_sig<'tcx>(
     let trait_ref = ty::TraitRef::new_from_args(tcx, trait_id, trait_ref.rustc_args(&s));
     let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)?;
     let method_decl = method_decl_id.full_def(&s);
-    let method_decl = method_decl.kind().as_assoc_fn().unwrap();
+    let method_decl = method_decl.kind().as_fn().unwrap();
     let sig = vtable_sig_with_dyn_self(&s, method_decl, dyn_self);
     Some((s, sig))
 }
@@ -2086,7 +2069,7 @@ fn gen_vtable_sig<'tcx>(
 /// the given `dyn Trait<..>` type.
 fn vtable_sig_with_dyn_self<'tcx>(
     s: &impl UnderOwnerState<'tcx>,
-    method_decl: &AssocFn<'tcx>,
+    method_decl: &Fn<'tcx>,
     dyn_self: ty::Ty<'tcx>,
 ) -> ty::PolyFnSig<'tcx> {
     let tcx = s.base().tcx;
@@ -2132,11 +2115,7 @@ fn late_bound_for_def<'tcx, S: UnderOwnerState<'tcx>>(
             get_method_sig(tcx, s.typing_env(), rust_def_id, args)
         } else {
             let def = def_id.full_def(s);
-            let rustc_sig = match def.kind() {
-                FullDefKind::Fn(f) => f.rustc_sig,
-                FullDefKind::AssocFn(f) => f.rustc_sig,
-                _ => unreachable!(),
-            };
+            let rustc_sig = def.kind().as_fn().unwrap().rustc_sig;
             substitute(tcx, s.typing_env(), args, rustc_sig)
         };
         Some(LateBinder {

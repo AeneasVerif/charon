@@ -214,8 +214,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     fn as_trait_method_decl(&mut self, def_id: &front::DefId) -> Option<front::DefId> {
         if matches!(def_id.kind, front::DefKind::Fn(front::FnKind::Assoc))
             && let def = self.poly_frontend_def(def_id).ok()?
-            && let front::FullDefKind::AssocFn(f) = def.kind()
-            && let associated_item = f.associated_item()
+            && let Some(associated_item) = def.associated_item()
             && let front::AssocItemContainer::TraitContainer { trait_ref } =
                 &associated_item.container
         {
@@ -1002,11 +1001,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             return Ok(None);
         };
         let def = self.frontend_def(item)?;
-        let front::FullDefKind::AssocFn(f) = def.kind() else {
+        let front::FullDefKind::Fn(f) = def.kind() else {
+            return Ok(None);
+        };
+        let Some(assoc) = f.associated_item() else {
             return Ok(None);
         };
         if !matches!(
-            &f.associated_item().container,
+            &assoc.container,
             front::AssocItemContainer::TraitContainer { .. }
         ) {
             return Ok(None);
