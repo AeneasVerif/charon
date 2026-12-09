@@ -937,7 +937,6 @@ pub enum FullDefKind<'tcx> {
     /// A synthetic coroutine body created by the lowering of a coroutine-closure, such as an async
     /// closure.
     SyntheticCoroutineBody,
-    TestBinderConstraints,
 }
 
 /// Construct the `FullDefKind` for this item.
@@ -965,8 +964,8 @@ where
         let args = args_or_default;
         inst_binder(tcx, s.typing_env(), Some(args), frontend_def_id.type_of(s))
     };
-    match get_def_kind(tcx, def_id) {
-        RDefKind::Struct { .. } | RDefKind::Union { .. } | RDefKind::Enum { .. } => {
+    match frontend_def_id.kind {
+        DefKind::Adt(adt_kind @ (AdtKind::Struct | AdtKind::Union | AdtKind::Enum)) => {
             let def = tcx.adt_def(def_id);
             let variants = def
                 .variants()
@@ -989,25 +988,33 @@ where
             FullDefKind::Adt(Adt {
                 rustc_self_ty: Some(type_of_self()),
                 param_env,
-                adt_kind: def.adt_kind().sinto(s),
+                adt_kind,
                 variants,
                 repr: def.repr().sinto(s),
             })
         }
-        RDefKind::TyAlias { .. } => FullDefKind::TyAlias(TyAlias {
+        DefKind::Ty(TyDefKind::Alias) => FullDefKind::TyAlias(TyAlias {
             param_env,
             ty: type_of_self().sinto(s),
         }),
-        RDefKind::ForeignTy => FullDefKind::ForeignTy,
-        RDefKind::AssocTy { .. } => FullDefKind::AssocTy(AssocTy {
+        DefKind::Ty(TyDefKind::Foreign) => FullDefKind::ForeignTy,
+        DefKind::Ty(TyDefKind::Assoc) => FullDefKind::AssocTy(AssocTy {
             def_id: frontend_def_id.clone(),
             kind: AssocTyKind::Normal { args },
             param_env,
             implied_predicates: get_implied_predicates(s, args),
             associated_item: AssocItem::sfrom_instantiated(s, &tcx.associated_item(def_id), args),
         }),
-        RDefKind::OpaqueTy => FullDefKind::OpaqueTy,
-        RDefKind::Trait { .. } => FullDefKind::Trait(Trait {
+        DefKind::Ty(TyDefKind::Opaque) => FullDefKind::OpaqueTy,
+        DefKind::Trait if matches!(tcx.def_kind(def_id), RDefKind::TraitAlias) => {
+            FullDefKind::TraitAlias(TraitAlias {
+                param_env,
+                implied_predicates: get_implied_predicates(s, args),
+                self_predicate: get_self_predicate(s, args),
+                dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
+            })
+        }
+        DefKind::Trait => FullDefKind::Trait(Trait {
             def_id: frontend_def_id.clone(),
             args,
             is_unsafe: tcx.trait_is_unsafe(def_id),
@@ -1022,46 +1029,36 @@ where
             dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
             items: OnceCell::new(),
         }),
-        RDefKind::TraitAlias { .. } => FullDefKind::TraitAlias(TraitAlias {
+        DefKind::InherentImpl => FullDefKind::InherentImpl(InherentImpl {
+            def_id: frontend_def_id.clone(),
+            args,
             param_env,
-            implied_predicates: get_implied_predicates(s, args),
-            self_predicate: get_self_predicate(s, args),
-            dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
+            ty: type_of_self().sinto(s),
+            items: OnceCell::new(),
         }),
-        RDefKind::Impl { of_trait, .. } => {
-            if !of_trait {
-                FullDefKind::InherentImpl(InherentImpl {
-                    def_id: frontend_def_id.clone(),
-                    args,
-                    param_env,
-                    ty: type_of_self().sinto(s),
-                    items: OnceCell::new(),
-                })
-            } else {
-                let trait_ref = tcx.impl_trait_ref(def_id);
-                let trait_ref = inst_binder(tcx, s.typing_env(), args, trait_ref);
-                let polarity = tcx.impl_polarity(def_id);
-                let trait_pred = TraitPredicate {
-                    trait_ref: trait_ref.sinto(s),
-                    is_positive: matches!(polarity, ty::ImplPolarity::Positive),
-                };
-                // Trait proofs required by the trait.
-                let required_trait_proofs =
-                    solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
-                FullDefKind::TraitImpl(TraitImpl {
-                    this: this.clone(),
-                    param_env,
-                    trait_pred,
-                    rustc_trait_ref: trait_ref,
-                    is_unsafe: tcx.impl_trait_header(def_id).safety.is_unsafe(),
-                    implied_trait_proofs: required_trait_proofs,
-                    items: OnceCell::new(),
-                })
-            }
+        DefKind::TraitImpl => {
+            let trait_ref = tcx.impl_trait_ref(def_id);
+            let trait_ref = inst_binder(tcx, s.typing_env(), args, trait_ref);
+            let polarity = tcx.impl_polarity(def_id);
+            let trait_pred = TraitPredicate {
+                trait_ref: trait_ref.sinto(s),
+                is_positive: matches!(polarity, ty::ImplPolarity::Positive),
+            };
+            // Trait proofs required by the trait.
+            let required_trait_proofs =
+                solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
+            FullDefKind::TraitImpl(TraitImpl {
+                this: this.clone(),
+                param_env,
+                trait_pred,
+                rustc_trait_ref: trait_ref,
+                is_unsafe: tcx.impl_trait_header(def_id).safety.is_unsafe(),
+                implied_trait_proofs: required_trait_proofs,
+                items: OnceCell::new(),
+            })
         }
-        RDefKind::Fn | RDefKind::AssocFn => {
-            let (rustc_sig, associated_item) = if frontend_def_id.kind == DefKind::Fn(FnKind::Assoc)
-            {
+        DefKind::Fn(kind @ (FnKind::TopLevel | FnKind::Assoc)) => {
+            let (rustc_sig, associated_item) = if kind == FnKind::Assoc {
                 let item = tcx.associated_item(def_id);
                 (
                     get_method_sig(tcx, s.typing_env(), def_id, args),
@@ -1088,7 +1085,7 @@ where
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
             })
         }
-        RDefKind::Closure { .. } if let Some(kind) = tcx.coroutine_kind(def_id) => {
+        DefKind::Closure if let Some(kind) = tcx.coroutine_kind(def_id) => {
             let coroutine = args_or_default.as_coroutine();
             FullDefKind::Coroutine(Coroutine {
                 self_ty: ty::Ty::new_coroutine(tcx, def_id, args_or_default),
@@ -1098,7 +1095,7 @@ where
                 upvar_tys: coroutine.upvar_tys().sinto(s),
             })
         }
-        RDefKind::Closure { .. } => {
+        DefKind::Closure => {
             let closure_ty = ty::Ty::new_closure(tcx, def_id, args_or_default);
             let closure = args_or_default.as_closure();
 
@@ -1116,10 +1113,7 @@ where
                 upvar_tys: closure.upvar_tys().sinto(s),
             })
         }
-        RDefKind::Const | RDefKind::AnonConst { .. } | RDefKind::AssocConst => {
-            let DefKind::Const(kind) = frontend_def_id.kind else {
-                unreachable!()
-            };
+        DefKind::Const(kind @ (ConstKind::TopLevel | ConstKind::AnonConst | ConstKind::Assoc)) => {
             let associated_item = if kind == ConstKind::Assoc {
                 Some(AssocItem::sfrom_instantiated(
                     s,
@@ -1136,31 +1130,36 @@ where
                 kind,
             })
         }
-        RDefKind::Static {
-            safety, mutability, ..
-        } => FullDefKind::Static(Static {
-            param_env,
-            safety: safety.sinto(s),
-            mutability: mutability.sinto(s),
-            thread_local: tcx.is_thread_local_static(def_id),
-            ty: type_of_self().sinto(s),
-        }),
-        RDefKind::ExternCrate => FullDefKind::ExternCrate,
-        RDefKind::Use => FullDefKind::Use,
-        RDefKind::Mod { .. } => FullDefKind::Mod(Mod {
+        DefKind::Static { .. } => {
+            let RDefKind::Static {
+                safety, mutability, ..
+            } = tcx.def_kind(def_id)
+            else {
+                unreachable!()
+            };
+            FullDefKind::Static(Static {
+                param_env,
+                safety: safety.sinto(s),
+                mutability: mutability.sinto(s),
+                thread_local: tcx.is_thread_local_static(def_id),
+                ty: type_of_self().sinto(s),
+            })
+        }
+        DefKind::ExternCrate => FullDefKind::ExternCrate,
+        DefKind::Use => FullDefKind::Use,
+        DefKind::Mod { _extern: false } => FullDefKind::Mod(Mod {
             def_id: frontend_def_id.clone(),
             items: OnceCell::new(),
         }),
-        RDefKind::ForeignMod { .. } => FullDefKind::ForeignMod(ForeignMod {
+        DefKind::Mod { _extern: true } => FullDefKind::ForeignMod(ForeignMod {
             items: get_foreign_mod_children(tcx, def_id).sinto(s),
         }),
-        RDefKind::TyParam => FullDefKind::TyParam,
-        RDefKind::ConstParam => FullDefKind::ConstParam,
-        RDefKind::LifetimeParam => FullDefKind::LifetimeParam,
-        RDefKind::Variant => FullDefKind::Variant(param_env),
-        RDefKind::Ctor(ctor_of, _) => {
+        DefKind::Param(ParamKind::Ty) => FullDefKind::TyParam,
+        DefKind::Param(ParamKind::Const) => FullDefKind::ConstParam,
+        DefKind::Param(ParamKind::Lifetime) => FullDefKind::LifetimeParam,
+        DefKind::AdtVariant => FullDefKind::Variant(param_env),
+        DefKind::Fn(FnKind::Ctor(ctor_of)) | DefKind::Const(ConstKind::Ctor(ctor_of)) => {
             let adt_args = args_or_default;
-            let ctor_of = ctor_of.sinto(s);
 
             // The def_id of the adt this ctor belongs to.
             let adt_def_id = match ctor_of {
@@ -1195,11 +1194,17 @@ where
                 sig: frontend_sig,
             })
         }
-        RDefKind::Field => FullDefKind::Field,
-        RDefKind::Macro(..) => FullDefKind::Macro,
-        RDefKind::GlobalAsm => FullDefKind::GlobalAsm,
-        RDefKind::SyntheticCoroutineBody => FullDefKind::SyntheticCoroutineBody,
-        RDefKind::TestBinderConstraints => FullDefKind::TestBinderConstraints,
+        DefKind::AdtField => FullDefKind::Field,
+        DefKind::Macro => FullDefKind::Macro,
+        DefKind::GlobalAsm => FullDefKind::GlobalAsm,
+        DefKind::SyntheticCoroutineBody => FullDefKind::SyntheticCoroutineBody,
+        DefKind::Adt(
+            AdtKind::Array | AdtKind::Slice | AdtKind::Tuple | AdtKind::Str | AdtKind::VTable,
+        )
+        | DefKind::Ty(TyDefKind::FnPtr)
+        | DefKind::Const(ConstKind::PromotedConst) => {
+            unreachable!("synthetic definitions are translated separately")
+        }
     }
 }
 
