@@ -74,45 +74,6 @@ impl<'tcx> FieldDef<'tcx> {
     }
 }
 
-/// Reflects [`ty::VariantDef`]
-#[derive(Debug, Clone)]
-pub struct VariantDef<'tcx> {
-    pub def_id: DefId,
-    pub name: Symbol,
-    pub discr_val: DiscriminantValue<'tcx>,
-    /// The definitions of the fields on this variant. In case of [tuple
-    /// structs/variants](https://doc.rust-lang.org/book/ch05-01-defining-structs.html#using-tuple-structs-without-named-fields-to-create-different-types),
-    /// the fields are anonymous, otherwise fields are named.
-    pub fields: IndexVec<FieldIdx, FieldDef<'tcx>>,
-}
-
-impl<'tcx> VariantDef<'tcx> {
-    pub(crate) fn sfrom<S: UnderOwnerState<'tcx>>(
-        s: &S,
-        def: &ty::VariantDef,
-        discr_val: ty::util::Discr<'tcx>,
-        instantiate: Option<ty::GenericArgs<'tcx>>,
-    ) -> Self {
-        let def_id = def.def_id.sinto(s);
-        let instantiate = instantiate.unwrap_or_else(|| def_id.identity_args(s));
-        VariantDef {
-            def_id,
-            name: def.name.sinto(s),
-            discr_val: discr_val.sinto(s),
-            fields: def
-                .fields
-                .iter()
-                .map(|f| FieldDef::sfrom(s, f, instantiate))
-                .collect(),
-        }
-    }
-
-    /// Span of the definition of the variant.
-    pub fn span(&self, s: &impl BaseState<'tcx>) -> Span {
-        self.def_id.def_span(s)
-    }
-}
-
 impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, AdtKind> for ty::AdtKind {
     fn sinto(&self, _s: &S) -> AdtKind {
         match self {

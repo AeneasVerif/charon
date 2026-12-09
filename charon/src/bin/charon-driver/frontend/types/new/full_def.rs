@@ -252,6 +252,20 @@ impl<'tcx> FullDef<'tcx> {
             DefIdBase::DerivedItem(base, derived_kind) => {
                 let base_def = base.full_def_maybe_instantiated(s, args);
                 kind = match derived_kind {
+                    DerivedItemKind::SingleVariant => {
+                        let adt = tcx.adt_def(base.real_rust_def_id());
+                        let variant = adt.non_enum_variant();
+                        FullDefKind::Variant(Variant {
+                            def_id: def_id.clone(),
+                            param_env: get_param_env(s, args, this.typing_parent(s)),
+                            variant_idx: rustc_abi::FIRST_VARIANT,
+                            fields: variant
+                                .fields
+                                .iter()
+                                .map(|f| FieldDef::sfrom(s, f, this.rustc_args(s)))
+                                .collect(),
+                        })
+                    }
                     DerivedItemKind::Initializer => {
                         let output = inst_binder(
                             tcx,
@@ -769,7 +783,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
             FullDefKind::Ctor(d) => Some(d.param_env()),
-            FullDefKind::Variant(param_env) => Some(param_env),
+            FullDefKind::Variant(v) => Some(v.param_env()),
             FullDefKind::Static(d) => Some(d.param_env()),
             FullDefKind::TraitImpl(d) => Some(d.param_env()),
             FullDefKind::InherentImpl(d) => Some(d.param_env()),
@@ -831,7 +845,10 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Adt(adt) if matches!(adt.adt_kind(), AdtKind::Enum) => adt
                 .variants()
                 .iter()
-                .map(|variant| (variant.name, variant.def_id.clone()))
+                .map(|variant| {
+                    let name = s.base().tcx.item_name(variant.real_rust_def_id()).sinto(s);
+                    (name, variant.clone())
+                })
                 .collect(),
             FullDefKind::InherentImpl(i) => i
                 .items(s)
@@ -920,8 +937,8 @@ pub enum FullDefKind<'tcx> {
     Param(ParamKind),
 
     // ADT parts
-    /// Refers to the variant definition, [`FullKind::Ctor`] refers to its constructor if it exists.
-    Variant(ParamEnv<'tcx>),
+    /// An enum variant, or the single variant of a struct or union.
+    Variant(Variant<'tcx>),
     /// The constructor function of a tuple/unit struct or tuple/unit enum variant.
     Ctor(Ctor<'tcx>),
     /// A field in a struct, enum or union. e.g.
@@ -967,23 +984,17 @@ where
     match frontend_def_id.kind {
         DefKind::Adt(adt_kind @ (AdtKind::Struct | AdtKind::Union | AdtKind::Enum)) => {
             let def = tcx.adt_def(def_id);
-            let variants = def
-                .variants()
-                .iter_enumerated()
-                .map(|(variant_idx, variant)| {
-                    let discr = if def.is_enum() {
-                        def.discriminant_for_variant(tcx, variant_idx)
-                    } else {
-                        // Structs and unions have a single variant.
-                        assert_eq!(variant_idx.index(), 0);
-                        ty::util::Discr {
-                            val: 0,
-                            ty: tcx.types.isize,
-                        }
-                    };
-                    VariantDef::sfrom(s, variant, discr, args)
-                })
-                .collect();
+            let variants = if def.is_enum() {
+                def.variants()
+                    .iter()
+                    .map(|variant| variant.def_id.sinto(s))
+                    .collect()
+            } else {
+                let single_variant = frontend_def_id
+                    .clone()
+                    .make_derived(DerivedItemKind::SingleVariant);
+                [single_variant].into_iter().collect()
+            };
 
             FullDefKind::Adt(Adt {
                 rustc_self_ty: Some(type_of_self()),
@@ -1119,7 +1130,21 @@ where
             items: OnceCell::new(),
         }),
         DefKind::Param(kind) => FullDefKind::Param(kind),
-        DefKind::AdtVariant => FullDefKind::Variant(param_env),
+        DefKind::AdtVariant => {
+            let adt = tcx.adt_def(tcx.parent(def_id));
+            let variant_idx = adt.variant_index_with_id(def_id);
+            let variant = adt.variant(variant_idx);
+            FullDefKind::Variant(Variant {
+                def_id: frontend_def_id.clone(),
+                param_env,
+                variant_idx,
+                fields: variant
+                    .fields
+                    .iter()
+                    .map(|f| FieldDef::sfrom(s, f, args_or_default))
+                    .collect(),
+            })
+        }
         DefKind::Fn(FnKind::Ctor(ctor_of)) | DefKind::Const(ConstKind::Ctor(ctor_of)) => {
             let adt_args = args_or_default;
 
@@ -1249,7 +1274,7 @@ pub struct Adt<'tcx> {
     rustc_self_ty: Option<ty::Ty<'tcx>>,
     param_env: ParamEnv<'tcx>,
     adt_kind: AdtKind,
-    variants: IndexVec<VariantIdx, VariantDef<'tcx>>,
+    variants: IndexVec<VariantIdx, DefId>,
     repr: ReprOptions<'tcx>,
 }
 
@@ -1260,7 +1285,8 @@ impl<'tcx> Adt<'tcx> {
     pub fn adt_kind(&self) -> AdtKind {
         self.adt_kind
     }
-    pub fn variants(&self) -> &IndexVec<VariantIdx, VariantDef<'tcx>> {
+    /// The variants, in definition order.
+    pub fn variants(&self) -> &IndexVec<VariantIdx, DefId> {
         &self.variants
     }
     pub fn repr(&self) -> &ReprOptions<'tcx> {
@@ -1956,6 +1982,54 @@ impl Mod {
                 get_mod_children(tcx, def_id).sinto(s)
             }
         })
+    }
+}
+
+/// An enum variant, or the single variant of a struct or union.
+#[derive(Debug, Clone)]
+pub struct Variant<'tcx> {
+    def_id: DefId,
+    param_env: ParamEnv<'tcx>,
+    variant_idx: VariantIdx,
+    fields: IndexVec<FieldIdx, FieldDef<'tcx>>,
+}
+
+impl<'tcx> Variant<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
+
+    pub fn name(&self, s: &impl BaseState<'tcx>) -> Symbol {
+        let def_id = self.def_id.derived_base().real_rust_def_id();
+        s.base().tcx.item_name(def_id).sinto(s)
+    }
+
+    pub fn variant_idx(&self) -> VariantIdx {
+        self.variant_idx
+    }
+
+    pub fn discr_val(&self, s: &impl BaseState<'tcx>) -> DiscriminantValue<'tcx> {
+        let s = &s.with_frontend_owner(&self.def_id);
+        let tcx = s.base().tcx;
+        if matches!(
+            self.def_id.derived_base().kind,
+            DefKind::Adt(AdtKind::Struct | AdtKind::Union)
+        ) {
+            DiscriminantValue {
+                val: 0,
+                ty: tcx.types.isize.sinto(s),
+            }
+        } else {
+            let adt_id = self.def_id.parent(s).unwrap().real_rust_def_id();
+            tcx.adt_def(adt_id)
+                .discriminant_for_variant(tcx, self.variant_idx)
+                .sinto(s)
+        }
+    }
+
+    /// The fields in definition order. Fields of tuple structs and variants are anonymous.
+    pub fn fields(&self) -> &IndexVec<FieldIdx, FieldDef<'tcx>> {
+        &self.fields
     }
 }
 

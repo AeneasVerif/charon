@@ -469,7 +469,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
         match src.def_id().as_derived() {
             // These items keep the base name.
-            None | Some(Initializer) => {}
+            None | Some(Initializer | SingleVariant) => {}
 
             Some(
                 kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)

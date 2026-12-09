@@ -201,6 +201,8 @@ pub enum DefIdBase {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DerivedItemKind {
+    /// The single variant of a struct or union. The `DefId` is that of the struct or union.
+    SingleVariant,
     /// A function with no arguments and the body of a constant/static, working as its initializer.
     /// The `DefId` is that of the constant/static.
     Initializer,
@@ -267,6 +269,7 @@ pub enum ShimTrait {
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
+            DerivedItemKind::SingleVariant => DefKind::AdtVariant,
             DerivedItemKind::Initializer
             | DerivedItemKind::IntrinsicFallback
             | DerivedItemKind::ClosureAsFnCast
@@ -370,7 +373,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::VTableDropShim
@@ -437,7 +442,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
@@ -487,7 +494,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl
@@ -515,7 +524,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 None
@@ -553,7 +564,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 self.typing_parent(s)
@@ -873,22 +886,23 @@ impl DefId {
     /// The syntactic parent of this item.
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match &self.base {
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id),
-            DefIdBase::DerivedItem(def_id, _) => return def_id.parent(s),
-            DefIdBase::Promoted(def_id, _) => Some(*def_id),
-            DefIdBase::ImplAssocItem(id) => return Some(id.trait_impl_id.clone()),
+            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
+            DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
+            DefIdBase::DerivedItem(def_id, _) => def_id.parent(s),
+            DefIdBase::Promoted(def_id, _) => Some(*def_id).sinto(s),
+            DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.clone()),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => {
-                Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id())
+                Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id().sinto(s))
             }
         }
-        .sinto(s)
     }
 
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match self.as_derived() {
             Some(
-                DerivedItemKind::DropGlueMethodDef
+                DerivedItemKind::SingleVariant
+                | DerivedItemKind::DropGlueMethodDef
                 | DerivedItemKind::BuiltinAssocItemImpl(_)
                 | DerivedItemKind::VTableDropShim,
             ) => {
@@ -940,7 +954,9 @@ impl DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 let parent = self.typing_parent(s).unwrap();
