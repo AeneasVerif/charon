@@ -113,7 +113,6 @@ impl<'tcx> ItemRef<'tcx> {
         let def = self.def_id.full_def(s);
         let sig = match def.kind() {
             FullDefKind::Fn(f) => f.rustc_sig,
-            FullDefKind::Ctor(f) => f.rustc_sig,
             _ => panic!("expected a function item"),
         };
         substitute(s.base().tcx, s.typing_env(), Some(self.rustc_args(s)), sig).sinto(s)
@@ -397,7 +396,6 @@ impl<'tcx> FullDef<'tcx> {
                                 trait_args.push(match base_def.kind() {
                                     FullDefKind::Closure(c) => c.fn_trait_args[1],
                                     FullDefKind::Fn(Fn { rustc_sig, .. })
-                                    | FullDefKind::Ctor(Ctor { rustc_sig, .. })
                                     | FullDefKind::FnPtr(FnPointer { rustc_sig, .. }) => {
                                         tupled_inputs(
                                             *rustc_sig,
@@ -782,7 +780,6 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Closure(d) => Some(d.param_env()),
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
-            FullDefKind::Ctor(d) => Some(d.param_env()),
             FullDefKind::Variant(v) => Some(v.param_env()),
             FullDefKind::Static(d) => Some(d.param_env()),
             FullDefKind::TraitImpl(d) => Some(d.param_env()),
@@ -939,8 +936,6 @@ pub enum FullDefKind<'tcx> {
     // ADT parts
     /// An enum variant, or the single variant of a struct or union.
     Variant(Variant<'tcx>),
-    /// The constructor function of a tuple/unit struct or tuple/unit enum variant.
-    Ctor(Ctor<'tcx>),
     /// A field in a struct, enum or union. e.g.
     /// - `bar` in `struct Foo { bar: u8 }`
     /// - `Foo::Bar::0` in `enum Foo { Bar(u8) }`
@@ -1050,7 +1045,7 @@ where
                 items: OnceCell::new(),
             })
         }
-        DefKind::Fn(kind @ (FnKind::TopLevel | FnKind::Assoc)) => {
+        DefKind::Fn(kind) => {
             let (rustc_sig, associated_item) = if kind == FnKind::Assoc {
                 let item = tcx.associated_item(def_id);
                 (
@@ -1101,7 +1096,7 @@ where
                 upvar_tys: closure.upvar_tys().sinto(s),
             })
         }
-        DefKind::Const(kind @ (ConstKind::TopLevel | ConstKind::AnonConst | ConstKind::Assoc)) => {
+        DefKind::Const(kind) => {
             let associated_item = if kind == ConstKind::Assoc {
                 Some(AssocItem::sfrom_instantiated(
                     s,
@@ -1145,42 +1140,6 @@ where
                     .collect(),
             })
         }
-        DefKind::Fn(FnKind::Ctor(ctor_of)) | DefKind::Const(ConstKind::Ctor(ctor_of)) => {
-            let adt_args = args_or_default;
-
-            // The def_id of the adt this ctor belongs to.
-            let adt_def_id = match ctor_of {
-                CtorOf::Struct => tcx.parent(def_id),
-                CtorOf::Variant => tcx.parent(tcx.parent(def_id)),
-            };
-            let adt_def = tcx.adt_def(adt_def_id);
-            let variant_id = adt_def.variant_index_with_ctor_id(def_id);
-            let fields = adt_def
-                .variant(variant_id)
-                .fields
-                .iter()
-                .map(|f| FieldDef::sfrom(s, f, adt_args))
-                .collect();
-            let output_ty = ty::Ty::new_adt(tcx, adt_def, adt_args).sinto(s);
-            let sig = inst_binder(tcx, s.typing_env(), args, tcx.fn_sig(def_id));
-            let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
-            FullDefKind::Ctor(Ctor {
-                rustc_sig: sig,
-                param_env: ParamEnv {
-                    late_bound: Some(LateBinder {
-                        binder: frontend_sig.rebind(()),
-                        def_id: frontend_def_id.clone(),
-                    }),
-                    ..param_env
-                },
-                adt_def_id: adt_def_id.sinto(s),
-                ctor_of,
-                variant_id: variant_id.sinto(s),
-                fields,
-                output_ty,
-                sig: frontend_sig,
-            })
-        }
         DefKind::AdtField => FullDefKind::Field,
         DefKind::Macro => FullDefKind::Macro,
         DefKind::GlobalAsm => FullDefKind::GlobalAsm,
@@ -1188,8 +1147,7 @@ where
         DefKind::Adt(
             AdtKind::Array | AdtKind::Slice | AdtKind::Tuple | AdtKind::Str | AdtKind::VTable,
         )
-        | DefKind::Ty(TyDefKind::FnPtr)
-        | DefKind::Const(ConstKind::PromotedConst) => {
+        | DefKind::Ty(TyDefKind::FnPtr) => {
             unreachable!("synthetic definitions are translated separately")
         }
     }
@@ -2030,44 +1988,6 @@ impl<'tcx> Variant<'tcx> {
     /// The fields in definition order. Fields of tuple structs and variants are anonymous.
     pub fn fields(&self) -> &IndexVec<FieldIdx, FieldDef<'tcx>> {
         &self.fields
-    }
-}
-
-/// The constructor function of a tuple/unit struct or tuple/unit enum variant.
-#[derive(Debug, Clone)]
-pub struct Ctor<'tcx> {
-    param_env: ParamEnv<'tcx>,
-    /// The signature, instantiated with `args`.
-    rustc_sig: ty::PolyFnSig<'tcx>,
-    adt_def_id: DefId,
-    ctor_of: CtorOf,
-    variant_id: VariantIdx,
-    fields: IndexVec<FieldIdx, FieldDef<'tcx>>,
-    output_ty: Ty<'tcx>,
-    sig: PolyFnSig<'tcx>,
-}
-
-impl<'tcx> Ctor<'tcx> {
-    pub fn param_env(&self) -> &ParamEnv<'tcx> {
-        &self.param_env
-    }
-    pub fn adt_def_id(&self) -> &DefId {
-        &self.adt_def_id
-    }
-    pub fn ctor_of(&self) -> CtorOf {
-        self.ctor_of
-    }
-    pub fn variant_id(&self) -> VariantIdx {
-        self.variant_id
-    }
-    pub fn fields(&self) -> &IndexVec<FieldIdx, FieldDef<'tcx>> {
-        &self.fields
-    }
-    pub fn output_ty(&self) -> &Ty<'tcx> {
-        &self.output_ty
-    }
-    pub fn sig(&self) -> &PolyFnSig<'tcx> {
-        &self.sig
     }
 }
 

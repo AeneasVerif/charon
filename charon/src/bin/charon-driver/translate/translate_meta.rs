@@ -268,6 +268,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         item: &TransItemSource<'tcx>,
     ) -> Result<Option<PathElem>, Error> {
         let def_id = item.def_id();
+        if def_id.as_derived() == Some(&front::DerivedItemKind::SingleVariant) {
+            return Ok(None);
+        }
         if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.frontend_state) {
             return Ok(match synthetic {
                 front::SyntheticItem::Tuple(n) => Some(PathElem::Builtin(

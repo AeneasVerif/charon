@@ -550,7 +550,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             | FullDefKind::AssocTy(_) => PredicateOrigin::WhereClauseOnType,
             FullDefKind::Fn(_)
             | FullDefKind::FnPtr(_)
-            | FullDefKind::Ctor(_)
             | FullDefKind::Closure(_)
             | FullDefKind::Coroutine(_)
             | FullDefKind::Const(_)

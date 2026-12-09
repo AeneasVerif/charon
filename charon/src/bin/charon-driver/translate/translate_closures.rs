@@ -135,7 +135,6 @@ impl<'tcx, 'a> Callable<'tcx, 'a> {
         let (kind, sig) = match def.kind() {
             front::FullDefKind::Closure(_) => return Some(Self::for_closure_def(s, def)),
             front::FullDefKind::Fn(f) => (CallableKind::FnDef, f.sig()),
-            front::FullDefKind::Ctor(f) => (CallableKind::FnDef, f.sig()),
             front::FullDefKind::FnPtr(f) => (CallableKind::FnPtr, f.sig()),
             _ => return None,
         };

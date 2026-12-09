@@ -474,7 +474,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::VTableDropShim)
         ) {
             FunSource::VTableShim
-        } else if matches!(def.kind(), front::FullDefKind::Ctor(_)) {
+        } else if matches!(
+            def.def_id().kind,
+            front::DefKind::Fn(front::FnKind::Ctor(_))
+        ) {
             FunSource::AdtConstructor
         } else if let Some(assoc) = def.associated_item()
             && let front::AssocItemContainer::InherentImplContainer { self_ty, .. } =
@@ -503,34 +506,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 },
             }
         };
-
-        if let front::FullDefKind::Ctor(ctor) = def.kind() {
-            let signature = FunSig {
-                inputs: ctor
-                    .fields()
-                    .iter()
-                    .map(|field| self.translate_ty(span, &field.ty))
-                    .try_collect()?,
-                output: self.translate_ty(span, ctor.output_ty())?,
-                is_unsafe: false,
-                abi: from_rustc::ExternAbi::rust(),
-                is_variadic: false,
-            };
-
-            let body = if item_meta.opacity.with_private_contents().is_opaque() {
-                Body::Opaque
-            } else {
-                self.build_ctor_body(span, def)?
-            };
-            return Ok(FunDecl {
-                def_id,
-                item_meta,
-                generics: self.into_generics(),
-                signature: Box::new(signature),
-                src,
-                body,
-            });
-        }
 
         // Translate the function signature
         trace!("Translating function signature");
@@ -627,6 +602,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.build_drop_glue_body(span, def, &signature)?
         } else if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
+        } else if matches!(
+            def.def_id().kind,
+            front::DefKind::Fn(front::FnKind::Ctor(_))
+        ) {
+            self.build_ctor_body(span, def)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::ClosureAsFnCast) {
             self.translate_stateless_closure_as_fn_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableMethodShim) {
@@ -659,7 +639,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::Initializer) {
             let base = def.this().peel_derived(self.frontend_state());
             let base_def = self.frontend_def(&base)?;
-            self.translate_def_body(span, &base_def)
+            if matches!(
+                base.def_id.kind,
+                front::DefKind::Const(front::ConstKind::Ctor(_))
+            ) {
+                self.build_ctor_body(span, &base_def)?
+            } else {
+                self.translate_def_body(span, &base_def)
+            }
         } else {
             // Translate the MIR body for this definition.
             self.translate_def_body(item_meta.span, def)
@@ -762,7 +749,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             front::FullDefKind::Const(c)
                 if matches!(
                     c.kind(),
-                    front::ConstKind::TopLevel | front::ConstKind::Assoc
+                    front::ConstKind::TopLevel
+                        | front::ConstKind::Assoc
+                        | front::ConstKind::Ctor(_)
                 ) =>
             {
                 GlobalKind::NamedConst

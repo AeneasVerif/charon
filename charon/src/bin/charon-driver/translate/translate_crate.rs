@@ -420,7 +420,12 @@ impl<'tcx> TranslateCtx<'tcx> {
         // Item that contains this one.
         parent: ContainmentNode,
     ) -> Option<ItemOrModuleId> {
-        if !TransItemSource::is_translatable(def_id) {
+        if !TransItemSource::is_translatable(def_id)
+            || matches!(
+                def_id.kind,
+                front::DefKind::Const(front::ConstKind::Ctor(_))
+            )
+        {
             return None;
         }
         if let Some(trait_def_id) = self.as_trait_method_decl(def_id) {
@@ -885,7 +890,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             front::DefKind::Fn(_)
                 | front::DefKind::Ty(front::TyDefKind::FnPtr)
                 | front::DefKind::Closure
-                | front::DefKind::Const(front::ConstKind::Ctor(_))
         ) {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()

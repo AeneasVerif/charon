@@ -64,7 +64,8 @@ pub enum ConstKind {
     AnonConst,
     /// A promoted constant, e.g. the `1 + 2` in `&(1 + 2)`.
     PromotedConst,
-    /// Constructor constant automatically created by a unit struct/variant.
+    /// Constructor constant automatically created by a unit struct/variant. Its parent is the
+    /// corresponding variant.
     Ctor(CtorOf),
 }
 
@@ -75,7 +76,8 @@ pub enum FnKind {
     TopLevel,
     /// Associated function in a trait or inherent impl.
     Assoc,
-    /// Constructor function automatically created by a tuple struct/variant.
+    /// Constructor function automatically created by a tuple struct/variant. Its parent is the
+    /// corresponding variant.
     Ctor(CtorOf),
 }
 
@@ -558,6 +560,14 @@ impl rustc_trait_elaboration::ItemId for DefId {
     fn parent_for_clauses<'tcx>(&self, s: &Self::State<'tcx>) -> Option<Self> {
         let tcx = s.base().tcx;
         match &self.base {
+            DefIdBase::Real(_)
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(_)) | DefKind::Const(ConstKind::Ctor(_))
+                ) =>
+            {
+                self.parent(s)
+            }
             DefIdBase::Real(def_id) => def_id
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
@@ -886,6 +896,18 @@ impl DefId {
     /// The syntactic parent of this item.
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match &self.base {
+            DefIdBase::Real(def_id)
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(CtorOf::Struct))
+                        | DefKind::Const(ConstKind::Ctor(CtorOf::Struct))
+                ) =>
+            {
+                // For rustc, the parent of struct constructors is the struct itself. For use, it's
+                // the single variant of the struct.
+                let parent: DefId = s.tcx().parent(*def_id).sinto(s);
+                Some(parent.make_derived(DerivedItemKind::SingleVariant))
+            }
             DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
             DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
             DefIdBase::DerivedItem(def_id, _) => def_id.parent(s),
@@ -946,7 +968,15 @@ impl DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => {
-                GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id))
+                let mut generics =
+                    GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id));
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(_)) | DefKind::Const(ConstKind::Ctor(_))
+                ) {
+                    generics.parent = self.parent(s);
+                }
+                generics
             }
             DefIdBase::Synthetic(synthetic) => {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
