@@ -15,20 +15,20 @@ use std::sync::Arc;
 pub struct FullDef<'tcx> {
     /// A reference to the current item. If the item was provided with generic args, they are
     /// stored here; otherwise the args are the identity_args for this item.
-    pub this: ItemRef<'tcx>,
+    this: ItemRef<'tcx>,
     /// The span of the definition of this item (e.g. for a function this is is signature).
-    pub span: Span,
+    span: Span,
     /// The span of the whole definition (including e.g. the function body).
-    pub source_span: Option<Span>,
+    source_span: Option<Span>,
     /// Attributes on this definition, if applicable.
-    pub attributes: &'tcx [rustc_attr_ir::Attribute],
+    attributes: &'tcx [rustc_attr_ir::Attribute],
     /// Visibility of the definition, for definitions where this makes sense.
-    pub visibility: Option<bool>,
+    visibility: Option<bool>,
     /// If this definition is a lang item, we store the identifier, e.g. `sized`.
-    pub lang_item: Option<Symbol>,
+    lang_item: Option<Symbol>,
     /// If this definition is a diagnostic item, we store the identifier, e.g. `box_new`.
-    pub diagnostic_item: Option<Symbol>,
-    pub kind: FullDefKind<'tcx>,
+    diagnostic_item: Option<Symbol>,
+    kind: FullDefKind<'tcx>,
 }
 
 impl ShimTrait {
@@ -358,7 +358,7 @@ where
                                         .def_id
                                         .real_rust_def_id(),
                                 ),
-                                _ => panic!("{:?} is not callable", base_def.this.def_id),
+                                _ => panic!("{:?} is not callable", base_def.def_id()),
                             });
                         }
                         if let DerivedItemKind::CoroutineImpl = derived_kind
@@ -565,9 +565,9 @@ where
                     repr: rustc_abi::ReprOptions::default().sinto(s),
                 }),
             };
-            source_span = base_def.source_span;
-            lang_item = base_def.lang_item;
-            diagnostic_item = base_def.diagnostic_item;
+            source_span = base_def.source_span();
+            lang_item = base_def.lang_item();
+            diagnostic_item = base_def.diagnostic_item();
         }
         &DefIdBase::Alloc(alloc_id) => {
             kind = FullDefKind::Static(Static {
@@ -1963,6 +1963,21 @@ impl<'tcx> FullDef<'tcx> {
         &self.this.def_id
     }
 
+    /// Reference to the item itself.
+    pub fn this(&self) -> &ItemRef<'tcx> {
+        &self.this
+    }
+
+    /// The span of the definition of this item (e.g. for a function this is its signature).
+    pub fn span(&self) -> Span {
+        self.span
+    }
+
+    /// The span of the whole definition (including e.g. the function body).
+    pub fn source_span(&self) -> Option<Span> {
+        self.source_span
+    }
+
     /// The text of the whole definition.
     pub fn source_text(&self, tcx: ty::TyCtxt<'tcx>) -> Option<String> {
         self.source_span
@@ -1970,9 +1985,24 @@ impl<'tcx> FullDef<'tcx> {
             .and_then(|source_span| tcx.sess.source_map().span_to_snippet(source_span).ok())
     }
 
-    /// Reference to the item itself.
-    pub fn this(&self) -> &ItemRef<'tcx> {
-        &self.this
+    /// Attributes on this definition, if applicable.
+    pub fn attributes(&self) -> &'tcx [rustc_attr_ir::Attribute] {
+        self.attributes
+    }
+
+    /// Whether this definition is public, for definitions where visibility makes sense.
+    pub fn visibility(&self) -> Option<bool> {
+        self.visibility
+    }
+
+    /// The lang item identifier, if this definition is a lang item.
+    pub fn lang_item(&self) -> Option<Symbol> {
+        self.lang_item
+    }
+
+    /// The diagnostic item identifier, if this definition is a diagnostic item.
+    pub fn diagnostic_item(&self) -> Option<Symbol> {
+        self.diagnostic_item
     }
 
     pub fn kind(&self) -> &FullDefKind<'tcx> {

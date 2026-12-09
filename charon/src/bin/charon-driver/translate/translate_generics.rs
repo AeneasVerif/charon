@@ -543,7 +543,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
     fn predicate_origin_for_def(def: &front::FullDef<'tcx>) -> PredicateOrigin {
         use crate::frontend::FullDefKind;
-        match &def.kind {
+        match def.kind() {
             FullDefKind::Adt(_)
             | FullDefKind::Variant(_)
             | FullDefKind::TyAlias(_)

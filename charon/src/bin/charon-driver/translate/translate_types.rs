@@ -855,7 +855,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let pseudo_input = ty_env.as_query_input(ty);
         let ptr_size = self.translated.the_target_information().target_pointer_size;
 
-        let repr = match &self.poly_frontend_def(&item.def_id).ok()?.kind {
+        let repr = match self.poly_frontend_def(&item.def_id).ok()?.kind() {
             front::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
             _ => ReprOptions::default(),
         };

@@ -396,7 +396,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         // Translate type body
-        let kind = match &def.kind {
+        let kind = match def.kind() {
             _ if item_meta.opacity.is_opaque() => Ok(TypeDeclKind::Opaque),
             front::FullDefKind::OpaqueTy | front::FullDefKind::ForeignTy => {
                 Ok(TypeDeclKind::Opaque)
@@ -541,7 +541,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Translate the function signature
         trace!("Translating function signature");
-        let signature = match &def.kind {
+        let signature = match def.kind() {
             front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
             front::FullDefKind::AssocFn(f) => self.translate_fun_sig(span, &f.sig().value)?,
             _ => panic!("Unexpected definition for function: {def:?}"),
@@ -716,7 +716,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         trace!("Translating global type");
-        let ty = match &def.kind {
+        let ty = match def.kind() {
             front::FullDefKind::Const(c) => c.ty(),
             front::FullDefKind::AssocConst(c) => c.ty(),
             front::FullDefKind::Static(s) => s.ty(),
@@ -751,7 +751,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             )
         };
 
-        let global_kind = match &def.kind {
+        let global_kind = match def.kind() {
             front::FullDefKind::Static(_)
                 if def.def_id().as_derived() == Some(&front::DerivedItemKind::VTableImpl) =>
             {
@@ -1248,7 +1248,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // In mono mode, we do not translate any associated items apart from the made-up
         // `Destruct::drop_glue` method.
-        if self.monomorphize() && implemented_trait_def.lang_item != Some(sym::destruct) {
+        if self.monomorphize() && implemented_trait_def.lang_item() != Some(sym::destruct) {
             return Ok(TraitImpl {
                 def_id,
                 item_meta,
