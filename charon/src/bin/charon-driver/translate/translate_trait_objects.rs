@@ -91,14 +91,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             {
                 let trait_def_id = &trait_predicate.trait_ref.def_id;
                 let trait_def = self.poly_frontend_def(trait_def_id)?;
-                let has_methods = match trait_def.kind() {
-                    front::FullDefKind::Trait(t) => t
-                        .items(self.frontend_state())
-                        .iter()
-                        .any(|assoc| matches!(assoc.kind, front::AssocKind::Fn { .. })),
-                    front::FullDefKind::TraitAlias(_) => false,
-                    _ => unreachable!(),
-                };
+                let has_methods = trait_def
+                    .kind()
+                    .as_trait()
+                    .unwrap()
+                    .items(self.frontend_state())
+                    .iter()
+                    .any(|assoc| matches!(assoc.kind, front::AssocKind::Fn { .. }));
                 if has_methods {
                     raise_error!(
                         self,
@@ -445,22 +444,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             );
         }
 
-        let (self_predicate, dyn_self, implied_predicates) = match trait_def.kind() {
-            front::FullDefKind::Trait(t) => {
-                (t.self_predicate(), t.dyn_self(), t.implied_predicates())
-            }
-            front::FullDefKind::TraitAlias(t) => {
-                (t.self_predicate(), t.dyn_self(), t.implied_predicates())
-            }
-            _ => panic!(),
-        };
-        let Some(dyn_self) = dyn_self else {
+        let t = trait_def.kind().as_trait().unwrap();
+        let implied_predicates = t.implied_predicates();
+        let Some(dyn_self) = t.dyn_self() else {
             panic!("Trying to generate a vtable for a non-dyn-compatible trait")
         };
 
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, self_predicate)?,
+            self.translate_trait_predicate(span, t.self_predicate())?,
         );
         let trait_id = self_trait_ref.trait_id();
 
@@ -848,11 +840,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_def = self.frontend_def(implemented_trait_ref)?;
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
-        let implied_predicates = match poly_trait_def.kind() {
-            front::FullDefKind::Trait(t) => t.implied_predicates(),
-            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
-            _ => unreachable!(),
-        };
+        let implied_predicates = poly_trait_def
+            .kind()
+            .as_trait()
+            .unwrap()
+            .implied_predicates();
 
         let implemented_trait = self.translate_trait_decl_ref(span, implemented_trait_ref)?;
         let trait_id = implemented_trait.id;
@@ -901,12 +893,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &impl_ref.make_derived(s, front::DerivedItemKind::VTableDropShim),
                     )?;
                     if self.monomorphize() {
-                        let dyn_self = match trait_def.kind() {
-                            front::FullDefKind::Trait(t) => t.dyn_self(),
-                            front::FullDefKind::TraitAlias(t) => t.dyn_self(),
-                            _ => unreachable!(),
-                        }
-                        .expect("vtable trait must be dyn-compatible");
+                        let dyn_self = trait_def
+                            .kind()
+                            .as_trait()
+                            .unwrap()
+                            .dyn_self()
+                            .expect("vtable trait must be dyn-compatible");
                         let dyn_self = self.translate_ty(span, dyn_self)?;
                         let shim_ty = TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)).into_ty();
                         let shim =

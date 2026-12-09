@@ -45,8 +45,11 @@ pub enum AdtKind {
 /// The kind of a parameter.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum ParamKind {
+    /// Type parameter: the `T` in `fn foo<T> { ... }`.
     Ty,
+    /// Lifetime parameter: the `'a` in `fn foo<'a> { ... }`.
     Lifetime,
+    /// Constant generic parameter: `fn foo<const N: usize> { ... }`.
     Const,
 }
 

@@ -284,11 +284,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.t_ctx.enqueue_module_item(def_id, this);
                 }
             }
-            front::FullDefKind::ForeignMod(m) => {
-                for def_id in m.items() {
-                    self.t_ctx.enqueue_module_item(def_id, this);
-                }
-            }
             _ => panic!("Item should be a module but isn't: {def:?}"),
         }
     }
@@ -862,21 +857,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TraitDecl, Error> {
         let span = item_meta.span;
 
-        let implied_predicates = match def.kind() {
-            front::FullDefKind::Trait(t) => t.implied_predicates(),
-            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
-            _ => raise_error!(self, span, "Unexpected definition: {def:?}"),
+        let front::FullDefKind::Trait(t) = def.kind() else {
+            raise_error!(self, span, "Unexpected definition: {def:?}");
         };
-        let (src, is_unsafe, is_auto) = match def.kind() {
-            front::FullDefKind::Trait(tr) => {
-                (TraitDeclSource::Normal, tr.is_unsafe(), tr.is_auto())
-            }
-            front::FullDefKind::TraitAlias(_) => (TraitDeclSource::TraitAlias, false, false),
-            _ => unreachable!(),
+        let implied_predicates = t.implied_predicates();
+        let src = if t.is_alias() {
+            TraitDeclSource::TraitAlias
+        } else {
+            TraitDeclSource::Normal
         };
-        let impl_restriction = if let front::FullDefKind::Trait(tr) = def.kind()
-            && let Some(mod_id) = tr.impl_restriction()
-        {
+        let is_unsafe = t.is_unsafe();
+        let is_auto = t.is_auto();
+        let impl_restriction = if let Some(mod_id) = t.impl_restriction() {
             let mod_src = TransItemSource::polymorphic(mod_id);
             ImplRestriction::Restricted(self.translate_name(&mod_src)?)
         } else {
@@ -894,7 +886,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let vtable = self.translate_vtable_struct_ref_no_enqueue(span, def.this())?;
 
-        if let front::FullDefKind::TraitAlias(_) = def.kind() {
+        if t.is_alias() {
             // Trait aliases don't have any items. Everything interesting is in the parent clauses.
             return Ok(TraitDecl {
                 def_id: trait_decl_id,
@@ -912,7 +904,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        let t = def.kind().as_trait().unwrap();
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
             self.translate_trait_predicate(span, t.self_predicate())?,

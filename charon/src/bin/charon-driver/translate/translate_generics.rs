@@ -558,9 +558,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             FullDefKind::TraitImpl(_) | FullDefKind::InherentImpl(_) => {
                 PredicateOrigin::WhereClauseOnImpl
             }
-            FullDefKind::Trait(_) | FullDefKind::TraitAlias(_) => {
-                PredicateOrigin::WhereClauseOnTrait
-            }
+            FullDefKind::Trait(_) => PredicateOrigin::WhereClauseOnTrait,
             _ => panic!("Unexpected def: {:?}", def.def_id().kind),
         }
     }

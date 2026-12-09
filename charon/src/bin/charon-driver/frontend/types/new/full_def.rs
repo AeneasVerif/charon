@@ -347,11 +347,7 @@ impl<'tcx> FullDef<'tcx> {
                                 is_positive: true,
                             },
                             rustc_trait_ref,
-                            is_unsafe: match base_def.kind() {
-                                FullDefKind::Trait(t) => t.is_unsafe(),
-                                FullDefKind::TraitAlias(_) => false,
-                                _ => unreachable!(),
-                            },
+                            is_unsafe: base_def.kind().as_trait().unwrap().is_unsafe(),
                             implied_trait_proofs: solve_item_implied_traits(
                                 s,
                                 base.clone(),
@@ -763,7 +759,6 @@ impl<'tcx> FullDef<'tcx> {
         match self.kind() {
             FullDefKind::Adt(d) => Some(d.param_env()),
             FullDefKind::Trait(d) => Some(d.param_env()),
-            FullDefKind::TraitAlias(d) => Some(d.param_env()),
             FullDefKind::TyAlias(d) => Some(d.param_env()),
             FullDefKind::AssocTy(d) => Some(d.param_env()),
             FullDefKind::Fn(d) => Some(d.param_env()),
@@ -821,6 +816,11 @@ impl<'tcx> FullDef<'tcx> {
     /// types, this includes inherent items.
     pub fn nameable_children(&self, s: &impl BaseState<'tcx>) -> Vec<(Symbol, DefId)> {
         let mut children = match self.kind() {
+            // Extern blocks don't introduce a namespace: their items are named in the enclosing
+            // module, not relative to the block.
+            FullDefKind::Mod(_) if matches!(self.def_id().kind, DefKind::Mod { _extern: true }) => {
+                vec![]
+            }
             FullDefKind::Mod(m) => m
                 .items(s)
                 .iter()
@@ -879,14 +879,17 @@ pub enum FullDefKind<'tcx> {
     /// Opaque type, aka `impl Trait`.
     OpaqueTy,
 
-    // Traits
+    /// A trait or trait alias, e.g. `trait Clone { ... }` or `trait IntIterator = Iterator<Item =
+    /// i32>;`.
     Trait(Trait<'tcx>),
-    /// Trait alias: `trait IntIterator = Iterator<Item = i32>;`
-    TraitAlias(TraitAlias<'tcx>),
+    /// A trait implementation, e.g. `impl<T> SomeTrait for Option<T> { ... }`.
     TraitImpl(TraitImpl<'tcx>),
+    /// An inherent implementation block, e.g. `impl MyStruct { ... }`.
     InherentImpl(InherentImpl<'tcx>),
 
     // Functions
+    /// A standalone or associated function: `fn foo() {}` or `impl MyStruct { fn associated() {}
+    /// }` or `trait Foo { fn associated() {} }`
     Fn(Fn<'tcx>),
     /// Synthetic item representing a particular shape of function pointer types.
     /// E.g. `for<'a> fn(&'a u32) -> Adt<'a, u32>` is considered to be an instantiation of the fake
@@ -899,25 +902,20 @@ pub enum FullDefKind<'tcx> {
     /// `gen` block.
     Coroutine(Coroutine<'tcx>),
 
-    // Constants
+    /// A constant or associated constant e.g. `const FOO: u32 = 42;`, `trait Trait { const FOO:
+    /// u32; }`, `const { 42 }`.
     Const(Const<'tcx>),
-    // Statics
+    /// A `static` e.g. `static FOO: u32 = 42;`
     Static(Static<'tcx>),
 
     // Crates and modules
     ExternCrate,
     Use,
+    /// A module or an `extern` block.
     Mod(Mod),
-    /// An `extern` block.
-    ForeignMod(ForeignMod),
 
-    // Type-level parameters
-    /// Type parameter: the `T` in `struct Vec<T> { ... }`
-    TyParam,
-    /// Constant generic parameter: `struct Foo<const N: usize> { ... }`
-    ConstParam,
-    /// Lifetime parameter: the `'a` in `struct Foo<'a> { ... }`
-    LifetimeParam,
+    /// A type, constant, or lifetime parameter.
+    Param(ParamKind),
 
     // ADT parts
     /// Refers to the variant definition, [`FullKind::Ctor`] refers to its constructor if it exists.
@@ -1006,29 +1004,30 @@ where
             associated_item: AssocItem::sfrom_instantiated(s, &tcx.associated_item(def_id), args),
         }),
         DefKind::Ty(TyDefKind::Opaque) => FullDefKind::OpaqueTy,
-        DefKind::Trait if matches!(tcx.def_kind(def_id), RDefKind::TraitAlias) => {
-            FullDefKind::TraitAlias(TraitAlias {
+        DefKind::Trait => {
+            let is_alias = matches!(tcx.def_kind(def_id), RDefKind::TraitAlias);
+            let impl_restriction = if is_alias {
+                None
+            } else {
+                match tcx.trait_def(def_id).impl_restriction {
+                    ty::RestrictionKind::Unrestricted => None,
+                    ty::RestrictionKind::Restricted(mod_id, _) => Some(mod_id.sinto(s)),
+                }
+            };
+            FullDefKind::Trait(Trait {
+                def_id: frontend_def_id.clone(),
+                args,
                 param_env,
                 implied_predicates: get_implied_predicates(s, args),
+                is_alias,
+                is_unsafe: !is_alias && tcx.trait_is_unsafe(def_id),
+                is_auto: !is_alias && tcx.trait_is_auto(def_id),
+                impl_restriction,
                 self_predicate: get_self_predicate(s, args),
                 dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
+                items: OnceCell::new(),
             })
         }
-        DefKind::Trait => FullDefKind::Trait(Trait {
-            def_id: frontend_def_id.clone(),
-            args,
-            is_unsafe: tcx.trait_is_unsafe(def_id),
-            is_auto: tcx.trait_is_auto(def_id),
-            impl_restriction: match tcx.trait_def(def_id).impl_restriction {
-                ty::RestrictionKind::Unrestricted => None,
-                ty::RestrictionKind::Restricted(mod_id, _) => Some(mod_id.sinto(s)),
-            },
-            param_env,
-            implied_predicates: get_implied_predicates(s, args),
-            self_predicate: get_self_predicate(s, args),
-            dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
-            items: OnceCell::new(),
-        }),
         DefKind::InherentImpl => FullDefKind::InherentImpl(InherentImpl {
             def_id: frontend_def_id.clone(),
             args,
@@ -1147,16 +1146,11 @@ where
         }
         DefKind::ExternCrate => FullDefKind::ExternCrate,
         DefKind::Use => FullDefKind::Use,
-        DefKind::Mod { _extern: false } => FullDefKind::Mod(Mod {
+        DefKind::Mod { .. } => FullDefKind::Mod(Mod {
             def_id: frontend_def_id.clone(),
             items: OnceCell::new(),
         }),
-        DefKind::Mod { _extern: true } => FullDefKind::ForeignMod(ForeignMod {
-            items: get_foreign_mod_children(tcx, def_id).sinto(s),
-        }),
-        DefKind::Param(ParamKind::Ty) => FullDefKind::TyParam,
-        DefKind::Param(ParamKind::Const) => FullDefKind::ConstParam,
-        DefKind::Param(ParamKind::Lifetime) => FullDefKind::LifetimeParam,
+        DefKind::Param(kind) => FullDefKind::Param(kind),
         DefKind::AdtVariant => FullDefKind::Variant(param_env),
         DefKind::Fn(FnKind::Ctor(ctor_of)) | DefKind::Const(ConstKind::Ctor(ctor_of)) => {
             let adt_args = args_or_default;
@@ -1384,6 +1378,7 @@ pub struct Trait<'tcx> {
     args: Option<ty::GenericArgs<'tcx>>,
     param_env: ParamEnv<'tcx>,
     implied_predicates: GenericPredicates<'tcx>,
+    is_alias: bool,
     is_unsafe: bool,
     is_auto: bool,
     /// The module to which impls of this trait are restricted, if any (`impl(crate) trait`).
@@ -1408,8 +1403,11 @@ impl<'tcx> Trait<'tcx> {
     pub fn self_predicate(&self) -> &TraitPredicate<'tcx> {
         &self.self_predicate
     }
-    /// Associated items, in definition order.
+    /// Associated items, in definition order. Empty for trait aliases.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
+        if self.is_alias() {
+            return &[];
+        }
         self.items
             .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id), self.args))
     }
@@ -1417,6 +1415,10 @@ impl<'tcx> Trait<'tcx> {
     /// trait is dyn-compatible.
     pub fn dyn_self(&self) -> Option<&Ty<'tcx>> {
         self.dyn_self.as_ref()
+    }
+    /// Whether this is a trait alias.
+    pub fn is_alias(&self) -> bool {
+        self.is_alias
     }
     /// Whether this is an `unsafe trait`, i.e. implementing it requires `unsafe impl`.
     pub fn is_unsafe(&self) -> bool {
@@ -1429,36 +1431,6 @@ impl<'tcx> Trait<'tcx> {
     /// The module to which impls of this trait are restricted, if any (`impl(crate) trait`).
     pub fn impl_restriction(&self) -> Option<&DefId> {
         self.impl_restriction.as_ref()
-    }
-}
-
-/// Trait alias: `trait IntIterator = Iterator<Item = i32>;`
-#[derive(Debug, Clone)]
-pub struct TraitAlias<'tcx> {
-    param_env: ParamEnv<'tcx>,
-    implied_predicates: GenericPredicates<'tcx>,
-    /// The special `Self: Trait` clause.
-    self_predicate: TraitPredicate<'tcx>,
-    /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
-    /// trait is dyn-compatible.
-    dyn_self: Option<Ty<'tcx>>,
-}
-
-impl<'tcx> TraitAlias<'tcx> {
-    pub fn param_env(&self) -> &ParamEnv<'tcx> {
-        &self.param_env
-    }
-    pub fn implied_predicates(&self) -> &GenericPredicates<'tcx> {
-        &self.implied_predicates
-    }
-    /// The special `Self: Trait` clause.
-    pub fn self_predicate(&self) -> &TraitPredicate<'tcx> {
-        &self.self_predicate
-    }
-    /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
-    /// trait is dyn-compatible.
-    pub fn dyn_self(&self) -> Option<&Ty<'tcx>> {
-        self.dyn_self.as_ref()
     }
 }
 
@@ -1577,11 +1549,7 @@ impl<'tcx> TraitImpl<'tcx> {
         let args = this.rustc_args(s);
 
         let trait_def = self.trait_pred.trait_ref.def_id.full_def(s);
-        let items = match trait_def.kind() {
-            FullDefKind::Trait(t) => t.items(s),
-            FullDefKind::TraitAlias(_) => &[],
-            _ => unreachable!(),
-        };
+        let items = trait_def.kind().as_trait().unwrap().items(s);
         items
             .iter()
             .map(|decl_assoc| {
@@ -1966,6 +1934,7 @@ impl<'tcx> Static<'tcx> {
     }
 }
 
+/// A module or an `extern` block.
 #[derive(Debug, Clone)]
 pub struct Mod {
     def_id: DefId,
@@ -1975,20 +1944,18 @@ pub struct Mod {
 
 impl Mod {
     pub fn items<'tcx>(&self, s: &impl BaseState<'tcx>) -> &[(Option<Ident>, DefId)] {
-        self.items
-            .get_or_init(|| get_mod_children(s.base().tcx, self.def_id.real_rust_def_id()).sinto(s))
-    }
-}
-
-/// An `extern` block.
-#[derive(Debug, Clone)]
-pub struct ForeignMod {
-    items: Vec<DefId>,
-}
-
-impl ForeignMod {
-    pub fn items(&self) -> &[DefId] {
-        &self.items
+        self.items.get_or_init(|| {
+            let tcx = s.base().tcx;
+            let def_id = self.def_id.real_rust_def_id();
+            if matches!(self.def_id.kind, DefKind::Mod { _extern: true }) {
+                get_foreign_mod_children(tcx, def_id)
+                    .into_iter()
+                    .map(|def_id| (tcx.opt_item_ident(def_id), def_id).sinto(s))
+                    .collect()
+            } else {
+                get_mod_children(tcx, def_id).sinto(s)
+            }
+        })
     }
 }
 
