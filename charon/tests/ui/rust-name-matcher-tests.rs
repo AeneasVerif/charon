@@ -100,3 +100,27 @@ fn use_generic() {
     let _str_generic = Generic::new("hello");
     let _ = _int_generic.get();
 }
+
+trait Outer {
+    fn outer();
+}
+
+trait Inner {
+    fn inner();
+}
+
+impl Outer for () {
+    fn outer() {
+        struct Local;
+        // The name of `inner` contains two impls.
+        impl Inner for Local {
+            #[pattern::pass("{impl test_crate::Inner for _}::inner")]
+            #[pattern::pass("{impl test_crate::Inner for _}")]
+            #[pattern::fail("{impl test_crate::Outer for _}::inner")]
+            #[pattern::fail("{impl test_crate::Inner for _}::outer")]
+            #[pattern::fail("{impl test_crate::Outer for _}::{impl test_crate::Inner for _}")]
+            #[pattern::fail("{impl test_crate::Trait<_> for _}::outer")]
+            fn inner() {}
+        }
+    }
+}
