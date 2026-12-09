@@ -266,7 +266,6 @@ impl<'tcx> FullDef<'tcx> {
                             associated_item: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(s),
-                            inline: InlineAttr::None,
                         })
                     }
                     DerivedItemKind::IntrinsicFallback => base_def.kind().clone(),
@@ -287,7 +286,6 @@ impl<'tcx> FullDef<'tcx> {
                             associated_item: None,
                             rustc_sig,
                             sig: closure.sig.clone(),
-                            inline: closure.inline,
                         })
                     }
                     DerivedItemKind::VTableMethodShim => {
@@ -300,7 +298,6 @@ impl<'tcx> FullDef<'tcx> {
                             associated_item: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(&sig_state),
-                            inline: InlineAttr::None,
                         })
                     }
                     DerivedItemKind::VTableDropShim => {
@@ -330,7 +327,6 @@ impl<'tcx> FullDef<'tcx> {
                             associated_item: None,
                             rustc_sig,
                             sig,
-                            inline: InlineAttr::None,
                         })
                     }
                     DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl => {
@@ -347,7 +343,6 @@ impl<'tcx> FullDef<'tcx> {
                                 is_positive: true,
                             },
                             rustc_trait_ref,
-                            is_unsafe: base_def.kind().as_trait().unwrap().is_unsafe(),
                             implied_trait_proofs: solve_item_implied_traits(
                                 s,
                                 base.clone(),
@@ -367,7 +362,10 @@ impl<'tcx> FullDef<'tcx> {
                             DerivedItemKind::DestructImpl => LangItem::Destruct,
                             DerivedItemKind::ShimImpl(shim) => shim.lang_item(),
                             DerivedItemKind::CoroutineImpl => {
-                                coroutine_lang_items(base_def.kind().as_coroutine().unwrap().kind).0
+                                coroutine_lang_items(
+                                    base_def.kind().as_coroutine().unwrap().kind(s),
+                                )
+                                .0
                             }
                             _ => unreachable!(),
                         };
@@ -406,7 +404,8 @@ impl<'tcx> FullDef<'tcx> {
                                 && lang_item == LangItem::Coroutine
                             {
                                 // `Coroutine` takes the resume type as parameter.
-                                trait_args.push(base_def.kind().as_coroutine().unwrap().resume_ty);
+                                trait_args
+                                    .push(base_def.kind().as_coroutine().unwrap().resume_ty());
                             }
 
                             ty::TraitRef::new(tcx, trait_def_id, trait_args)
@@ -437,7 +436,6 @@ impl<'tcx> FullDef<'tcx> {
                                 is_positive: true,
                             },
                             rustc_trait_ref: trait_ref,
-                            is_unsafe: false,
                             implied_trait_proofs,
                             items: OnceCell::new(),
                         })
@@ -495,7 +493,6 @@ impl<'tcx> FullDef<'tcx> {
                             }),
                             rustc_sig,
                             sig,
-                            inline: InlineAttr::None,
                         })
                     }
                     DerivedItemKind::BuiltinAssocItemImpl(decl_def_id) => {
@@ -531,17 +528,6 @@ impl<'tcx> FullDef<'tcx> {
                                     method_decl.rustc_sig,
                                 );
                                 let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
-                                let inline =
-                                    if let Some(DerivedItemKind::FnImpl(_)) = base.as_derived() {
-                                        let base_def = base.peel_derived().full_def(s);
-                                        match base_def.kind() {
-                                            FullDefKind::Fn(f) => *f.inline(),
-                                            FullDefKind::Closure(c) => *c.inline(),
-                                            _ => InlineAttr::None,
-                                        }
-                                    } else {
-                                        InlineAttr::None
-                                    };
                                 FullDefKind::Fn(Fn {
                                     param_env: ParamEnv {
                                         late_bound: Some(LateBinder {
@@ -553,7 +539,6 @@ impl<'tcx> FullDef<'tcx> {
                                     associated_item: Some(associated_item),
                                     rustc_sig,
                                     sig,
-                                    inline,
                                 })
                             }
                             FullDefKind::AssocTy(_) => {
@@ -590,10 +575,8 @@ impl<'tcx> FullDef<'tcx> {
                             .trait_ref
                             .make_derived(s, DerivedItemKind::VTableDef);
                         FullDefKind::Static(Static {
+                            def_id: def_id.clone(),
                             param_env: timpl.param_env().clone(),
-                            safety: Safety::Safe,
-                            mutability: Mutability::Not,
-                            thread_local: false,
                             ty: Ty::new(s, TyKind::Adt(AdtTy { item })),
                         })
                     }
@@ -606,12 +589,10 @@ impl<'tcx> FullDef<'tcx> {
                     }),
                 };
             }
-            &DefIdBase::Alloc(alloc_id) => {
+            DefIdBase::Alloc(_) => {
                 kind = FullDefKind::Static(Static {
+                    def_id: def_id.clone(),
                     param_env: ParamEnv::empty(s, None),
-                    safety: Safety::Safe,
-                    mutability: GlobalRef::Alloc(alloc_id).mutability(tcx),
-                    thread_local: false,
                     ty: def_id
                         .type_of(s)
                         .instantiate_identity()
@@ -671,6 +652,27 @@ impl<'tcx> FullDef<'tcx> {
     /// Attributes on this definition, if applicable.
     pub fn attributes(&self, s: &impl BaseState<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
         self.def_id().attrs(s.base().tcx)
+    }
+
+    /// Inline attribute for a function or closure. Returns `InlineAttr::None` for other items.
+    pub fn inline(&self, s: &impl BaseState<'tcx>) -> InlineAttr {
+        if !matches!(
+            self.def_id().kind,
+            DefKind::Fn(FnKind::TopLevel | FnKind::Assoc) | DefKind::Closure
+        ) {
+            return InlineAttr::None;
+        }
+        let def_id = self.def_id().derived_base();
+        if let DefIdBase::Real(id) = def_id.base
+            && matches!(
+                def_id.kind,
+                DefKind::Fn(FnKind::TopLevel | FnKind::Assoc) | DefKind::Closure
+            )
+        {
+            s.base().tcx.codegen_fn_attrs(id).inline
+        } else {
+            InlineAttr::None
+        }
     }
 
     /// Whether this definition is public, for definitions where visibility makes sense.
@@ -1004,35 +1006,17 @@ where
             associated_item: AssocItem::sfrom_instantiated(s, &tcx.associated_item(def_id), args),
         }),
         DefKind::Ty(TyDefKind::Opaque) => FullDefKind::OpaqueTy,
-        DefKind::Trait => {
-            let is_alias = matches!(tcx.def_kind(def_id), RDefKind::TraitAlias);
-            let impl_restriction = if is_alias {
-                None
-            } else {
-                match tcx.trait_def(def_id).impl_restriction {
-                    ty::RestrictionKind::Unrestricted => None,
-                    ty::RestrictionKind::Restricted(mod_id, _) => Some(mod_id.sinto(s)),
-                }
-            };
-            FullDefKind::Trait(Trait {
-                def_id: frontend_def_id.clone(),
-                args,
-                param_env,
-                implied_predicates: get_implied_predicates(s, args),
-                is_alias,
-                is_unsafe: !is_alias && tcx.trait_is_unsafe(def_id),
-                is_auto: !is_alias && tcx.trait_is_auto(def_id),
-                impl_restriction,
-                self_predicate: get_self_predicate(s, args),
-                dyn_self: get_trait_decl_dyn_self_ty(s, args).sinto(s),
-                items: OnceCell::new(),
-            })
-        }
+        DefKind::Trait => FullDefKind::Trait(Trait {
+            def_id: frontend_def_id.clone(),
+            args,
+            param_env,
+            implied_predicates: get_implied_predicates(s, args),
+            items: OnceCell::new(),
+        }),
         DefKind::InherentImpl => FullDefKind::InherentImpl(InherentImpl {
             def_id: frontend_def_id.clone(),
             args,
             param_env,
-            ty: type_of_self().sinto(s),
             items: OnceCell::new(),
         }),
         DefKind::TraitImpl => {
@@ -1051,7 +1035,6 @@ where
                 param_env,
                 trait_pred,
                 rustc_trait_ref: trait_ref,
-                is_unsafe: tcx.impl_trait_header(def_id).safety.is_unsafe(),
                 implied_trait_proofs: required_trait_proofs,
                 items: OnceCell::new(),
             })
@@ -1081,15 +1064,12 @@ where
                 associated_item,
                 rustc_sig,
                 sig,
-                inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
             })
         }
-        DefKind::Closure if let Some(kind) = tcx.coroutine_kind(def_id) => {
+        DefKind::Closure if tcx.coroutine_kind(def_id).is_some() => {
             let coroutine = args_or_default.as_coroutine();
             FullDefKind::Coroutine(Coroutine {
                 self_ty: ty::Ty::new_coroutine(tcx, def_id, args_or_default),
-                kind,
-                resume_ty: coroutine.resume_ty(),
                 param_env,
                 upvar_tys: coroutine.upvar_tys().sinto(s),
             })
@@ -1103,9 +1083,7 @@ where
             let input_ty = tcx.liberate_late_bound_regions(def_id, raw_sig).inputs()[0];
             let frontend_sig: PolyFnSig<'tcx> = sig.sinto(s);
             FullDefKind::Closure(Closure {
-                kind: closure.kind().sinto(s),
                 param_env,
-                inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
                 sig: frontend_sig,
                 tupled_inputs: ty::Ty::new_tup(tcx, sig.skip_binder().inputs()),
                 fn_trait_args: [closure_ty, input_ty],
@@ -1129,21 +1107,11 @@ where
                 kind,
             })
         }
-        DefKind::Static { .. } => {
-            let RDefKind::Static {
-                safety, mutability, ..
-            } = tcx.def_kind(def_id)
-            else {
-                unreachable!()
-            };
-            FullDefKind::Static(Static {
-                param_env,
-                safety: safety.sinto(s),
-                mutability: mutability.sinto(s),
-                thread_local: tcx.is_thread_local_static(def_id),
-                ty: type_of_self().sinto(s),
-            })
-        }
+        DefKind::Static { .. } => FullDefKind::Static(Static {
+            def_id: frontend_def_id.clone(),
+            param_env,
+            ty: type_of_self().sinto(s),
+        }),
         DefKind::ExternCrate => FullDefKind::ExternCrate,
         DefKind::Use => FullDefKind::Use,
         DefKind::Mod { .. } => FullDefKind::Mod(Mod {
@@ -1378,16 +1346,6 @@ pub struct Trait<'tcx> {
     args: Option<ty::GenericArgs<'tcx>>,
     param_env: ParamEnv<'tcx>,
     implied_predicates: GenericPredicates<'tcx>,
-    is_alias: bool,
-    is_unsafe: bool,
-    is_auto: bool,
-    /// The module to which impls of this trait are restricted, if any (`impl(crate) trait`).
-    impl_restriction: Option<DefId>,
-    /// The special `Self: Trait` clause.
-    self_predicate: TraitPredicate<'tcx>,
-    /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
-    /// trait is dyn-compatible.
-    dyn_self: Option<Ty<'tcx>>,
     /// Computed on demand, see [`Trait::items`].
     items: OnceCell<Vec<AssocItem<'tcx>>>,
 }
@@ -1400,12 +1358,13 @@ impl<'tcx> Trait<'tcx> {
         &self.implied_predicates
     }
     /// The special `Self: Trait` clause.
-    pub fn self_predicate(&self) -> &TraitPredicate<'tcx> {
-        &self.self_predicate
+    pub fn self_predicate(&self, s: &impl BaseState<'tcx>) -> TraitPredicate<'tcx> {
+        let s = &s.with_frontend_owner(&self.def_id);
+        get_self_predicate(s, self.args)
     }
     /// Associated items, in definition order. Empty for trait aliases.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
-        if self.is_alias() {
+        if self.is_alias(s) {
             return &[];
         }
         self.items
@@ -1413,24 +1372,37 @@ impl<'tcx> Trait<'tcx> {
     }
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
     /// trait is dyn-compatible.
-    pub fn dyn_self(&self) -> Option<&Ty<'tcx>> {
-        self.dyn_self.as_ref()
+    pub fn dyn_self(&self, s: &impl BaseState<'tcx>) -> Option<Ty<'tcx>> {
+        let s = &s.with_frontend_owner(&self.def_id);
+        get_trait_decl_dyn_self_ty(s, self.args).sinto(s)
     }
     /// Whether this is a trait alias.
-    pub fn is_alias(&self) -> bool {
-        self.is_alias
+    pub fn is_alias(&self, s: &impl BaseState<'tcx>) -> bool {
+        matches!(
+            s.base().tcx.def_kind(self.def_id.real_rust_def_id()),
+            rustc_hir::def::DefKind::TraitAlias
+        )
     }
     /// Whether this is an `unsafe trait`, i.e. implementing it requires `unsafe impl`.
-    pub fn is_unsafe(&self) -> bool {
-        self.is_unsafe
+    pub fn is_unsafe(&self, s: &impl BaseState<'tcx>) -> bool {
+        !self.is_alias(s) && s.base().tcx.trait_is_unsafe(self.def_id.real_rust_def_id())
     }
     /// Whether this is an auto trait.
-    pub fn is_auto(&self) -> bool {
-        self.is_auto
+    pub fn is_auto(&self, s: &impl BaseState<'tcx>) -> bool {
+        !self.is_alias(s) && s.base().tcx.trait_is_auto(self.def_id.real_rust_def_id())
     }
-    /// The module to which impls of this trait are restricted, if any (`impl(crate) trait`).
-    pub fn impl_restriction(&self) -> Option<&DefId> {
-        self.impl_restriction.as_ref()
+    /// The module to which impls of this trait are restricted, if any (as in `impl(crate) trait
+    /// Trait { ... }`).
+    pub fn impl_restriction(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
+        if self.is_alias(s) {
+            return None;
+        }
+        let tcx = s.base().tcx;
+        let def_id = self.def_id.real_rust_def_id();
+        match tcx.trait_def(def_id).impl_restriction {
+            ty::RestrictionKind::Unrestricted => None,
+            ty::RestrictionKind::Restricted(mod_id, _) => Some(mod_id.sinto(s)),
+        }
     }
 }
 
@@ -1441,7 +1413,6 @@ pub struct TraitImpl<'tcx> {
     /// The trait that is implemented by this impl block.
     trait_pred: TraitPredicate<'tcx>,
     rustc_trait_ref: ty::TraitRef<'tcx>,
-    is_unsafe: bool,
     /// The trait proofs required to satisfy the predicates on the trait declaration. E.g.:
     /// ```ignore
     /// trait Foo: Bar {}
@@ -1499,14 +1470,25 @@ impl<'tcx> TraitImpl<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
+
     /// The trait that is implemented by this impl block.
     pub fn trait_pred(&self) -> &TraitPredicate<'tcx> {
         &self.trait_pred
     }
+
     /// Whether this is an `unsafe impl`.
-    pub fn is_unsafe(&self) -> bool {
-        self.is_unsafe
+    pub fn is_unsafe(&self, s: &impl BaseState<'tcx>) -> bool {
+        let tcx = s.base().tcx;
+        match &self.this.def_id.base {
+            DefIdBase::Real(def_id) => tcx.impl_trait_header(*def_id).safety.is_unsafe(),
+            DefIdBase::DerivedItem(base, DerivedItemKind::MarkerImpl) => {
+                tcx.trait_is_unsafe(base.real_rust_def_id())
+            }
+            DefIdBase::DerivedItem(..) => false,
+            _ => unreachable!(),
+        }
     }
+
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for the implemented trait. Is `None` if the
     /// trait is not dyn-compatible or, for virtual impls, if we failed to re-prove the predicate
     /// in the current environment (builtin impls can be finicky).
@@ -1630,8 +1612,6 @@ pub struct InherentImpl<'tcx> {
     def_id: DefId,
     args: Option<ty::GenericArgs<'tcx>>,
     param_env: ParamEnv<'tcx>,
-    /// The type to which this block applies.
-    ty: Ty<'tcx>,
     /// Computed on demand, see [`InherentImpl::items`].
     items: OnceCell<Vec<AssocItem<'tcx>>>,
 }
@@ -1641,8 +1621,15 @@ impl<'tcx> InherentImpl<'tcx> {
         &self.param_env
     }
     /// The type to which this block applies.
-    pub fn ty(&self) -> &Ty<'tcx> {
-        &self.ty
+    pub fn ty(&self, s: &impl BaseState<'tcx>) -> Ty<'tcx> {
+        let s = &s.with_frontend_owner(&self.def_id);
+        inst_binder(
+            s.base().tcx,
+            s.typing_env(),
+            self.args,
+            self.def_id.type_of(s),
+        )
+        .sinto(s)
     }
     /// Associated items, in definition order.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
@@ -1691,7 +1678,6 @@ pub struct Fn<'tcx> {
     associated_item: Option<AssocItem<'tcx>>,
     rustc_sig: ty::PolyFnSig<'tcx>,
     sig: PolyFnSig<'tcx>,
-    inline: InlineAttr,
 }
 
 impl<'tcx> Fn<'tcx> {
@@ -1705,9 +1691,6 @@ impl<'tcx> Fn<'tcx> {
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
-    }
-    pub fn inline(&self) -> &InlineAttr {
-        &self.inline
     }
 
     /// The function signature when this method is used in a vtable. `None` if this function is not
@@ -1811,7 +1794,6 @@ pub struct Closure<'tcx> {
     /// The signature's bound regions are liberated in these types, and the `extra_regions` may be
     /// mentioned as well.
     fn_trait_args: [ty::Ty<'tcx>; 2],
-    kind: ClosureKind,
     /// The closure inherits its ordinary generics from its parent. It does have type parameters,
     /// used by rustc for inference purposes. These are hidden from the `ParamEnv`. Any erased
     /// lifetimes found in these inferred generics are replaced with placeholder regions, stored in
@@ -1822,15 +1804,17 @@ pub struct Closure<'tcx> {
     tupled_inputs: ty::Ty<'tcx>,
     /// The captured variables, which together form the closure's state.
     upvar_tys: Vec<Ty<'tcx>>,
-    inline: InlineAttr,
 }
 
 impl<'tcx> Closure<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
-    pub fn kind(&self) -> &ClosureKind {
-        &self.kind
+    pub fn kind(&self, s: &impl BaseState<'tcx>) -> ClosureKind {
+        let ty::Closure(_, args) = *self.fn_trait_args[0].kind() else {
+            unreachable!()
+        };
+        args.as_closure().kind().sinto(s)
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
@@ -1843,9 +1827,6 @@ impl<'tcx> Closure<'tcx> {
     pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
         &self.upvar_tys
     }
-    pub fn inline(&self) -> &InlineAttr {
-        &self.inline
-    }
 }
 
 /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
@@ -1854,9 +1835,6 @@ impl<'tcx> Closure<'tcx> {
 pub struct Coroutine<'tcx> {
     /// The coroutine type.
     self_ty: ty::Ty<'tcx>,
-    kind: hir::CoroutineKind,
-    /// The type of the values passed to `Coroutine::resume`.
-    resume_ty: ty::Ty<'tcx>,
     /// Like closures, coroutines inherit their generics from their parent.
     param_env: ParamEnv<'tcx>,
     /// The captured variables.
@@ -1867,8 +1845,18 @@ impl<'tcx> Coroutine<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
-    pub fn kind(&self) -> hir::CoroutineKind {
-        self.kind
+    pub fn kind(&self, s: &impl BaseState<'tcx>) -> hir::CoroutineKind {
+        let ty::Coroutine(def_id, _) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        s.base().tcx.coroutine_kind(def_id).unwrap()
+    }
+    /// The type of the values passed to `Coroutine::resume`.
+    pub fn resume_ty(&self) -> ty::Ty<'tcx> {
+        let ty::Coroutine(_, args) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        args.as_coroutine().resume_ty()
     }
     pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
         &self.upvar_tys
@@ -1903,13 +1891,8 @@ impl<'tcx> Const<'tcx> {
 
 #[derive(Debug, Clone)]
 pub struct Static<'tcx> {
+    def_id: DefId,
     param_env: ParamEnv<'tcx>,
-    /// Whether it's a `unsafe static`, `safe static` (inside extern only) or just a `static`.
-    safety: Safety,
-    /// Whether it's a `static mut` or just a `static`.
-    mutability: Mutability,
-    /// Whether it's a `#[thread_local] static`.
-    thread_local: bool,
     ty: Ty<'tcx>,
 }
 
@@ -1918,16 +1901,33 @@ impl<'tcx> Static<'tcx> {
         &self.param_env
     }
     /// Whether it's a `unsafe static`, `safe static` (inside extern only) or just a `static`.
-    pub fn safety(&self) -> Safety {
-        self.safety
+    pub fn safety(&self, s: &impl BaseState<'tcx>) -> Safety {
+        if let Some(def_id) = self.def_id.as_real_def_id() {
+            let RDefKind::Static { safety, .. } = s.base().tcx.def_kind(def_id) else {
+                unreachable!()
+            };
+            safety.sinto(s)
+        } else {
+            Safety::Safe
+        }
     }
     /// Whether it's a `static mut` or just a `static`.
-    pub fn mutability(&self) -> Mutability {
-        self.mutability
+    pub fn mutability(&self, s: &impl BaseState<'tcx>) -> Mutability {
+        let tcx = s.base().tcx;
+        match self.def_id.base {
+            DefIdBase::Real(def_id) => GlobalRef::Static(def_id).mutability(tcx),
+            DefIdBase::Alloc(alloc_id) => GlobalRef::Alloc(alloc_id).mutability(tcx),
+            DefIdBase::DerivedItem(_, DerivedItemKind::VTableImpl) => Mutability::Not,
+            _ => unreachable!(),
+        }
     }
     /// Whether it's a `#[thread_local] static`.
-    pub fn thread_local(&self) -> bool {
-        self.thread_local
+    pub fn thread_local(&self, s: &impl BaseState<'tcx>) -> bool {
+        if let Some(def_id) = self.def_id.as_real_def_id() {
+            s.base().tcx.is_thread_local_static(def_id)
+        } else {
+            false
+        }
     }
     pub fn ty(&self) -> &Ty<'tcx> {
         &self.ty

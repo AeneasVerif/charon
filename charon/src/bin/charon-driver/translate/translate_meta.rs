@@ -313,7 +313,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         let item_id = ItemOrModuleId::Module(item.def_id().real_rust_def_id());
                         let mut bt_ctx = ItemTransCtx::new(item.clone(), item_id, self);
                         bt_ctx.translate_item_generics(span, &full_def)?;
-                        let ty = bt_ctx.translate_ty(span, i.ty())?;
+                        let ty = bt_ctx.translate_ty(span, &i.ty(bt_ctx.frontend_state()))?;
                         ImplElem::Ty(Box::new(Binder {
                             kind: BinderKind::InherentImplBlock,
                             params: bt_ctx.into_generics(),
@@ -672,7 +672,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // Point at the method that contains the closure code.
                 front::FullDefKind::Closure(c) => &target_def.this().make_derived_fn_call_method(
                     &self.frontend_state.with_frontend_owner(&target_def_id),
-                    c.kind().clone(),
+                    c.kind(&self.frontend_state),
                 ),
                 _ => target_def.this(),
             };
@@ -912,12 +912,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     }
 
     pub(crate) fn translate_inline(&self, def: &front::FullDef<'tcx>) -> Option<InlineAttr> {
-        let inline = match def.kind() {
-            front::FullDefKind::Fn(f) => f.inline(),
-            front::FullDefKind::Closure(c) => c.inline(),
-            _ => return None,
-        };
-        match inline {
+        match def.inline(&self.frontend_state) {
             front::InlineAttr::None => None,
             front::InlineAttr::Hint => Some(InlineAttr::Hint),
             front::InlineAttr::Never => Some(InlineAttr::Never),

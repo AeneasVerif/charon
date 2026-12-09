@@ -748,10 +748,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             {
                 GlobalKind::VTable
             }
-            front::FullDefKind::Static(s) => {
-                let is_mut = s.mutability() == front::Mutability::Mut;
-                let is_safe = s.safety() == front::Safety::Safe;
-                let is_thread_local = s.thread_local();
+            front::FullDefKind::Static(st) => {
+                let s = self.frontend_state();
+                let is_mut = st.mutability(s) == front::Mutability::Mut;
+                let is_safe = st.safety(s) == front::Safety::Safe;
+                let is_thread_local = st.thread_local(s);
                 GlobalKind::Static {
                     is_mut,
                     is_safe,
@@ -860,16 +861,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let front::FullDefKind::Trait(t) = def.kind() else {
             raise_error!(self, span, "Unexpected definition: {def:?}");
         };
+        let s = self.frontend_state();
         let implied_predicates = t.implied_predicates();
-        let src = if t.is_alias() {
+        let src = if t.is_alias(s) {
             TraitDeclSource::TraitAlias
         } else {
             TraitDeclSource::Normal
         };
-        let is_unsafe = t.is_unsafe();
-        let is_auto = t.is_auto();
-        let impl_restriction = if let Some(mod_id) = t.impl_restriction() {
-            let mod_src = TransItemSource::polymorphic(mod_id);
+        let is_unsafe = t.is_unsafe(s);
+        let is_auto = t.is_auto(s);
+        let impl_restriction = if let Some(mod_id) = t.impl_restriction(s) {
+            let mod_src = TransItemSource::polymorphic(&mod_id);
             ImplRestriction::Restricted(self.translate_name(&mod_src)?)
         } else {
             ImplRestriction::Unrestricted
@@ -886,7 +888,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let vtable = self.translate_vtable_struct_ref_no_enqueue(span, def.this())?;
 
-        if t.is_alias() {
+        if t.is_alias(self.frontend_state()) {
             // Trait aliases don't have any items. Everything interesting is in the parent clauses.
             return Ok(TraitDecl {
                 def_id: trait_decl_id,
@@ -906,7 +908,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, t.self_predicate())?,
+            self.translate_trait_predicate(span, &t.self_predicate(self.frontend_state()))?,
         );
 
         // Translate the associated items
@@ -1175,7 +1177,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let implied_trait_refs = self.translate_trait_proofs(span, timpl.implied_trait_proofs())?;
         let trait_id = implemented_trait.id;
         let is_negative = !trait_pred.is_positive;
-        let is_unsafe = timpl.is_unsafe();
+        let is_unsafe = timpl.is_unsafe(self.frontend_state());
         let src = match def.def_id().as_derived() {
             Some(front::DerivedItemKind::TraitAliasImpl) => TraitImplSource::TraitAlias,
             Some(_) => TraitImplSource::Builtin,

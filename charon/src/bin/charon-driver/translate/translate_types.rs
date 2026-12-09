@@ -1274,7 +1274,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let mut fields: IndexVec<FieldId, Field> = Default::default();
             for (j, field_def) in var_def.fields.iter().enumerate() {
                 trace!("variant {i}: field {j}: {field_def:?}");
-                let field_span = self.t_ctx.translate_span(&field_def.span);
+                let field_span = self
+                    .t_ctx
+                    .translate_span(&field_def.span(self.frontend_state()));
                 // Translate the field type
                 let ty = self.translate_ty(field_span, &field_def.ty)?;
                 let field_full_def = self.poly_frontend_def(&field_def.did)?;
@@ -1298,7 +1300,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
 
             let discriminant = self.translate_discriminant(def_span, &var_def.discr_val)?;
-            let variant_span = self.t_ctx.translate_span(&var_def.span);
+            let variant_span = self
+                .t_ctx
+                .translate_span(&var_def.span(self.frontend_state()));
             let variant_name = var_def.name.to_string();
             let variant_full_def = self.poly_frontend_def(&var_def.def_id)?;
 

@@ -4,14 +4,6 @@ use rustc_middle::ty;
 
 sinto_reexport!(rustc_abi::Align);
 
-/// Reflects [`ty::VariantDiscr`]
-#[derive(Debug, Clone, AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::VariantDiscr, state: S as gstate)]
-pub enum DiscriminantDefinition {
-    Explicit(DefId),
-    Relative(u32),
-}
-
 /// Reflects [`ty::util::Discr`]
 #[derive(Debug, Clone, AdtInto)]
 #[args(< S: UnderOwnerState<'tcx>>, from: ty::util::Discr<'tcx>, state: S as gstate)]
@@ -47,7 +39,6 @@ pub struct FieldDef<'tcx> {
     pub name: Option<Symbol>,
     pub vis: Visibility<DefId>,
     pub ty: Ty<'tcx>,
-    pub span: Span,
 }
 
 impl<'tcx> FieldDef<'tcx> {
@@ -74,8 +65,12 @@ impl<'tcx> FieldDef<'tcx> {
             name,
             vis: fdef.vis.map_id(|mod_id| mod_id.to_def_id()).sinto(s),
             ty,
-            span: tcx.def_span(fdef.did).sinto(s),
         }
+    }
+
+    /// Span of the definition of the field.
+    pub fn span(&self, s: &impl BaseState<'tcx>) -> Span {
+        self.did.def_span(s)
     }
 }
 
@@ -83,16 +78,12 @@ impl<'tcx> FieldDef<'tcx> {
 #[derive(Debug, Clone)]
 pub struct VariantDef<'tcx> {
     pub def_id: DefId,
-    pub ctor: Option<(CtorKind, DefId)>,
     pub name: Symbol,
-    pub discr_def: DiscriminantDefinition,
     pub discr_val: DiscriminantValue<'tcx>,
     /// The definitions of the fields on this variant. In case of [tuple
     /// structs/variants](https://doc.rust-lang.org/book/ch05-01-defining-structs.html#using-tuple-structs-without-named-fields-to-create-different-types),
     /// the fields are anonymous, otherwise fields are named.
     pub fields: IndexVec<FieldIdx, FieldDef<'tcx>>,
-    /// Span of the definition of the variant
-    pub span: Span,
 }
 
 impl<'tcx> VariantDef<'tcx> {
@@ -106,17 +97,19 @@ impl<'tcx> VariantDef<'tcx> {
         let instantiate = instantiate.unwrap_or_else(|| def_id.identity_args(s));
         VariantDef {
             def_id,
-            ctor: def.ctor.sinto(s),
             name: def.name.sinto(s),
-            discr_def: def.discr.sinto(s),
             discr_val: discr_val.sinto(s),
             fields: def
                 .fields
                 .iter()
                 .map(|f| FieldDef::sfrom(s, f, instantiate))
                 .collect(),
-            span: s.base().tcx.def_span(def.def_id).sinto(s),
         }
+    }
+
+    /// Span of the definition of the variant.
+    pub fn span(&self, s: &impl BaseState<'tcx>) -> Span {
+        self.def_id.def_span(s)
     }
 }
 

@@ -122,18 +122,18 @@ impl<'tcx, 'a> Callable<'tcx, 'a> {
         }
     }
 
-    fn for_closure_def(def: &'a front::FullDef<'tcx>) -> Self {
+    fn for_closure_def(s: &impl front::BaseState<'tcx>, def: &'a front::FullDef<'tcx>) -> Self {
         let closure = def.kind().as_closure().unwrap();
         Self {
             item: def.this(),
-            kind: CallableKind::Closure(translate_closure_kind(closure.kind())),
+            kind: CallableKind::Closure(translate_closure_kind(&closure.kind(s))),
             sig: closure.sig(),
         }
     }
 
-    fn from_def(def: &'a front::FullDef<'tcx>) -> Option<Self> {
+    fn from_def(s: &impl front::BaseState<'tcx>, def: &'a front::FullDef<'tcx>) -> Option<Self> {
         let (kind, sig) = match def.kind() {
-            front::FullDefKind::Closure(_) => return Some(Self::for_closure_def(def)),
+            front::FullDefKind::Closure(_) => return Some(Self::for_closure_def(s, def)),
             front::FullDefKind::Fn(f) => (CallableKind::FnDef, f.sig()),
             front::FullDefKind::Ctor(f) => (CallableKind::FnDef, f.sig()),
             front::FullDefKind::FnPtr(f) => (CallableKind::FnPtr, f.sig()),
@@ -240,7 +240,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
         let callable = Callable {
             item: &impl_item,
-            ..Callable::for_closure_def(def)
+            ..Callable::for_closure_def(self.frontend_state(), def)
         };
         let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
@@ -267,7 +267,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<ClosureInfo, Error> {
         use ClosureKind::*;
         let closure = def.kind().as_closure().unwrap();
-        let kind = translate_closure_kind(closure.kind());
+        let kind = translate_closure_kind(&closure.kind(self.frontend_state()));
 
         let method_item = def
             .this()
@@ -347,7 +347,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         let base = method_def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
-        let callable = Callable::from_def(def).unwrap();
+        let callable = Callable::from_def(self.frontend_state(), def).unwrap();
         match callable.kind() {
             CallableKind::Closure(source_kind) => self.translate_closure_method_body(
                 span,
@@ -553,7 +553,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
         let callable = Callable {
             item: &closure_item,
-            ..Callable::for_closure_def(&base_def)
+            ..Callable::for_closure_def(self.frontend_state(), &base_def)
         };
         let state_ty = self.get_callable_state_ty(span, callable)?;
 

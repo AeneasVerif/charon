@@ -143,7 +143,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             .this()
             .make_derived(s, front::DerivedItemKind::CoroutineImpl);
         Ok(CoroutineInfo {
-            kind: translate_coroutine_kind(coroutine.kind()),
+            kind: translate_coroutine_kind(coroutine.kind(s)),
             resume: self.translate_item(span, &resume)?,
             trait_impl: self.translate_item(span, &trait_impl)?,
         })

@@ -446,13 +446,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let t = trait_def.kind().as_trait().unwrap();
         let implied_predicates = t.implied_predicates();
-        let Some(dyn_self) = t.dyn_self() else {
+        let Some(dyn_self) = t.dyn_self(self.frontend_state()) else {
             panic!("Trying to generate a vtable for a non-dyn-compatible trait")
         };
 
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, t.self_predicate())?,
+            self.translate_trait_predicate(span, &t.self_predicate(self.frontend_state()))?,
         );
         let trait_id = self_trait_ref.trait_id();
 
@@ -501,7 +501,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // The `dyn Trait<Args..>` type for this trait.
             // This is only used in poly mode
             let mut dyn_self = {
-                let dyn_self = self.translate_ty(span, dyn_self)?;
+                let dyn_self = self.translate_ty(span, &dyn_self)?;
                 let TyKind::DynTrait(mut dyn_pred) = dyn_self.kind().clone() else {
                     panic!("incorrect `dyn_self`")
                 };
@@ -897,9 +897,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             .kind()
                             .as_trait()
                             .unwrap()
-                            .dyn_self()
+                            .dyn_self(self.frontend_state())
                             .expect("vtable trait must be dyn-compatible");
-                        let dyn_self = self.translate_ty(span, dyn_self)?;
+                        let dyn_self = self.translate_ty(span, &dyn_self)?;
                         let shim_ty = TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)).into_ty();
                         let shim =
                             ConstantExpr::new(ConstantExprKind::FnPtr(drop_shim), shim_ty.clone());

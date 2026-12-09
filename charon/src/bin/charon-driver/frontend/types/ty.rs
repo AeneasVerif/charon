@@ -642,7 +642,7 @@ pub fn closure_sig<'tcx>(
 
 /// Reflects [`ty::ClosureKind`]
 #[derive(AdtInto)]
-#[args(<'tcx, S: UnderOwnerState<'tcx>>, from: ty::ClosureKind, state: S as _tcx)]
+#[args(<'tcx, S: BaseState<'tcx>>, from: ty::ClosureKind, state: S as _tcx)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ClosureKind {
     Fn,
