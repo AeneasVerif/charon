@@ -116,6 +116,10 @@ impl Outer for () {
         impl Inner for Local {
             #[pattern::pass("{impl test_crate::Inner for _}::inner")]
             #[pattern::pass("{impl test_crate::Inner for _}")]
+            #[pattern::pass("{impl test_crate::Outer for _}::outer")]
+            #[pattern::pass("{impl test_crate::Outer for _}")]
+            #[pattern::pass("{impl test_crate::Outer for _}::outer::{impl test_crate::Inner for _}::inner")]
+            #[pattern::pass("{impl test_crate::Outer for _}::outer::_::inner")]
             #[pattern::fail("{impl test_crate::Outer for _}::inner")]
             #[pattern::fail("{impl test_crate::Inner for _}::outer")]
             #[pattern::fail("{impl test_crate::Outer for _}::{impl test_crate::Inner for _}")]
