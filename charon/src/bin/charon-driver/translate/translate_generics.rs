@@ -554,7 +554,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             | FullDefKind::Closure(_)
             | FullDefKind::Coroutine(_)
             | FullDefKind::Const(_)
-            | FullDefKind::AssocConst(_)
             | FullDefKind::Static(_) => PredicateOrigin::WhereClauseOnFn,
             FullDefKind::TraitImpl(_) | FullDefKind::InherentImpl(_) => {
                 PredicateOrigin::WhereClauseOnImpl

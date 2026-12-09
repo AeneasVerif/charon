@@ -217,6 +217,7 @@ impl<'tcx> FullDef<'tcx> {
                 let ty = substitute(tcx, s.typing_env(), args, ty).sinto(s);
                 kind = FullDefKind::Const(Const {
                     param_env,
+                    associated_item: None,
                     ty,
                     kind: ConstKind::PromotedConst,
                 });
@@ -707,7 +708,7 @@ impl<'tcx> FullDef<'tcx> {
         })
     }
 
-    /// Evaluate the value of a `Const`, `AssocConst` or `Static` item. Returns `None` for other
+    /// Evaluate the value of a `Const` or `Static` item. Returns `None` for other
     /// items, or if the item can't be evaluated (see [`read_const`]).
     pub fn evaluate<S>(&self, s: &S, mode: ReadMode) -> Option<ConstantExpr<'tcx>>
     where
@@ -717,7 +718,7 @@ impl<'tcx> FullDef<'tcx> {
         let s = &s.with_frontend_owner(def_id);
         let tcx = s.base().tcx;
         let (src, span) = match (self.kind(), &def_id.base) {
-            (FullDefKind::Const(_) | FullDefKind::AssocConst(_), &DefIdBase::Real(def_id)) => {
+            (FullDefKind::Const(_), &DefIdBase::Real(def_id)) => {
                 let args = self.this().rustc_args(s);
                 (ConstSource::Item { def_id, args }, tcx.def_span(def_id))
             }
@@ -751,7 +752,7 @@ impl<'tcx> FullDef<'tcx> {
     pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
         match self.kind() {
             FullDefKind::Fn(f) => f.associated_item(),
-            FullDefKind::AssocConst(c) => Some(c.associated_item()),
+            FullDefKind::Const(c) => c.associated_item(),
             FullDefKind::AssocTy(t) => Some(t.associated_item()),
             _ => None,
         }
@@ -772,7 +773,6 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Const(d) => Some(d.param_env()),
             FullDefKind::Ctor(d) => Some(d.param_env()),
             FullDefKind::Variant(param_env) => Some(param_env),
-            FullDefKind::AssocConst(d) => Some(d.param_env()),
             FullDefKind::Static(d) => Some(d.param_env()),
             FullDefKind::TraitImpl(d) => Some(d.param_env()),
             FullDefKind::InherentImpl(d) => Some(d.param_env()),
@@ -802,7 +802,7 @@ impl<'tcx> FullDef<'tcx> {
         match self.param_env() {
             Some(p) => {
                 let has_predicates =
-                    if matches!(self.kind(), FullDefKind::Fn(_) | FullDefKind::AssocConst(_))
+                    if matches!(self.kind(), FullDefKind::Fn(_) | FullDefKind::Const(_))
                         && self.associated_item().is_some()
                     {
                         // Assoc fns and consts have a special `Self: Trait` predicate inserted, which
@@ -901,8 +901,7 @@ pub enum FullDefKind<'tcx> {
 
     // Constants
     Const(Const<'tcx>),
-    /// Associated constant: `trait MyTrait { const ASSOC: usize; }`
-    AssocConst(AssocConst<'tcx>),
+    // Statics
     Static(Static<'tcx>),
 
     // Crates and modules
@@ -1117,24 +1116,26 @@ where
                 upvar_tys: closure.upvar_tys().sinto(s),
             })
         }
-        kind @ (RDefKind::Const | RDefKind::AnonConst { .. }) => {
-            let kind = match kind {
-                RDefKind::Const => ConstKind::TopLevel,
-                RDefKind::AnonConst { .. } => ConstKind::AnonConst,
-                _ => unreachable!(),
+        RDefKind::Const | RDefKind::AnonConst { .. } | RDefKind::AssocConst => {
+            let DefKind::Const(kind) = frontend_def_id.kind else {
+                unreachable!()
             };
-
+            let associated_item = if kind == ConstKind::Assoc {
+                Some(AssocItem::sfrom_instantiated(
+                    s,
+                    &tcx.associated_item(def_id),
+                    args,
+                ))
+            } else {
+                None
+            };
             FullDefKind::Const(Const {
                 param_env,
+                associated_item,
                 ty: type_of_self().sinto(s),
                 kind,
             })
         }
-        RDefKind::AssocConst => FullDefKind::AssocConst(AssocConst {
-            param_env,
-            associated_item: AssocItem::sfrom_instantiated(s, &tcx.associated_item(def_id), args),
-            ty: type_of_self().sinto(s),
-        }),
         RDefKind::Static {
             safety, mutability, ..
         } => FullDefKind::Static(Static {
@@ -1481,7 +1482,7 @@ pub struct ImplAssocItem<'tcx> {
     /// This is `None` for RPTITs.
     pub name: Option<Symbol>,
     /// The definition of the item from the trait declaration. This is an `AssocTy`, `Fn` or
-    /// `AssocConst`.
+    /// `Const`.
     pub decl_def_id: DefId,
     /// The value of the implemented item, if any.
     pub value: Option<TraitItemBinder<'tcx, ImplAssocItemValue<'tcx>>>,
@@ -1500,7 +1501,7 @@ pub struct TraitItemBinder<'tcx, T> {
 #[derive(Debug, Clone)]
 pub struct ImplAssocItemValue<'tcx> {
     /// The definition of the item in the trait impl. This is an `AssocTy`, `Fn` or
-    /// `AssocConst`.
+    /// `Const`.
     pub item: ItemRef<'tcx>,
     /// Value of the associated type, if carried directly. `None` for methods and consts.
     pub assoc_ty_value: Option<Ty<'tcx>>,
@@ -1901,9 +1902,12 @@ impl<'tcx> Coroutine<'tcx> {
     }
 }
 
+/// A constant, including associated, anonymous, and promoted constants.
 #[derive(Debug, Clone)]
 pub struct Const<'tcx> {
     param_env: ParamEnv<'tcx>,
+    /// If this is an associated constant, contains the details of the container.
+    associated_item: Option<AssocItem<'tcx>>,
     ty: Ty<'tcx>,
     kind: ConstKind,
 }
@@ -1912,31 +1916,15 @@ impl<'tcx> Const<'tcx> {
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
+    /// If this is an associated constant, contains the details of the container.
+    pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
+        self.associated_item.as_ref()
+    }
     pub fn ty(&self) -> &Ty<'tcx> {
         &self.ty
     }
     pub fn kind(&self) -> &ConstKind {
         &self.kind
-    }
-}
-
-/// Associated constant: `trait MyTrait { const ASSOC: usize; }`
-#[derive(Debug, Clone)]
-pub struct AssocConst<'tcx> {
-    param_env: ParamEnv<'tcx>,
-    associated_item: AssocItem<'tcx>,
-    ty: Ty<'tcx>,
-}
-
-impl<'tcx> AssocConst<'tcx> {
-    pub fn param_env(&self) -> &ParamEnv<'tcx> {
-        &self.param_env
-    }
-    pub fn associated_item(&self) -> &AssocItem<'tcx> {
-        &self.associated_item
-    }
-    pub fn ty(&self) -> &Ty<'tcx> {
-        &self.ty
     }
 }
 

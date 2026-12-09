@@ -715,7 +715,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         trace!("Translating global type");
         let ty = match def.kind() {
             front::FullDefKind::Const(c) => c.ty(),
-            front::FullDefKind::AssocConst(c) => c.ty(),
             front::FullDefKind::Static(s) => s.ty(),
             _ => panic!("Unexpected def for constant: {def:?}"),
         };
@@ -764,10 +763,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     is_thread_local,
                 }
             }
-            front::FullDefKind::Const(c) if matches!(c.kind(), front::ConstKind::TopLevel) => {
+            front::FullDefKind::Const(c)
+                if matches!(
+                    c.kind(),
+                    front::ConstKind::TopLevel | front::ConstKind::Assoc
+                ) =>
+            {
                 GlobalKind::NamedConst
             }
-            front::FullDefKind::AssocConst(_) => GlobalKind::NamedConst,
             front::FullDefKind::Const(_) => GlobalKind::AnonConst,
             _ => panic!("Unexpected def for constant: {def:?}"),
         };
@@ -1057,7 +1060,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // ones that correspond to unused methods at the end of translation.
                     methods.set_slot_extend(trait_method_id, method);
                 }
-                front::FullDefKind::AssocConst(c) => {
+                front::FullDefKind::Const(c) => {
                     let assoc_const_id = *assoc_item_id.as_const().unwrap();
                     // The const is defined in a context that has an extra `Self: Trait` clause, so
                     // we translate it bound first.
