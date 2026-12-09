@@ -1248,7 +1248,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // In mono mode, we do not translate any associated items apart from the made-up
         // `Destruct::drop_glue` method.
-        if self.monomorphize() && implemented_trait_def.lang_item() != Some(sym::destruct) {
+        if self.monomorphize()
+            && implemented_trait_def.lang_item(self.frontend_state()) != Some(sym::destruct)
+        {
             return Ok(TraitImpl {
                 def_id,
                 item_meta,

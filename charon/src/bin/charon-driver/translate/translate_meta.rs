@@ -1033,11 +1033,11 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     pub(crate) fn translate_attr_info(&mut self, def: &front::FullDef<'tcx>) -> AttrInfo {
         // Default to `false` for impl blocks and closures.
-        let public = def.visibility().unwrap_or(false);
+        let public = def.visibility(&self.frontend_state).unwrap_or(false);
         let exported = self.frontend_def_id_is_exported(def.def_id());
         let inline = self.translate_inline(def);
         let attributes = def
-            .attributes()
+            .attributes(&self.frontend_state)
             .iter()
             .filter_map(|attr| self.translate_attribute(def.def_id().derived_base(), attr))
             .collect_vec();
@@ -1046,7 +1046,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             let mut renames = attributes.iter().filter_map(|a| a.as_rename()).cloned();
             let rename = renames.next();
             if renames.next().is_some() {
-                let span = self.translate_span(&def.span());
+                let span = self.translate_span(&def.span(&self.frontend_state));
                 register_error!(
                     self,
                     span,
@@ -1094,7 +1094,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         name: Name,
         name_opacity: ItemOpacity,
     ) -> ItemMeta {
-        let span = def.source_span().unwrap_or(def.span());
+        let span = def
+            .source_span(&self.frontend_state)
+            .unwrap_or_else(|| def.span(&self.frontend_state));
         let span = self.translate_span(&span);
         let is_local = def.def_id().is_local();
         let (attr_info, lang_item, diagnostic_item) = if item_src.use_base_attr_info() {
@@ -1109,7 +1111,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // definition, so we look at the `#[lang]` attribute of their `extern` declaration.
                     self.is_extern_item(def)
                         .then(
-                            || rustc_attr_ir::find_attr!(def.attributes(), Lang(item, _) => *item),
+                            || rustc_attr_ir::find_attr!(def.attributes(&self.frontend_state), Lang(item, _) => *item),
                         )
                         .flatten()
                 })
@@ -1117,7 +1119,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                     self.translate_rustc_lang_item(&lang_item)
                         .expect("all rustc LangItem variants should be translated")
                 });
-            let diagnostic_item = def.diagnostic_item().map(|s| s.to_string());
+            let diagnostic_item = def
+                .diagnostic_item(&self.frontend_state)
+                .map(|s| s.to_string());
             (attr_info, lang_item, diagnostic_item)
         } else {
             (AttrInfo::default(), None, None)
@@ -1143,7 +1147,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         ItemMeta {
             name,
             span,
-            source_text: def.source_text(self.tcx),
+            source_text: def.source_text(&self.frontend_state),
             attr_info,
             is_local,
             // Computed by `compute_started_from` after translation.

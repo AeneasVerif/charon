@@ -16,18 +16,6 @@ pub struct FullDef<'tcx> {
     /// A reference to the current item. If the item was provided with generic args, they are
     /// stored here; otherwise the args are the identity_args for this item.
     this: ItemRef<'tcx>,
-    /// The span of the definition of this item (e.g. for a function this is is signature).
-    span: Span,
-    /// The span of the whole definition (including e.g. the function body).
-    source_span: Option<Span>,
-    /// Attributes on this definition, if applicable.
-    attributes: &'tcx [rustc_attr_ir::Attribute],
-    /// Visibility of the definition, for definitions where this makes sense.
-    visibility: Option<bool>,
-    /// If this definition is a lang item, we store the identifier, e.g. `sized`.
-    lang_item: Option<Symbol>,
-    /// If this definition is a diagnostic item, we store the identifier, e.g. `box_new`.
-    diagnostic_item: Option<Symbol>,
     kind: FullDefKind<'tcx>,
 }
 
@@ -90,9 +78,6 @@ where
         ItemRef::dummy_without_generics(s, def_id.clone())
     };
 
-    let source_span;
-    let lang_item;
-    let diagnostic_item;
     let kind;
     match &def_id.base {
         &DefIdBase::Synthetic(item) => {
@@ -149,33 +134,21 @@ where
                     });
                 }
             }
-
-            source_span = None;
-            lang_item = Default::default();
-            diagnostic_item = Default::default();
         }
         &DefIdBase::Promoted(rust_def_id, promoted_id) => {
             let mut param_env = ParamEnv::empty(s, this.typing_parent(s).as_ref());
             param_env.soft_parent = this.soft_typing_parent(s).0;
-            let (span, ty) =
-                rustc_const_uneval::promoted_body(tcx, rust_def_id, promoted_id, |body| {
-                    (
-                        body.span,
-                        body.local_decls[rustc_middle::mir::RETURN_PLACE].ty,
-                    )
-                });
-            source_span = Some(span);
+            let ty = rustc_const_uneval::promoted_body(tcx, rust_def_id, promoted_id, |body| {
+                body.local_decls[rustc_middle::mir::RETURN_PLACE].ty
+            });
             let ty = substitute(tcx, s.typing_env(), args, ty).sinto(s);
             kind = FullDefKind::Const(Const {
                 param_env,
                 ty,
                 kind: ConstKind::PromotedConst,
             });
-
-            lang_item = Default::default();
-            diagnostic_item = Default::default();
         }
-        &DefIdBase::Real(rust_def_id) => {
+        DefIdBase::Real(_) => {
             let mut param_env = if def_id.can_have_generics(s) {
                 get_param_env(s, args, this.typing_parent(s))
             } else {
@@ -201,15 +174,6 @@ where
             }
 
             kind = translate_full_def_kind(s, &this, args, param_env);
-
-            source_span = rust_def_id.as_local().map(|ldid| tcx.source_span(ldid));
-            lang_item = s
-                .base()
-                .tcx
-                .as_lang_item(rust_def_id)
-                .map(|litem| litem.name())
-                .sinto(s);
-            diagnostic_item = tcx.get_diagnostic_name(rust_def_id).sinto(s);
         }
         DefIdBase::DerivedItem(base, derived_kind) => {
             let base_def = base.full_def_maybe_instantiated(s, args);
@@ -565,9 +529,6 @@ where
                     repr: rustc_abi::ReprOptions::default().sinto(s),
                 }),
             };
-            source_span = base_def.source_span();
-            lang_item = base_def.lang_item();
-            diagnostic_item = base_def.diagnostic_item();
         }
         &DefIdBase::Alloc(alloc_id) => {
             kind = FullDefKind::Static(Static {
@@ -581,27 +542,13 @@ where
                     .skip_normalization()
                     .sinto(s),
             });
-            source_span = None;
-            lang_item = Default::default();
-            diagnostic_item = Default::default();
         }
         DefIdBase::ImplAssocItem(_) => {
             panic!("virtual trait impl associated items do not have `FullDef`s")
         }
     }
 
-    let attributes = def_id.attrs(tcx);
-    let visibility = def_id.visibility(tcx);
-    FullDef {
-        this,
-        span: def_id.def_span(s),
-        source_span: source_span.sinto(s),
-        attributes,
-        visibility,
-        lang_item,
-        diagnostic_item,
-        kind,
-    }
+    FullDef { this, kind }
 }
 
 impl DefId {
@@ -1969,44 +1916,57 @@ impl<'tcx> FullDef<'tcx> {
     }
 
     /// The span of the definition of this item (e.g. for a function this is its signature).
-    pub fn span(&self) -> Span {
-        self.span
+    pub fn span(&self, s: &impl BaseState<'tcx>) -> Span {
+        self.def_id().def_span(s)
+    }
+
+    pub fn kind(&self) -> &FullDefKind<'tcx> {
+        &self.kind
     }
 
     /// The span of the whole definition (including e.g. the function body).
-    pub fn source_span(&self) -> Option<Span> {
-        self.source_span
+    pub fn source_span(&self, s: &impl BaseState<'tcx>) -> Option<Span> {
+        let tcx = s.base().tcx;
+        match self.def_id().derived_base().base {
+            DefIdBase::Real(def_id) => Some(tcx.source_span(def_id.as_local()?)),
+            DefIdBase::Promoted(def_id, promoted) => Some(rustc_const_uneval::promoted_body(
+                tcx,
+                def_id,
+                promoted,
+                |body| body.span,
+            )),
+            _ => None,
+        }
     }
 
     /// The text of the whole definition.
-    pub fn source_text(&self, tcx: ty::TyCtxt<'tcx>) -> Option<String> {
-        self.source_span
+    pub fn source_text(&self, s: &impl BaseState<'tcx>) -> Option<String> {
+        let tcx = s.base().tcx;
+        self.source_span(s)
             .filter(|source_span| source_span.ctxt().is_root())
             .and_then(|source_span| tcx.sess.source_map().span_to_snippet(source_span).ok())
     }
 
     /// Attributes on this definition, if applicable.
-    pub fn attributes(&self) -> &'tcx [rustc_attr_ir::Attribute] {
-        self.attributes
+    pub fn attributes(&self, s: &impl BaseState<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
+        self.def_id().attrs(s.base().tcx)
     }
 
     /// Whether this definition is public, for definitions where visibility makes sense.
-    pub fn visibility(&self) -> Option<bool> {
-        self.visibility
+    pub fn visibility(&self, s: &impl BaseState<'tcx>) -> Option<bool> {
+        self.def_id().visibility(s.base().tcx)
     }
 
     /// The lang item identifier, if this definition is a lang item.
-    pub fn lang_item(&self) -> Option<Symbol> {
-        self.lang_item
+    pub fn lang_item(&self, s: &impl BaseState<'tcx>) -> Option<Symbol> {
+        let def_id = self.def_id().derived_base().as_real_def_id()?;
+        Some(s.base().tcx.as_lang_item(def_id)?.name())
     }
 
     /// The diagnostic item identifier, if this definition is a diagnostic item.
-    pub fn diagnostic_item(&self) -> Option<Symbol> {
-        self.diagnostic_item
-    }
-
-    pub fn kind(&self) -> &FullDefKind<'tcx> {
-        &self.kind
+    pub fn diagnostic_item(&self, s: &impl BaseState<'tcx>) -> Option<Symbol> {
+        let def_id = self.def_id().derived_base().as_real_def_id()?;
+        s.base().tcx.get_diagnostic_name(def_id)
     }
 
     /// The type of this definition.
@@ -2046,7 +2006,7 @@ impl<'tcx> FullDef<'tcx> {
                 };
                 // The span of the promoted expression.
                 let span = self
-                    .source_span
+                    .source_span(s)
                     .map_or_else(|| tcx.def_span(def_id), Into::into);
                 (src, span)
             }

@@ -408,7 +408,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         "found a built-in trait impl we did not recognize: \
                         {:?} (lang_item={:?})",
                         trait_def.def_id(),
-                        trait_def.lang_item(),
+                        trait_def.lang_item(self.frontend_state()),
                     ),
                 }
             }

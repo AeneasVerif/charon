@@ -66,7 +66,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .derived_base(self.frontend_state())
                 .drop_glue_shim(self.frontend_state())
         };
-        Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
+        Ok(self.translate_body(span, body, &def.source_text(self.frontend_state())))
     }
 
     // Small helper to deduplicate. Generates the signature `&'a mut self_ty -> ()`.

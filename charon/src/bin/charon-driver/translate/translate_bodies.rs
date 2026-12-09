@@ -262,7 +262,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         // Retrieve the body
         if let Some(body) = self.get_mir(&def.this().derived_base(self.frontend_state()), span)? {
-            Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
+            Ok(self.translate_body(span, body, &def.source_text(self.frontend_state())))
         } else if let Some(value) =
             def.evaluate(self.frontend_state_with_id(), front::ReadMode::Structured)
         {
