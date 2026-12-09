@@ -81,10 +81,10 @@ pub enum FnKind {
 pub enum TyDefKind {
     /// Top-level type alias: `type Foo = Option<u32>`.
     Alias,
-    /// Top-level opaque type alias: `type Foo = impl Iterator<Item=u32>`.
-    Opaque,
     /// Associated type in a trait or inherent impl.
     Assoc,
+    /// Opaque type: `impl Iterator<Item=u32>` in return or type alias position.
+    Opaque,
     /// Foreign type declaration, in an `extern` block.
     Foreign,
     /// Fictitious type representing a particular function pointer shape: stands for e.g. `type
