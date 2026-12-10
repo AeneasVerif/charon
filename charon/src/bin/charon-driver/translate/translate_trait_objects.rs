@@ -696,9 +696,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(None);
         }
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
-        // `dyn Trait` coercion.
-        // TODO(dyn): To do this properly we'd need to know for each clause whether it ultimately
-        // ends up used in a vtable cast.
+        // `dyn Trait` coercion, and added to the impl at the end of translation.
         let vtable_ref: GlobalDeclRef = self.translate_item_maybe_enqueue(
             span,
             &vtable_item.make_derived(
@@ -713,9 +711,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn get_vtable_instance_source(
         &mut self,
         span: Span,
-        vtable_static_def: &front::FullDef<'tcx>,
+        vtable_def: &front::FullDef<'tcx>,
     ) -> Result<GlobalSource, Error> {
-        let impl_item = vtable_static_def.this().peel_derived(self.frontend_state());
+        let impl_item = vtable_def.this().peel_derived(self.frontend_state());
         let impl_def = self.frontend_def(&impl_item)?;
         let timpl = impl_def.kind().as_trait_impl().unwrap();
         let implemented_trait = &timpl.trait_pred().trait_ref;

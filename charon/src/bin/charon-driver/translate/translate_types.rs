@@ -301,7 +301,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
 
             front::TyKind::DynTrait(dyn_trait) => {
-                // self.check_no_monomorphize(span)?;
                 // Translate the region outside the binder.
                 let region = self.translate_region(span, &dyn_trait.region)?;
 
@@ -322,9 +321,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     && let front::ClauseKind::Trait(trait_predicate) =
                         clause.frontend_skip_binder_ref()
                 {
-                    // TODO(dyn): for now, we consider traits with associated types to not be dyn
-                    // compatible because we don't know how to handle them; for these we skip
-                    // translating the vtable.
                     if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
                         // Ensure the vtable type is translated. The first predicate is the one that
                         // can have methods, i.e. a vtable.
