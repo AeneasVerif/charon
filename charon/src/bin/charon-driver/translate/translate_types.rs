@@ -623,9 +623,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 | front::SyntheticItem::FnPtr(_) => None,
             })
             .or_else(|| {
-                let def_id = item.def_id.as_real_def_id()?;
-                self.tcx
-                    .is_lang_item(def_id, rustc_attr_ir::LangItem::OwnedBox)
+                item.def_id
+                    .is_lang_item(self.tcx, rustc_attr_ir::LangItem::OwnedBox)
                     .then_some(BuiltinAdt::Box)
             })
     }
