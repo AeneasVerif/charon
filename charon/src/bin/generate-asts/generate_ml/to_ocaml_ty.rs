@@ -9,6 +9,8 @@ use std::fmt::Write;
 const MANUAL_IMPLS: &[(&str, &str)] = &[
     // Hand-written because we replace the `FileId` with the corresponding file.
     ("FileId", "file"),
+    // Hand-written because we turn the hash-consed linked list back into a list.
+    ("Name", "path_elem list"),
 ];
 
 #[derive(Copy, Clone)]
@@ -162,7 +164,7 @@ impl<'a> GenerateCtx<'a> {
             ""
         };
         let body = match &decl.kind {
-            _ if let Some(def) = manual_impls.get(&decl.tdecl.def_id) => def.clone(),
+            _ if let Some(def) = manual_impls.get(&decl.tdecl.def_id) => format!("{def} {opaque}"),
             ir::DeclKind::Id => {
                 // These are the special strongly-typed integers.
                 let short_name = decl.tdecl.item_meta.name.short_str().unwrap();

@@ -1145,7 +1145,7 @@ impl Pretty for IntegerTy {
 fn trait_impl_short_name<'a>(c: &FmtCtx<'a>, impl_id: TraitImplId) -> Option<&'a Name> {
     c.get_crate()
         .and_then(|tr| tr.short_names.get(&ItemId::TraitImpl(impl_id)))
-        .filter(|name| matches!(name.name.first(), Some(PathElem::Ident(..))))
+        .filter(|name| matches!(name.first(), Some(PathElem::Ident(..))))
 }
 
 impl ItemMeta {
@@ -1159,7 +1159,7 @@ impl ItemMeta {
     ) {
         let short_name = c.short_name(id);
         let name_is_full = short_name.is_none()
-            && !self.name.name.iter().any(|elem| {
+            && !self.name.elems_rev().any(|elem| {
                 matches!(elem, PathElem::Impl(ImplElem::Trait { impl_id, .. })
                     if trait_impl_short_name(c, *impl_id).is_some())
             });
@@ -1307,7 +1307,7 @@ impl Pretty for Name {
         // Reset generics to avoid names being displayed differently depending on the current
         // binding level.
         let c = &c.no_generics();
-        pretty! { &self.name join with "::" }
+        pretty! { self.elems() join with "::" }
     }
 }
 
@@ -1317,7 +1317,7 @@ impl Name {
     fn full_name(&self, c: &FmtCtx, out: &mut Output) {
         let c = &c.no_generics();
         pretty! {
-            for elem in &self.name join with "::" {
+            for elem in self.elems() join with "::" {
                 match elem {
                     PathElem::Impl(impl_elem) => pretty! { impl_elem },
                     _ => pretty! { elem },

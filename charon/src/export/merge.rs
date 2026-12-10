@@ -94,7 +94,7 @@ pub(super) fn merge<S: MergeStrategy>(
         let source = item_sources[&id];
         let mut name = name.clone();
         if strategy.name_suffix(&keys[source]).is_some() {
-            name.name.pop();
+            name.pop();
         }
         Some((normalize_impl_elems(name), keys[source].clone()))
     });
@@ -229,7 +229,7 @@ impl CrateMerger {
                 }
                 fn enter_name(&mut self, name: &mut Name) {
                     if let Some(suffix) = &self.name_suffix {
-                        name.name.push(suffix.clone());
+                        name.push(suffix.clone());
                     }
                 }
             }
@@ -369,13 +369,13 @@ fn discover_groups<K: Clone + Eq + Hash>(
 
 /// Normalize a name for grouping across crates.
 fn normalize_impl_elems(mut name: Name) -> Name {
-    for elem in &mut name.name {
+    name.map_elems(&mut |elem| {
         if let PathElem::Impl(ImplElem::Trait { impl_id, .. }) = elem {
             // Erase the impl id so that comparing names for equality compares the implemented
             // trait instead.
             *impl_id = TraitImplId::ZERO;
         }
-    }
+    });
     name
 }
 

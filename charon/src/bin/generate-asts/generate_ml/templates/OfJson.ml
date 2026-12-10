@@ -93,6 +93,24 @@ end
 
 (* __REPLACE3__ *)
 
+(* Names are hash-consed one path element at a time; we turn them back into lists. *)
+and name_of_json (ctx : of_json_ctx) (js : json) : (name, string) result =
+  combine_error_msgs js __FUNCTION__
+    (let name_node_of_json ctx js =
+       match js with
+       | `Assoc [ ("parent", parent); ("elem", elem) ] ->
+           let* parent = name_of_json ctx parent in
+           let* elem = path_elem_of_json ctx elem in
+           Ok (parent @ [ elem ])
+       | _ -> Error ""
+     in
+     let* name =
+       option_of_json
+         (dedup_val_of_json ctx.name_dedup_tbl name_node_of_json)
+         ctx js
+     in
+     Ok (Option.value name ~default:[]))
+
 (* We record the file in the table of files. *)
 and file_of_json (ctx : of_json_ctx) (js : json) : (file, string) result =
   combine_error_msgs js __FUNCTION__

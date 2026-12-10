@@ -49,8 +49,9 @@ impl TransformPass for Transform {
             if let Some(tdecl) = ctx.translated.type_decls.get_mut(id) {
                 if tdecl.generics.types.is_empty() {
                     // We monomorpohized this type.
-                    let args = tdecl.item_meta.name.mono_args_mut().unwrap();
-                    args.types.pop().unwrap();
+                    tdecl.item_meta.name.with_last_mut(|mono| {
+                        mono.as_monomorphized_mut().unwrap().types.pop().unwrap()
+                    });
                     ctx.translated
                         .item_names
                         .insert(id.into(), tdecl.item_meta.name.clone());

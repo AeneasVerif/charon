@@ -341,7 +341,7 @@ impl Ty {
         let is_instantiated = translated
             .item_names
             .get(&ItemId::Type(tref.id))
-            .map(|name| name.name.iter().any(|elem| elem.is_instantiated()))
+            .map(|name| name.elems_rev().any(|elem| elem.is_instantiated()))
             .unwrap_or(false);
         if !is_instantiated {
             return tref.generics.types.as_vec().clone();

@@ -92,8 +92,13 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
     /// Lowers this function to an intrinsic if we recognize it as such. Otherwise return `None`.
     pub(super) fn lower_intrinsic(&self, fdecl: &FunDecl) -> Result<Option<mini::Function>> {
         let span = fdecl.item_meta.span;
-        let function = if let [PathElem::Ident(krate, _), PathElem::Ident(item, _)] =
-            fdecl.item_meta.name.as_slice_uninstantiated()
+        let function = if let [PathElem::Ident(krate, _), PathElem::Ident(item, _)] = fdecl
+            .item_meta
+            .name
+            .uninstantiated()
+            .elems()
+            .collect::<Vec<_>>()
+            .as_slice()
             && krate == "intrinsics"
         {
             // Recognize the intrinsics used by MiniRust's `minimize` test suite.

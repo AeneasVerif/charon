@@ -29,14 +29,15 @@ fn new_promoted_global(
     let promoted_count = krate
         .item_names
         .values()
-        .filter_map(|n| n.name.split_last())
-        .filter(|(last, prefix)| {
-            matches!(last, PathElem::Builtin(BuiltinPathElem::PromotedConst, _))
-                && *prefix == name.name.as_slice()
+        .filter(|n| {
+            matches!(
+                n.last(),
+                Some(PathElem::Builtin(BuiltinPathElem::PromotedConst, _))
+            ) && n.parent() == Some(&name)
         })
         .count();
     let disambiguator = Disambiguator::new(promoted_count);
-    name.name.push(PathElem::Builtin(
+    name.push(PathElem::Builtin(
         BuiltinPathElem::PromotedConst,
         disambiguator,
     ));
