@@ -108,7 +108,7 @@ impl<'tcx> TransItemSource<'tcx> {
     }
 
     pub fn is_translatable(def_id: &front::DefId) -> bool {
-        ItemOrModuleKind::from_def_kind(&def_id.kind).is_some()
+        ItemOrModuleKind::is_translatable(&def_id.kind)
     }
 
     pub fn is_for_trait(def_id: &front::DefId) -> bool {
@@ -1267,29 +1267,45 @@ pub fn translate<'tcx>(
                     }
                 }
             }
-            StartFrom::Attribute(attr_name) => {
-                let attr_path = attr_name
-                    .split("::")
-                    .map(rustc_span::Symbol::intern)
+            StartFrom::Attributes(attr_names) => {
+                let attr_paths = attr_names
+                    .iter()
+                    .map(|name| {
+                        name.split("::")
+                            .map(rustc_span::Symbol::intern)
+                            .collect_vec()
+                    })
                     .collect_vec();
                 let items = ctx.all_items();
-                let mut add_if_attr_matches = |def_id: DefId| {
-                    let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
-                    if matches!(def_id.kind, front::DefKind::Mod { _extern: false }) {
+                let mut add_if_attr_matches = |rust_def_id: DefId| {
+                    // Note that for performance reasons we do not convert to a `front::DefId`.
+                    // Additionally, we don't try restoring foreign codegen attributes, as we can't
+                    // match on them. If we ever want to support `--start-from-attribute` for these
+                    // (like we do for `#[test]`), this needs changing.
+                    let kind: front::DefKind = tcx.def_kind(rust_def_id).sinto(&ctx.frontend_state);
+                    if matches!(kind, front::DefKind::Mod { _extern: false })
+                        || !ItemOrModuleKind::is_translatable(&kind)
+                    {
                         return;
                     }
-                    let attrs = def_id.attrs(tcx);
-                    let matches = match attr_path.as_slice() {
-                        // The `#[test]` attribute is expanded by rustc and no longer exists at
-                        // this stage; `RustcTestEntrypointMarker` marks the test functions we want.
-                        [sym::test] => rustc_attr_ir::find_attr!(attrs, RustcTestEntrypointMarker),
-                        // Otherwise, look for a tool attribute.
-                        _ => attrs.iter().any(|a| {
-                            matches!(a, rustc_attr_ir::Attribute::Tool { item, .. }
-                                if *item.path.segments == *attr_path)
-                        }),
-                    };
+                    let attrs = front::rustc_attrs(tcx, rust_def_id, &kind);
+                    let matches = attr_paths
+                        .iter()
+                        .any(|attr_path| match attr_path.as_slice() {
+                            // The `#[test]` attribute is expanded by rustc and no longer exists
+                            // at this stage; `RustcTestEntrypointMarker` marks the test functions
+                            // we want.
+                            [sym::test] => {
+                                rustc_attr_ir::find_attr!(attrs, RustcTestEntrypointMarker)
+                            }
+                            // Otherwise, look for a tool attribute.
+                            _ => attrs.iter().any(|a| {
+                                matches!(a, rustc_attr_ir::Attribute::Tool { item, .. }
+                                    if *item.path.segments == *attr_path)
+                            }),
+                        });
                     if matches {
+                        let def_id: front::DefId = rust_def_id.sinto(&ctx.frontend_state);
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                     }
                 };

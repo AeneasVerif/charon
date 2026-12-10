@@ -1259,93 +1259,111 @@ impl DefId {
 
     /// Gets the attributes of the definition.
     pub fn attrs<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
-        use DefKind::*;
         let base = self.derived_base();
         let Some(def_id) = base.as_real_def_id() else {
             return &[];
         };
-        if let Some(ldid) = def_id.as_local() {
-            tcx.hir_attrs(tcx.local_def_id_to_hir_id(ldid))
-        } else if matches!(
-            base.kind,
-            Param(..)
-                | Mod { _extern: true }
-                | ExternCrate
-                | Const(ConstKind::AnonConst)
-                | Ty(TyDefKind::Opaque)
-                | Static { nested: true }
-                | GlobalAsm
-        ) {
-            // Rustc doesn't store the attributes of these kinds of definitions in crate
-            // metadata; asking for them panics.
-            &[]
-        } else {
-            let attrs = tcx.attrs_for_def(def_id);
+        let attrs = rustc_attrs(tcx, def_id, &base.kind);
+        restore_codegen_attrs(tcx, def_id, &base.kind, attrs)
+    }
+}
 
-            // Restore the attributes that aren't encoded in crate metadata.
-            let restored = if matches!(
-                base.kind,
-                Fn(FnKind::TopLevel | FnKind::Assoc) | Static { .. }
-            ) {
-                use rustc_attr_ir::AttributeKind::*;
-                let codegen_attrs = tcx.codegen_fn_attrs(def_id);
-                let span = tcx.def_span(def_id);
+/// Gets the attributes rustc keeps for this definition.
+/// For foreign items, this list lacks some codegen-related attributes. These can be restored
+/// with `restore_codegen_attrs`.
+pub fn rustc_attrs<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    def_id: RDefId,
+    kind: &DefKind,
+) -> &'tcx [rustc_attr_ir::Attribute] {
+    use DefKind::*;
+    if let Some(ldid) = def_id.as_local() {
+        tcx.hir_attrs(tcx.local_def_id_to_hir_id(ldid))
+    } else if matches!(
+        kind,
+        Param(..)
+            | Mod { _extern: true }
+            | ExternCrate
+            | Const(ConstKind::AnonConst)
+            | Ty(TyDefKind::Opaque)
+            | Static { nested: true }
+            | GlobalAsm
+    ) {
+        // Rustc doesn't store the attributes of these kinds of definitions in crate
+        // metadata; asking for them panics.
+        &[]
+    } else {
+        tcx.attrs_for_def(def_id)
+    }
+}
 
-                // get the target features attributes
-                use rustc_middle::middle::codegen_fn_attrs::TargetFeatureKind;
-                let target_features = [
-                    (TargetFeatureKind::Enabled, false),
-                    (TargetFeatureKind::Forced, true),
-                ]
-                .into_iter()
-                .map(|(kind, was_forced)| TargetFeature {
-                    features: codegen_attrs
-                        .target_features
-                        .iter()
-                        .filter(|feature| feature.kind == kind)
-                        .map(|feature| (feature.name, span))
-                        .collect(),
-                    attr_span: span,
-                    was_forced,
-                })
-                .filter(
-                    |attr| !matches!(attr, TargetFeature { features, .. } if features.is_empty()),
-                );
+/// Restore the attributes of a foreign item that aren't encoded with the other attributes.
+fn restore_codegen_attrs<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    def_id: RDefId,
+    kind: &DefKind,
+    attrs: &'tcx [rustc_attr_ir::Attribute],
+) -> &'tcx [rustc_attr_ir::Attribute] {
+    use DefKind::*;
+    if def_id.is_local()
+        || !matches!(
+            kind,
+            Fn(FnKind::TopLevel | FnKind::Assoc) | Static { nested: false }
+        )
+    {
+        return attrs;
+    }
+    use rustc_attr_ir::AttributeKind::*;
+    let codegen_attrs = tcx.codegen_fn_attrs(def_id);
+    let span = tcx.def_span(def_id);
 
-                // get the allocator attributes
-                use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
-                let allocator_flags = [
-                    (CodegenFnAttrFlags::ALLOCATOR, RustcAllocator),
-                    (CodegenFnAttrFlags::DEALLOCATOR, RustcDeallocator),
-                    (CodegenFnAttrFlags::REALLOCATOR, RustcReallocator),
-                    (CodegenFnAttrFlags::ALLOCATOR_ZEROED, RustcAllocatorZeroed),
-                ]
-                .into_iter()
-                .filter(|(flag, _)| codegen_attrs.flags.contains(*flag))
-                .map(|(_, attr)| attr);
+    // get the target features attributes
+    use rustc_middle::middle::codegen_fn_attrs::TargetFeatureKind;
+    let target_features = [
+        (TargetFeatureKind::Enabled, false),
+        (TargetFeatureKind::Forced, true),
+    ]
+    .into_iter()
+    .map(|(kind, was_forced)| TargetFeature {
+        features: codegen_attrs
+            .target_features
+            .iter()
+            .filter(|feature| feature.kind == kind)
+            .map(|feature| (feature.name, span))
+            .collect(),
+        attr_span: span,
+        was_forced,
+    })
+    .filter(|attr| !matches!(attr, TargetFeature { features, .. } if features.is_empty()));
 
-                // get the linkage attribute
-                let linkage = codegen_attrs
-                    .import_linkage
-                    .or(codegen_attrs.linkage)
-                    .map(|linkage| Linkage(linkage, span));
+    // get the allocator attributes
+    use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
+    let allocator_flags = [
+        (CodegenFnAttrFlags::ALLOCATOR, RustcAllocator),
+        (CodegenFnAttrFlags::DEALLOCATOR, RustcDeallocator),
+        (CodegenFnAttrFlags::REALLOCATOR, RustcReallocator),
+        (CodegenFnAttrFlags::ALLOCATOR_ZEROED, RustcAllocatorZeroed),
+    ]
+    .into_iter()
+    .filter(|(flag, _)| codegen_attrs.flags.contains(*flag))
+    .map(|(_, attr)| attr);
 
-                allocator_flags
-                    .chain(target_features)
-                    .chain(linkage)
-                    .map(rustc_attr_ir::Attribute::Parsed)
-                    .collect_vec()
-            } else {
-                vec![]
-            };
+    // get the linkage attribute
+    let linkage = codegen_attrs
+        .import_linkage
+        .or(codegen_attrs.linkage)
+        .map(|linkage| Linkage(linkage, span));
 
-            if restored.is_empty() {
-                attrs
-            } else {
-                tcx.arena
-                    .alloc_from_iter(attrs.iter().cloned().chain(restored))
-            }
-        }
+    let restored = allocator_flags
+        .chain(target_features)
+        .chain(linkage)
+        .map(rustc_attr_ir::Attribute::Parsed)
+        .collect_vec();
+    if restored.is_empty() {
+        attrs
+    } else {
+        tcx.arena
+            .alloc_from_iter(attrs.iter().cloned().chain(restored))
     }
 }
 
