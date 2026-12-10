@@ -25,9 +25,9 @@ enum VtableMethodValue {
 /// context of its vtable definition, i.e. no longer mentions the `Self` type or `Self` clause. If
 /// `new_self` is `Some`, we replace any mention of the `Self` type with it; otherwise we panic if
 /// `Self` is mentioned.
-/// If `for_method` is true, we're handling a value coming from a `AssocFn`, which takes the `Self`
-/// clause as its first clause parameter. Otherwise we're in trait scope, where the `Self` clause
-/// is represented with `TraitRefKind::SelfId`.
+/// If `for_method` is true, we're handling a value coming from an associated function, which takes
+/// the `Self` clause as its first clause parameter. Otherwise we're in trait scope, where the
+/// `Self` clause is represented with `TraitRefKind::SelfId`.
 fn dynify<T: TyVisitable>(mut x: T, new_self: Option<Ty>, for_method: bool) -> T {
     struct ReplaceSelfVisitor {
         new_self: Option<Ty>,
@@ -91,14 +91,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             {
                 let trait_def_id = &trait_predicate.trait_ref.def_id;
                 let trait_def = self.poly_frontend_def(trait_def_id)?;
-                let has_methods = match trait_def.kind() {
-                    front::FullDefKind::Trait(t) => t
-                        .items(self.frontend_state())
-                        .iter()
-                        .any(|assoc| matches!(assoc.kind, front::AssocKind::Fn { .. })),
-                    front::FullDefKind::TraitAlias(_) => false,
-                    _ => unreachable!(),
-                };
+                let has_methods = trait_def
+                    .kind()
+                    .as_trait()
+                    .unwrap()
+                    .items(self.frontend_state())
+                    .iter()
+                    .any(|item_id| matches!(item_id.kind, front::DefKind::Fn(_)));
                 if has_methods {
                     raise_error!(
                         self,
@@ -290,11 +289,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Method fields.
         if let front::FullDefKind::Trait(t) = poly_trait_def.kind() {
-            for item in t.items(self.frontend_state()) {
-                let item_def_id = &item.def_id;
+            for item_def_id in t.items(self.frontend_state()) {
                 // This is ok because dyn-compatible methods don't have generics.
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
-                if let front::FullDefKind::AssocFn(f) = poly_item_def.kind()
+                if let front::FullDefKind::Fn(f) = poly_item_def.kind()
                     && let Some(sig) = f.vtable_sig(self.frontend_state())
                 {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
@@ -445,22 +443,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             );
         }
 
-        let (self_predicate, dyn_self, implied_predicates) = match trait_def.kind() {
-            front::FullDefKind::Trait(t) => {
-                (t.self_predicate(), t.dyn_self(), t.implied_predicates())
-            }
-            front::FullDefKind::TraitAlias(t) => {
-                (t.self_predicate(), t.dyn_self(), t.implied_predicates())
-            }
-            _ => panic!(),
-        };
-        let Some(dyn_self) = dyn_self else {
+        let t = trait_def.kind().as_trait().unwrap();
+        let implied_predicates = t.implied_predicates();
+        let Some(dyn_self) = t.dyn_self(self.frontend_state()) else {
             panic!("Trying to generate a vtable for a non-dyn-compatible trait")
         };
 
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, self_predicate)?,
+            self.translate_trait_predicate(span, &t.self_predicate(self.frontend_state()))?,
         );
         let trait_id = self_trait_ref.trait_id();
 
@@ -509,7 +500,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // The `dyn Trait<Args..>` type for this trait.
             // This is only used in poly mode
             let mut dyn_self = {
-                let dyn_self = self.translate_ty(span, dyn_self)?;
+                let dyn_self = self.translate_ty(span, &dyn_self)?;
                 let TyKind::DynTrait(mut dyn_pred) = dyn_self.kind().clone() else {
                     panic!("incorrect `dyn_self`")
                 };
@@ -848,11 +839,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_def = self.frontend_def(implemented_trait_ref)?;
         // We use `poly_trait_def` to fetch `implied_preds`, which is used to fetch supertrait in `prepare_vtable_fields`.
         let poly_trait_def = self.poly_frontend_def(&implemented_trait_ref.def_id)?;
-        let implied_predicates = match poly_trait_def.kind() {
-            front::FullDefKind::Trait(t) => t.implied_predicates(),
-            front::FullDefKind::TraitAlias(t) => t.implied_predicates(),
-            _ => unreachable!(),
-        };
+        let implied_predicates = poly_trait_def
+            .kind()
+            .as_trait()
+            .unwrap()
+            .implied_predicates();
 
         let implemented_trait = self.translate_trait_decl_ref(span, implemented_trait_ref)?;
         let trait_id = implemented_trait.id;
@@ -901,13 +892,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &impl_ref.make_derived(s, front::DerivedItemKind::VTableDropShim),
                     )?;
                     if self.monomorphize() {
-                        let dyn_self = match trait_def.kind() {
-                            front::FullDefKind::Trait(t) => t.dyn_self(),
-                            front::FullDefKind::TraitAlias(t) => t.dyn_self(),
-                            _ => unreachable!(),
-                        }
-                        .expect("vtable trait must be dyn-compatible");
-                        let dyn_self = self.translate_ty(span, dyn_self)?;
+                        let dyn_self = trait_def
+                            .kind()
+                            .as_trait()
+                            .unwrap()
+                            .dyn_self(self.frontend_state())
+                            .expect("vtable trait must be dyn-compatible");
+                        let dyn_self = self.translate_ty(span, &dyn_self)?;
                         let shim_ty = TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)).into_ty();
                         let shim =
                             ConstantExpr::new(ConstantExprKind::FnPtr(drop_shim), shim_ty.clone());
@@ -978,7 +969,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let method_ref = def.this().peel_derived(s);
         let method_def = self.frontend_def(&method_ref)?;
-        let front::FullDefKind::AssocFn(f) = method_def.kind() else {
+        let front::FullDefKind::Fn(f) = method_def.kind() else {
             raise_error!(
                 self,
                 span,

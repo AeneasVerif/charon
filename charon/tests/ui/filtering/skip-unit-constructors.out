@@ -1,0 +1,30 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: skip_unit_constructors_aux::Unit
+pub struct Unit {}
+
+// Full name: skip_unit_constructors_aux::Choice
+pub enum Choice<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Empty,
+    Value { _0: T },
+}
+
+
+

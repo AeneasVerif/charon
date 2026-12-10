@@ -262,7 +262,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         // Retrieve the body
         if let Some(body) = self.get_mir(&def.this().derived_base(self.frontend_state()), span)? {
-            Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
+            Ok(self.translate_body(span, body, &def.source_text(self.frontend_state())))
         } else if let Some(value) =
             def.evaluate(self.frontend_state_with_id(), front::ReadMode::Structured)
         {
@@ -383,28 +383,35 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         def: &front::FullDef<'tcx>,
     ) -> Result<Body, Error> {
-        let ctor = def.kind().as_ctor().unwrap();
-        let tref = self.translate_type_decl_ref(
-            span,
-            &def.this()
-                .with_def_id(self.frontend_state(), ctor.adt_def_id()),
-        )?;
-        let output_ty = self.translate_ty(span, ctor.output_ty())?;
+        let s = self.frontend_state_with_id();
+        let variant_item = def.this().typing_parent(s).unwrap();
+        let adt_item = variant_item.typing_parent(s).unwrap();
 
-        let mut builder = BodyBuilder::new(span, ctor.fields().len());
+        let variant_def = self.frontend_def(&variant_item)?;
+        let variant = variant_def.kind().as_variant().unwrap();
+
+        let tref = self.translate_type_decl_ref(span, &adt_item)?;
+        let output_ty = TyKind::Adt(tref.clone()).into_ty();
+
+        let mut builder = BodyBuilder::new(span, variant.fields().len());
         let return_place = builder.new_var(None, output_ty);
-        let args: Vec<_> = ctor
+        let args: Vec<_> = variant
             .fields()
             .iter()
-            .map(|field| -> Result<Operand, Error> {
-                let ty = self.translate_ty(span, &field.ty)?;
+            .map(|field_item| -> Result<Operand, Error> {
+                let field_def = self.frontend_def(field_item)?;
+                let field = field_def.kind().as_field().unwrap();
+                let ty = self.translate_ty(span, field.ty())?;
                 let place = builder.new_var(None, ty);
                 Ok(Operand::Move(place))
             })
             .try_collect()?;
-        let variant = match ctor.ctor_of() {
-            front::CtorOf::Struct => None,
-            front::CtorOf::Variant => Some(self.translate_variant_id(ctor.variant_id())),
+        let variant = match adt_item.def_id.kind {
+            front::DefKind::Adt(front::AdtKind::Enum) => {
+                Some(self.translate_variant_id(variant.variant_idx()))
+            }
+            front::DefKind::Adt(front::AdtKind::Struct) => None,
+            _ => unreachable!(),
         };
         builder.push_statement(StatementKind::Assign(
             return_place,

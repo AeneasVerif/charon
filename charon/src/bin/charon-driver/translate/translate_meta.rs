@@ -268,6 +268,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         item: &TransItemSource<'tcx>,
     ) -> Result<Option<PathElem>, Error> {
         let def_id = item.def_id();
+        if def_id.as_derived() == Some(&front::DerivedItemKind::SingleVariant) {
+            return Ok(None);
+        }
         if let Some(synthetic) = def_id.derived_base().as_synthetic(&self.frontend_state) {
             return Ok(match synthetic {
                 front::SyntheticItem::Tuple(n) => Some(PathElem::Builtin(
@@ -313,7 +316,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         let item_id = ItemOrModuleId::Module(item.def_id().real_rust_def_id());
                         let mut bt_ctx = ItemTransCtx::new(item.clone(), item_id, self);
                         bt_ctx.translate_item_generics(span, &full_def)?;
-                        let ty = bt_ctx.translate_ty(span, i.ty())?;
+                        let ty = bt_ctx.translate_ty(span, &i.ty(bt_ctx.frontend_state()))?;
                         ImplElem::Ty(Box::new(Binder {
                             kind: BinderKind::InherentImplBlock,
                             params: bt_ctx.into_generics(),
@@ -469,7 +472,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         };
         match src.def_id().as_derived() {
             // These items keep the base name.
-            None | Some(Initializer) => {}
+            None | Some(Initializer | SingleVariant) => {}
 
             Some(
                 kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)
@@ -577,9 +580,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // Free items inside a function body aren't in the `nameable_children`.
                     if matches!(
                         parent_def.kind(),
-                        front::FullDefKind::Fn(_)
-                            | front::FullDefKind::AssocFn(_)
-                            | front::FullDefKind::Closure(_)
+                        front::FullDefKind::Fn(_) | front::FullDefKind::Closure(_)
                     ) && let Some(parent_local_id) =
                         parent_id.as_real_def_id().and_then(|id| id.as_local())
                         && let Some(body_id) =
@@ -657,12 +658,12 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
 
         if let ContractTarget::Path(_) = target
-            && let Some(associated_item) = target_def.associated_item()
-            && let front::AssocItemContainer::TraitContainer { trait_ref } =
-                &associated_item.container
+            && let Some(param_env) = target_def.param_env()
+            && let Some(parent_ref) = &param_env.parent
+            && matches!(parent_ref.def_id.kind, front::DefKind::Trait)
         {
             let trait_src =
-                TransItemSource::from_item(trait_ref, self.options.monomorphize_with_frontend);
+                TransItemSource::from_item(parent_ref, self.options.monomorphize_with_frontend);
             let trait_id = self.register_and_enqueue(&None, trait_src).expect_item();
             let item_id = self
                 .translate_assoc_item_id(trait_id, &target_def_id)
@@ -673,7 +674,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // Point at the method that contains the closure code.
                 front::FullDefKind::Closure(c) => &target_def.this().make_derived_fn_call_method(
                     &self.frontend_state.with_frontend_owner(&target_def_id),
-                    c.kind().clone(),
+                    c.kind(&self.frontend_state),
                 ),
                 _ => target_def.this(),
             };
@@ -913,13 +914,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     }
 
     pub(crate) fn translate_inline(&self, def: &front::FullDef<'tcx>) -> Option<InlineAttr> {
-        let inline = match def.kind() {
-            front::FullDefKind::Fn(f) => f.inline(),
-            front::FullDefKind::AssocFn(f) => f.inline(),
-            front::FullDefKind::Closure(c) => c.inline(),
-            _ => return None,
-        };
-        match inline {
+        match def.inline(&self.frontend_state) {
             front::InlineAttr::None => None,
             front::InlineAttr::Hint => Some(InlineAttr::Hint),
             front::InlineAttr::Never => Some(InlineAttr::Never),
@@ -1032,11 +1027,11 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     pub(crate) fn translate_attr_info(&mut self, def: &front::FullDef<'tcx>) -> AttrInfo {
         // Default to `false` for impl blocks and closures.
-        let public = def.visibility.unwrap_or(false);
+        let public = def.visibility(&self.frontend_state).unwrap_or(false);
         let exported = self.frontend_def_id_is_exported(def.def_id());
         let inline = self.translate_inline(def);
         let attributes = def
-            .attributes
+            .attributes(&self.frontend_state)
             .iter()
             .filter_map(|attr| self.translate_attribute(def.def_id().derived_base(), attr))
             .collect_vec();
@@ -1045,7 +1040,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             let mut renames = attributes.iter().filter_map(|a| a.as_rename()).cloned();
             let rename = renames.next();
             if renames.next().is_some() {
-                let span = self.translate_span(&def.span);
+                let span = self.translate_span(&def.span(&self.frontend_state));
                 register_error!(
                     self,
                     span,
@@ -1093,8 +1088,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         name: Name,
         name_opacity: ItemOpacity,
     ) -> ItemMeta {
-        let span = def.source_span.as_ref().unwrap_or(&def.span);
-        let span = self.translate_span(span);
+        let span = def
+            .source_span(&self.frontend_state)
+            .unwrap_or_else(|| def.span(&self.frontend_state));
+        let span = self.translate_span(&span);
         let is_local = def.def_id().is_local();
         let (attr_info, lang_item, diagnostic_item) = if item_src.use_base_attr_info() {
             let attr_info = self.translate_attr_info(def);
@@ -1107,14 +1104,18 @@ impl<'tcx> TranslateCtx<'tcx> {
                     // For weak lang items (e.g. `panic_impl`), rustc only maps the lang item to its
                     // definition, so we look at the `#[lang]` attribute of their `extern` declaration.
                     self.is_extern_item(def)
-                        .then(|| rustc_attr_ir::find_attr!(def.attributes, Lang(item, _) => *item))
+                        .then(
+                            || rustc_attr_ir::find_attr!(def.attributes(&self.frontend_state), Lang(item, _) => *item),
+                        )
                         .flatten()
                 })
                 .map(|lang_item| {
                     self.translate_rustc_lang_item(&lang_item)
                         .expect("all rustc LangItem variants should be translated")
                 });
-            let diagnostic_item = def.diagnostic_item.map(|s| s.to_string());
+            let diagnostic_item = def
+                .diagnostic_item(&self.frontend_state)
+                .map(|s| s.to_string());
             (attr_info, lang_item, diagnostic_item)
         } else {
             (AttrInfo::default(), None, None)
@@ -1140,7 +1141,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         ItemMeta {
             name,
             span,
-            source_text: def.source_text(self.tcx),
+            source_text: def.source_text(&self.frontend_state),
             attr_info,
             is_local,
             // Computed by `compute_started_from` after translation.

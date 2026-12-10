@@ -84,14 +84,14 @@ pub enum ImpliedPredicate<'tcx, Id: ItemId = DefId> {
     },
 }
 
-/// A predicate bound by a dyn type, together with the extra trait proof needed to translate an
+/// A predicate bound by a dyn type, together with the resolved item reference for an
 /// associated type constraint.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DynPredicate<'tcx, Id: ItemId = DefId> {
     /// The predicate with the dyn binder's fresh type parameter as `Self`.
     pub predicate: ItemPredicate<'tcx, Id>,
-    /// The proof for the trait whose associated type is constrained, if this is a projection.
-    pub projection_trait_proof: Option<TraitProof<'tcx, Id>>,
+    /// The associated type being constrained, if this is a projection.
+    pub projection_item: Option<ItemRef<'tcx, Id>>,
 }
 
 /// A representation of `exists<T: Trait1 + Trait2>(value)`: we create a fresh type parameter and

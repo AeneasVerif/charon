@@ -211,7 +211,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 //         ^^^^^^^^^^
                 // ```
                 let pred = self.translate_region_binder(span, &clause.kind, |ctx, _| {
-                    let trait_ref = ctx.translate_trait_proof(span, &p.trait_proof)?.erase();
+                    let trait_proof = p
+                        .assoc_item
+                        .in_trait
+                        .as_ref()
+                        .expect("projection without a trait_ref?");
+                    let trait_ref = ctx.translate_trait_proof(span, trait_proof)?.erase();
                     let ty = ctx.translate_ty(span, &p.ty)?;
                     let type_id =
                         ctx.translate_assoc_type_id(trait_ref.trait_id(), &p.assoc_item.def_id)?;
@@ -408,7 +413,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         "found a built-in trait impl we did not recognize: \
                         {:?} (lang_item={:?})",
                         trait_def.def_id(),
-                        trait_def.lang_item,
+                        trait_def.lang_item(self.frontend_state()),
                     ),
                 }
             }

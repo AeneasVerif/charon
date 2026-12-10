@@ -212,17 +212,22 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         let val = f(&mut searcher, self_ty);
         let predicates = predicates
             .iter()
-            .zip(erased_predicates.iter())
-            .map(|(predicate, erased_predicate)| {
-                let projection_trait_proof =
-                    erased_predicate.clause.as_projection_clause().map(|proj| {
-                        let alias_ty = proj.skip_binder().projection_term.expect_ty();
-                        let trait_ref = proj.rebind(alias_ty.trait_ref(tcx));
-                        searcher.resolve(state, &trait_ref)
-                    });
+            .map(|predicate| {
+                let projection_item = predicate.clause.as_projection_clause().map(|proj| {
+                    let alias_ty = proj.skip_binder().projection_term.expect_ty();
+                    let ty::AliasTyKind::Projection { def_id } = alias_ty.kind else {
+                        unreachable!()
+                    };
+                    searcher.resolve_item_reference(
+                        state,
+                        Id::from_rust_def_id(state, def_id),
+                        alias_ty.args,
+                        AssocItemResolution::TraitProof,
+                    )
+                });
                 DynPredicate {
                     predicate,
-                    projection_trait_proof,
+                    projection_item,
                 }
             })
             .collect();

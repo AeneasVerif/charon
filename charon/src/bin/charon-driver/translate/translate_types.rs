@@ -3,7 +3,7 @@ use rustc_middle::ty;
 use rustc_trait_elaboration::{ItemId, erase_free_regions};
 
 use super::translate_ctx::*;
-use crate::frontend::{self as front, UnderOwnerState, Visibility};
+use crate::frontend::{self as front, UnderOwnerState};
 use charon_lib::ast::*;
 use charon_lib::ids::IndexVec;
 
@@ -855,7 +855,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let pseudo_input = ty_env.as_query_input(ty);
         let ptr_size = self.translated.the_target_information().target_pointer_size;
 
-        let repr = match &self.poly_frontend_def(&item.def_id).ok()?.kind {
+        let repr = match self.poly_frontend_def(&item.def_id).ok()?.kind() {
             front::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
             _ => ReprOptions::default(),
         };
@@ -1242,17 +1242,24 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // fields). If it is a structure, we check if all the fields are public.
         // If the `--extract-foreign-types` option is set, we can skip this check,
         // since it makes all type contents public.
-        let variants = adt.variants();
+        let variants: Vec<_> = adt
+            .variants()
+            .iter()
+            .map(|variant| self.frontend_def(variant))
+            .try_collect()?;
         let contents_are_public = self.t_ctx.options.extract_foreign_types
             || match adt_kind {
                 AdtKind::Enum => true,
                 AdtKind::Struct | AdtKind::Union => {
                     // Check the unique variant
                     error_assert!(self, def_span, variants.len() == 1);
-                    variants[front::VariantIdx::from(0usize)]
-                        .fields
+                    variants[0]
+                        .kind()
+                        .as_variant()
+                        .unwrap()
+                        .fields()
                         .iter()
-                        .all(|f| matches!(f.vis, Visibility::Public))
+                        .all(|f| f.def_id.visibility(self.tcx) == Some(true))
                 }
                 // The rest are fake adt kinds that won't reach here.
                 _ => unreachable!(),
@@ -1268,23 +1275,26 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
         // The type is transparent: explore the variants
         let mut translated_variants: IndexVec<VariantId, Variant> = Default::default();
-        for (i, var_def) in variants.iter().enumerate() {
+        for (i, variant_full_def) in variants.iter().enumerate() {
+            let var_def = variant_full_def.kind().as_variant().unwrap();
             trace!("variant {i}: {var_def:?}");
 
             let mut fields: IndexVec<FieldId, Field> = Default::default();
-            for (j, field_def) in var_def.fields.iter().enumerate() {
+            for (j, field_item) in var_def.fields().iter().enumerate() {
+                let field_full_def = self.frontend_def(field_item)?;
+                let field_def = field_full_def.kind().as_field().unwrap();
                 trace!("variant {i}: field {j}: {field_def:?}");
-                let field_span = self.t_ctx.translate_span(&field_def.span);
+                let field_span = self
+                    .t_ctx
+                    .translate_span(&field_full_def.span(self.frontend_state()));
                 // Translate the field type
-                let ty = self.translate_ty(field_span, &field_def.ty)?;
-                let field_full_def = self.poly_frontend_def(&field_def.did)?;
+                let ty = self.translate_ty(field_span, field_def.ty())?;
                 let field_attrs = self.t_ctx.translate_attr_info(&field_full_def);
 
                 // Retrieve the field name.
-                let is_positional = field_def.name.is_none();
-                let field_name = field_def
-                    .name
-                    .map_or_else(|| format!("_{j}"), |name| name.to_string());
+                let name = field_def.name(self.frontend_state());
+                let is_positional = name.is_none();
+                let field_name = name.map_or_else(|| format!("_{j}"), |name| name.to_string());
 
                 // Store the field
                 let field = Field {
@@ -1297,12 +1307,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 fields.push(field);
             }
 
-            let discriminant = self.translate_discriminant(def_span, &var_def.discr_val)?;
-            let variant_span = self.t_ctx.translate_span(&var_def.span);
-            let variant_name = var_def.name.to_string();
-            let variant_full_def = self.poly_frontend_def(&var_def.def_id)?;
+            let discriminant =
+                self.translate_discriminant(def_span, &var_def.discr_val(self.frontend_state()))?;
+            let variant_span = self
+                .t_ctx
+                .translate_span(&variant_full_def.span(self.frontend_state()));
+            let variant_name = var_def.name(self.frontend_state()).to_string();
 
-            let mut variant_attrs = self.t_ctx.translate_attr_info(&variant_full_def);
+            let mut variant_attrs = self.t_ctx.translate_attr_info(variant_full_def);
             // Propagate a `#[charon::variants_prefix(..)]` or `#[charon::variants_suffix(..)]` attribute to the variants.
             if variant_attrs.rename.is_none() {
                 let prefix = item_meta

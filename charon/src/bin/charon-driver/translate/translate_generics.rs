@@ -543,26 +543,22 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 
     fn predicate_origin_for_def(def: &front::FullDef<'tcx>) -> PredicateOrigin {
         use crate::frontend::FullDefKind;
-        match &def.kind {
+        match def.kind() {
             FullDefKind::Adt(_)
             | FullDefKind::Variant(_)
+            | FullDefKind::Field(_)
             | FullDefKind::TyAlias(_)
             | FullDefKind::AssocTy(_) => PredicateOrigin::WhereClauseOnType,
             FullDefKind::Fn(_)
             | FullDefKind::FnPtr(_)
-            | FullDefKind::AssocFn(_)
-            | FullDefKind::Ctor(_)
             | FullDefKind::Closure(_)
             | FullDefKind::Coroutine(_)
             | FullDefKind::Const(_)
-            | FullDefKind::AssocConst(_)
             | FullDefKind::Static(_) => PredicateOrigin::WhereClauseOnFn,
             FullDefKind::TraitImpl(_) | FullDefKind::InherentImpl(_) => {
                 PredicateOrigin::WhereClauseOnImpl
             }
-            FullDefKind::Trait(_) | FullDefKind::TraitAlias(_) => {
-                PredicateOrigin::WhereClauseOnTrait
-            }
+            FullDefKind::Trait(_) => PredicateOrigin::WhereClauseOnTrait,
             _ => panic!("Unexpected def: {:?}", def.def_id().kind),
         }
     }

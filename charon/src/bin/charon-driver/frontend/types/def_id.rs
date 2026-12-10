@@ -45,8 +45,11 @@ pub enum AdtKind {
 /// The kind of a parameter.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum ParamKind {
+    /// Type parameter: the `T` in `fn foo<T> { ... }`.
     Ty,
+    /// Lifetime parameter: the `'a` in `fn foo<'a> { ... }`.
     Lifetime,
+    /// Constant generic parameter: `fn foo<const N: usize> { ... }`.
     Const,
 }
 
@@ -61,7 +64,8 @@ pub enum ConstKind {
     AnonConst,
     /// A promoted constant, e.g. the `1 + 2` in `&(1 + 2)`.
     PromotedConst,
-    /// Constructor constant automatically created by a unit struct/variant.
+    /// Constructor constant automatically created by a unit struct/variant. Its parent is the
+    /// corresponding variant.
     Ctor(CtorOf),
 }
 
@@ -72,7 +76,8 @@ pub enum FnKind {
     TopLevel,
     /// Associated function in a trait or inherent impl.
     Assoc,
-    /// Constructor function automatically created by a tuple struct/variant.
+    /// Constructor function automatically created by a tuple struct/variant. Its parent is the
+    /// corresponding variant.
     Ctor(CtorOf),
 }
 
@@ -81,10 +86,10 @@ pub enum FnKind {
 pub enum TyDefKind {
     /// Top-level type alias: `type Foo = Option<u32>`.
     Alias,
-    /// Top-level opaque type alias: `type Foo = impl Iterator<Item=u32>`.
-    Opaque,
     /// Associated type in a trait or inherent impl.
     Assoc,
+    /// Opaque type: `impl Iterator<Item=u32>` in return or type alias position.
+    Opaque,
     /// Foreign type declaration, in an `extern` block.
     Foreign,
     /// Fictitious type representing a particular function pointer shape: stands for e.g. `type
@@ -198,6 +203,8 @@ pub enum DefIdBase {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DerivedItemKind {
+    /// The single variant of a struct or union. The `DefId` is that of the struct or union.
+    SingleVariant,
     /// A function with no arguments and the body of a constant/static, working as its initializer.
     /// The `DefId` is that of the constant/static.
     Initializer,
@@ -264,6 +271,7 @@ pub enum ShimTrait {
 impl DerivedItemKind {
     pub fn def_kind(&self) -> DefKind {
         match self {
+            DerivedItemKind::SingleVariant => DefKind::AdtVariant,
             DerivedItemKind::Initializer
             | DerivedItemKind::IntrinsicFallback
             | DerivedItemKind::ClosureAsFnCast
@@ -367,7 +375,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::VTableDropShim
@@ -434,7 +444,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
@@ -484,7 +496,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || matches!(
                     kind,
                     DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl
@@ -512,7 +526,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 None
@@ -544,13 +560,25 @@ impl rustc_trait_elaboration::ItemId for DefId {
     fn parent_for_clauses<'tcx>(&self, s: &Self::State<'tcx>) -> Option<Self> {
         let tcx = s.base().tcx;
         match &self.base {
+            DefIdBase::Real(_)
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
+                ) =>
+            {
+                self.parent(s)
+            }
             DefIdBase::Real(def_id) => def_id
                 .parent_for_clauses(&tcx)
                 .map(|def_id| def_id.sinto(s)),
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 self.typing_parent(s)
@@ -870,22 +898,40 @@ impl DefId {
     /// The syntactic parent of this item.
     pub fn parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match &self.base {
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id),
-            DefIdBase::DerivedItem(def_id, _) => return def_id.parent(s),
-            DefIdBase::Promoted(def_id, _) => Some(*def_id),
-            DefIdBase::ImplAssocItem(id) => return Some(id.trait_impl_id.clone()),
+            DefIdBase::Real(def_id)
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
+                ) =>
+            {
+                // For rustc, the parent of struct/union constructors/fields is the adt itself. We
+                // instead make a derived item to represent the single variant.
+                let parent: DefId = s.tcx().parent(*def_id).sinto(s);
+                if matches!(parent.kind, DefKind::Adt(AdtKind::Struct | AdtKind::Union)) {
+                    Some(parent.make_derived(DerivedItemKind::SingleVariant))
+                } else {
+                    Some(parent)
+                }
+            }
+            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
+            DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
+            DefIdBase::DerivedItem(def_id, _) => def_id.parent(s),
+            DefIdBase::Promoted(def_id, _) => Some(*def_id).sinto(s),
+            DefIdBase::ImplAssocItem(id) => Some(id.trait_impl_id.clone()),
             DefIdBase::Synthetic(..) | DefIdBase::Alloc(..) => {
-                Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id())
+                Some(rustc_span::def_id::CRATE_DEF_ID.to_def_id().sinto(s))
             }
         }
-        .sinto(s)
     }
 
     /// The semantic parent of this item, i.e. parent if they share typing contexts.
     pub fn typing_parent<'tcx>(&self, s: &impl BaseState<'tcx>) -> Option<DefId> {
         match self.as_derived() {
             Some(
-                DerivedItemKind::DropGlueMethodDef
+                DerivedItemKind::SingleVariant
+                | DerivedItemKind::DropGlueMethodDef
                 | DerivedItemKind::BuiltinAssocItemImpl(_)
                 | DerivedItemKind::VTableDropShim,
             ) => {
@@ -903,7 +949,8 @@ impl DefId {
             | DefKind::Closure => base.generics_of(s).parent,
             DefKind::Fn(FnKind::Ctor(_))
             | DefKind::Const(ConstKind::Ctor(_))
-            | DefKind::AdtVariant => Some(self.parent(s).unwrap()),
+            | DefKind::AdtVariant
+            | DefKind::AdtField => Some(self.parent(s).unwrap()),
             _ => None,
         }
     }
@@ -929,7 +976,17 @@ impl DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => {
-                GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id))
+                let mut generics =
+                    GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id));
+                if matches!(
+                    self.kind,
+                    DefKind::Fn(FnKind::Ctor(_))
+                        | DefKind::Const(ConstKind::Ctor(_))
+                        | DefKind::AdtField
+                ) {
+                    generics.parent = self.parent(s);
+                }
+                generics
             }
             DefIdBase::Synthetic(synthetic) => {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
@@ -937,7 +994,9 @@ impl DefId {
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc)
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
                 ) || *kind == DerivedItemKind::VTableDropShim =>
             {
                 let parent = self.typing_parent(s).unwrap();
