@@ -1000,10 +1000,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     let tagger = if let Some(val) = taginfo.value {
                         if taginfo.niched || taginfo.uninhabited {
                             // If we could compute a tag for this variant, encountering it is UB.
-                            children.push((val..=val, Discriminator::Invalid));
+                            children.push(((val..=val).into(), Discriminator::Invalid));
                             vec![]
                         } else {
-                            children.push((val..=val, Discriminator::Known(variant_id)));
+                            children.push(((val..=val).into(), Discriminator::Known(variant_id)));
                             vec![(tag_offset, val)]
                         }
                     } else {
@@ -1056,15 +1056,19 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         if start <= end {
                             // The valid range is contiguous: the invalid values are on either side.
                             if end < max {
-                                children.push((after_end..=max, Discriminator::Invalid));
+                                children.push(((after_end..=max).into(), Discriminator::Invalid));
                             }
                             if min < start {
-                                children.push((min..=before_start, Discriminator::Invalid));
+                                children
+                                    .push(((min..=before_start).into(), Discriminator::Invalid));
                             }
                         } else {
                             // The valid range wraps around: the invalid values are in the middle.
                             if after_end <= before_start {
-                                children.push((after_end..=before_start, Discriminator::Invalid));
+                                children.push((
+                                    (after_end..=before_start).into(),
+                                    Discriminator::Invalid,
+                                ));
                             }
                         }
                         if variants[*untagged_variant].is_uninhabited() {
@@ -1076,7 +1080,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 };
 
                 // The ranges are disjoint; sort them for readability.
-                children.sort_by_key(|(range, _)| *range.start());
+                children.sort_by_key(|(range, _): &(IntegerRange, _)| range.start);
                 let discriminator = Discriminator::Branch {
                     offset: tag_offset_expr,
                     int_ty: tag_ty,

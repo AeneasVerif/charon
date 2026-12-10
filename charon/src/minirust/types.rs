@@ -289,8 +289,8 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
                 children: children
                     .iter()
                     .map(|(range, child)| -> Result<_> {
-                        let start = mini_int(*range.start());
-                        let end = mini_int(*range.end()) + 1;
+                        let start = mini_int(range.start);
+                        let end = mini_int(range.end) + 1;
                         Ok(((start, end), self.discriminator(span, variants, child)?))
                     })
                     .try_collect()?,

@@ -529,10 +529,10 @@ impl Pretty for Discriminator {
             } => pretty! {
                 "read at offset ", offset, " { ",
                 for (range, child) in children {
-                    if range.start() == range.end() {
-                        range.start(),
+                    if range.start == range.end {
+                        range.start,
                     } else {
-                        range.start(), "..=", range.end(),
+                        range.start, "..=", range.end,
                     }, " => ", child, ", ",
                 }, "_ => ", fallback, " }",
             },

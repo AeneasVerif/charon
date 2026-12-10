@@ -182,6 +182,23 @@ impl Layout {
     }
 }
 
+/// An inclusive range of integers.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(SerializeState, DeserializeState)]
+pub struct IntegerRange {
+    #[cfg_attr(feature = "charon_on_charon", charon::rename("range_start"))]
+    pub start: IntegerValue,
+    #[cfg_attr(feature = "charon_on_charon", charon::rename("range_end"))]
+    pub end: IntegerValue,
+}
+
+impl From<std::ops::RangeInclusive<IntegerValue>> for IntegerRange {
+    fn from(range: std::ops::RangeInclusive<IntegerValue>) -> IntegerRange {
+        let (start, end) = range.into_inner();
+        IntegerRange { start, end }
+    }
+}
+
 /// Decision tree used to determine the active variant by reading memory. Mirrors MiniRust's
 /// `Discriminator`.
 #[derive(Debug, Clone, PartialEq)]
@@ -201,7 +218,7 @@ pub enum Discriminator {
         int_ty: IntegerTy,
         /// If the integer is in one of these ranges, continue with the given `Discriminator`. The
         /// ranges are sorted.
-        children: Vec<(std::ops::RangeInclusive<IntegerValue>, Discriminator)>,
+        children: Vec<(IntegerRange, Discriminator)>,
         /// Fallback if no range in `children` matches.
         fallback: Box<Discriminator>,
     },
@@ -582,7 +599,7 @@ impl Discriminator {
                     .expect("a discriminator must have a concrete offset");
                 let val = read(offset, *int_ty)?;
                 for (range, child) in children {
-                    if range.contains(&val) {
+                    if (range.start..=range.end).contains(&val) {
                         return child.read_discriminant(read);
                     }
                 }
