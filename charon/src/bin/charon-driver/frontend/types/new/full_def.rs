@@ -220,7 +220,6 @@ impl<'tcx> FullDef<'tcx> {
                     param_env,
                     container: None,
                     ty,
-                    kind: ConstKind::PromotedConst,
                 });
             }
             DefIdBase::Real(_) => {
@@ -507,9 +506,7 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..get_param_env(s, args, Some(parent.clone()))
                             },
-                            container: Some(AssocItemContainer::TraitContainer {
-                                has_default: false,
-                            }),
+                            container: Some(AssocItemContainer::TraitContainer),
                             rustc_sig,
                             sig,
                         })
@@ -868,7 +865,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::TraitImpl(timpl) => timpl
                 .items(s)
                 .iter()
-                .filter_map(|item| Some((item.name?, item.def_id()?.clone())))
+                .filter_map(|item| Some((item.name(s)?, item.def_id()?.clone())))
                 .collect(),
             _ => vec![],
         };
@@ -1138,7 +1135,6 @@ where
                 param_env,
                 container,
                 ty: type_of_self().sinto(s),
-                kind,
             })
         }
         DefKind::Static { .. } => FullDefKind::Static(Static {
@@ -1325,10 +1321,21 @@ impl<'tcx, 'a> AssocItem<'tcx, 'a> {
         }
     }
 
+    /// Whether this is a trait declaration item with a default value.
+    pub fn has_default(&self, s: &impl BaseState<'tcx>) -> bool {
+        if matches!(self.container(), AssocItemContainer::TraitContainer)
+            && let Some(def_id) = self.def_id().as_real_def_id()
+        {
+            s.tcx().defaultness(def_id).has_value()
+        } else {
+            false
+        }
+    }
+
     /// The trait this item belongs to or implements. `None` for inherent items.
     pub fn trait_ref(&self, s: &impl BaseState<'tcx>) -> Option<TraitRef<'tcx>> {
         match self.container() {
-            AssocItemContainer::TraitContainer { .. } => self.param_env().parent.clone(),
+            AssocItemContainer::TraitContainer => self.param_env().parent.clone(),
             AssocItemContainer::TraitImplContainer {
                 implemented_trait_item,
             } => {
@@ -1342,7 +1349,7 @@ impl<'tcx, 'a> AssocItem<'tcx, 'a> {
     /// The trait item this item declares or implements. `None` for inherent items.
     pub fn implemented_trait_item_id(&self) -> Option<&'a DefId> {
         match self.container() {
-            AssocItemContainer::TraitContainer { .. } => Some(self.def_id()),
+            AssocItemContainer::TraitContainer => Some(self.def_id()),
             AssocItemContainer::TraitImplContainer {
                 implemented_trait_item,
             } => Some(&implemented_trait_item.def_id),
@@ -1353,10 +1360,7 @@ impl<'tcx, 'a> AssocItem<'tcx, 'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum AssocItemContainer<'tcx> {
-    TraitContainer {
-        /// Whether this item has a default value.
-        has_default: bool,
-    },
+    TraitContainer,
     TraitImplContainer {
         /// The associated item (in the trait declaration) that is being implemented.
         implemented_trait_item: ItemRef<'tcx>,
@@ -1374,9 +1378,7 @@ impl<'tcx> AssocItemContainer<'tcx> {
     ) -> Self {
         let tcx = s.base().tcx;
         match item.container {
-            ty::AssocContainer::Trait => AssocItemContainer::TraitContainer {
-                has_default: item.defaultness(tcx).has_value(),
-            },
+            ty::AssocContainer::Trait => AssocItemContainer::TraitContainer,
             ty::AssocContainer::TraitImpl(implemented_item_id) => {
                 let item_def_id = item.def_id.sinto(s);
                 // We want to solve traits in the context of this item.
@@ -1575,8 +1577,6 @@ pub struct TraitImpl<'tcx> {
 /// that reuses the trait decl default value.
 #[derive(Debug, Clone)]
 pub struct ImplAssocItem<'tcx> {
-    /// This is `None` for RPTITs.
-    pub name: Option<Symbol>,
     /// The definition of the item from the trait declaration. This is an `AssocTy`, `Fn` or
     /// `Const`.
     pub decl_def_id: DefId,
@@ -1683,7 +1683,6 @@ impl<'tcx> TraitImpl<'tcx> {
         items
             .iter()
             .map(|decl_def_id| {
-                let decl_def = decl_def_id.full_def(s);
                 let decl_def_id = decl_def_id.clone();
                 let assoc_item =
                     decl_def_id.find_in_impl(&s.base_state(), s.typing_env(), &this.def_id, args);
@@ -1735,17 +1734,23 @@ impl<'tcx> TraitImpl<'tcx> {
                     }
                 });
 
-                ImplAssocItem {
-                    name: decl_def.as_associated_item().unwrap().name(),
-                    value,
-                    decl_def_id,
-                }
+                ImplAssocItem { decl_def_id, value }
             })
             .collect()
     }
 }
 
 impl<'tcx> ImplAssocItem<'tcx> {
+    /// The name of this item, if it has one. We give RPITITs a generated name of the form
+    /// `{method_name}_ty`.
+    pub fn name(&self, s: &impl BaseState<'tcx>) -> Option<Symbol> {
+        self.decl_def_id
+            .full_def(s)
+            .as_associated_item()
+            .unwrap()
+            .name()
+    }
+
     /// The id of the item declaration.
     pub fn decl_def_id(&self) -> &DefId {
         &self.decl_def_id
@@ -2087,7 +2092,6 @@ pub struct Const<'tcx> {
     /// If this is an associated constant, contains the details of the container.
     container: Option<AssocItemContainer<'tcx>>,
     ty: Ty<'tcx>,
-    kind: ConstKind,
 }
 
 impl<'tcx> Const<'tcx> {
@@ -2106,8 +2110,11 @@ impl<'tcx> Const<'tcx> {
     pub fn ty(&self) -> &Ty<'tcx> {
         &self.ty
     }
-    pub fn kind(&self) -> &ConstKind {
-        &self.kind
+    pub fn kind(&self) -> ConstKind {
+        let DefKind::Const(kind) = self.def_id.kind else {
+            unreachable!()
+        };
+        kind
     }
 }
 

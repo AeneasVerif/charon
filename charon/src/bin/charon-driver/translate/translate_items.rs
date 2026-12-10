@@ -336,7 +336,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   fn baz(...); // <- declaration of a trait method
             // }
             // ```
-            front::AssocItemContainer::TraitContainer { .. } => {
+            front::AssocItemContainer::TraitContainer => {
                 let trait_ref = assoc.param_env().parent.as_ref().unwrap();
                 // The trait id should be Some(...): trait markers (that we may eliminate)
                 // don't have associated items.
@@ -926,10 +926,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
             let item_def = self.poly_frontend_def(item_def_id)?;
-            let has_default = matches!(
-                item_def.as_associated_item().unwrap().container(),
-                front::AssocItemContainer::TraitContainer { has_default: true }
-            );
+            let has_default = item_def
+                .as_associated_item()
+                .unwrap()
+                .has_default(self.frontend_state());
             let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 

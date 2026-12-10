@@ -1022,10 +1022,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let Some(assoc) = f.as_associated_item() else {
             return Ok(None);
         };
-        if !matches!(
-            assoc.container(),
-            front::AssocItemContainer::TraitContainer { .. }
-        ) {
+        if !matches!(assoc.container(), front::AssocItemContainer::TraitContainer) {
             return Ok(None);
         }
 
