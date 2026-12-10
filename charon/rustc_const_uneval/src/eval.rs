@@ -66,11 +66,9 @@ impl<'tcx> ReaderState<'tcx> {
             {
                 return (alloc_id, ty);
             }
-            let size = GlobalRef::Alloc(alloc_id)
-                .memory(tcx)
-                .unwrap()
-                .inner()
-                .size();
+            let (size, _) = tcx
+                .global_alloc(alloc_id)
+                .size_and_align(tcx, ty::TypingEnv::fully_monomorphized());
             let bytes = Ty::new_array(tcx, tcx.types.u8, size.bytes());
             // try avoiding `MaybeUninit<[u8; N]>` if `[u8; N]` suffices
             if ConstReader::ty_covers_alloca(tcx, alloc_id, bytes) {
