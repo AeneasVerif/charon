@@ -175,7 +175,7 @@ impl<'tcx> ConstReader<'tcx> {
             return false;
         }
         // we look at the memory directly, as const-eval refuses to read mutable allocations.
-        let Some(alloc) = GlobalRef::Alloc(alloc_id).memory(tcx) else {
+        let Some(alloc) = Self::anon_alloc_memory(tcx, alloc_id) else {
             return false;
         };
         let alloc = alloc.inner();

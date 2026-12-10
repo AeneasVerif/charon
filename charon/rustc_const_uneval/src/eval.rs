@@ -28,17 +28,11 @@ impl GlobalRef {
     /// The memory of this global. Returns `None` for a static whose evaluation fails, or that has
     /// no initializer (in an `extern` block).
     pub fn memory<'tcx>(self, tcx: TyCtxt<'tcx>) -> Option<interpret::ConstAllocation<'tcx>> {
-        let def_id = match self {
-            GlobalRef::Static(def_id) if tcx.is_foreign_item(def_id) => return None,
-            GlobalRef::Static(def_id) => def_id,
-            GlobalRef::Alloc(alloc_id) => match tcx.global_alloc(alloc_id) {
-                interpret::GlobalAlloc::Memory(alloc) => return Some(alloc),
-                // A nested static.
-                interpret::GlobalAlloc::Static(def_id) => def_id,
-                alloc => unreachable!("unexpected GlobalRef::Alloc: {alloc:?}"),
-            },
-        };
-        tcx.eval_static_initializer(def_id).ok()
+        match self {
+            GlobalRef::Static(def_id) if tcx.is_foreign_item(def_id) => None,
+            GlobalRef::Static(def_id) => tcx.eval_static_initializer(def_id).ok(),
+            GlobalRef::Alloc(alloc_id) => ConstReader::anon_alloc_memory(tcx, alloc_id),
+        }
     }
 }
 

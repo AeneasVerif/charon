@@ -32,6 +32,22 @@ impl<'tcx> ConstReader<'tcx> {
         }
     }
 
+    /// The memory of an anonymous allocation (anon consts and nested statics).
+    pub(crate) fn anon_alloc_memory(
+        tcx: TyCtxt<'tcx>,
+        alloc_id: interpret::AllocId,
+    ) -> Option<interpret::ConstAllocation<'tcx>> {
+        match tcx.global_alloc(alloc_id) {
+            GlobalAlloc::Memory(alloc) => Some(alloc),
+            GlobalAlloc::Static(def_id)
+                if let DefKind::Static { nested: true, .. } = tcx.def_kind(def_id) =>
+            {
+                tcx.eval_static_initializer(def_id).ok()
+            }
+            _ => None,
+        }
+    }
+
     /// Read the raw bytes of an evaluated operand, keeping track of uninitialized bytes and pointer
     /// provenance.
     pub(crate) fn read_raw_bytes(
