@@ -812,8 +812,8 @@ pub enum StartFrom {
     /// Item identified by a pattern/path. If strict is true, then failing to
     /// find an item matching the pattern is an error; otherwise, we just ignore this pattern.
     Pattern { pattern: NamePattern, strict: bool },
-    /// Item annotated with the given attribute.
-    Attribute(String),
+    /// Item annotated with one of the given attributes.
+    Attributes(Vec<String>),
     /// Item marked `pub`. Note that this does not take accessibility into account; a
     /// non-reexported `pub` item will be included here.
     Pub,
@@ -954,8 +954,8 @@ impl TranslateOptions {
                     strict: false,
                 }),
         );
-        for attr in options.start_from_attribute.iter().cloned() {
-            start_from.push(StartFrom::Attribute(attr));
+        if !options.start_from_attribute.is_empty() {
+            start_from.push(StartFrom::Attributes(options.start_from_attribute.clone()));
         }
         if options.start_from_pub {
             start_from.push(StartFrom::Pub);

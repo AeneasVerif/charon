@@ -1253,10 +1253,14 @@ pub fn translate<'tcx>(
                     }
                 }
             }
-            StartFrom::Attribute(attr_name) => {
-                let attr_path = attr_name
-                    .split("::")
-                    .map(rustc_span::Symbol::intern)
+            StartFrom::Attributes(attr_names) => {
+                let attr_paths = attr_names
+                    .iter()
+                    .map(|name| {
+                        name.split("::")
+                            .map(rustc_span::Symbol::intern)
+                            .collect_vec()
+                    })
                     .collect_vec();
                 let items = ctx.all_items();
                 let mut add_if_attr_matches = |def_id: DefId| {
@@ -1265,16 +1269,21 @@ pub fn translate<'tcx>(
                         return;
                     }
                     let attrs = def_id.attrs(tcx);
-                    let matches = match attr_path.as_slice() {
-                        // The `#[test]` attribute is expanded by rustc and no longer exists at
-                        // this stage; `RustcTestEntrypointMarker` marks the test functions we want.
-                        [sym::test] => rustc_attr_ir::find_attr!(attrs, RustcTestEntrypointMarker),
-                        // Otherwise, look for a tool attribute.
-                        _ => attrs.iter().any(|a| {
-                            matches!(a, rustc_attr_ir::Attribute::Tool { item, .. }
-                                if *item.path.segments == *attr_path)
-                        }),
-                    };
+                    let matches = attr_paths
+                        .iter()
+                        .any(|attr_path| match attr_path.as_slice() {
+                            // The `#[test]` attribute is expanded by rustc and no longer exists
+                            // at this stage; `RustcTestEntrypointMarker` marks the test functions
+                            // we want.
+                            [sym::test] => {
+                                rustc_attr_ir::find_attr!(attrs, RustcTestEntrypointMarker)
+                            }
+                            // Otherwise, look for a tool attribute.
+                            _ => attrs.iter().any(|a| {
+                                matches!(a, rustc_attr_ir::Attribute::Tool { item, .. }
+                                    if *item.path.segments == *attr_path)
+                            }),
+                        });
                     if matches {
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                     }
