@@ -659,12 +659,12 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
 
         if let ContractTarget::Path(_) = target
-            && let Some(associated_item) = target_def.associated_item()
-            && let front::AssocItemContainer::TraitContainer { trait_ref } =
-                &associated_item.container
+            && let Some(param_env) = target_def.param_env()
+            && let Some(parent_ref) = &param_env.parent
+            && matches!(parent_ref.def_id.kind, front::DefKind::Trait)
         {
             let trait_src =
-                TransItemSource::from_item(trait_ref, self.options.monomorphize_with_frontend);
+                TransItemSource::from_item(parent_ref, self.options.monomorphize_with_frontend);
             let trait_id = self.register_and_enqueue(&None, trait_src).expect_item();
             let item_id = self
                 .translate_assoc_item_id(trait_id, &target_def_id)

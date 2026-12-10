@@ -215,14 +215,12 @@ impl<'tcx> RustcItem<'tcx> {
 
 impl<'tcx> TranslateCtx<'tcx> {
     /// If this is a trait method declaration, return the `DefId` of its parent trait.
-    fn as_trait_method_decl(&mut self, def_id: &front::DefId) -> Option<front::DefId> {
+    fn as_trait_method_decl(&self, def_id: &front::DefId) -> Option<front::DefId> {
         if matches!(def_id.kind, front::DefKind::Fn(front::FnKind::Assoc))
-            && let def = self.poly_frontend_def(def_id).ok()?
-            && let Some(associated_item) = def.associated_item()
-            && let front::AssocItemContainer::TraitContainer { trait_ref } =
-                &associated_item.container
+            && let parent = def_id.typing_parent(&self.frontend_state)?
+            && matches!(parent.kind, front::DefKind::Trait)
         {
-            Some(trait_ref.def_id.clone())
+            Some(parent)
         } else {
             None
         }
@@ -569,19 +567,19 @@ impl<'tcx> TranslateCtx<'tcx> {
             .assoc_item_names
             .get_or_insert_with(trait_id, Default::default);
         for item_def in items {
-            let item = item_def.associated_item().unwrap();
+            let item = item_def.as_associated_item().unwrap();
             let name = TraitItemName(
-                item.name
+                item.name()
                     .as_ref()
                     .map(|n| n.to_string().into())
                     .unwrap_or_default(),
             );
-            let id: AssocItemId = match item.kind {
-                front::AssocKind::Type { .. } => names.types.push(name).into(),
-                front::AssocKind::Fn { .. } => names.methods.push(name).into(),
-                front::AssocKind::Const { .. } => names.consts.push(name).into(),
+            let id: AssocItemId = match item {
+                front::AssocItem::Ty(_) => names.types.push(name).into(),
+                front::AssocItem::Fn(_) => names.methods.push(name).into(),
+                front::AssocItem::Const(_) => names.consts.push(name).into(),
             };
-            self.assoc_item_id_map.insert(item.def_id.clone(), id);
+            self.assoc_item_id_map.insert(item_def.def_id().clone(), id);
         }
         self.method_status.get_or_insert_with(trait_id, || {
             names.methods.map_ref(|_| MethodStatus::default())
@@ -607,9 +605,11 @@ impl<'tcx> TranslateCtx<'tcx> {
 
         let item_def = self.poly_frontend_def(item_def_id)?;
         let assoc = item_def
-            .associated_item()
+            .as_associated_item()
             .expect("expected an associated item");
-        let decl_def_id = assoc.implemented_trait_item_id();
+        let decl_def_id = assoc
+            .implemented_trait_item_id()
+            .expect("expected a trait associated item");
 
         if decl_def_id != item_def_id
             && let Some(&item_id) = self.assoc_item_id_map.get(decl_def_id)
@@ -619,7 +619,8 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(item_id);
         }
 
-        self.register_assoc_items(assoc.trait_def_id(), trait_id)?;
+        let trait_ref = assoc.trait_ref(&self.frontend_state).unwrap();
+        self.register_assoc_items(&trait_ref.def_id, trait_id)?;
         let item_id = *self.assoc_item_id_map.get(decl_def_id).unwrap();
         Ok(item_id)
     }
@@ -1018,11 +1019,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let front::FullDefKind::Fn(f) = def.kind() else {
             return Ok(None);
         };
-        let Some(assoc) = f.associated_item() else {
+        let Some(assoc) = f.as_associated_item() else {
             return Ok(None);
         };
         if !matches!(
-            &assoc.container,
+            assoc.container(),
             front::AssocItemContainer::TraitContainer { .. }
         ) {
             return Ok(None);

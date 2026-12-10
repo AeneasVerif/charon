@@ -215,8 +215,10 @@ impl<'tcx> FullDef<'tcx> {
                 });
                 let ty = substitute(tcx, s.typing_env(), args, ty).sinto(s);
                 kind = FullDefKind::Const(Const {
+                    def_id: def_id.clone(),
+                    name: None,
                     param_env,
-                    associated_item: None,
+                    container: None,
                     ty,
                     kind: ConstKind::PromotedConst,
                 });
@@ -275,13 +277,19 @@ impl<'tcx> FullDef<'tcx> {
                         let rustc_sig =
                             ty::Binder::dummy(tcx.mk_fn_sig([], output, ty::FnSigKind::dummy()));
                         FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: None,
                             param_env: base_def.param_env().unwrap().clone(),
-                            associated_item: None,
+                            container: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(s),
                         })
                     }
-                    DerivedItemKind::IntrinsicFallback => base_def.kind().clone(),
+                    DerivedItemKind::IntrinsicFallback => {
+                        let mut f = base_def.kind().as_fn().unwrap().clone();
+                        f.def_id = def_id.clone();
+                        FullDefKind::Fn(f)
+                    }
                     DerivedItemKind::ClosureAsFnCast => {
                         let closure = base_def.kind().as_closure().unwrap();
                         let rustc_sig = tcx.signature_unclosure(
@@ -289,6 +297,8 @@ impl<'tcx> FullDef<'tcx> {
                             hir::Safety::Safe,
                         );
                         FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: None,
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: closure.sig.rebind(()),
@@ -296,19 +306,21 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..closure.param_env.clone()
                             },
-                            associated_item: None,
+                            container: None,
                             rustc_sig,
                             sig: closure.sig.clone(),
                         })
                     }
                     DerivedItemKind::VTableMethodShim => {
                         let method = base_def.kind().as_fn().unwrap();
-                        let (sig_state, rustc_sig) =
-                            gen_vtable_sig(s, method.associated_item().unwrap())
-                                .expect("a vtable shim requires a vtable-safe method");
+                        let (sig_state, rustc_sig) = method
+                            .gen_vtable_sig(s)
+                            .expect("a vtable shim requires a vtable-safe method");
                         FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: None,
                             param_env: method.param_env.clone(),
-                            associated_item: None,
+                            container: None,
                             rustc_sig,
                             sig: rustc_sig.sinto(&sig_state),
                         })
@@ -330,6 +342,8 @@ impl<'tcx> FullDef<'tcx> {
                         );
                         let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                         FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: None,
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: sig.rebind(()),
@@ -337,7 +351,7 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..ParamEnv::empty(s, Some(base_def.this()))
                             },
-                            associated_item: None,
+                            container: None,
                             rustc_sig,
                             sig,
                         })
@@ -484,6 +498,8 @@ impl<'tcx> FullDef<'tcx> {
                         };
                         let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                         FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: Some(name),
                             param_env: ParamEnv {
                                 late_bound: Some(LateBinder {
                                     binder: sig.rebind(()),
@@ -491,17 +507,8 @@ impl<'tcx> FullDef<'tcx> {
                                 }),
                                 ..get_param_env(s, args, Some(parent.clone()))
                             },
-                            associated_item: Some(AssocItem {
-                                def_id: def_id.clone(),
-                                name: Some(name),
-                                kind: AssocKind::Fn {
-                                    name,
-                                    has_self: true,
-                                },
-                                container: AssocItemContainer::TraitContainer {
-                                    trait_ref: parent.clone(),
-                                },
-                                has_value: false,
+                            container: Some(AssocItemContainer::TraitContainer {
+                                has_default: false,
                             }),
                             rustc_sig,
                             sig,
@@ -511,24 +518,14 @@ impl<'tcx> FullDef<'tcx> {
                         let parent = base_def.this();
                         let timpl = base_def.kind().as_trait_impl().unwrap();
                         let decl_def = decl_def_id.full_def(s);
-                        let assoc = decl_def.associated_item().unwrap();
-                        let associated_item = AssocItem {
-                            def_id: def_id.clone(),
-                            name: assoc.name,
-                            kind: assoc.kind,
-                            container: AssocItemContainer::TraitImplContainer {
-                                impl_: parent.clone(),
-                                implemented_trait_ref: timpl.trait_pred.trait_ref.clone(),
-                                implemented_trait_item:
-                                    ItemRef::translate_from_frontend_def_id_maybe_resolve(
-                                        s,
-                                        decl_def_id.clone(),
-                                        timpl.rustc_trait_ref.args,
-                                        AssocItemResolution::None,
-                                    ),
-                                overrides_default: false,
-                            },
-                            has_value: true,
+                        let container = AssocItemContainer::TraitImplContainer {
+                            implemented_trait_item:
+                                ItemRef::translate_from_frontend_def_id_maybe_resolve(
+                                    s,
+                                    decl_def_id.clone(),
+                                    timpl.rustc_trait_ref.args,
+                                    AssocItemResolution::None,
+                                ),
                         };
                         let param_env = ParamEnv::empty(s, Some(parent));
                         match decl_def.kind() {
@@ -541,6 +538,8 @@ impl<'tcx> FullDef<'tcx> {
                                 );
                                 let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
                                 FullDefKind::Fn(Fn {
+                                    def_id: def_id.clone(),
+                                    name: method_decl.name,
                                     param_env: ParamEnv {
                                         late_bound: Some(LateBinder {
                                             binder: sig.rebind(()),
@@ -548,12 +547,12 @@ impl<'tcx> FullDef<'tcx> {
                                         }),
                                         ..param_env
                                     },
-                                    associated_item: Some(associated_item),
+                                    container: Some(container),
                                     rustc_sig,
                                     sig,
                                 })
                             }
-                            FullDefKind::AssocTy(_) => {
+                            FullDefKind::AssocTy(ty_decl) => {
                                 let value = ty::Ty::new_projection(
                                     tcx,
                                     ty::IsRigid::No,
@@ -568,9 +567,10 @@ impl<'tcx> FullDef<'tcx> {
                                 );
                                 FullDefKind::AssocTy(AssocTy {
                                     def_id: def_id.clone(),
+                                    name: ty_decl.name,
                                     param_env,
                                     implied_predicates: GenericPredicates { predicates: vec![] },
-                                    associated_item,
+                                    container,
                                     kind: AssocTyKind::Virtual {
                                         value,
                                         implied_trait_proofs,
@@ -758,12 +758,12 @@ impl<'tcx> FullDef<'tcx> {
         read_const(s, span, src, mode)
     }
 
-    /// Associated-item metadata for methods, associated constants, and associated types.
-    pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
+    /// View this definition as an associated item, if it is one.
+    pub fn as_associated_item(&self) -> Option<AssocItem<'tcx, '_>> {
         match self.kind() {
-            FullDefKind::Fn(f) => f.associated_item(),
-            FullDefKind::Const(c) => c.associated_item(),
-            FullDefKind::AssocTy(t) => Some(t.associated_item()),
+            FullDefKind::Fn(f) => f.as_associated_item(),
+            FullDefKind::Const(c) => c.as_associated_item(),
+            FullDefKind::AssocTy(t) => Some(t.as_associated_item()),
             _ => None,
         }
     }
@@ -812,7 +812,7 @@ impl<'tcx> FullDef<'tcx> {
             Some(p) => {
                 let has_predicates =
                     if matches!(self.kind(), FullDefKind::Fn(_) | FullDefKind::Const(_))
-                        && self.associated_item().is_some()
+                        && self.as_associated_item().is_some()
                     {
                         // Assoc fns and consts have a special `Self: Trait` predicate inserted, which
                         // we don't want to consider as an "own predicate".
@@ -854,7 +854,7 @@ impl<'tcx> FullDef<'tcx> {
                 .iter()
                 .filter_map(|item_id| {
                     let def = item_id.full_def(s);
-                    Some((def.associated_item().unwrap().name?, item_id.clone()))
+                    Some((def.as_associated_item().unwrap().name()?, item_id.clone()))
                 })
                 .collect(),
             FullDefKind::Trait(t) => t
@@ -862,7 +862,7 @@ impl<'tcx> FullDef<'tcx> {
                 .iter()
                 .filter_map(|item_id| {
                     let def = item_id.full_def(s);
-                    Some((def.associated_item().unwrap().name?, item_id.clone()))
+                    Some((def.as_associated_item().unwrap().name()?, item_id.clone()))
                 })
                 .collect(),
             FullDefKind::TraitImpl(timpl) => timpl
@@ -1010,13 +1010,31 @@ where
             ty: type_of_self().sinto(s),
         }),
         DefKind::Ty(TyDefKind::Foreign) => FullDefKind::ForeignTy,
-        DefKind::Ty(TyDefKind::Assoc) => FullDefKind::AssocTy(AssocTy {
-            def_id: frontend_def_id.clone(),
-            kind: AssocTyKind::Normal { args },
-            param_env,
-            implied_predicates: get_implied_predicates(s, args),
-            associated_item: AssocItem::sfrom_instantiated(s, &tcx.associated_item(def_id), args),
-        }),
+        DefKind::Ty(TyDefKind::Assoc) => {
+            let assoc_item = tcx.associated_item(def_id);
+            let mut name = assoc_item.opt_name();
+            if name.is_none()
+                && let ty::AssocKind::Type { data } = assoc_item.kind
+                && let ty::AssocTypeData::Rpitit(rpitit) = data
+            {
+                // Rustc represents return-position `impl Trait` in a trait method as an unnamed
+                // associated type. We name it after the method: `fn foo() -> impl Bar` gets the
+                // associated type name `foo_ty`. This name need not be unique, e.g. `fn foo() ->
+                // (impl Bar, impl Bar)`.
+                let (ty::ImplTraitInTraitData::Trait { fn_def_id, .. }
+                | ty::ImplTraitInTraitData::Impl { fn_def_id, .. }) = rpitit;
+                let fn_name = tcx.item_name(fn_def_id);
+                name = Some(Symbol::intern(&format!("{fn_name}_ty")))
+            };
+            FullDefKind::AssocTy(AssocTy {
+                def_id: frontend_def_id.clone(),
+                name,
+                param_env,
+                implied_predicates: get_implied_predicates(s, args),
+                container: AssocItemContainer::sfrom_instantiated(s, &assoc_item, args),
+                kind: AssocTyKind::Normal { args },
+            })
+        }
         DefKind::Ty(TyDefKind::Opaque) => FullDefKind::OpaqueTy,
         DefKind::Trait => FullDefKind::Trait(Trait {
             def_id: frontend_def_id.clone(),
@@ -1052,11 +1070,11 @@ where
             })
         }
         DefKind::Fn(kind) => {
-            let (rustc_sig, associated_item) = if kind == FnKind::Assoc {
+            let (rustc_sig, container) = if kind == FnKind::Assoc {
                 let item = tcx.associated_item(def_id);
                 (
                     get_method_sig(tcx, s.typing_env(), def_id, args),
-                    Some(AssocItem::sfrom_instantiated(s, &item, args)),
+                    Some(AssocItemContainer::sfrom_instantiated(s, &item, args)),
                 )
             } else {
                 (
@@ -1066,6 +1084,8 @@ where
             };
             let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
             FullDefKind::Fn(Fn {
+                def_id: frontend_def_id.clone(),
+                name: tcx.opt_item_name(def_id),
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
                         binder: sig.rebind(()),
@@ -1073,7 +1093,7 @@ where
                     }),
                     ..param_env
                 },
-                associated_item,
+                container,
                 rustc_sig,
                 sig,
             })
@@ -1103,8 +1123,8 @@ where
             })
         }
         DefKind::Const(kind) => {
-            let associated_item = if kind == ConstKind::Assoc {
-                Some(AssocItem::sfrom_instantiated(
+            let container = if kind == ConstKind::Assoc {
+                Some(AssocItemContainer::sfrom_instantiated(
                     s,
                     &tcx.associated_item(def_id),
                     args,
@@ -1113,8 +1133,10 @@ where
                 None
             };
             FullDefKind::Const(Const {
+                def_id: frontend_def_id.clone(),
+                name: tcx.opt_item_name(def_id),
                 param_env,
-                associated_item,
+                container,
                 ty: type_of_self().sinto(s),
                 kind,
             })
@@ -1262,65 +1284,107 @@ impl<'tcx> Adt<'tcx> {
     }
 }
 
-/// Data of an associated item.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct AssocItem<'tcx> {
-    pub def_id: DefId,
-    /// This is `None` for RPTITs.
-    pub name: Option<Symbol>,
-    pub kind: AssocKind,
-    pub container: AssocItemContainer<'tcx>,
-    /// Whether this item has a value (e.g. this is `false` for trait methods without default
-    /// implementations).
-    pub has_value: bool,
+/// An item which is known to be an associated item.
+#[derive(Debug, Clone, Copy)]
+pub enum AssocItem<'tcx, 'a> {
+    Fn(&'a Fn<'tcx>),
+    Const(&'a Const<'tcx>),
+    Ty(&'a AssocTy<'tcx>),
+}
+
+impl<'tcx, 'a> AssocItem<'tcx, 'a> {
+    pub fn def_id(&self) -> &'a DefId {
+        match *self {
+            Self::Fn(f) => &f.def_id,
+            Self::Const(c) => &c.def_id,
+            Self::Ty(t) => &t.def_id,
+        }
+    }
+
+    pub fn name(&self) -> Option<Symbol> {
+        match *self {
+            Self::Fn(f) => f.name(),
+            Self::Const(c) => c.name(),
+            Self::Ty(t) => t.name(),
+        }
+    }
+
+    pub fn param_env(&self) -> &'a ParamEnv<'tcx> {
+        match *self {
+            Self::Fn(f) => f.param_env(),
+            Self::Const(c) => c.param_env(),
+            Self::Ty(t) => t.param_env(),
+        }
+    }
+
+    pub fn container(&self) -> &'a AssocItemContainer<'tcx> {
+        match *self {
+            Self::Fn(f) => f.container.as_ref().unwrap(),
+            Self::Const(c) => c.container.as_ref().unwrap(),
+            Self::Ty(t) => &t.container,
+        }
+    }
+
+    /// The trait this item belongs to or implements. `None` for inherent items.
+    pub fn trait_ref(&self, s: &impl BaseState<'tcx>) -> Option<TraitRef<'tcx>> {
+        match self.container() {
+            AssocItemContainer::TraitContainer { .. } => self.param_env().parent.clone(),
+            AssocItemContainer::TraitImplContainer {
+                implemented_trait_item,
+            } => {
+                let s = &s.with_frontend_owner(self.def_id());
+                implemented_trait_item.typing_parent(s)
+            }
+            AssocItemContainer::InherentImplContainer => None,
+        }
+    }
+
+    /// The trait item this item declares or implements. `None` for inherent items.
+    pub fn implemented_trait_item_id(&self) -> Option<&'a DefId> {
+        match self.container() {
+            AssocItemContainer::TraitContainer { .. } => Some(self.def_id()),
+            AssocItemContainer::TraitImplContainer {
+                implemented_trait_item,
+            } => Some(&implemented_trait_item.def_id),
+            AssocItemContainer::InherentImplContainer => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum AssocItemContainer<'tcx> {
     TraitContainer {
-        trait_ref: TraitRef<'tcx>,
+        /// Whether this item has a default value.
+        has_default: bool,
     },
     TraitImplContainer {
-        /// Reference to the def_id of the impl block.
-        impl_: ItemRef<'tcx>,
-        /// The trait ref implemented by the impl block.
-        implemented_trait_ref: TraitRef<'tcx>,
-        /// The the associated item (in the trait declaration) that is being implemented.
+        /// The associated item (in the trait declaration) that is being implemented.
         implemented_trait_item: ItemRef<'tcx>,
-        /// Whether the corresponding trait item had a default (and therefore this one overrides
-        /// it).
-        overrides_default: bool,
     },
-    InherentImplContainer {
-        impl_id: DefId,
-        /// The self type instantiated with this associated item's arguments.
-        self_ty: Ty<'tcx>,
-    },
+    InherentImplContainer,
 }
 
-impl<'tcx> AssocItem<'tcx> {
-    /// Translate an `AssocItem` and optionally instantiate it with the provided arguments.
+impl<'tcx> AssocItemContainer<'tcx> {
+    /// Translate the container of an associated item, and optionally instantiate it with the
+    /// provided arguments.
     pub fn sfrom_instantiated<S: BaseState<'tcx>>(
         s: &S,
         item: &ty::AssocItem,
         item_args: Option<ty::GenericArgs<'tcx>>,
-    ) -> AssocItem<'tcx> {
+    ) -> Self {
         let tcx = s.base().tcx;
-        // We want to solve traits in the context of this item.
-        let item_def_id = item.def_id.sinto(s);
-        let s = &s.with_frontend_owner(&item_def_id);
-        let item_args = item_args.unwrap_or_else(|| item_def_id.identity_args(s));
-        let container_id = item.container_id(tcx);
-        let container_args = item_args.truncate_to(tcx, tcx.generics_of(container_id));
-        let container = match item.container {
-            ty::AssocContainer::Trait => {
-                let trait_ref =
-                    ty::TraitRef::new_from_args(tcx, container_id, container_args).sinto(s);
-                AssocItemContainer::TraitContainer { trait_ref }
-            }
+        match item.container {
+            ty::AssocContainer::Trait => AssocItemContainer::TraitContainer {
+                has_default: item.defaultness(tcx).has_value(),
+            },
             ty::AssocContainer::TraitImpl(implemented_item_id) => {
+                let item_def_id = item.def_id.sinto(s);
+                // We want to solve traits in the context of this item.
+                let s = &s.with_frontend_owner(&item_def_id);
+                let item_args = item_args.unwrap_or_else(|| item_def_id.identity_args(s));
+                let container_id = item.container_id(tcx);
+                let container_args = item_args.truncate_to(tcx, tcx.generics_of(container_id));
                 let implemented_item_id = implemented_item_id.unwrap();
-                let item = translate_item_ref(s, container_id, container_args);
                 let implemented_trait_ref = tcx
                     .impl_trait_ref(container_id)
                     .instantiate(tcx, container_args);
@@ -1338,79 +1402,10 @@ impl<'tcx> AssocItem<'tcx> {
                     )
                 };
                 AssocItemContainer::TraitImplContainer {
-                    impl_: item,
-                    implemented_trait_ref: implemented_trait_ref.sinto(s),
                     implemented_trait_item,
-                    overrides_default: tcx.defaultness(implemented_item_id).has_value(),
                 }
             }
-            ty::AssocContainer::InherentImpl => AssocItemContainer::InherentImplContainer {
-                impl_id: container_id.sinto(s),
-                self_ty: inst_binder(
-                    tcx,
-                    s.typing_env(),
-                    Some(container_args),
-                    tcx.type_of(container_id),
-                )
-                .sinto(s),
-            },
-        };
-        let name = match item.opt_name() {
-            None if let ty::AssocKind::Type { data } = item.kind
-                && let ty::AssocTypeData::Rpitit(rpitit) = data =>
-            {
-                let (ty::ImplTraitInTraitData::Trait { fn_def_id, .. }
-                | ty::ImplTraitInTraitData::Impl { fn_def_id, .. }) = rpitit;
-                let fn_name = tcx.item_name(fn_def_id);
-                let name = Symbol::intern(&format!("{fn_name}_ty"));
-                Some(name)
-            }
-            opt_name => opt_name,
-        };
-        AssocItem {
-            def_id: item.def_id.sinto(s),
-            name,
-            kind: item.kind.sinto(s),
-            container,
-            has_value: item.defaultness(tcx).has_value(),
-        }
-    }
-
-    /// The trait this item belongs to or implements. `None` for inherent items.
-    pub fn trait_ref(&self) -> Option<&TraitRef<'tcx>> {
-        match &self.container {
-            AssocItemContainer::TraitContainer { trait_ref } => Some(trait_ref),
-            AssocItemContainer::TraitImplContainer {
-                implemented_trait_ref,
-                ..
-            } => Some(implemented_trait_ref),
-            AssocItemContainer::InherentImplContainer { .. } => None,
-        }
-    }
-
-    /// The `DefId` of the trait being implemented.
-    pub fn trait_def_id(&self) -> &DefId {
-        &self.trait_ref().unwrap().def_id
-    }
-
-    /// The `DefId` of the trait or impl containing this item.
-    pub fn container_id(&self) -> &DefId {
-        match &self.container {
-            AssocItemContainer::TraitContainer { trait_ref } => &trait_ref.def_id,
-            AssocItemContainer::TraitImplContainer { impl_, .. } => &impl_.def_id,
-            AssocItemContainer::InherentImplContainer { impl_id, .. } => impl_id,
-        }
-    }
-
-    /// The `DefId` of the item being implemented.
-    pub fn implemented_trait_item_id(&self) -> &DefId {
-        match &self.container {
-            AssocItemContainer::TraitContainer { .. } => &self.def_id,
-            AssocItemContainer::TraitImplContainer {
-                implemented_trait_item,
-                ..
-            } => &implemented_trait_item.def_id,
-            AssocItemContainer::InherentImplContainer { .. } => panic!(),
+            ty::AssocContainer::InherentImpl => AssocItemContainer::InherentImplContainer,
         }
     }
 }
@@ -1435,9 +1430,10 @@ impl<'tcx> TyAlias<'tcx> {
 #[derive(Debug, Clone)]
 pub struct AssocTy<'tcx> {
     def_id: DefId,
+    name: Option<Symbol>,
     param_env: ParamEnv<'tcx>,
     implied_predicates: GenericPredicates<'tcx>,
-    associated_item: AssocItem<'tcx>,
+    container: AssocItemContainer<'tcx>,
     kind: AssocTyKind<'tcx>,
 }
 
@@ -1453,14 +1449,19 @@ pub enum AssocTyKind<'tcx> {
 }
 
 impl<'tcx> AssocTy<'tcx> {
+    /// The name of this associated type. For RPITITs we generate a name of the form
+    /// `{method_name}_ty`. This name need not be unique, e.g. `fn foo() -> (impl Bar, impl Bar)`.
+    pub fn name(&self) -> Option<Symbol> {
+        self.name
+    }
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
     pub fn implied_predicates(&self) -> &GenericPredicates<'tcx> {
         &self.implied_predicates
     }
-    pub fn associated_item(&self) -> &AssocItem<'tcx> {
-        &self.associated_item
+    pub fn as_associated_item(&self) -> AssocItem<'tcx, '_> {
+        AssocItem::Ty(self)
     }
     /// The value for this associated type, along with proofs of the required predicates. If
     /// we're in a trait decl, this has a value iff the type has a default; if we're in a trait
@@ -1683,7 +1684,6 @@ impl<'tcx> TraitImpl<'tcx> {
             .iter()
             .map(|decl_def_id| {
                 let decl_def = decl_def_id.full_def(s);
-                let decl_assoc = decl_def.associated_item().unwrap();
                 let decl_def_id = decl_def_id.clone();
                 let assoc_item =
                     decl_def_id.find_in_impl(&s.base_state(), s.typing_env(), &this.def_id, args);
@@ -1697,8 +1697,8 @@ impl<'tcx> TraitImpl<'tcx> {
                     let s = &s.with_frontend_owner(&virtual_item_def_id);
                     let item_decl_args = virtual_item.args_for_item_decl(s, trait_ref.args);
                     let item_impl_args = virtual_item.args_for_item_impl(s, impl_args);
-                    let assoc_ty_value =
-                        matches!(decl_assoc.kind, AssocKind::Type { .. }).then(|| {
+                    let assoc_ty_value = matches!(decl_def_id.kind, DefKind::Ty(TyDefKind::Assoc))
+                        .then(|| {
                             inst_binder(
                                 tcx,
                                 s.typing_env(),
@@ -1736,7 +1736,7 @@ impl<'tcx> TraitImpl<'tcx> {
                 });
 
                 ImplAssocItem {
-                    name: decl_assoc.name,
+                    name: decl_def.as_associated_item().unwrap().name(),
                     value,
                     decl_def_id,
                 }
@@ -1807,25 +1807,103 @@ sinto_reexport!(rustc_attr_ir::InlineAttr);
 /// `trait Foo { fn associated() {} }`
 #[derive(Debug, Clone)]
 pub struct Fn<'tcx> {
+    def_id: DefId,
+    name: Option<Symbol>,
     param_env: ParamEnv<'tcx>,
     /// If this is an associated function, contains details about the relationship to its
     /// container.
-    associated_item: Option<AssocItem<'tcx>>,
+    container: Option<AssocItemContainer<'tcx>>,
     rustc_sig: ty::PolyFnSig<'tcx>,
     sig: PolyFnSig<'tcx>,
 }
 
 impl<'tcx> Fn<'tcx> {
+    /// The function's name, if it has one.
+    pub fn name(&self) -> Option<Symbol> {
+        self.name
+    }
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
-    /// If this is an associated function, contains details about the relationship to its
-    /// container.
-    pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
-        self.associated_item.as_ref()
+    /// View this function as an associated item, if it is one.
+    pub fn as_associated_item(&self) -> Option<AssocItem<'tcx, '_>> {
+        self.container.as_ref()?;
+        Some(AssocItem::Fn(self))
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
+    }
+
+    /// The signature of this method declaration as stored in a vtable, i.e. with its `Self` type
+    /// replaced by the given `dyn Trait<..>` type.
+    fn vtable_sig_with_dyn_self(
+        &self,
+        s: &impl UnderOwnerState<'tcx>,
+        dyn_self: ty::Ty<'tcx>,
+    ) -> ty::PolyFnSig<'tcx> {
+        let tcx = s.base().tcx;
+        // dyn_self is of form `dyn Trait<Args...>`, we extract the trait args
+        let ty::Dynamic(preds, _) = dyn_self.kind() else {
+            panic!("Unexpected dyn_self: {:?}", dyn_self);
+        };
+        // Safe to use `skip_binder` because we know the predicate we built in dyn_self_ty has no bound
+        // vars.
+        let ty::ExistentialPredicate::Trait(trait_ref) = preds[0].skip_binder() else {
+            panic!("No principal trait found in dyn_self: {:?}", dyn_self);
+        };
+
+        // Build a full list of args for the trait: dyn_self + trait args
+        // Note: trait_ref.args doesn't include Self (it's existential), so we prepend dyn_self
+        let mut full_args = vec![ty::GenericArg::from(dyn_self)];
+        full_args.extend(trait_ref.args.iter());
+        let trait_args = tcx.mk_args(&full_args);
+
+        // Instantiate and normalize the signature.
+        let sig = substitute(tcx, s.typing_env(), Some(trait_args), self.rustc_sig);
+        // By-value receivers use `*mut Self` in the vtable, like rustc's vtable shims.
+        if self.vtable_receiver_is_by_value(s) {
+            sig.map_bound(|mut sig| {
+                let mut inputs_and_output = sig.inputs_and_output.to_vec();
+                inputs_and_output[0] = ty::Ty::new_mut_ptr(tcx, inputs_and_output[0]);
+                sig.inputs_and_output = tcx.mk_type_list(&inputs_and_output);
+                sig
+            })
+        } else {
+            sig
+        }
+    }
+
+    /// The vtable signature of the method, along with the state of its container.
+    fn gen_vtable_sig(
+        &self,
+        s: &impl BaseState<'tcx>,
+    ) -> Option<(StateWithOwner<'tcx>, ty::PolyFnSig<'tcx>)> {
+        let tcx = s.base().tcx;
+        let assoc = self.as_associated_item()?;
+        let trait_ref = assoc.trait_ref(s)?;
+        let method_decl_id = assoc.implemented_trait_item_id()?;
+        let trait_id = trait_ref.def_id.real_rust_def_id();
+        if !tcx.is_dyn_compatible(trait_id) {
+            return None;
+        }
+
+        let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
+        if !rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item) {
+            return None;
+        }
+
+        // Move into the context of the container (trait decl or impl) instead of the method.
+        let parent = self.param_env.parent.as_ref()?;
+        let s = s.with_frontend_owner(&parent.def_id);
+        let trait_ref = ty::TraitRef::new_from_args(tcx, trait_id, trait_ref.rustc_args(&s));
+        let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)?;
+        let method_decl = method_decl_id.full_def(&s);
+        let sig = method_decl
+            .kind()
+            .as_fn()
+            .unwrap()
+            .vtable_sig_with_dyn_self(&s, dyn_self);
+        Some((s, sig))
     }
 
     /// The function signature when this method is used in a vtable. `None` if this function is not
@@ -1833,16 +1911,13 @@ impl<'tcx> Fn<'tcx> {
     /// method declaration's signature with `Self` replaced by `dyn Trait` and associated types
     /// normalized.
     pub fn vtable_sig(&self, s: &impl BaseState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let (s, sig) = gen_vtable_sig(s, self.associated_item()?)?;
+        let (s, sig) = self.gen_vtable_sig(s)?;
         Some(sig.sinto(&s))
     }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl BaseState<'tcx>) -> Vec<FieldIdx> {
-        let Some(assoc) = self.associated_item() else {
-            return vec![];
-        };
-        let Some((s, vtable_sig)) = gen_vtable_sig(s, assoc) else {
+        let Some((s, vtable_sig)) = self.gen_vtable_sig(s) else {
             return vec![];
         };
         let tcx = s.base().tcx;
@@ -1855,33 +1930,38 @@ impl<'tcx> Fn<'tcx> {
     }
     /// Whether this is a method that takes `self: Self` by value.
     pub fn vtable_receiver_is_by_value(&self, s: &impl BaseState<'tcx>) -> bool {
-        let Some(assoc) = self.associated_item() else {
+        let Some(assoc) = self.as_associated_item() else {
             return false;
         };
-        let decl_id = match &assoc.container {
-            AssocItemContainer::InherentImplContainer { .. } => return false,
-            _ => assoc.implemented_trait_item_id(),
+        let Some(decl_id) = assoc.implemented_trait_item_id() else {
+            return false;
         };
+        let Some(rust_decl_id) = decl_id.as_real_def_id() else {
+            return false;
+        };
+        if !matches!(
+            s.tcx().associated_item(rust_decl_id).kind,
+            ty::AssocKind::Fn { has_self: true, .. }
+        ) {
+            return false;
+        }
         let decl = decl_id.full_def(s);
         let decl = decl.kind().as_fn().unwrap();
-        matches!(
-            decl.associated_item().unwrap().kind,
-            AssocKind::Fn { has_self: true, .. }
-        ) && decl.rustc_sig.input(0).skip_binder().is_param(0)
+        decl.rustc_sig.input(0).skip_binder().is_param(0)
     }
 
     /// The body that rustc generates for this function, if there is one (e.g. `call_once` for a
     /// `Fn` closure).
     pub fn shim_body(&self, s: &impl BaseState<'tcx>) -> Option<mir::Body<'tcx>> {
-        let assoc = self.associated_item()?;
+        let assoc = self.as_associated_item()?;
         let AssocItemContainer::TraitImplContainer {
             implemented_trait_item,
             ..
-        } = &assoc.container
+        } = assoc.container()
         else {
             return None;
         };
-        let s = &s.with_frontend_owner(&assoc.def_id);
+        let s = &s.with_frontend_owner(&self.def_id);
         let tcx = s.base().tcx;
         let method = implemented_trait_item.def_id.as_real_def_id()?;
         let args = implemented_trait_item.rustc_args(s);
@@ -2001,20 +2081,27 @@ impl<'tcx> Coroutine<'tcx> {
 /// A constant, including associated, anonymous, and promoted constants.
 #[derive(Debug, Clone)]
 pub struct Const<'tcx> {
+    def_id: DefId,
+    name: Option<Symbol>,
     param_env: ParamEnv<'tcx>,
     /// If this is an associated constant, contains the details of the container.
-    associated_item: Option<AssocItem<'tcx>>,
+    container: Option<AssocItemContainer<'tcx>>,
     ty: Ty<'tcx>,
     kind: ConstKind,
 }
 
 impl<'tcx> Const<'tcx> {
+    /// The name of this constant. `None` for anonymous and promoted constants.
+    pub fn name(&self) -> Option<Symbol> {
+        self.name
+    }
     pub fn param_env(&self) -> &ParamEnv<'tcx> {
         &self.param_env
     }
-    /// If this is an associated constant, contains the details of the container.
-    pub fn associated_item(&self) -> Option<&AssocItem<'tcx>> {
-        self.associated_item.as_ref()
+    /// View this constant as an associated item, if it is one.
+    pub fn as_associated_item(&self) -> Option<AssocItem<'tcx, '_>> {
+        self.container.as_ref()?;
+        Some(AssocItem::Const(self))
     }
     pub fn ty(&self) -> &Ty<'tcx> {
         &self.ty
@@ -2168,73 +2255,6 @@ impl<'tcx> Field<'tcx> {
 
     pub fn ty(&self) -> &Ty<'tcx> {
         &self.ty
-    }
-}
-
-/// The vtable signature of the method, along with the state of its container.
-fn gen_vtable_sig<'tcx>(
-    s: &impl BaseState<'tcx>,
-    assoc: &AssocItem<'tcx>,
-) -> Option<(StateWithOwner<'tcx>, ty::PolyFnSig<'tcx>)> {
-    let tcx = s.base().tcx;
-    let trait_ref = assoc.trait_ref()?;
-    let trait_id = trait_ref.def_id.real_rust_def_id();
-    if !tcx.is_dyn_compatible(trait_id) {
-        return None;
-    }
-
-    let method_decl_id = assoc.implemented_trait_item_id();
-    let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
-    if !rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item) {
-        return None;
-    }
-
-    // Move into the context of the container (trait decl or impl) instead of the method.
-    let s = s.with_frontend_owner(assoc.container_id());
-    let trait_ref = ty::TraitRef::new_from_args(tcx, trait_id, trait_ref.rustc_args(&s));
-    let dyn_self = dyn_self_ty(tcx, s.typing_env(), trait_ref)?;
-    let method_decl = method_decl_id.full_def(&s);
-    let method_decl = method_decl.kind().as_fn().unwrap();
-    let sig = vtable_sig_with_dyn_self(&s, method_decl, dyn_self);
-    Some((s, sig))
-}
-
-/// The signature of `method_decl` as stored in a vtable, i.e. with its `Self` type replaced by
-/// the given `dyn Trait<..>` type.
-fn vtable_sig_with_dyn_self<'tcx>(
-    s: &impl UnderOwnerState<'tcx>,
-    method_decl: &Fn<'tcx>,
-    dyn_self: ty::Ty<'tcx>,
-) -> ty::PolyFnSig<'tcx> {
-    let tcx = s.base().tcx;
-    // dyn_self is of form `dyn Trait<Args...>`, we extract the trait args
-    let ty::Dynamic(preds, _) = dyn_self.kind() else {
-        panic!("Unexpected dyn_self: {:?}", dyn_self);
-    };
-    // Safe to use `skip_binder` because we know the predicate we built in dyn_self_ty has no bound
-    // vars.
-    let ty::ExistentialPredicate::Trait(trait_ref) = preds[0].skip_binder() else {
-        panic!("No principal trait found in dyn_self: {:?}", dyn_self);
-    };
-
-    // Build a full list of args for the trait: dyn_self + trait args
-    // Note: trait_ref.args doesn't include Self (it's existential), so we prepend dyn_self
-    let mut full_args = vec![ty::GenericArg::from(dyn_self)];
-    full_args.extend(trait_ref.args.iter());
-    let trait_args = tcx.mk_args(&full_args);
-
-    // Instantiate and normalize the signature.
-    let sig = substitute(tcx, s.typing_env(), Some(trait_args), method_decl.rustc_sig);
-    // By-value receivers use `*mut Self` in the vtable, like rustc's vtable shims.
-    if method_decl.vtable_receiver_is_by_value(s) {
-        sig.map_bound(|mut sig| {
-            let mut inputs_and_output = sig.inputs_and_output.to_vec();
-            inputs_and_output[0] = ty::Ty::new_mut_ptr(tcx, inputs_and_output[0]);
-            sig.inputs_and_output = tcx.mk_type_list(&inputs_and_output);
-            sig
-        })
-    } else {
-        sig
     }
 }
 

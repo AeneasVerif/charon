@@ -293,32 +293,30 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         def: &front::FullDef<'tcx>,
     ) -> Result<Option<TraitItemSource>, Error> {
-        let Some(assoc) = def.associated_item() else {
+        let Some(assoc) = def.as_associated_item() else {
             return Ok(None);
         };
-        Ok(Some(match &assoc.container {
+        Ok(Some(match assoc.container() {
             // E.g.:
             // ```
             // impl<T> List<T> {
             //   fn new() -> Self { ... } <- inherent method
             // }
             // ```
-            front::AssocItemContainer::InherentImplContainer { .. } => return Ok(None),
+            front::AssocItemContainer::InherentImplContainer => return Ok(None),
             // E.g.:
             // ```
             // impl Foo for Bar {
             //   fn baz(...) { ... } // <- implementation of a trait method
             // }
             // ```
-            front::AssocItemContainer::TraitImplContainer {
-                impl_,
-                implemented_trait_ref,
-                ..
-            } => {
+            front::AssocItemContainer::TraitImplContainer { .. } => {
+                let impl_ = assoc.param_env().parent.as_ref().unwrap();
+                let implemented_trait_ref = assoc.trait_ref(self.frontend_state()).unwrap();
                 let impl_ref = self.translate_trait_impl_ref(span, impl_)?;
-                let trait_ref = self.translate_trait_ref(span, implemented_trait_ref)?;
-                let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), front::FullDefKind::Fn(_)) {
+                let trait_ref = self.translate_trait_ref(span, &implemented_trait_ref)?;
+                let item_id = self.translate_assoc_item_id(trait_ref.id, assoc.def_id())?;
+                if matches!(assoc, front::AssocItem::Fn(_)) {
                     // If the implementation is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
@@ -338,18 +336,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   fn baz(...); // <- declaration of a trait method
             // }
             // ```
-            front::AssocItemContainer::TraitContainer { trait_ref, .. } => {
+            front::AssocItemContainer::TraitContainer { .. } => {
+                let trait_ref = assoc.param_env().parent.as_ref().unwrap();
                 // The trait id should be Some(...): trait markers (that we may eliminate)
                 // don't have associated items.
                 let trait_ref = self.translate_trait_ref(span, trait_ref)?;
-                let item_id = self.translate_assoc_item_id(trait_ref.id, def.def_id())?;
-                if matches!(def.kind(), front::FullDefKind::Fn(_)) {
+                let item_id = self.translate_assoc_item_id(trait_ref.id, assoc.def_id())?;
+                if matches!(assoc, front::AssocItem::Fn(_)) {
                     // If the method fundecl is getting translated, that means the method is
                     // getting used.
                     let method_id = *item_id.as_method().unwrap();
                     self.mark_method_as_used(trait_ref.id, method_id);
                 }
-                debug_assert!(assoc.has_value);
                 TraitItemSource::Default { trait_ref, item_id }
             }
         }))
@@ -479,12 +477,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             front::DefKind::Fn(front::FnKind::Ctor(_))
         ) {
             FunSource::AdtConstructor
-        } else if let Some(assoc) = def.associated_item()
-            && let front::AssocItemContainer::InherentImplContainer { self_ty, .. } =
-                &assoc.container
+        } else if let Some(parent) = &def.param_env().unwrap().parent
+            && matches!(parent.def_id.kind, front::DefKind::InherentImpl)
         {
+            let parent_def = self.frontend_def(parent)?;
+            let self_ty = parent_def
+                .kind()
+                .as_inherent_impl()
+                .unwrap()
+                .ty(self.frontend_state());
             FunSource::InherentImpl {
-                self_ty: self.translate_ty(span, self_ty)?,
+                self_ty: self.translate_ty(span, &self_ty)?,
             }
         } else {
             match self.get_trait_item_source(span, def)? {
@@ -923,7 +926,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
             let item_def = self.poly_frontend_def(item_def_id)?;
-            let frontend_item = item_def.associated_item().unwrap();
+            let has_default = matches!(
+                item_def.as_associated_item().unwrap().container(),
+                front::AssocItemContainer::TraitContainer { has_default: true }
+            );
             let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 
@@ -940,7 +946,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     // impl). If the trait is transparent, we enqueue all its methods.
                     if self.options.translate_all_methods
                         || item_meta.opacity.is_transparent()
-                        || !frontend_item.has_value
+                        || !has_default
                     {
                         self.mark_method_as_used(trait_decl_id, trait_method_id);
                         self.record_containment(
@@ -948,7 +954,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                             method_containment_id,
                         );
                     }
-                    let default_fun_id = frontend_item.has_value.then(|| {
+                    let default_fun_id = has_default.then(|| {
                         let fun_id = self.register_no_enqueue(item_span, &item_src);
                         // Register this method.
                         self.register_method_impl(trait_decl_id, trait_method_id, fun_id);
@@ -1051,7 +1057,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         &item_def,
                         |ctx| {
                             // Check if the constant has a value (i.e., a body).
-                            let default = frontend_item.has_value.then(|| {
+                            let default = has_default.then(|| {
                                 // The parameters of the constant are the same as those of the item that
                                 // declares them.
                                 let id = ctx.register_and_enqueue(item_span, item_src);

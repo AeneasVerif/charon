@@ -285,7 +285,7 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
   | ^
 
 
-thread 'rustc' panicked at src/bin/charon-driver/translate/translate_items.rs:629:26:
+thread 'rustc' panicked at src/bin/charon-driver/translate/translate_items.rs:632:26:
 `ShimImpl`s have a shim
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 error: Thread panicked when extracting item `<fn_ptr>::ShimImpl(Clone)::BuiltinAssocItemImpl(core::clone::Clone::clone)`.
