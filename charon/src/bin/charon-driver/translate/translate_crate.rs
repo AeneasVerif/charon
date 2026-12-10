@@ -1263,12 +1263,16 @@ pub fn translate<'tcx>(
                     })
                     .collect_vec();
                 let items = ctx.all_items();
-                let mut add_if_attr_matches = |def_id: DefId| {
-                    let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
-                    if matches!(def_id.kind, front::DefKind::Mod { _extern: false }) {
+                let mut add_if_attr_matches = |rust_def_id: DefId| {
+                    // Note that for performance reasons we do not convert to a `front::DefId`.
+                    // Additionally, we don't try restoring foreign codegen attributes, as we can't
+                    // match on them. If we ever want to support `--start-from-attribute` for these
+                    // (like we do for `#[test]`), this needs changing.
+                    let kind: front::DefKind = tcx.def_kind(rust_def_id).sinto(&ctx.frontend_state);
+                    if matches!(kind, front::DefKind::Mod { _extern: false }) {
                         return;
                     }
-                    let attrs = def_id.attrs(tcx);
+                    let attrs = front::rustc_attrs(tcx, rust_def_id, &kind);
                     let matches = attr_paths
                         .iter()
                         .any(|attr_path| match attr_path.as_slice() {
@@ -1285,6 +1289,7 @@ pub fn translate<'tcx>(
                             }),
                         });
                     if matches {
+                        let def_id: front::DefId = rust_def_id.sinto(&ctx.frontend_state);
                         ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                     }
                 };
