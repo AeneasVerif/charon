@@ -600,38 +600,51 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let ty = TyKind::Ref(Region::Static, vtbl_ty.clone(), RefKind::Shared).into_ty();
 
-        let fn_trait_impl = recognize_fn_trait_impl_proof(trait_proof);
-        let kind = match &trait_proof.kind {
-            front::TraitProofKind::Concrete { .. } | front::TraitProofKind::Builtin { .. } => {
+        let kind = match self.vtable_impl_item(trait_proof) {
+            Some(impl_item) => {
                 // We could return `VTableRef` but we need to enqueue the translation of the static
                 // so may as well reuse that to normalize a bit.
                 let vtable_instance =
                     self.translate_region_binder(span, &trait_proof.pred, |ctx, tref| {
-                        let s = ctx.frontend_state_with_id();
-                        // We're inside the binder of `trait_proof.pred`, so we can skip the
-                        // binder of the `Self` type.
-                        let impl_item = match (&trait_proof.kind, fn_trait_impl) {
-                            (front::TraitProofKind::Concrete(impl_item), _) => impl_item,
-                            // This is a builtin `Fn*` impl for a callable.
-                            (_, Some((self_ty, kind))) => {
-                                let Some(item) = self_ty.frontend_skip_binder_ref().callable_item()
-                                else {
-                                    unreachable!("builtin `Fn*` impl for {self_ty:?}")
-                                };
-                                &item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into()))
-                            }
-                            (_, None) => &tref.make_derived(s, front::DerivedItemKind::MarkerImpl),
-                        };
-                        ctx.translate_vtable_instance_ref(span, tref, impl_item)
+                        ctx.translate_vtable_instance_ref(span, tref, &impl_item)
                     })?;
                 let vtable_instance = self.erase_region_binder(vtable_instance);
                 let vtable_instance = GlobalPlace::new_global(vtable_instance, vtbl_ty);
                 ConstantExprKind::Ref(vtable_instance, None)
             }
-            _ => ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?),
+            None => ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?),
         };
 
         Ok(ConstantExpr::new(kind, ty))
+    }
+
+    /// The impl whose vtable global is the vtable for this trait proof, if any. The returned item
+    /// is under the binder of `trait_proof.pred`.
+    fn vtable_impl_item(
+        &self,
+        trait_proof: &front::TraitProof<'tcx>,
+    ) -> Option<front::ItemRef<'tcx>> {
+        let s = self.frontend_state_with_id();
+        let tref = trait_proof.pred.frontend_skip_binder_ref();
+        Some(
+            match (
+                &trait_proof.kind,
+                recognize_fn_trait_impl_proof(trait_proof),
+            ) {
+                (front::TraitProofKind::Concrete(impl_item), _) => impl_item.clone(),
+                // This is a builtin `Fn*` impl for a callable.
+                (front::TraitProofKind::Builtin { .. }, Some((self_ty, kind))) => {
+                    let Some(item) = self_ty.frontend_skip_binder_ref().callable_item() else {
+                        unreachable!("builtin `Fn*` impl for {self_ty:?}")
+                    };
+                    item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into()))
+                }
+                (front::TraitProofKind::Builtin { .. }, None) => {
+                    tref.make_derived(s, front::DerivedItemKind::MarkerImpl)
+                }
+                _ => return None,
+            },
+        )
     }
 
     /// You may want `translate_vtable_instance_const` instead.
