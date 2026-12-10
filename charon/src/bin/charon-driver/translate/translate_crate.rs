@@ -559,11 +559,17 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
         let trait_def = self.poly_frontend_def(trait_def_id)?;
         let t = trait_def.kind().as_trait().unwrap();
+        let items: Vec<_> = t
+            .items(&self.frontend_state)
+            .iter()
+            .map(|item_id| self.poly_frontend_def(item_id))
+            .try_collect()?;
         let names = self
             .translated
             .assoc_item_names
             .get_or_insert_with(trait_id, Default::default);
-        for item in t.items(&self.frontend_state) {
+        for item_def in items {
+            let item = item_def.associated_item().unwrap();
             let name = TraitItemName(
                 item.name
                     .as_ref()

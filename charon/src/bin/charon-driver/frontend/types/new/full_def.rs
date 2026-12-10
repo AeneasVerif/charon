@@ -852,12 +852,18 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::InherentImpl(i) => i
                 .items(s)
                 .iter()
-                .filter_map(|item| Some((item.name?, item.def_id.clone())))
+                .filter_map(|item_id| {
+                    let def = item_id.full_def(s);
+                    Some((def.associated_item().unwrap().name?, item_id.clone()))
+                })
                 .collect(),
             FullDefKind::Trait(t) => t
                 .items(s)
                 .iter()
-                .filter_map(|item| Some((item.name?, item.def_id.clone())))
+                .filter_map(|item_id| {
+                    let def = item_id.full_def(s);
+                    Some((def.associated_item().unwrap().name?, item_id.clone()))
+                })
                 .collect(),
             FullDefKind::TraitImpl(timpl) => timpl
                 .items(s)
@@ -1293,10 +1299,6 @@ pub enum AssocItemContainer<'tcx> {
 }
 
 impl<'tcx> AssocItem<'tcx> {
-    pub fn sfrom<S: BaseState<'tcx>>(s: &S, item: &ty::AssocItem) -> AssocItem<'tcx> {
-        Self::sfrom_instantiated(s, item, None)
-    }
-
     /// Translate an `AssocItem` and optionally instantiate it with the provided arguments.
     pub fn sfrom_instantiated<S: BaseState<'tcx>>(
         s: &S,
@@ -1492,7 +1494,7 @@ pub struct Trait<'tcx> {
     param_env: ParamEnv<'tcx>,
     implied_predicates: GenericPredicates<'tcx>,
     /// Computed on demand, see [`Trait::items`].
-    items: OnceCell<Vec<AssocItem<'tcx>>>,
+    items: OnceCell<Vec<DefId>>,
 }
 
 impl<'tcx> Trait<'tcx> {
@@ -1508,12 +1510,12 @@ impl<'tcx> Trait<'tcx> {
         get_self_predicate(s, self.args)
     }
     /// Associated items, in definition order. Empty for trait aliases.
-    pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
+    pub fn items(&self, s: &impl BaseState<'tcx>) -> &[DefId] {
         if self.is_alias(s) {
             return &[];
         }
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id), self.args))
+            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
     }
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
     /// trait is dyn-compatible.
@@ -1679,8 +1681,10 @@ impl<'tcx> TraitImpl<'tcx> {
         let items = trait_def.kind().as_trait().unwrap().items(s);
         items
             .iter()
-            .map(|decl_assoc| {
-                let decl_def_id = decl_assoc.def_id.clone();
+            .map(|decl_def_id| {
+                let decl_def = decl_def_id.full_def(s);
+                let decl_assoc = decl_def.associated_item().unwrap();
+                let decl_def_id = decl_def_id.clone();
                 let assoc_item =
                     decl_def_id.find_in_impl(&s.base_state(), s.typing_env(), &this.def_id, args);
                 let value = assoc_item.map(|(impl_assoc_def_id, impl_args, _)| {
@@ -1758,7 +1762,7 @@ pub struct InherentImpl<'tcx> {
     args: Option<ty::GenericArgs<'tcx>>,
     param_env: ParamEnv<'tcx>,
     /// Computed on demand, see [`InherentImpl::items`].
-    items: OnceCell<Vec<AssocItem<'tcx>>>,
+    items: OnceCell<Vec<DefId>>,
 }
 
 impl<'tcx> InherentImpl<'tcx> {
@@ -1777,37 +1781,23 @@ impl<'tcx> InherentImpl<'tcx> {
         .sinto(s)
     }
     /// Associated items, in definition order.
-    pub fn items(&self, s: &impl BaseState<'tcx>) -> &[AssocItem<'tcx>] {
+    pub fn items(&self, s: &impl BaseState<'tcx>) -> &[DefId] {
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id), self.args))
+            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
     }
 }
 
 /// The associated items of the trait or inherent impl that owns `s`, in definition order.
-fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(
-    s: &S,
-    args: Option<ty::GenericArgs<'tcx>>,
-) -> Vec<AssocItem<'tcx>> {
+fn assoc_items_of<'tcx, S: UnderOwnerState<'tcx>>(s: &S) -> Vec<DefId> {
     let tcx = s.base().tcx;
     let def_id = s.owner().real_rust_def_id();
     if tcx.lang_items().destruct_trait() == Some(def_id) {
         // We give a fake `unsafe fn drop_glue(&mut self)` method to `Destruct`.
-        let method = s
-            .owner()
-            .make_derived(DerivedItemKind::DropGlueMethodDef)
-            .full_def_maybe_instantiated(s, args);
-        return vec![method.associated_item().unwrap().clone()];
+        return vec![s.owner().make_derived(DerivedItemKind::DropGlueMethodDef)];
     }
     tcx.associated_items(def_id)
         .in_definition_order()
-        .map(|assoc| {
-            let item_args = args.map(|args| {
-                let item_def_id: DefId = assoc.def_id.sinto(s);
-                let item_identity_args = item_def_id.identity_args(s);
-                item_identity_args.rebase_onto(tcx, def_id, args)
-            });
-            AssocItem::sfrom_instantiated(s, assoc, item_args)
-        })
+        .map(|assoc| assoc.def_id.sinto(s))
         .collect()
 }
 

@@ -275,8 +275,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let this: ContainmentNode = self.item_id.into();
         match def.kind() {
             front::FullDefKind::InherentImpl(i) => {
-                for assoc in i.items(self.frontend_state()) {
-                    self.t_ctx.enqueue_module_item(&assoc.def_id, this);
+                for item_id in i.items(self.frontend_state()) {
+                    self.t_ctx.enqueue_module_item(item_id, this);
                 }
             }
             front::FullDefKind::Mod(m) => {
@@ -906,16 +906,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
         let mut methods: IndexMap<TraitMethodId, _> = IndexMap::new();
 
-        for frontend_item in t.items(self.frontend_state()) {
+        for item_def_id in t.items(self.frontend_state()) {
             // TODO: support methods and consts in mono mode. For now we only keep the synthetic
             // `drop_glue` method.
             if self.monomorphize()
-                && frontend_item.def_id.as_derived()
-                    != Some(&front::DerivedItemKind::DropGlueMethodDef)
+                && item_def_id.as_derived() != Some(&front::DerivedItemKind::DropGlueMethodDef)
             {
                 continue;
             }
-            let item_def_id = &frontend_item.def_id;
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_decl_id, item_def_id)?;
             let item_name = self
@@ -925,6 +923,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the
             // polymorphic item as usual.
             let item_def = self.poly_frontend_def(item_def_id)?;
+            let frontend_item = item_def.associated_item().unwrap();
             let item_src = TransItemSource::polymorphic(item_def_id);
             let attr_info = self.translate_attr_info(&item_def);
 

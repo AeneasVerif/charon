@@ -97,7 +97,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .unwrap()
                     .items(self.frontend_state())
                     .iter()
-                    .any(|assoc| matches!(assoc.kind, front::AssocKind::Fn { .. }));
+                    .any(|item_id| matches!(item_id.kind, front::DefKind::Fn(_)));
                 if has_methods {
                     raise_error!(
                         self,
@@ -289,8 +289,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Method fields.
         if let front::FullDefKind::Trait(t) = poly_trait_def.kind() {
-            for item in t.items(self.frontend_state()) {
-                let item_def_id = &item.def_id;
+            for item_def_id in t.items(self.frontend_state()) {
                 // This is ok because dyn-compatible methods don't have generics.
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
                 if let front::FullDefKind::Fn(f) = poly_item_def.kind()

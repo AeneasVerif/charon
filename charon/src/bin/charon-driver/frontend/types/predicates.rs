@@ -42,36 +42,30 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, GenericPredicate<'tcx>>
     for rustc_trait_elaboration::DynPredicate<'tcx, DefId>
 {
     fn sinto(&self, s: &S) -> GenericPredicate<'tcx> {
-        let tcx = s.base().tcx;
         let pred = &self.predicate;
         if let Some(projection) = pred.clause.as_projection_clause() {
-            let trait_proof = self
-                .projection_trait_proof
-                .expect("projection predicates should have a trait proof")
+            let assoc_item = self
+                .projection_item
+                .as_ref()
+                .expect("projection predicates should have an item reference")
                 .sinto(s);
             let bound_vars = projection.bound_vars().sinto(s);
             let projection = projection.skip_binder();
-            let alias_ty = projection.projection_term.expect_ty();
             let Term::Ty(ty) = projection.term.sinto(s) else {
                 unreachable!()
             };
-            let item = tcx.associated_item(alias_ty_kind_def_id(alias_ty.kind));
             GenericPredicate {
                 id: pred.id.sinto(s),
                 clause: Clause {
                     kind: Binder {
-                        value: ClauseKind::Projection(ProjectionPredicate {
-                            trait_proof,
-                            assoc_item: AssocItem::sfrom(s, &item),
-                            ty,
-                        }),
+                        value: ClauseKind::Projection(ProjectionPredicate { assoc_item, ty }),
                         bound_vars,
                     },
                 },
                 span: pred.span.sinto(s),
             }
         } else {
-            assert!(self.projection_trait_proof.is_none());
+            assert!(self.projection_item.is_none());
             pred.sinto(s)
         }
     }
@@ -156,10 +150,8 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, Term<'tcx>> for ty::Term<'tcx> {
 /// (provided the trait `Foo` has an associated type `S`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ProjectionPredicate<'tcx> {
-    /// The `impl Trait for Ty` in `Ty: Trait<..., Type = U>`.
-    pub trait_proof: TraitProof<'tcx>,
-    /// The `Type` in `Ty: Trait<..., Type = U>`.
-    pub assoc_item: AssocItem<'tcx>,
+    /// The `<Ty as Trait>::Type` in `Ty: Trait<..., Type = U>`.
+    pub assoc_item: ItemRef<'tcx>,
     /// The type `U` in `Ty: Trait<..., Type = U>`.
     pub ty: Ty<'tcx>,
 }
@@ -168,16 +160,16 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<(S, UnitBinder<'tcx>), ProjectionPred
     for ty::ProjectionClause<'tcx>
 {
     fn sinto(&self, s: &(S, UnitBinder<'tcx>)) -> ProjectionPredicate<'tcx> {
-        let tcx = s.base().tcx;
-        let alias_ty = &self.projection_term.expect_ty();
-        let poly_trait_ref = s.1.rebind(alias_ty.trait_ref(tcx));
+        let alias_ty = self.projection_term.expect_ty();
         let Term::Ty(ty) = self.term.sinto(s) else {
             unreachable!()
         };
-        let item = tcx.associated_item(alias_ty_kind_def_id(alias_ty.kind));
         ProjectionPredicate {
-            trait_proof: solve_trait(s, poly_trait_ref),
-            assoc_item: AssocItem::sfrom(s, &item),
+            assoc_item: ItemRef::translate_projection(
+                s,
+                alias_ty_kind_def_id(alias_ty.kind),
+                alias_ty.args,
+            ),
             ty,
         }
     }
