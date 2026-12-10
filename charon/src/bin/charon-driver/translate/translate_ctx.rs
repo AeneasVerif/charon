@@ -55,6 +55,10 @@ impl ItemOrModuleKind {
         })
     }
 
+    pub fn is_translatable(kind: &front::DefKind) -> bool {
+        Self::from_def_kind(kind).is_some()
+    }
+
     pub fn is_fun_decl(&self) -> bool {
         matches!(self, Self::Item(ItemKind::Fun))
     }

@@ -108,7 +108,7 @@ impl<'tcx> TransItemSource<'tcx> {
     }
 
     pub fn is_translatable(def_id: &front::DefId) -> bool {
-        ItemOrModuleKind::from_def_kind(&def_id.kind).is_some()
+        ItemOrModuleKind::is_translatable(&def_id.kind)
     }
 
     pub fn is_for_trait(def_id: &front::DefId) -> bool {
@@ -1269,7 +1269,9 @@ pub fn translate<'tcx>(
                     // match on them. If we ever want to support `--start-from-attribute` for these
                     // (like we do for `#[test]`), this needs changing.
                     let kind: front::DefKind = tcx.def_kind(rust_def_id).sinto(&ctx.frontend_state);
-                    if matches!(kind, front::DefKind::Mod { _extern: false }) {
+                    if matches!(kind, front::DefKind::Mod { _extern: false })
+                        || !ItemOrModuleKind::is_translatable(&kind)
+                    {
                         return;
                     }
                     let attrs = front::rustc_attrs(tcx, rust_def_id, &kind);
