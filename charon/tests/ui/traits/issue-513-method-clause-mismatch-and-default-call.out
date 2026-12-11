@@ -58,7 +58,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*self) with_metadata(read self.metadata)
-    _0 = TraitClause0::fold<'4>[TraitClause1](move _2)
+    _0 = TraitClause0::fold<'6>[TraitClause1](move _2)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_2)
@@ -67,7 +67,7 @@ where
 }
 
 // Full name: test_crate::{impl Trait for ()}::fold
-fn fold<'_0>(self: &'_0 ())
+fn impl_Trait_for_unit::fold<'_0>(self: &'_0 ())
 {
     let mut _0: (); // return
     let self: &'1 (); // arg #1
@@ -90,7 +90,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*self)
-    _0 = fold<'4>(move _2)
+    _0 = impl_Trait_for_unit::fold<'6>(move _2)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_2)
@@ -101,7 +101,7 @@ where
 // Full name: test_crate::{impl Trait for ()}
 impl "impl_Trait_for_unit" Trait for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
-    fn fold<'_0_1, TraitClause0_1: ((): Copy)> = fold<'_0_1>
+    fn fold<'_0_1, TraitClause0_1: ((): Copy)> = impl_Trait_for_unit::fold<'_0_1>
     fn method<'_0_1, TraitClause0_1: ((): Copy)> = impl_Trait_for_unit::method<'_0_1>[TraitClause0_1]
     vtable: lazy
 }

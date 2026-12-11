@@ -248,7 +248,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*_1)._0
-    _0._0 = TraitClause1::clone<'5>(move _2)
+    _0._0 = TraitClause1::clone<'7>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -345,7 +345,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = &(*_1)._0
-    _0 = TraitClause1::clone<'5>(move _3)
+    _0 = TraitClause1::clone<'7>(move _3)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue

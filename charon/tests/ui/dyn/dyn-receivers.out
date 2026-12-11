@@ -415,7 +415,7 @@ pub fn call_pin_mut<'_0>(x: Pin<&'_0 mut (dyn T + '_0)>[{built_in impl Sized for
     _2 = move x
     storage_live(_3)
     _3 = vtable_lookup<method_by_pin_mut>(read _2.pointer.metadata)
-    _0 = (read _3)<'42>(move _2)
+    _0 = (read _3)<'44>(move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
     return

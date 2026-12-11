@@ -167,10 +167,10 @@ fn main()
     let mut _15: *const (); // anonymous local
     let mut _16: fn(&'26 (dyn Trait<Item = u32> + '27)); // anonymous local
     let mut _17: &'30 i32; // anonymous local
-    let mut _18: &'41 usize; // anonymous local
-    let mut _19: &'52 i32; // anonymous local
+    let mut _18: &'43 usize; // anonymous local
+    let mut _19: &'56 i32; // anonymous local
     let mut _20: i32; // anonymous local
-    let mut _21: &'53 usize; // anonymous local
+    let mut _21: &'57 usize; // anonymous local
     let mut _22: usize; // anonymous local
 
     storage_live(_17)
@@ -231,7 +231,7 @@ fn main()
     _11 = move _18
     _8 = &(*_11)
     _7 = &(*_8)
-    b = unsize_cast<&'42 (dyn Trait<Item = u32> + '43), &impl_Trait_for_usize::{vtable}>(move _7)
+    b = unsize_cast<&'44 (dyn Trait<Item = u32> + '45), &impl_Trait_for_usize::{vtable}>(move _7)
     storage_dead(_7)
     fake_read(b)
     storage_dead(_8)

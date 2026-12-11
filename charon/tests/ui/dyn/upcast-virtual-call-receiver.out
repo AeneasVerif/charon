@@ -87,7 +87,7 @@ fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
     _2 = &(*x) with_metadata(read x.metadata)
     storage_live(_3)
     _3 = vtable_lookup<method_method>(read _2.metadata)
-    _0 = (read _3)<'14>(move _2)
+    _0 = (read _3)<'16>(move _2)
     ↳⚡ storage_dead(x)
         storage_dead(_3)
         unwind_continue

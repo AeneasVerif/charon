@@ -511,7 +511,7 @@ fn main()
     _6 = &(*boo) with_metadata(read boo.metadata)
     storage_live(_7)
     _7 = (const 42i32,)
-    _5 = Fn<(dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '21), (i32,)>::call<'25>(move _6, move _7)
+    _5 = Fn<(dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '22), (i32,)>::call<'27>(move _6, move _7)
     ↳⚡ unwind_continue
     storage_dead(_7)
     storage_dead(_6)

@@ -147,7 +147,7 @@ pub fn main()
     let mut _7: *const (); // anonymous local
     let mut _8: fn(&'12 (dyn Trait + '13)) -> i32; // anonymous local
     let mut _9: &'15 Struct; // anonymous local
-    let mut _10: &'26 Struct; // anonymous local
+    let mut _10: &'28 Struct; // anonymous local
     let mut _11: Struct; // anonymous local
 
     storage_live(_9)

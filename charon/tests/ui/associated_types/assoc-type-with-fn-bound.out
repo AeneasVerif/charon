@@ -75,7 +75,7 @@ pub trait Trait<Self, Self_Foo>
 }
 
 // Full name: test_crate::{impl Trait<F> for F}::call
-pub fn call<'_0, F>(self: &'_0 F)
+pub fn impl_Trait_for_T::call<'_0, F>(self: &'_0 F)
 where
     TraitClause0: (F: Fn<(), ()>),
     TraitClause1: (F: Sized),
@@ -91,7 +91,7 @@ where
     _2 = &(*self)
     storage_live(_3)
     _3 = ()
-    _0 = TraitClause0::call<'4>(move _2, move _3)
+    _0 = TraitClause0::call<'6>(move _2, move _3)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_3)
@@ -109,7 +109,7 @@ where
     proof ImpliedClause0: (F: MetaSized) = TraitClause0::ImpliedClause0
     proof ImpliedClause1: (F: Sized) = TraitClause1
     proof ImpliedClause2: (F: Fn<(), ()>) = TraitClause0
-    fn call<'_0_1> = call<'_0_1, F>[TraitClause0, TraitClause1]
+    fn call<'_0_1> = impl_Trait_for_T::call<'_0_1, F>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 

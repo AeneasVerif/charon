@@ -351,14 +351,14 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &x
-    _0 = TraitClause1::get_bool<'3>(move _2)
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'4>] x
+    _0 = TraitClause1::get_bool<'5>(move _2)
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'5>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'7>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -1136,7 +1136,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x)
-    _0 = TraitClause1::ImpliedClause1::get_name<'4>(move _2)
+    _0 = TraitClause1::ImpliedClause1::get_name<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -1158,7 +1158,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x)
-    _0 = TraitClause1::ImpliedClause1::get_w<'4>(move _2)
+    _0 = TraitClause1::ImpliedClause1::get_w<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -1365,7 +1365,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x)
-    _0 = TraitClause1::get_w<'4>(move _2)
+    _0 = TraitClause1::get_w<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

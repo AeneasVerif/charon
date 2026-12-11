@@ -209,15 +209,15 @@ where
     _2 = &f
     storage_live(_3)
     _3 = (const 0u32, const true)
-    _0 = TraitClause1::call<'3>(move _2, move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for T0}::drop_glue<'4>] f
+    _0 = TraitClause1::call<'5>(move _2, move _3)
+    ↳⚡ conditional_drop[{built_in impl Destruct for T0}::drop_glue<'6>] f
         ↳⚡ storage_dead(f)
             unwind_terminate(in_cleanup)
         storage_dead(f)
         unwind_continue
     storage_dead(_3)
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for T0}::drop_glue<'5>] f
+    conditional_drop[{built_in impl Destruct for T0}::drop_glue<'7>] f
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(f)
@@ -230,7 +230,7 @@ struct {closure}<'_0> {
 }
 
 // Full name: test_crate::use_closure::{impl Fn<(u32, bool)> for {closure}<'_0>}::call
-extern "rust-call" fn call<'_0, '_1>(_1: &'_1 {closure}<'_0>, tupled_args: (u32, bool)) -> u32
+extern "rust-call" fn impl_Fn_unit_for_closure::call<'_0, '_1>(_1: &'_1 {closure}<'_0>, tupled_args: (u32, bool)) -> u32
 where
     Outlives0: ('_0: '_1),
 {
@@ -280,7 +280,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = &(*state)
-    _0 = call<'_0, '2>(move _3, move args)
+    _0 = impl_Fn_unit_for_closure::call<'_0, '2>(move _3, move args)
     ↳⚡ storage_dead(_3)
         storage_dead(args)
         storage_dead(state)
@@ -340,7 +340,7 @@ impl<'_0> "impl_Fn_unit_for_closure" Fn<(u32, bool)> for {closure}<'_0> {
     proof ImpliedClause1: ({closure}<'_0>: FnMut<(u32, bool)>) = impl_FnMut_unit_for_closure<'_0>
     proof ImpliedClause2: ((u32, bool): Sized) = {built_in impl Sized for (u32, bool)}
     proof ImpliedClause3: ((u32, bool): Tuple) = {built_in impl Tuple for (u32, bool)}
-    fn call<'_0_1> = call<'_0, '_0_1>
+    fn call<'_0_1> = impl_Fn_unit_for_closure::call<'_0, '_0_1>
     vtable: lazy
 }
 

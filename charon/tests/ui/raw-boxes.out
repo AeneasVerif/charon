@@ -756,7 +756,7 @@ where
     _6 = &(*self) with_metadata(read self.metadata)
     storage_live(_7)
     _7 = copy layout
-    _5 = TraitClause0::allocate<'4>(move _6, move _7)
+    _5 = TraitClause0::allocate<'6>(move _6, move _7)
     ↳⚡ unwind_continue
     storage_dead(_7)
     storage_dead(_6)
@@ -1105,7 +1105,7 @@ where
     let mut _32: NonNull<u8>; // anonymous local
     let mut _33: Layout; // anonymous local
     let mut _34: NonNull<[u8]>; // anonymous local
-    let mut _35: &'23 str; // anonymous local
+    let mut _35: &'25 str; // anonymous local
 
     storage_live(_0)
     storage_live(_18)
@@ -1134,9 +1134,9 @@ where
             storage_live(_12)
             storage_live(_35)
             _35 = &core::alloc::Allocator::grow::{promoted_const} with_metadata(const 72usize)
-            _12 = from_str<'20>(move _35)
+            _12 = from_str<'22>(move _35)
             ↳⚡ unwind_continue
-            _11 = panic_fmt<'27>(move _12)
+            _11 = panic_fmt<'29>(move _12)
             ↳⚡ unwind_continue
         }
         storage_dead(_9)
@@ -1152,7 +1152,7 @@ where
     _16 = &(*self) with_metadata(read self.metadata)
     storage_live(_17)
     _17 = copy new_layout
-    _15 = TraitClause0::allocate<'18>(move _16, move _17)
+    _15 = TraitClause0::allocate<'20>(move _16, move _17)
     ↳⚡ unwind_continue
     storage_dead(_17)
     storage_dead(_16)
@@ -1204,7 +1204,7 @@ where
     storage_live(_28)
     storage_live(_29)
     _29 = &old_layout
-    _28 = size<'30>(move _29)
+    _28 = size<'32>(move _29)
     ↳⚡ unwind_continue
     storage_dead(_29)
     _22 = core::ptr::copy_nonoverlapping<u8>[{built_in impl Sized for u8}](move _23, move _26, move _28)
@@ -1220,7 +1220,7 @@ where
     _32 = copy ptr
     storage_live(_33)
     _33 = copy old_layout
-    _30 = TraitClause0::deallocate<'32>(move _31, move _32, move _33)
+    _30 = TraitClause0::deallocate<'36>(move _31, move _32, move _33)
     ↳⚡ unwind_continue
     storage_dead(_33)
     storage_dead(_32)
@@ -1277,7 +1277,7 @@ where
     let mut _32: NonNull<u8>; // anonymous local
     let mut _33: Layout; // anonymous local
     let mut _34: NonNull<[u8]>; // anonymous local
-    let mut _35: &'23 str; // anonymous local
+    let mut _35: &'25 str; // anonymous local
 
     storage_live(_0)
     storage_live(_18)
@@ -1306,9 +1306,9 @@ where
             storage_live(_12)
             storage_live(_35)
             _35 = &core::alloc::Allocator::grow_zeroed::{promoted_const} with_metadata(const 72usize)
-            _12 = from_str<'20>(move _35)
+            _12 = from_str<'22>(move _35)
             ↳⚡ unwind_continue
-            _11 = panic_fmt<'27>(move _12)
+            _11 = panic_fmt<'29>(move _12)
             ↳⚡ unwind_continue
         }
         storage_dead(_9)
@@ -1324,7 +1324,7 @@ where
     _16 = &(*self) with_metadata(read self.metadata)
     storage_live(_17)
     _17 = copy new_layout
-    _15 = TraitClause0::allocate_zeroed<'18>(move _16, move _17)
+    _15 = TraitClause0::allocate_zeroed<'20>(move _16, move _17)
     ↳⚡ unwind_continue
     storage_dead(_17)
     storage_dead(_16)
@@ -1376,7 +1376,7 @@ where
     storage_live(_28)
     storage_live(_29)
     _29 = &old_layout
-    _28 = size<'30>(move _29)
+    _28 = size<'32>(move _29)
     ↳⚡ unwind_continue
     storage_dead(_29)
     _22 = core::ptr::copy_nonoverlapping<u8>[{built_in impl Sized for u8}](move _23, move _26, move _28)
@@ -1392,7 +1392,7 @@ where
     _32 = copy ptr
     storage_live(_33)
     _33 = copy old_layout
-    _30 = TraitClause0::deallocate<'32>(move _31, move _32, move _33)
+    _30 = TraitClause0::deallocate<'36>(move _31, move _32, move _33)
     ↳⚡ unwind_continue
     storage_dead(_33)
     storage_dead(_32)
@@ -1449,7 +1449,7 @@ where
     let mut _32: NonNull<u8>; // anonymous local
     let mut _33: Layout; // anonymous local
     let mut _34: NonNull<[u8]>; // anonymous local
-    let mut _35: &'23 str; // anonymous local
+    let mut _35: &'25 str; // anonymous local
 
     storage_live(_0)
     storage_live(_18)
@@ -1478,9 +1478,9 @@ where
             storage_live(_12)
             storage_live(_35)
             _35 = &core::alloc::Allocator::shrink::{promoted_const} with_metadata(const 72usize)
-            _12 = from_str<'20>(move _35)
+            _12 = from_str<'22>(move _35)
             ↳⚡ unwind_continue
-            _11 = panic_fmt<'27>(move _12)
+            _11 = panic_fmt<'29>(move _12)
             ↳⚡ unwind_continue
         }
         storage_dead(_9)
@@ -1496,7 +1496,7 @@ where
     _16 = &(*self) with_metadata(read self.metadata)
     storage_live(_17)
     _17 = copy new_layout
-    _15 = TraitClause0::allocate<'18>(move _16, move _17)
+    _15 = TraitClause0::allocate<'20>(move _16, move _17)
     ↳⚡ unwind_continue
     storage_dead(_17)
     storage_dead(_16)
@@ -1548,7 +1548,7 @@ where
     storage_live(_28)
     storage_live(_29)
     _29 = &new_layout
-    _28 = size<'30>(move _29)
+    _28 = size<'32>(move _29)
     ↳⚡ unwind_continue
     storage_dead(_29)
     _22 = core::ptr::copy_nonoverlapping<u8>[{built_in impl Sized for u8}](move _23, move _26, move _28)
@@ -1564,7 +1564,7 @@ where
     _32 = copy ptr
     storage_live(_33)
     _33 = copy old_layout
-    _30 = TraitClause0::deallocate<'32>(move _31, move _32, move _33)
+    _30 = TraitClause0::deallocate<'36>(move _31, move _32, move _33)
     ↳⚡ unwind_continue
     storage_dead(_33)
     storage_dead(_32)
@@ -2105,7 +2105,7 @@ where
     storage_dead(_13)
     storage_live(_15)
     _15 = copy layout
-    _10 = TraitClause2::deallocate<'11>(move _11, move _12, move _15)
+    _10 = TraitClause2::deallocate<'13>(move _11, move _12, move _15)
     ↳⚡ unwind_continue
     storage_dead(_15)
     storage_dead(_12)
@@ -2216,7 +2216,7 @@ fn box_new_uninit(layout: Layout) -> *mut u8
         _8 = &(*_15) with_metadata(read _15.metadata)
         storage_live(_9)
         _9 = copy layout
-        _7 = allocate<'18>(move _8, move _9)
+        _7 = impl_Allocator_for_Global::allocate<'18>(move _8, move _9)
         ↳⚡ unwind_continue
         storage_dead(_9)
         storage_dead(_8)

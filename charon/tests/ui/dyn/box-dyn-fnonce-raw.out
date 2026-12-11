@@ -242,7 +242,7 @@ pub struct Global {}
 
 // Full name: alloc::alloc::{impl Allocator for Global}::deallocate
 #[track_caller]
-pub unsafe fn deallocate<'_0>(_1: &'_0 Global, _2: NonNull<u8>, _3: Layout)
+pub unsafe fn impl_Allocator_for_Global::deallocate<'_0>(_1: &'_0 Global, _2: NonNull<u8>, _3: Layout)
 = <opaque>
 
 // Full name: alloc::alloc::{impl Allocator for Global}::allocate
@@ -254,7 +254,7 @@ pub fn allocate<'_0>(_1: &'_0 Global, _2: Layout) -> Result<NonNull<[u8]>, Alloc
 unsafe impl "impl_Allocator_for_Global" Allocator for Global {
     proof ImpliedClause0: (Global: MetaSized) = {built_in impl MetaSized for Global}
     fn allocate<'_0_1> = allocate<'_0_1>
-    fn deallocate<'_0_1> = deallocate<'_0_1>
+    fn deallocate<'_0_1> = impl_Allocator_for_Global::deallocate<'_0_1>
     vtable: lazy
 }
 
@@ -433,7 +433,7 @@ where
     storage_dead(_13)
     storage_live(_15)
     _15 = copy layout
-    _10 = TraitClause2::deallocate<'11>(move _11, move _12, move _15)
+    _10 = TraitClause2::deallocate<'13>(move _11, move _12, move _15)
     ↳⚡ unwind_continue
     storage_dead(_15)
     storage_dead(_12)
@@ -638,7 +638,7 @@ where
 }
 
 // Full name: alloc::boxed::{impl FnOnce<Args> for Box<F, A>[TraitClause1, TraitClause2, TraitClause5]}::call_once
-pub extern "rust-call" fn call_once<Args, F, A>(self: Box<F, A>[TraitClause1, TraitClause2, TraitClause5], args: Args) -> TraitClause4::Output
+pub extern "rust-call" fn impl_FnOnce_for_Box::call_once<Args, F, A>(self: Box<F, A>[TraitClause1, TraitClause2, TraitClause5], args: Args) -> TraitClause4::Output
 where
     TraitClause0: (Args: Sized),
     TraitClause1: (F: MetaSized),
@@ -712,7 +712,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<*mut Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(move _1)
-    _0 = call_once<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5](move (*_3), move _2)
+    _0 = impl_FnOnce_for_Box::call_once<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5](move (*_3), move _2)
     ↳⚡ unwind_continue
     return
 }
@@ -768,7 +768,7 @@ where
     proof ImpliedClause2: (Args: Tuple) = TraitClause3
     proof ImpliedClause3: (TraitClause4::Output: Sized) = TraitClause4::ImpliedClause3
     type Output = TraitClause4::Output
-    fn call_once = call_once<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]
+    fn call_once = impl_FnOnce_for_Box::call_once<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]
     vtable: impl_FnOnce_for_Box::{vtable}<Args, F, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5]
 }
 

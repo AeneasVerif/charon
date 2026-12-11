@@ -31,7 +31,7 @@ trait Foo<Self>
 struct Bar {}
 
 // Full name: test_crate::{impl Foo for Bar}::foo
-fn foo<'_0>(self: &'_0 Bar)
+fn impl_Foo_for_Bar::foo<'_0>(self: &'_0 Bar)
 {
     let mut _0: (); // return
     let self: &'1 Bar; // arg #1
@@ -55,7 +55,7 @@ fn {vtable_method}<'_0>(_1: &'_0 (dyn Foo))
         storage_live(_0);
         storage_live(_2);
         _2 = concretize<&'_0 Bar>(move _1);
-        _0 = foo<'_0>(move _2) -> bb1 (unwind: bb2);
+        _0 = impl_Foo_for_Bar::foo<'_0>(move _2) -> bb1 (unwind: bb2);
     }
 
     bb1: {

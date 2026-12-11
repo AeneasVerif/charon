@@ -33,14 +33,14 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &(*self) with_metadata(read self.metadata)
-    _2 = TraitClause0::required<'5>(move _3)
+    _2 = TraitClause0::required<'7>(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*self) with_metadata(read self.metadata)
-    _4 = TraitClause0::provided2<'7>(move _5)
+    _4 = TraitClause0::provided2<'11>(move _5)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_4)
@@ -65,14 +65,14 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &(*self) with_metadata(read self.metadata)
-    _2 = TraitClause0::required<'5>(move _3)
+    _2 = TraitClause0::required<'7>(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*self) with_metadata(read self.metadata)
-    _4 = TraitClause0::provided1<'7>(move _5)
+    _4 = TraitClause0::provided1<'11>(move _5)
     ↳⚡ unwind_continue
     storage_dead(_5)
     storage_dead(_4)

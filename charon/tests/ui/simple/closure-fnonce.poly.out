@@ -108,7 +108,7 @@ struct {closure} {
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u8,)> for {closure}}::call_once
-extern "rust-call" fn call_once(_1: {closure}, tupled_args: (u8,)) -> u8
+extern "rust-call" fn impl_FnOnce_tuple_for_closure::call_once(_1: {closure}, tupled_args: (u8,)) -> u8
 {
     let mut _0: u8; // return
     let mut _1: {closure}; // arg #1
@@ -153,7 +153,7 @@ impl "impl_FnOnce_tuple_for_closure" FnOnce<(u8,)> for {closure} {
     proof ImpliedClause2: ((u8,): Tuple) = {built_in impl Tuple for (u8,)}
     proof ImpliedClause3: (u8: Sized) = {built_in impl Sized for u8}
     type Output = u8
-    fn call_once = call_once
+    fn call_once = impl_FnOnce_tuple_for_closure::call_once
     vtable: lazy
 }
 

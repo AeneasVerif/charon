@@ -1004,53 +1004,28 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         })
     }
 
-    /// Translate a reference to a trait method declaration without registering the declaration as
-    /// a `FunDecl`. `TraitDecl.methods` contains the declaration signature and metadata; only
-    /// default implementations give rise to a real function item.
-    fn translate_method_decl_fn_ptr(
+    /// Translate a function reference.
+    #[tracing::instrument(skip(self, span))]
+    pub(crate) fn translate_bound_fn_ptr_maybe_enqueue(
         &mut self,
         span: Span,
         item: &front::ItemRef<'tcx>,
-    ) -> Result<Option<RegionBinder<FnPtr>>, Error> {
-        let Some(in_trait) = &item.in_trait else {
-            return Ok(None);
-        };
+        mut enqueue: bool,
+    ) -> Result<RegionBinder<FnPtr>, Error> {
         let def = self.frontend_def(item)?;
         let front::FullDefKind::Fn(f) = def.kind() else {
-            return Ok(None);
+            unreachable!("expected {:?} to be a function", item.def_id)
         };
-        let Some(assoc) = f.as_associated_item() else {
-            return Ok(None);
-        };
-        if !matches!(assoc.container(), front::AssocItemContainer::TraitContainer) {
-            return Ok(None);
+
+        if item.in_trait.is_some()
+            && let Some(assoc) = f.as_associated_item()
+            && matches!(assoc.container(), front::AssocItemContainer::TraitContainer)
+        {
+            enqueue = false;
         }
-
-        let trait_ref = self.translate_trait_proof(span, in_trait)?.erase();
-        let generics = self.translate_generic_args(span, item)?;
-        let late_bound = f.param_env().late_bound.as_ref().unwrap();
-        self.translate_region_binder(span, &late_bound.binder, |ctx, _| {
-            let method_id = ctx.translate_trait_method_id(trait_ref.trait_id(), &item.def_id)?;
-            let fn_kind = FnPtrKind::Trait(trait_ref.move_under_binder(), method_id);
-            let generics = generics.move_under_binder();
-            let generics = generics.concat(&ctx.innermost_binder().params.identity_args());
-            Ok(FnPtr::new(fn_kind, generics))
-        })
-        .map(Some)
-    }
-
-    /// Translate a function reference, leaving its late-bound regions erased. Prefer the
-    /// `translate_bound_fn_ptr*` methods whenever sensible.
-    #[tracing::instrument(skip(self, span))]
-    pub(crate) fn translate_unbound_fn_ptr_maybe_enqueue(
-        &mut self,
-        span: Span,
-        item: &front::ItemRef<'tcx>,
-        enqueue: bool,
-    ) -> Result<FnPtr, Error> {
         let fun_item: DeclRef<ItemId> = self.translate_item_maybe_enqueue(span, item, enqueue)?;
         let fun_item: DeclRef<FunDeclId> = fun_item.try_convert_id().unwrap();
-        let fun_id = match fun_item.trait_ref {
+        let fn_kind = match fun_item.trait_ref {
             // Direct function call
             None => FnPtrKind::Fun(fun_item.id),
             // Trait method
@@ -1060,31 +1035,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 FnPtrKind::Trait(trait_ref, method_id)
             }
         };
-        Ok(FnPtr::new(fun_id, fun_item.generics))
-    }
+        let fn_ptr = FnPtr::new(fn_kind, fun_item.generics);
 
-    #[tracing::instrument(skip(self, span))]
-    pub(crate) fn translate_bound_fn_ptr_maybe_enqueue(
-        &mut self,
-        span: Span,
-        item: &front::ItemRef<'tcx>,
-        enqueue: bool,
-    ) -> Result<RegionBinder<FnPtr>, Error> {
-        if let Some(fn_ptr) = self.translate_method_decl_fn_ptr(span, item)? {
-            return Ok(fn_ptr);
-        }
-        let fn_ptr = self.translate_unbound_fn_ptr_maybe_enqueue(span, item, enqueue)?;
-
-        let def = self.frontend_def(item)?;
-        // The late-bound lifetimes of closures are treated separately.
-        let late_bound = if let Some(param_env) = def.param_env()
-            && let Some(late_bound) = &param_env.late_bound
-            && !matches!(def.kind(), front::FullDefKind::Closure(_))
-        {
-            &late_bound.binder
-        } else {
-            &front::Binder::empty()
-        };
+        let late_bound = &f.param_env().late_bound.as_ref().unwrap().binder;
         self.translate_region_binder(span, late_bound, |ctx, _| {
             let mut fn_ptr = fn_ptr.move_under_binder();
             // The last n regions are the late-bound ones and were provided as erased regions by
