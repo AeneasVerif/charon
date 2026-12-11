@@ -324,27 +324,22 @@ pub trait AstVisitable: Any {
             type Break = Ordering;
         }
         impl StableCmp<'_> {
-            fn cmp_ids(
-                &self,
-                left: impl Into<ItemId>,
-                right: impl Into<ItemId>,
-            ) -> ControlFlow<Ordering> {
-                let (left, right) = (left.into(), right.into());
+            fn cmp_items(&self, left: ItemId, right: ItemId) -> ControlFlow<Ordering> {
                 if left == right {
                     return Continue(());
                 }
-                let ord = match (self.0.get_item(left), self.0.get_item(right)) {
+                Ordering::from_ordering(match (self.0.get_item(left), self.0.get_item(right)) {
                     (Some(l), Some(r)) => l.cmp_stable(&r, self.0),
                     (l, r) => l.is_some().cmp(&r.is_some()),
-                };
-                // Fall back to the ids if the items are indistinguishable or both missing.
-                Break(ord.then(left.cmp(&right)))
+                })
             }
         }
         macro_rules! visit_id {
             ($fn:ident -> $ty:ty) => {
                 fn $fn(&mut self, l: &$ty, r: &$ty) -> ControlFlow<Self::Break> {
-                    self.cmp_ids(*l, *r)
+                    self.cmp_items((*l).into(), (*r).into())?;
+                    // Fall back to the ids if the items are indistinguishable or both missing.
+                    self.visit_inner(l, r)
                 }
             };
         }
