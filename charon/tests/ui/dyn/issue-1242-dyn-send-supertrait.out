@@ -14,12 +14,15 @@ opaque type core::marker::MetaSized::{vtable}
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
+opaque type core::marker::Destruct::{vtable}
+
 struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static core::marker::Send::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Trait
@@ -44,7 +47,7 @@ fn foo<'_0>(x: &'_0 (dyn Trait + '_0)) -> &'_0 (dyn Send + '_0)
     storage_live(_3)
     storage_live(_4)
     _4 = &(*x) with_metadata(read x.metadata)
-    _3 = unsize_cast<&'17 (dyn Send + '18),  at [4]>(move _4)
+    _3 = unsize_cast<&'17 (dyn Send + '18),  at [5]>(move _4)
     storage_dead(_4)
     _2 = &(*_3) with_metadata(read _3.metadata)
     _0 = unsize_cast<&'20 (dyn Send + '21),  at []>(move _2)

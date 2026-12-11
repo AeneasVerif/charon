@@ -834,6 +834,13 @@ pub fn assoc_tys_for_trait<'tcx>(
     ret
 }
 
+/// Whether this trait gets a vtable. This differs from rustc's dyn-compatibility in that we define
+/// a "root" vtable that all vtables point to. We associate that vtable to `Destruct`, which rustc
+/// doesn't consider dyn compatible.
+pub fn trait_has_vtable(tcx: ty::TyCtxt<'_>, def_id: RDefId) -> bool {
+    tcx.is_dyn_compatible(def_id) || tcx.is_lang_item(def_id, rustc_attr_ir::LangItem::Destruct)
+}
+
 /// Generates a `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` type for the given trait ref.
 pub fn dyn_self_ty<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
@@ -841,7 +848,7 @@ pub fn dyn_self_ty<'tcx>(
     tref: ty::TraitRef<'tcx>,
 ) -> Option<ty::Ty<'tcx>> {
     let re_erased = tcx.lifetimes.re_erased;
-    if !tcx.is_dyn_compatible(tref.def_id) {
+    if !trait_has_vtable(tcx, tref.def_id) {
         return None;
     }
 

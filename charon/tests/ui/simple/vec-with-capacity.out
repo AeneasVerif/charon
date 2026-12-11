@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -201,7 +201,7 @@ where
     TraitClause0: (T: Sized),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_slice::drop_glue<'_0_1, T>[TraitClause0]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: alloc::vec::{Vec<T>[TraitClause0, TraitClause1]}::as_mut_ptr

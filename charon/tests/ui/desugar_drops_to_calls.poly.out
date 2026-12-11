@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::ops::drop::Drop
@@ -372,7 +372,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
 // Full name: test_crate::Point::{impl Destruct for Point}
 impl "impl_Destruct_for_Point" Destruct for Point {
     fn drop_glue<'_0_1> = impl_Destruct_for_Point::drop_glue<'_0_1>
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::{impl Drop for Point}

@@ -657,12 +657,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             {
                 // Use the `dyn Trait` type as self type so that assoc types projections on it can
                 // be normalized.
-                let principal = predicates
-                    .principal()
-                    .expect("expected a principal trait for vtable metadata")
-                    .with_self_ty(tcx, rustc_dyn_ty);
-                let principal = self.catch_sinto(span, &principal)?;
-                let vtable = self.translate_region_binder(span, &principal, |ctx, tref| {
+                let tref = match predicates.principal() {
+                    Some(principal) => principal.with_self_ty(tcx, rustc_dyn_ty),
+                    // `dyn` types without principal (e.g. `dyn Send`) use the root vtable.
+                    None => ty::Binder::dummy(self.destruct_tref(rustc_dyn_ty)),
+                };
+                let tref = self.catch_sinto(span, &tref)?;
+                let vtable = self.translate_region_binder(span, &tref, |ctx, tref| {
                     ctx.translate_vtable_struct_ref(span, tref)
                 })?;
                 let vtable = self.erase_region_binder(vtable);

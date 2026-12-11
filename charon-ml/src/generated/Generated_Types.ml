@@ -1840,6 +1840,10 @@ and v_table_field =
   | VTableDrop
   | VTableMethod of trait_method_id * field_id list
   | VTableSuperTrait of trait_clause_id
+  | VTableRoot
+      (** Every non-root vtable has a "root" vtable, shared by marker traits,
+          which is [Destruct]'s vtable (since all [dyn] types have drop glue).
+      *)
 
 and variant = {
   id : variant_id;

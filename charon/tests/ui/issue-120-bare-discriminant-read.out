@@ -55,7 +55,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::option::Option
@@ -70,7 +70,7 @@ where
 }
 
 // Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0])
+unsafe fn impl_Destruct_for_Option::drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -379,7 +379,7 @@ where
     _4 = &opt
     _3 = &(*_4)
     _2 = discriminant_value<'6, T>[TraitClause0](move _3)
-    ↳⚡ drop[drop_glue<'7, T>[TraitClause0]] opt
+    ↳⚡ drop[impl_Destruct_for_Option::drop_glue<'7, T>[TraitClause0]] opt
         ↳⚡ storage_dead(opt)
             unwind_terminate(in_cleanup)
         storage_dead(opt)
@@ -388,7 +388,7 @@ where
     _0 = move _2 != const 0isize
     storage_dead(_2)
     storage_dead(_4)
-    drop[drop_glue<'8, T>[TraitClause0]] opt
+    drop[impl_Destruct_for_Option::drop_glue<'8, T>[TraitClause0]] opt
     ↳⚡ storage_dead(opt)
         unwind_continue
     storage_dead(opt)
@@ -412,7 +412,7 @@ where
             _0 = const 1isize
         },
     }
-    drop[drop_glue<'0, T>[TraitClause0]] opt
+    drop[impl_Destruct_for_Option::drop_glue<'0, T>[TraitClause0]] opt
     ↳⚡ storage_dead(opt)
         unwind_continue
     storage_dead(opt)

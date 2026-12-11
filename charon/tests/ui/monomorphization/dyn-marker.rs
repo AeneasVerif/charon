@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--monomorphize --include=core::marker::Destruct
 struct F<T: ?Sized> {
     a: u8,

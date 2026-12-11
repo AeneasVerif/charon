@@ -49,7 +49,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::Destruct::<&_ mut _>
@@ -57,7 +57,7 @@ pub trait Destruct<Self>
 pub trait Destruct::<&_ mut _><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::option::Option
@@ -73,7 +73,7 @@ pub enum Option<T> {
 pub trait Destruct::<Option<&_ mut _>><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (Option<&'_0 mut T0>: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup

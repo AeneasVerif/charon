@@ -7,6 +7,8 @@ opaque type core::marker::MetaSized::{vtable}
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
+opaque type core::marker::Destruct::{vtable}
+
 struct () {}
 
 // Full name: test_crate::Base
@@ -21,6 +23,7 @@ struct test_crate::Base::{vtable} {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Base)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Alias
@@ -37,6 +40,7 @@ struct test_crate::Alias::{vtable} {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static test_crate::Base::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Sub
@@ -53,6 +57,7 @@ struct test_crate::Sub::{vtable} {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static test_crate::Alias::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::needs_alias

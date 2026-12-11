@@ -42,6 +42,11 @@ impl "impl_Clone_for_i32" Clone for i32 {
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 // Full name: test_crate::Modifiable
 trait Modifiable<Self, T>
 {
@@ -57,6 +62,7 @@ struct test_crate::Modifiable::{vtable}<T> {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Modifiable<T>)),
     method_modify: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T>), &'_1_1 T) -> T,
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}::modify
@@ -142,7 +148,7 @@ vtable impl_Modifiable_for_i32::{vtable}<T>: test_crate::Modifiable::{vtable}<T>
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
- = test_crate::Modifiable::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32> }
+ = test_crate::Modifiable::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0, TraitClause1]), method_modify: fnptr({vtable_method}<'_, '_, T>[TraitClause0, TraitClause1]), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}
 impl<T> "impl_Modifiable_for_i32" Modifiable<T> for i32

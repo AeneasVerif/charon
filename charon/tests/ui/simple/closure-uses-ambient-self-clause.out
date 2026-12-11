@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -34,7 +34,7 @@ struct (_,)<A> {
 }
 
 // Full name: (_,)::{impl Destruct for (A,)}::drop_glue
-unsafe fn drop_glue<'_0, A>(_1: &'_0 mut (A,))
+unsafe fn impl_Destruct_for_tuple::drop_glue<'_0, A>(_1: &'_0 mut (A,))
 where
     Outlives0: (A: '_0),
 {
@@ -123,7 +123,7 @@ where
     _4 = move i
     _3 = (move _4,)
     _0 = call<'7, Self>[TraitClause0](move _2, move _3)
-    ↳⚡ conditional_drop[drop_glue<'8, TraitClause0::Item>] _3
+    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue<'8, TraitClause0::Item>] _3
         ↳⚡ storage_dead(_5)
             storage_dead(i)
             storage_dead(_8)

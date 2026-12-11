@@ -2807,6 +2807,7 @@ impl Pretty for VTableField {
             VTableField::Drop => pretty! { "drop" },
             VTableField::Method(id, _) => pretty! { "method_", id },
             VTableField::SuperTrait(id) => pretty! { "super_trait_", id },
+            VTableField::Root => pretty! { "root" },
         }
     }
 }
