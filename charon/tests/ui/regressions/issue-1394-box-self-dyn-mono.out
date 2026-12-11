@@ -60,7 +60,7 @@ trait Trait<Self>
 }
 
 // Full name: test_crate::{impl Trait for S}::method
-fn method(self: Box::<S>)
+fn impl_Trait_for_S::method(self: Box::<S>)
 {
     let mut _0: (); // return
     let self: Box::<S>; // arg #1
@@ -84,7 +84,7 @@ fn {vtable_method}(_1: Box::<(dyn Trait)>)
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<Box::<S>>(move _1)
-    _0 = method(move _2)
+    _0 = impl_Trait_for_S::method(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue

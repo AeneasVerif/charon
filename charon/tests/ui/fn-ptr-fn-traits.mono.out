@@ -178,7 +178,7 @@ unsafe fn {impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32
 }
 
 // Full name: {impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::<u32, u32>
-extern "rust-call" fn call_mut::<u32, u32><'_0>(_1: &'_0 mut fn(u32) -> u32, _2: (u32,)) -> u32
+extern "rust-call" fn {impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::<u32, u32><'_0>(_1: &'_0 mut fn(u32) -> u32, _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let _1: &'1 mut fn(u32) -> u32; // arg #1
@@ -205,7 +205,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::{vtable
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_0 mut fn(u32) -> u32>(move _1)
-    _0 = call_mut::<u32, u32><'_0>(move _3, move _2)
+    _0 = {impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::<u32, u32><'_0>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -245,7 +245,7 @@ unsafe fn {impl Fn<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'
 }
 
 // Full name: {impl Fn<(u32,)> for fn(u32) -> u32}::call::<u32, u32>
-extern "rust-call" fn call::<u32, u32><'_0>(_1: &'_0 fn(u32) -> u32, _2: (u32,)) -> u32
+extern "rust-call" fn {impl Fn<(u32,)> for fn(u32) -> u32}::call::<u32, u32><'_0>(_1: &'_0 fn(u32) -> u32, _2: (u32,)) -> u32
 {
     let mut _0: u32; // return
     let _1: &'1 fn(u32) -> u32; // arg #1
@@ -272,7 +272,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for fn(u32) -> u32}::call::{vtable_method
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_0 fn(u32) -> u32>(move _1)
-    _0 = call::<u32, u32><'_0>(move _3, move _2)
+    _0 = {impl Fn<(u32,)> for fn(u32) -> u32}::call::<u32, u32><'_0>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)

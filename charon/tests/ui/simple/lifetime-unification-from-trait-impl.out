@@ -46,7 +46,7 @@ trait Convert<Self, T>
 }
 
 // Full name: test_crate::{impl Convert<&'a [u8; 4usize]> for &'a u32}::method
-fn method<'a>(self: &'a u32) -> &'a [u8; 4usize]
+fn impl_Convert_ref_for_ref::method<'a>(self: &'a u32) -> &'a [u8; 4usize]
 {
     let mut _0: &'1 [u8; 4usize]; // return
     let self: &'3 u32; // arg #1
@@ -75,7 +75,7 @@ fn method<'a>(self: &'a u32) -> &'a [u8; 4usize]
 impl<'a> "impl_Convert_ref_for_ref" Convert<&'a [u8; 4usize]> for &'a u32 {
     proof ImpliedClause0: (&'a u32: Sized) = {built_in impl Sized for &'a u32}
     proof ImpliedClause1: (&'a [u8; 4usize]: Sized) = {built_in impl Sized for &'a [u8; 4usize]}
-    fn method = method<'a>
+    fn method = impl_Convert_ref_for_ref::method<'a>
     non-dyn-compatible
 }
 
@@ -124,7 +124,7 @@ pub fn to_bytes_by_ref<'b>(s: &'b u32) -> &'b [u8; 4usize]
     // Here `convert` is given generics `<&'_ u32, &'_ [u8; 4]>`, which loses the information
     // that the lifetime is the same by virtue of the trait impl.
     _3 = copy s
-    _2 = convert<&'31 u32, &'31 [u8; 4usize]>[{built_in impl Sized for &'31 u32}, {built_in impl Sized for &'31 [u8; 4usize]}, impl_Convert_ref_for_ref<'31>](move _3)
+    _2 = convert<&'29 u32, &'29 [u8; 4usize]>[{built_in impl Sized for &'29 u32}, {built_in impl Sized for &'29 [u8; 4usize]}, impl_Convert_ref_for_ref<'29>](move _3)
     ↳⚡ storage_dead(s)
         unwind_continue
     _0 = &(*_2)

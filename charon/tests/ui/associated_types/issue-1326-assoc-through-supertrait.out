@@ -70,14 +70,14 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &f
-    _0 = TraitClause2::ImpliedClause1::ImpliedClause1::method<'3>(move _2)
-    ↳⚡ conditional_drop[{built_in impl Destruct for F}::drop_glue<'4>] f
+    _0 = TraitClause2::ImpliedClause1::ImpliedClause1::method<'5>(move _2)
+    ↳⚡ conditional_drop[{built_in impl Destruct for F}::drop_glue<'6>] f
         ↳⚡ storage_dead(f)
             unwind_terminate(in_cleanup)
         storage_dead(f)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for F}::drop_glue<'5>] f
+    conditional_drop[{built_in impl Destruct for F}::drop_glue<'7>] f
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(f)

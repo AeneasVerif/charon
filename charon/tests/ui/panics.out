@@ -272,7 +272,7 @@ pub const test_crate::panic9::{promoted_const}: str = "explicit panic" with_meta
 fn panic9()
 {
     let mut _0: (); // return
-    let mut _1: &'47 str; // anonymous local
+    let mut _1: &'45 str; // anonymous local
 
     storage_live(_0)
     storage_live(_1)

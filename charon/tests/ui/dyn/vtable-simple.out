@@ -32,13 +32,13 @@ struct () {}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::clone::impls::{impl Clone for i32}::clone
-pub fn clone<'_0>(_1: &'_0 i32) -> i32
+pub fn impl_Clone_for_i32::clone<'_0>(_1: &'_0 i32) -> i32
 = <opaque>
 
 // Full name: core::clone::impls::{impl Clone for i32}
 impl "impl_Clone_for_i32" Clone for i32 {
     proof ImpliedClause0: (i32: Sized) = {built_in impl Sized for i32}
-    fn clone<'_0_1> = clone<'_0_1>
+    fn clone<'_0_1> = impl_Clone_for_i32::clone<'_0_1>
     non-dyn-compatible
 }
 
@@ -60,7 +60,7 @@ struct test_crate::Modifiable::{vtable}<T> {
 }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}::modify
-fn modify<'_0, '_1, T>(self: &'_0 mut i32, arg: &'_1 T) -> T
+fn impl_Modifiable_for_i32::modify<'_0, '_1, T>(self: &'_0 mut i32, arg: &'_1 T) -> T
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
@@ -78,7 +78,7 @@ where
     (*self) = move _3
     storage_live(_4)
     _4 = &(*arg)
-    _0 = TraitClause1::clone<'6>(move _4)
+    _0 = TraitClause1::clone<'8>(move _4)
     ↳⚡ storage_dead(_3)
         storage_dead(arg)
         storage_dead(self)
@@ -106,7 +106,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_0 mut i32>(move _1)
-    _0 = modify<'_0, '_1, T>[TraitClause0, TraitClause1](move _3, move _2)
+    _0 = impl_Modifiable_for_i32::modify<'_0, '_1, T>[TraitClause0, TraitClause1](move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -152,7 +152,7 @@ where
 {
     proof ImpliedClause0: (i32: MetaSized) = {built_in impl MetaSized for i32}
     proof ImpliedClause1: (T: Sized) = TraitClause0
-    fn modify<'_0_1, '_1_1> = modify<'_0_1, '_1_1, T>[TraitClause0, TraitClause1]
+    fn modify<'_0_1, '_1_1> = impl_Modifiable_for_i32::modify<'_0_1, '_1_1, T>[TraitClause0, TraitClause1]
     vtable: impl_Modifiable_for_i32::{vtable}<T>[TraitClause0, TraitClause1]
 }
 
@@ -197,7 +197,7 @@ where
     _7 = &(*arg)
     storage_live(_8)
     _8 = vtable_lookup<method_modify>(read _6.metadata)
-    _0 = (read _8)<'27, '28>(move _6, move _7)
+    _0 = (read _8)<'31, '32>(move _6, move _7)
     ↳⚡ storage_dead(arg)
         storage_dead(_8)
         unwind_continue

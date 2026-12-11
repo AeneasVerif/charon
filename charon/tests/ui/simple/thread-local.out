@@ -246,7 +246,7 @@ extern "rust-call" fn call<'_0, '_1>(_1: &'_1 test_crate::FOO::{const}::{closure
     _6 = move __rust_std_internal_init
     storage_live(_7)
     _7 = test_crate::FOO::{const}::{closure#1}::{closure} {  }
-    _0 = get_or_init<'58, '59, u32, !, test_crate::FOO::{const}::{closure#1}::{closure}<'37>>[{built_in impl Sized for u32}, {built_in impl Sized for !}, {impl DestroyedState for !}, {built_in impl Sized for test_crate::FOO::{const}::{closure#1}::{closure}<'37>}, impl_FnOnce_unit_for_closure<'37>](move _4, move _6, move _7)
+    _0 = get_or_init<'56, '57, u32, !, test_crate::FOO::{const}::{closure#1}::{closure}<'36>>[{built_in impl Sized for u32}, {built_in impl Sized for !}, {impl DestroyedState for !}, {built_in impl Sized for test_crate::FOO::{const}::{closure#1}::{closure}<'36>}, impl_FnOnce_unit_for_closure<'36>](move _4, move _6, move _7)
     ↳⚡ storage_dead(__rust_std_internal_init)
         storage_dead(tupled_args)
         storage_dead(_1)

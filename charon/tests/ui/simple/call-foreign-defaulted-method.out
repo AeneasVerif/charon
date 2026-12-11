@@ -57,7 +57,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x)
-    _0 = TraitClause1::defaulted<'4>(move _2)
+    _0 = TraitClause1::defaulted<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

@@ -96,7 +96,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     let mut _5: (&'22 mut u32,); // anonymous local
     let mut _6: &'23 mut u32; // anonymous local
     let mut _7: &'24 mut u32; // anonymous local
-    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'54 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), (&'54 mut u32,)) -> bool; // anonymous local
+    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'55 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), (&'55 mut u32,)) -> bool; // anonymous local
 
     storage_live(_0)
     storage_live(counter)
@@ -113,7 +113,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     _5 = (move _6,)
     storage_live(_8)
     _8 = vtable_lookup<method_call>(read _4.metadata)
-    _3 = (read _8)<'76>(move _4, move _5)
+    _3 = (read _8)<'78>(move _4, move _5)
     ↳⚡ storage_dead(f)
         storage_dead(_8)
         unwind_continue
@@ -164,7 +164,7 @@ where
 }
 
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::call
-extern "rust-call" fn call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_0 mut u32,)) -> bool
+extern "rust-call" fn impl_Fn_tuple_for_closure::call<'_0, '_1>(_1: &'_1 {closure}, tupled_args: (&'_0 mut u32,)) -> bool
 {
     let mut _0: bool; // return
     let mut _1: &'1 {closure}; // arg #1
@@ -199,7 +199,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_1 {closure}>(move _1)
-    _0 = call<'_0, '_1>(move _3, move _2)
+    _0 = impl_Fn_tuple_for_closure::call<'_0, '_1>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -227,7 +227,7 @@ extern "rust-call" fn call_mut<'_0, '_1>(state: &'_1 mut {closure}, args: (&'_0 
     storage_live(_0)
     storage_live(_3)
     _3 = &(*state)
-    _0 = call<'_0, '2>(move _3, move args)
+    _0 = impl_Fn_tuple_for_closure::call<'_0, '2>(move _3, move args)
     ↳⚡ storage_dead(_3)
         storage_dead(args)
         storage_dead(state)
@@ -287,7 +287,7 @@ impl<'_0> "impl_Fn_tuple_for_closure" Fn<(&'_0 mut u32,)> for {closure} {
     proof ImpliedClause1: ({closure}: FnMut<(&'_0 mut u32,)>) = impl_FnMut_tuple_for_closure<'_0>
     proof ImpliedClause2: ((&'_0 mut u32,): Sized) = {built_in impl Sized for (&'_0 mut u32,)}
     proof ImpliedClause3: ((&'_0 mut u32,): Tuple) = {built_in impl Tuple for (&'_0 mut u32,)}
-    fn call<'_0_1> = call<'_0, '_0_1>
+    fn call<'_0_1> = impl_Fn_tuple_for_closure::call<'_0, '_0_1>
     vtable: impl_Fn_tuple_for_closure::{vtable}<'_0>
 }
 

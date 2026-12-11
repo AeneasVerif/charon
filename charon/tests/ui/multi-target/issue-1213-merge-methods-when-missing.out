@@ -260,7 +260,7 @@ fn f<'_0>(blocks: &'_0 mut [u8])
     ↳⚡ storage_dead(blocks)
         unwind_continue
     storage_dead(_4)
-    _2 = into_iter<IterMut<'40, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for IterMut<'40, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_IterMut<'40, u8>[{built_in impl Sized for u8}]](move _3)
+    _2 = into_iter<IterMut<'39, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for IterMut<'39, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_IterMut<'39, u8>[{built_in impl Sized for u8}]](move _3)
     ↳⚡ storage_dead(blocks)
         unwind_continue
     storage_dead(_3)
@@ -272,7 +272,7 @@ fn f<'_0>(blocks: &'_0 mut [u8])
         storage_live(_8)
         _8 = &mut iter
         _7 = &two-phase-mut (*_8)
-        _6 = impl_Iterator_for_IterMut::next<'60, '64, u8>[{built_in impl Sized for u8}](move _7)
+        _6 = impl_Iterator_for_IterMut::next<'58, '62, u8>[{built_in impl Sized for u8}](move _7)
         ↳⚡ storage_dead(blocks)
             unwind_continue
         storage_dead(_7)
@@ -332,13 +332,13 @@ fn g<'_0, '_1>(s0: &'_0 [u8], s1: &'_1 [u8])
         storage_dead(s0)
         unwind_continue
     storage_dead(_8)
-    _4 = impl_Iterator_for_Iter::zip<'186, u8, Iter<'187, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for u8}, {built_in impl Sized for Iter<'187, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'186, u8>[{built_in impl Sized for u8}]}, impl_IntoIterator_for_T<Iter<'187, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'187, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'187, u8>[{built_in impl Sized for u8}]]](move _5, move _7)
+    _4 = impl_Iterator_for_Iter::zip<'185, u8, Iter<'186, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for u8}, {built_in impl Sized for Iter<'186, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'185, u8>[{built_in impl Sized for u8}]}, impl_IntoIterator_for_T<Iter<'186, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'186, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'186, u8>[{built_in impl Sized for u8}]]](move _5, move _7)
     ↳⚡ storage_dead(s1)
         storage_dead(s0)
         unwind_continue
     storage_dead(_7)
     storage_dead(_5)
-    _3 = into_iter<Zip<Iter<'372, u8>[{built_in impl Sized for u8}], Iter<'375, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'372, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'375, u8>[{built_in impl Sized for u8}]}]>[{built_in impl Sized for Zip<Iter<'372, u8>[{built_in impl Sized for u8}], Iter<'375, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'372, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'375, u8>[{built_in impl Sized for u8}]}]}, impl_Iterator_for_Zip<Iter<'372, u8>[{built_in impl Sized for u8}], Iter<'375, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'372, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'375, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'372, u8>[{built_in impl Sized for u8}], impl_Iterator_for_Iter<'375, u8>[{built_in impl Sized for u8}]]](move _4)
+    _3 = into_iter<Zip<Iter<'355, u8>[{built_in impl Sized for u8}], Iter<'358, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'355, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'358, u8>[{built_in impl Sized for u8}]}]>[{built_in impl Sized for Zip<Iter<'355, u8>[{built_in impl Sized for u8}], Iter<'358, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'355, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'358, u8>[{built_in impl Sized for u8}]}]}, impl_Iterator_for_Zip<Iter<'355, u8>[{built_in impl Sized for u8}], Iter<'358, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'355, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'358, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'355, u8>[{built_in impl Sized for u8}], impl_Iterator_for_Iter<'358, u8>[{built_in impl Sized for u8}]]](move _4)
     ↳⚡ storage_dead(s1)
         storage_dead(s0)
         unwind_continue
@@ -351,7 +351,7 @@ fn g<'_0, '_1>(s0: &'_0 [u8], s1: &'_1 [u8])
         storage_live(_12)
         _12 = &mut iter
         _11 = &two-phase-mut (*_12)
-        _10 = impl_Iterator_for_Zip::next<'620, Iter<'585, u8>[{built_in impl Sized for u8}], Iter<'586, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'585, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'586, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'585, u8>[{built_in impl Sized for u8}], impl_Iterator_for_Iter<'586, u8>[{built_in impl Sized for u8}]](move _11)
+        _10 = impl_Iterator_for_Zip::next<'586, Iter<'552, u8>[{built_in impl Sized for u8}], Iter<'553, u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Iter<'552, u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for Iter<'553, u8>[{built_in impl Sized for u8}]}, impl_Iterator_for_Iter<'552, u8>[{built_in impl Sized for u8}], impl_Iterator_for_Iter<'553, u8>[{built_in impl Sized for u8}]](move _11)
         ↳⚡ storage_dead(s1)
             storage_dead(s0)
             unwind_continue

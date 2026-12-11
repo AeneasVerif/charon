@@ -260,7 +260,7 @@ fn silly_incr<'_0>(x: &'_0 mut u32)
     _3 = &two-phase-mut (*x)
     storage_live(_4)
     _4 = {closure} {  }
-    _2 = take<'37, u32, {closure}<'18>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'18>}, impl_FnOnce_tuple_for_closure<'18>](move _3, move _4)
+    _2 = take<'35, u32, {closure}<'17>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'17>}, impl_FnOnce_tuple_for_closure<'17>](move _3, move _4)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)

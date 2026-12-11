@@ -28,7 +28,7 @@ trait Trait<Self>
 }
 
 // Full name: test_crate::{impl Trait for i32}::comsume
-fn comsume<'_0>(self: &'_0 i32)
+fn impl_Trait_for_i32::comsume<'_0>(self: &'_0 i32)
 {
     let mut _0: (); // return
     let self: &'1 i32; // arg #1
@@ -49,7 +49,7 @@ fn {vtable_method}<'_0>(_1: &'_0 (dyn Trait<Item = bool>))
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 i32>(move _1)
-    _0 = comsume<'_0>(move _2)
+    _0 = impl_Trait_for_i32::comsume<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -98,7 +98,7 @@ fn main()
     let mut _7: *const (); // anonymous local
     let mut _8: fn(&'12 (dyn Trait<Item = bool> + '13)); // anonymous local
     let mut _9: &'15 i32; // anonymous local
-    let mut _10: &'26 i32; // anonymous local
+    let mut _10: &'28 i32; // anonymous local
     let mut _11: i32; // anonymous local
 
     storage_live(_9)

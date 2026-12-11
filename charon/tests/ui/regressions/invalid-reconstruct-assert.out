@@ -297,7 +297,7 @@ where
         _15 = &(*_29);
         storage_dead(_29);
         _14 = (copy _15,);
-        cmp_12 = TraitClause2::call_mut<'37>(move _13, move _14) -> bb11 (unwind: bb36);
+        cmp_12 = TraitClause2::call_mut<'39>(move _13, move _14) -> bb11 (unwind: bb36);
     }
 
     bb11: {
@@ -372,7 +372,7 @@ where
         storage_dead(_35);
         storage_dead(index);
         _20 = (copy _21,);
-        cmp_18 = TraitClause2::call_mut<'53>(move _19, move _20) -> bb20 (unwind: bb36);
+        cmp_18 = TraitClause2::call_mut<'56>(move _19, move _20) -> bb20 (unwind: bb36);
     }
 
     bb20: {
@@ -453,7 +453,7 @@ where
     bb32: {
         storage_dead(cmp_18);
         storage_dead(size);
-        drop[TraitClause3::drop_glue<'55>] f -> bb33 (unwind: bb34);
+        drop[TraitClause3::drop_glue<'58>] f -> bb33 (unwind: bb34);
     }
 
     bb33: {
@@ -507,7 +507,7 @@ where
     }
 
     bb36 (cleanup): {
-        drop[TraitClause3::drop_glue<'54>] f -> bb37 (unwind: bb38);
+        drop[TraitClause3::drop_glue<'57>] f -> bb37 (unwind: bb38);
     }
 
     bb37 (cleanup): {
@@ -565,7 +565,7 @@ where
 struct {closure}<'_0> {}
 
 // Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for {closure}<'_0>}::call_mut
-extern "rust-call" fn call_mut<'_0, '_1>(_1: &'_1 mut {closure}<'_0>, tupled_args: (&'_0 u32,)) -> Ordering
+extern "rust-call" fn impl_FnMut_tuple_for_closure::call_mut<'_0, '_1>(_1: &'_1 mut {closure}<'_0>, tupled_args: (&'_0 u32,)) -> Ordering
 where
     Outlives0: ('_0: '_1),
 {
@@ -640,7 +640,7 @@ extern "rust-call" fn call_once<'_0>(_1: {closure}<'_0>, _2: (&'_0 u32,)) -> Ord
         storage_live(_0);
         storage_live(_3);
         _3 = &mut _1;
-        _0 = call_mut<'_0, '11>(move _3, move _2) -> bb1 (unwind: bb2);
+        _0 = impl_FnMut_tuple_for_closure::call_mut<'_0, '11>(move _3, move _2) -> bb1 (unwind: bb2);
     }
 
     bb1: {
@@ -675,7 +675,7 @@ impl<'_0> "impl_FnMut_tuple_for_closure" FnMut<(&'_0 u32,)> for {closure}<'_0> {
     proof ImpliedClause1: ({closure}<'_0>: FnOnce<(&'_0 u32,)>) = impl_FnOnce_tuple_for_closure<'_0>
     proof ImpliedClause2: ((&'_0 u32,): Sized) = {built_in impl Sized for (&'_0 u32,)}
     proof ImpliedClause3: ((&'_0 u32,): Tuple) = {built_in impl Tuple for (&'_0 u32,)}
-    fn call_mut<'_0_1> = call_mut<'_0, '_0_1>
+    fn call_mut<'_0_1> = impl_FnMut_tuple_for_closure::call_mut<'_0, '_0_1>
     vtable: lazy
 }
 
@@ -718,7 +718,7 @@ fn main()
         storage_dead(_7);
         storage_live(_8);
         _8 = {closure} {  };
-        res = binary_search_by<'31, u32, {closure}<'31>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'31>}, impl_FnMut_tuple_for_closure<'31>, {built_in impl Destruct for {closure}<'31>}](move _6, move _8) -> bb1 (unwind: bb2);
+        res = binary_search_by<'30, u32, {closure}<'30>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'30>}, impl_FnMut_tuple_for_closure<'30>, {built_in impl Destruct for {closure}<'30>}](move _6, move _8) -> bb1 (unwind: bb2);
     }
 
     bb1: {

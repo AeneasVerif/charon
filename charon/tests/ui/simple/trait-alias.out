@@ -64,7 +64,7 @@ struct Struct {}
 
 // Full name: test_crate::{impl Clone for Struct}::clone
 #[inline(hint)]
-pub fn clone<'_0>(self: &'_0 Struct) -> Struct
+pub fn impl_Clone_for_Struct::clone<'_0>(self: &'_0 Struct) -> Struct
 {
     let mut _0: Struct; // return
     let self: &'1 Struct; // arg #1
@@ -78,7 +78,7 @@ pub fn clone<'_0>(self: &'_0 Struct) -> Struct
 // Full name: test_crate::{impl Clone for Struct}
 impl "impl_Clone_for_Struct" Clone for Struct {
     proof ImpliedClause0: (Struct: Sized) = {built_in impl Sized for Struct}
-    fn clone<'_0_1> = clone<'_0_1>
+    fn clone<'_0_1> = impl_Clone_for_Struct::clone<'_0_1>
     non-dyn-compatible
 }
 
@@ -193,22 +193,22 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &x
-    _2 = TraitClause1::ImpliedClause2::clone<'3>(move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'4>] x
+    _2 = TraitClause1::ImpliedClause2::clone<'5>(move _3)
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'5>] _2
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'4>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'7>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'6>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

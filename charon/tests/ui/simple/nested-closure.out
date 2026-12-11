@@ -79,7 +79,7 @@ where
     _z = noretag move tupled_args._0
     storage_live(_4)
     _4 = &(*(*_1)._0)
-    _0 = TraitClause1::clone<'20>(move _4)
+    _0 = TraitClause1::clone<'22>(move _4)
     ↳⚡ storage_dead(_z)
         storage_dead(tupled_args)
         storage_dead(_1)

@@ -57,7 +57,7 @@ struct (_,)<A> {
 }
 
 // Full name: {impl FnOnce<(&'_0 A,)> for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B}::call_once
-extern "rust-call" fn call_once<'_0, A, B>(_1: fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B, _2: (&'_0 A,)) -> &'_0 B
+extern "rust-call" fn {impl FnOnce<(&'_0 A,)> for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B}::call_once<'_0, A, B>(_1: fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B, _2: (&'_0 A,)) -> &'_0 B
 where
     TraitClause0: for<'_0_1> (&'_0_1 A: Sized),
     TraitClause1: for<'_0_1> (&'_0_1 B: Sized),
@@ -90,7 +90,7 @@ where
     proof ImpliedClause2: ((&'_0 A,): Tuple) = {built_in impl Tuple for (&'_0 A,)}
     proof ImpliedClause3: (&'_0 B: Sized) = TraitClause1<'_0>
     type Output = &'_0 B
-    fn call_once = call_once<'_0, A, B>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>]
+    fn call_once = {impl FnOnce<(&'_0 A,)> for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 A) -> &'_0_1 B}::call_once<'_0, A, B>[for<'_0_2> TraitClause0<'_0_2>, for<'_0_2> TraitClause1<'_0_2>]
     vtable: lazy
 }
 

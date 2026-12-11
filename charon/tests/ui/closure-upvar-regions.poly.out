@@ -254,7 +254,7 @@ pub fn captured_generic_closure<'a>(x: &'a u8) -> test_crate::captured_generic_c
     storage_live(inner)
     storage_live(_3)
     _3 = copy x
-    inner = generic_closure<&'39 u8>[{built_in impl Sized for &'39 u8}, impl_Copy_for_ref<'39, u8>](move _3)
+    inner = generic_closure<&'38 u8>[{built_in impl Sized for &'38 u8}, impl_Copy_for_ref<'38, u8>](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -285,7 +285,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'69, &'50 u8>[{built_in impl Sized for &'50 u8}, impl_Copy_for_ref<'50, u8>](move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'67, &'49 u8>[{built_in impl Sized for &'49 u8}, impl_Copy_for_ref<'49, u8>](move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue

@@ -336,12 +336,12 @@ where
     storage_live(_8)
     _8 = &mut ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
     _7 = &two-phase-mut (*_8)
-    _6 = new_unchecked<&'51 mut test_crate::unit::{async}>[{built_in impl Sized for &'51 mut test_crate::unit::{async}}, impl_Deref_for_ref_mut<'51, test_crate::unit::{async}>[{built_in impl MetaSized for test_crate::unit::{async}}]](move _7)
+    _6 = new_unchecked<&'50 mut test_crate::unit::{async}>[{built_in impl Sized for &'50 mut test_crate::unit::{async}}, impl_Deref_for_ref_mut<'50, test_crate::unit::{async}>[{built_in impl MetaSized for test_crate::unit::{async}}]](move _7)
     ↳⚡ storage_dead(_7)
         storage_dead(_6)
         storage_dead(_8)
         storage_dead(_5)
-        drop[drop_glue<'88>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+        drop[drop_glue<'86>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
         ↳⚡ storage_dead(_17)
             storage_dead(_task_context)
             storage_dead(_15)
@@ -363,16 +363,16 @@ where
     storage_live(_10)
     storage_live(_11)
     _11 = copy _task_context
-    _10 = transmute<&'68 mut Context<'69>>(copy _11.0)
+    _10 = transmute<&'66 mut Context<'67>>(copy _11.0)
     _9 = &two-phase-mut (*_10)
     storage_dead(_11)
-    _5 = {impl Future for test_crate::unit::{async}}::poll<'85, '86, '87>(move _6, move _9)
+    _5 = {impl Future for test_crate::unit::{async}}::poll<'83, '84, '85>(move _6, move _9)
     ↳⚡ storage_dead(_9)
         storage_dead(_6)
         storage_dead(_10)
         storage_dead(_8)
         storage_dead(_5)
-        drop[drop_glue<'88>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+        drop[drop_glue<'86>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
         ↳⚡ storage_dead(_17)
             storage_dead(_task_context)
             storage_dead(_15)
@@ -419,7 +419,7 @@ where
     storage_dead(_10)
     storage_dead(_8)
     storage_dead(_5)
-    drop[drop_glue<'89>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+    drop[drop_glue<'87>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
     ↳⚡ storage_dead(_3)
         @discriminant((*_15)) = 2
         storage_dead(_17)

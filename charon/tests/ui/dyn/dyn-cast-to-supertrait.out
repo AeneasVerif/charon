@@ -311,7 +311,7 @@ fn main()
     storage_live(_9)
     storage_live(_10)
     _10 = &(*dyn_cat) with_metadata(read dyn_cat.metadata)
-    _9 = takes_pettable<'69, (dyn Cat + '54)>[{built_in impl MetaSized for (dyn Cat + '56)}, Cat<(dyn Cat + '57)>::ImpliedClause2](move _10)
+    _9 = takes_pettable<'67, (dyn Cat + '53)>[{built_in impl MetaSized for (dyn Cat + '55)}, Cat<(dyn Cat + '56)>::ImpliedClause2](move _10)
     ↳⚡ unwind_continue
     storage_dead(_10)
     storage_dead(_9)

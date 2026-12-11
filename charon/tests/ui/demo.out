@@ -604,7 +604,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &two-phase-mut (*cnt)
-    _0 = TraitClause1::incr<'4>(move _2)
+    _0 = TraitClause1::incr<'6>(move _2)
     ↳⚡ storage_dead(cnt)
         unwind_continue
     storage_dead(_2)

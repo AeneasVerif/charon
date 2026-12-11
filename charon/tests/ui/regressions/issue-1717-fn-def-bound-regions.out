@@ -1,0 +1,193 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::convert::From
+#[lang_item(From)]
+#[diagnostic_item("From")]
+pub trait From<Self, T>
+{
+    proof ImpliedClause0: (Self: Sized)
+    proof ImpliedClause1: (T: Sized)
+    fn from;
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: test_crate::Wrapper
+struct Wrapper<'a, T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: &'a u8,
+    _1: T,
+}
+
+// Full name: test_crate::Wrapper::{impl Destruct for Wrapper<'a, T>[TraitClause0]}::drop_glue
+unsafe fn drop_glue<'a, '_1, T>(_1: &'_1 mut Wrapper<'a, T>[TraitClause0])
+where
+    TraitClause0: (T: Sized),
+    Outlives0: ('a: '_1),
+    Outlives1: (T: '_1),
+{
+    let mut _0: (); // return
+    let _1: &'1 mut Wrapper<'a, T>[TraitClause0]; // arg #1
+
+    storage_live(_0)
+    drop[{built_in impl Destruct for T}::drop_glue<'2>] (*_1)._1
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    _0 = ()
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::trait_method
+fn trait_method<T>()
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (Wrapper<'a, T>[TraitClause0]: From<&'a u8>),
+{
+    let mut _0: (); // return
+    let input: u8; // local
+    let mut _2: Wrapper<'4, T>[TraitClause0]; // anonymous local
+    let mut _3: &'6 u8; // anonymous local
+    let _4: &'7 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(input)
+    input = const 0u8
+    fake_read(input)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &input
+    _3 = &(*_4)
+    _2 = TraitClause1<'1>::from(move _3)
+    ↳⚡ unwind_continue
+    storage_dead(_3)
+    conditional_drop[drop_glue<'23, '24, T>[TraitClause0]] _2
+    ↳⚡ unwind_continue
+    storage_dead(_4)
+    storage_dead(_2)
+    _0 = ()
+    storage_dead(input)
+    return
+}
+
+// Full name: test_crate::{Wrapper<'a, T>[TraitClause0]}::new
+fn new<'a, T>(input: &'a u8, value: T) -> Wrapper<'a, T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: Wrapper<'1, T>[TraitClause0]; // return
+    let input: &'3 u8; // arg #1
+    let value: T; // arg #2
+    let mut _3: &'4 u8; // anonymous local
+    let mut _4: T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = copy input
+    storage_live(_4)
+    _4 = move value
+    _0 = Wrapper { _0: move _3, _1: move _4 }
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] _4
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'10>] value
+        ↳⚡ storage_dead(value)
+            storage_dead(input)
+            unwind_terminate(in_cleanup)
+        storage_dead(value)
+        storage_dead(input)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] value
+    ↳⚡ storage_dead(value)
+        storage_dead(input)
+        unwind_continue
+    storage_dead(value)
+    storage_dead(input)
+    return
+}
+
+// Full name: test_crate::inherent_method
+fn inherent_method<T>(value: T)
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: (); // return
+    let value: T; // arg #1
+    let input: u8; // local
+    let mut _3: Wrapper<'2, T>[TraitClause0]; // anonymous local
+    let mut _4: &'4 u8; // anonymous local
+    let _5: &'5 u8; // anonymous local
+    let mut _6: T; // anonymous local
+
+    storage_live(_0)
+    storage_live(input)
+    input = const 0u8
+    fake_read(input)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &input
+    _4 = &(*_5)
+    storage_live(_6)
+    _6 = move value
+    _3 = new<'0, T>[TraitClause0](move _4, move _6)
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] _6
+        ↳⚡ storage_dead(value)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
+        ↳⚡ storage_dead(value)
+            unwind_terminate(in_cleanup)
+        storage_dead(value)
+        unwind_continue
+    storage_dead(_6)
+    storage_dead(_4)
+    conditional_drop[drop_glue<'12, '13, T>[TraitClause0]] _3
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
+        ↳⚡ storage_dead(value)
+            unwind_terminate(in_cleanup)
+        storage_dead(value)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_3)
+    _0 = ()
+    storage_dead(input)
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'15>] value
+    ↳⚡ storage_dead(value)
+        unwind_continue
+    storage_dead(value)
+    return
+}
+
+
+

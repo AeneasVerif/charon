@@ -87,7 +87,7 @@ pub fn core::num::{u32}::MAX() -> u32
 pub const core::num::{u32}::MAX: u32 = core::num::{u32}::MAX()
 
 // Full name: core::convert::num::{impl From<u32> for u64}::from
-pub fn from(small: u32) -> u64
+pub fn impl_From_u32_for_u64::from(small: u32) -> u64
 {
     let mut _0: u64; // return
     let small: u32; // arg #1
@@ -160,7 +160,7 @@ pub fn from(small: u32) -> u64
 impl "impl_From_u32_for_u64" From<u32> for u64 {
     proof ImpliedClause0: (u64: Sized) = {built_in impl Sized for u64}
     proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
-    fn from = from
+    fn from = impl_From_u32_for_u64::from
     non-dyn-compatible
 }
 

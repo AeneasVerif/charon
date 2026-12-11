@@ -86,15 +86,15 @@ where
     _2 = &mut f
     storage_live(_3)
     _3 = (const 0u8,)
-    _0 = TraitClause1::call_mut<'3>(move _2, move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for T0}::drop_glue<'4>] f
+    _0 = TraitClause1::call_mut<'5>(move _2, move _3)
+    ↳⚡ conditional_drop[{built_in impl Destruct for T0}::drop_glue<'6>] f
         ↳⚡ storage_dead(f)
             unwind_terminate(in_cleanup)
         storage_dead(f)
         unwind_continue
     storage_dead(_3)
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for T0}::drop_glue<'5>] f
+    conditional_drop[{built_in impl Destruct for T0}::drop_glue<'7>] f
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(f)
@@ -107,7 +107,7 @@ struct {closure}<'_0> {
 }
 
 // Full name: test_crate::main::{impl FnMut<(u8,)> for {closure}<'_0>}::call_mut
-extern "rust-call" fn call_mut<'_0, '_1>(_1: &'_1 mut {closure}<'_0>, tupled_args: (u8,)) -> u8
+extern "rust-call" fn impl_FnMut_tuple_for_closure::call_mut<'_0, '_1>(_1: &'_1 mut {closure}<'_0>, tupled_args: (u8,)) -> u8
 where
     Outlives0: ('_0: '_1),
 {
@@ -154,7 +154,7 @@ extern "rust-call" fn call_once<'_0>(_1: {closure}<'_0>, _2: (u8,)) -> u8
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = call_mut<'_0, '8>(move _3, move _2)
+    _0 = impl_FnMut_tuple_for_closure::call_mut<'_0, '8>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -182,7 +182,7 @@ impl<'_0> "impl_FnMut_tuple_for_closure" FnMut<(u8,)> for {closure}<'_0> {
     proof ImpliedClause1: ({closure}<'_0>: FnOnce<(u8,)>) = impl_FnOnce_tuple_for_closure<'_0>
     proof ImpliedClause2: ((u8,): Sized) = {built_in impl Sized for (u8,)}
     proof ImpliedClause3: ((u8,): Tuple) = {built_in impl Tuple for (u8,)}
-    fn call_mut<'_0_1> = call_mut<'_0, '_0_1>
+    fn call_mut<'_0_1> = impl_FnMut_tuple_for_closure::call_mut<'_0, '_0_1>
     vtable: lazy
 }
 
@@ -205,7 +205,7 @@ fn main()
     _4 = &mut z
     _3 = {closure} { _0: move _4 }
     storage_dead(_4)
-    _2 = apply_to_zero_mut<{closure}<'16>>[{built_in impl Sized for {closure}<'16>}, impl_FnMut_tuple_for_closure<'16>](move _3)
+    _2 = apply_to_zero_mut<{closure}<'15>>[{built_in impl Sized for {closure}<'15>}, impl_FnMut_tuple_for_closure<'15>](move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)

@@ -455,7 +455,7 @@ impl "impl_Right_i32_for_i32" Right<i32> for i32 {
 }
 
 // Full name: test_crate::{impl Join<i32> for i32}::join_method
-fn join_method<'_0>(self: &'_0 i32) -> (i32, i32)
+fn impl_Join_i32_for_i32::join_method<'_0>(self: &'_0 i32) -> (i32, i32)
 {
     let mut _0: (i32, i32); // return
     let self: &'1 i32; // arg #1
@@ -496,7 +496,7 @@ fn impl_Join_i32_for_i32::join_method::{vtable_method}<'_0>(_1: &'_0 (dyn Join<i
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 i32>(move _1)
-    _0 = join_method<'_0>(move _2)
+    _0 = impl_Join_i32_for_i32::join_method<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -530,7 +530,7 @@ impl "impl_Join_i32_for_i32" Join<i32> for i32 {
     proof ImpliedClause1: (i32: Left) = impl_Left_for_i32
     proof ImpliedClause2: (i32: Right<i32>) = impl_Right_i32_for_i32
     proof ImpliedClause3: (i32: Sized) = {built_in impl Sized for i32}
-    fn join_method<'_0_1> = join_method<'_0_1>
+    fn join_method<'_0_1> = impl_Join_i32_for_i32::join_method<'_0_1>
     vtable: impl_Join_i32_for_i32::{vtable}
 }
 
@@ -548,7 +548,7 @@ fn main()
     let mut _6: &'14 i32; // anonymous local
     let mut _7: fn<'_0_1>(&'_0_1 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32); // anonymous local
     let mut _8: &'15 i32; // anonymous local
-    let mut _9: &'26 i32; // anonymous local
+    let mut _9: &'28 i32; // anonymous local
     let mut _10: i32; // anonymous local
 
     storage_live(_8)
@@ -576,7 +576,7 @@ fn main()
     _5 = &(*v) with_metadata(read v.metadata)
     storage_live(_7)
     _7 = vtable_lookup<method_join_method>(read _5.metadata)
-    _4 = (read _7)<'25>(move _5)
+    _4 = (read _7)<'27>(move _5)
     ↳⚡ storage_dead(_6)
         storage_dead(_10)
         storage_dead(_9)

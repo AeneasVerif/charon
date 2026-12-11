@@ -568,7 +568,7 @@ where
     storage_live(_3)
     storage_live(_4)
     _4 = &two-phase-mut (*x)
-    _3 = identity::<&_ mut _><'14, T>[{built_in impl Sized::<&_ mut _><'14> for T}](move _4)
+    _3 = identity::<&_ mut _><'13, T>[{built_in impl Sized::<&_ mut _><'13> for T}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     _2 = &mut (*_3)
@@ -607,10 +607,10 @@ where
     let mut _18: &'123 u32; // anonymous local
     let mut _19: &'124 u32; // anonymous local
     let mut _20: &'125 u32; // anonymous local
-    let mut _21: &'909 u32; // anonymous local
-    let mut _22: &'1161 u32; // anonymous local
+    let mut _21: &'793 u32; // anonymous local
+    let mut _22: &'1024 u32; // anonymous local
     let mut _23: u32; // anonymous local
-    let mut _24: &'1162 u32; // anonymous local
+    let mut _24: &'1025 u32; // anonymous local
     let mut _25: u32; // anonymous local
 
     storage_live(_20)
@@ -626,13 +626,13 @@ where
     storage_live(_3)
     _19 = move _20
     _3 = &(*_19)
-    _2 = identity<&'134 u32>[{built_in impl Sized for &'134 u32}](move _3)
+    _2 = identity<&'133 u32>[{built_in impl Sized for &'133 u32}](move _3)
     ↳⚡ // Make sure we do generics right.
         // Use a function pointer.
         // These cause errors because of missing normalization :'(
         // let _ = Some(&mut 0u32).map(identity);
         // let _ = Some(&mut 0u32).map(mutable_identity);
-        conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
+        conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -660,8 +660,8 @@ where
     storage_live(_6)
     _6 = const 0u32
     _5 = &mut _6
-    _4 = identity::<&_ mut _><'155, u32>[{built_in impl Sized::<&_ mut _><'155> for u32}](move _5)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
+    _4 = identity::<&_ mut _><'152, u32>[{built_in impl Sized::<&_ mut _><'152> for u32}](move _5)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -693,8 +693,8 @@ where
     _9 = &mut _10
     _8 = Option::<&_ mut _>::Some { _0: move _9 }
     storage_dead(_9)
-    _7 = identity::<Option::<&_ mut _><_, _>[TraitClause1]><'222, u32>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'222>[{built_in impl Sized::<&_ mut _><'222> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'222> for u32}](move _8)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
+    _7 = identity::<Option::<&_ mut _><_, _>[TraitClause1]><'210, u32>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'210>[{built_in impl Sized::<&_ mut _><'210> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'210> for u32}](move _8)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -727,8 +727,8 @@ where
     storage_dead(_14)
     _12 = Option::<Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _13 }
     storage_dead(_13)
-    _11 = identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'589, A>[{built_in impl Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'589>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'589>[{built_in impl Sized::<&_ mut _><'589> for A}] for A}, {built_in impl Sized::<&_ mut _><'589> for A}](move _12)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
+    _11 = identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'521, A>[{built_in impl Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'521>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'521>[{built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'521>[{built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<&_ mut _><'521> for A}](move _12)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -764,8 +764,8 @@ where
     _17 = &(*_18)
     _16 = Option::Some { _0: move _17 }
     storage_dead(_17)
-    _15 = map<&'1014 u32, &'1015 u32, identity<&'1016 u32>[{built_in impl Sized for &'1016 u32}]>[{built_in impl Sized for &'1014 u32}, {built_in impl Sized for &'1015 u32}, {built_in impl Sized for identity<&'1034 u32>[{built_in impl Sized for &'1034 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'1014 u32>[{built_in impl Sized for &'1014 u32}], {built_in impl Destruct for identity<&'1047 u32>[{built_in impl Sized for &'1047 u32}]}](move _16, const identity<&'1153 u32>[{built_in impl Sized for &'1153 u32}])
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'146>] x
+    _15 = map<&'888 u32, &'889 u32, identity<&'890 u32>[{built_in impl Sized for &'890 u32}]>[{built_in impl Sized for &'888 u32}, {built_in impl Sized for &'889 u32}, {built_in impl Sized for identity<&'908 u32>[{built_in impl Sized for &'908 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'888 u32>[{built_in impl Sized for &'888 u32}], {built_in impl Destruct for identity<&'921 u32>[{built_in impl Sized for &'921 u32}]}](move _16, const identity<&'1016 u32>[{built_in impl Sized for &'1016 u32}])
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -789,7 +789,7 @@ where
     storage_dead(_16)
     storage_dead(_15)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1160>] x
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1023>] x
     ↳⚡ storage_dead(_19)
         storage_dead(_18)
         storage_dead(x)
@@ -1081,7 +1081,7 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = identity::<IterMut<_, _>[TraitClause1]><'12, bool>[{built_in impl Sized::<IterMut<_, _>[TraitClause0]><'12>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
+    _2 = identity::<IterMut<_, _>[TraitClause1]><'11, bool>[{built_in impl Sized::<IterMut<_, _>[TraitClause0]><'11>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

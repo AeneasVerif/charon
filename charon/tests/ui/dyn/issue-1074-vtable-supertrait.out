@@ -46,7 +46,7 @@ struct test_crate::MyTrait::{vtable} {
 pub struct MyStruct {}
 
 // Full name: test_crate::{impl MyTrait for MyStruct}::foo
-pub fn foo<'_0>(self: &'_0 MyStruct)
+pub fn impl_MyTrait_for_MyStruct::foo<'_0>(self: &'_0 MyStruct)
 {
     let mut _0: (); // return
     let self: &'1 MyStruct; // arg #1
@@ -67,7 +67,7 @@ fn {vtable_method}<'_0>(_1: &'_0 (dyn MyTrait))
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 MyStruct>(move _1)
-    _0 = foo<'_0>(move _2)
+    _0 = impl_MyTrait_for_MyStruct::foo<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -99,7 +99,7 @@ vtable impl_MyTrait_for_MyStruct::{vtable}: test_crate::MyTrait::{vtable} = test
 impl "impl_MyTrait_for_MyStruct" MyTrait for MyStruct {
     proof ImpliedClause0: (MyStruct: MetaSized) = {built_in impl MetaSized for MyStruct}
     proof ImpliedClause1: (MyStruct: Send) = {built_in impl Send for MyStruct}
-    fn foo<'_0_1> = foo<'_0_1>
+    fn foo<'_0_1> = impl_MyTrait_for_MyStruct::foo<'_0_1>
     vtable: impl_MyTrait_for_MyStruct::{vtable}
 }
 
@@ -115,7 +115,7 @@ fn main()
     let mut _6: &'10 MyStruct; // anonymous local
     let mut _7: fn<'_0_1>(&'_0_1 (dyn MyTrait)); // anonymous local
     let mut _8: &'11 MyStruct; // anonymous local
-    let mut _9: &'22 MyStruct; // anonymous local
+    let mut _9: &'24 MyStruct; // anonymous local
     let mut _10: MyStruct; // anonymous local
 
     storage_live(_8)
@@ -140,7 +140,7 @@ fn main()
     _5 = &(*x) with_metadata(read x.metadata)
     storage_live(_7)
     _7 = vtable_lookup<method_foo>(read _5.metadata)
-    _4 = (read _7)<'21>(move _5)
+    _4 = (read _7)<'23>(move _5)
     ↳⚡ storage_dead(_6)
         storage_dead(_10)
         storage_dead(_9)

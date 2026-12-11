@@ -24,13 +24,13 @@ pub trait Default<Self>
 }
 
 // Full name: core::default::{impl Default for bool}::default
-pub fn default() -> bool
+pub fn impl_Default_for_bool::default() -> bool
 = <opaque>
 
 // Full name: core::default::{impl Default for bool}
 impl "impl_Default_for_bool" Default for bool {
     proof ImpliedClause0: (bool: Sized) = {built_in impl Sized for bool}
-    fn default = default
+    fn default = impl_Default_for_bool::default
     non-dyn-compatible
 }
 

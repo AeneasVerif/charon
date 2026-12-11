@@ -170,7 +170,7 @@ struct test_crate::Modifiable::{vtable}<T> {
 }
 
 // Full name: test_crate::{impl Modifiable<T> for Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]}::modify
-fn modify<'_0, '_1, T>(self: &'_0 mut Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}], arg: &'_1 T) -> T
+fn impl_Modifiable_for_Box_i32::modify<'_0, '_1, T>(self: &'_0 mut Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}], arg: &'_1 T) -> T
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
@@ -192,7 +192,7 @@ where
     (*(*self)) = move _3._0
     storage_live(_4)
     _4 = &(*arg)
-    _0 = TraitClause1::clone<'6>(move _4)
+    _0 = TraitClause1::clone<'8>(move _4)
     ↳⚡ storage_dead(_3)
         storage_dead(arg)
         storage_dead(self)
@@ -221,7 +221,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_0 mut Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]>(move _1)
-    _0 = modify<'_0, '_1, T>[TraitClause0, TraitClause1, TraitClause2](move _3, move _2)
+    _0 = impl_Modifiable_for_Box_i32::modify<'_0, '_1, T>[TraitClause0, TraitClause1, TraitClause2](move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -276,7 +276,7 @@ where
     proof ImpliedClause1: (T: Sized) = TraitClause0
     proof ImpliedClause2: (Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]: Destruct) = impl_Destruct_for_Box<i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]
     proof ImpliedClause3: (T: Destruct) = TraitClause2
-    fn modify<'_0_1, '_1_1> = modify<'_0_1, '_1_1, T>[TraitClause0, TraitClause1, TraitClause2]
+    fn modify<'_0_1, '_1_1> = impl_Modifiable_for_Box_i32::modify<'_0_1, '_1_1, T>[TraitClause0, TraitClause1, TraitClause2]
     vtable: impl_Modifiable_for_Box_i32::{vtable}<T>[TraitClause0, TraitClause1, TraitClause2]
 }
 
@@ -318,8 +318,8 @@ where
     _7 = &(*arg)
     storage_live(_8)
     _8 = vtable_lookup<method_modify>(read _6.metadata)
-    _0 = (read _8)<'23, '24>(move _6, move _7)
-    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'25, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
+    _0 = (read _8)<'27, '28>(move _6, move _7)
+    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'29, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
         ↳⚡ storage_dead(arg)
             storage_dead(_8)
             unwind_terminate(in_cleanup)
@@ -328,7 +328,7 @@ where
         unwind_continue
     storage_dead(_7)
     storage_dead(_6)
-    drop[impl_Destruct_for_Box::drop_glue<'26, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
+    drop[impl_Destruct_for_Box::drop_glue<'30, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
     ↳⚡ storage_dead(arg)
         storage_dead(_8)
         unwind_continue

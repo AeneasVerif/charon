@@ -1012,7 +1012,7 @@ fn unsafe_call_unsafe_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     storage_live(_3)
     _3 = vtable_lookup<method_unsafe_method>(read _2.metadata)
     // unsafe
-    _0 = (read _3)<'14>(move _2)
+    _0 = (read _3)<'16>(move _2)
     ↳⚡ storage_dead(s)
         storage_dead(_3)
         unwind_continue
@@ -1115,7 +1115,7 @@ fn unsafe_builtins<'_0>(x: u32, p: *const u32, s: &'_0 [u32], i: usize)
     storage_live(_9)
     _9 = copy i
     // unsafe
-    _7 = slice_get_unchecked<&'28 u32, &'29 [u32], u32>[{built_in impl Sized for &'28 u32}, {built_in impl Sized for &'29 [u32]}, {built_in impl Sized for u32}, impl_ChangePointee_for_ref<'28, u32, [u32]>](move _8, move _9)
+    _7 = slice_get_unchecked<&'26 u32, &'27 [u32], u32>[{built_in impl Sized for &'26 u32}, {built_in impl Sized for &'27 [u32]}, {built_in impl Sized for u32}, impl_ChangePointee_for_ref<'26, u32, [u32]>](move _8, move _9)
     ↳⚡ storage_dead(i)
         storage_dead(s)
         storage_dead(p)
@@ -1348,7 +1348,7 @@ fn safe_call_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     _2 = &(*s) with_metadata(read s.metadata)
     storage_live(_3)
     _3 = vtable_lookup<method_safe_method>(read _2.metadata)
-    _0 = (read _3)<'14>(move _2)
+    _0 = (read _3)<'16>(move _2)
     ↳⚡ storage_dead(s)
         storage_dead(_3)
         unwind_continue

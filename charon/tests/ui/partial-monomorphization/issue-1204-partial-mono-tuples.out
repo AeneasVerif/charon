@@ -100,7 +100,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = move x
-    _0 = id::<(&_ mut _, &_ mut _)><'85, '86, T, U>[{built_in impl Sized::<(&_ mut _, &_ mut _)><'85, '86, U> for T}](move _2)
+    _0 = id::<(&_ mut _, &_ mut _)><'75, '76, T, U>[{built_in impl Sized::<(&_ mut _, &_ mut _)><'75, '76, U> for T}](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

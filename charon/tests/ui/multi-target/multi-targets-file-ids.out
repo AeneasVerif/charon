@@ -731,14 +731,14 @@ where
     TraitClause1: (T: SimdOps),
 {
     let mut _0: (); // return
-    let a: &'1 mut [u16; 8usize]; // arg #1
-    let b: &'3 [u16; 8usize]; // arg #2
+    let a: &'4 mut [u16; 8usize]; // arg #1
+    let b: &'6 [u16; 8usize]; // arg #2
     let va: TraitClause1::V128; // local
-    let mut _4: &'4 [u16; 8usize]; // anonymous local
+    let mut _4: &'7 [u16; 8usize]; // anonymous local
     let vb: TraitClause1::V128; // local
-    let mut _6: &'5 [u16; 8usize]; // anonymous local
+    let mut _6: &'8 [u16; 8usize]; // anonymous local
     let _7: (); // anonymous local
-    let mut _8: &'6 mut [u16; 8usize]; // anonymous local
+    let mut _8: &'9 mut [u16; 8usize]; // anonymous local
     let mut _9: TraitClause1::V128; // anonymous local
     let mut _10: TraitClause1::V128; // anonymous local
     let mut _11: TraitClause1::V128; // anonymous local
@@ -747,7 +747,7 @@ where
     storage_live(va)
     storage_live(_4)
     _4 = &(*a)
-    va = TraitClause1::load<'8>(move _4)
+    va = TraitClause1::load<'13>(move _4)
     ↳⚡ storage_dead(b)
         storage_dead(a)
         unwind_continue
@@ -756,7 +756,7 @@ where
     storage_live(vb)
     storage_live(_6)
     _6 = &(*b)
-    vb = TraitClause1::load<'10>(move _6)
+    vb = TraitClause1::load<'16>(move _6)
     ↳⚡ storage_dead(b)
         storage_dead(a)
         unwind_continue
@@ -776,7 +776,7 @@ where
         unwind_continue
     storage_dead(_11)
     storage_dead(_10)
-    _7 = TraitClause1::store<'12>(move _8, move _9)
+    _7 = TraitClause1::store<'20>(move _8, move _9)
     ↳⚡ storage_dead(b)
         storage_dead(a)
         unwind_continue
