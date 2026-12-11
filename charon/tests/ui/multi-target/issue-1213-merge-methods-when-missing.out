@@ -146,6 +146,15 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: 'a),
 
+// Full name: core::slice::iter::{impl Iterator for Iter<'a, T>[TraitClause0]}::next
+pub fn impl_Iterator_for_Iter::next<'a, '_1, T>(_1: &'_1 mut Iter<'a, T>[TraitClause0]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'a),
+    Outlives1: ('a: '_1),
+    Outlives2: (T: '_1),
+= <opaque>
+
 // Full name: core::slice::iter::{impl Iterator for Iter<'a, T>[TraitClause0]}::zip
 #[diagnostic_item("iter_zip")]
 pub fn impl_Iterator_for_Iter::zip<'a, T, U>(_1: Iter<'a, T>[TraitClause0], _2: U) -> Zip<Iter<'a, T>[TraitClause0], TraitClause3::IntoIter>[TraitClause2, TraitClause3::ImpliedClause2]
@@ -155,15 +164,6 @@ where
     TraitClause2: (Iter<'a, T>[TraitClause0]: Sized),
     TraitClause3: (U: IntoIterator),
     Outlives0: (T: 'a),
-= <opaque>
-
-// Full name: core::slice::iter::{impl Iterator for Iter<'a, T>[TraitClause0]}::next
-pub fn impl_Iterator_for_Iter::next<'a, '_1, T>(_1: &'_1 mut Iter<'a, T>[TraitClause0]) -> Option<&'a T>[{built_in impl Sized for &'a T}]
-where
-    TraitClause0: (T: Sized),
-    Outlives0: (T: 'a),
-    Outlives1: ('a: '_1),
-    Outlives2: (T: '_1),
 = <opaque>
 
 // Full name: core::slice::iter::{impl Iterator for Iter<'a, T>[TraitClause0]}
@@ -187,6 +187,15 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: 'a),
 
+// Full name: core::slice::iter::{impl Iterator for IterMut<'a, T>[TraitClause0]}::next
+pub fn impl_Iterator_for_IterMut::next<'a, '_1, T>(_1: &'_1 mut IterMut<'a, T>[TraitClause0]) -> Option<&'a mut T>[{built_in impl Sized for &'a mut T}]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'a),
+    Outlives1: ('a: '_1),
+    Outlives2: (T: '_1),
+= <opaque>
+
 // Full name: core::slice::iter::{impl Iterator for IterMut<'a, T>[TraitClause0]}::zip
 #[diagnostic_item("iter_zip")]
 pub fn impl_Iterator_for_IterMut::zip<'a, T, U>(_1: IterMut<'a, T>[TraitClause0], _2: U) -> Zip<IterMut<'a, T>[TraitClause0], TraitClause3::IntoIter>[TraitClause2, TraitClause3::ImpliedClause2]
@@ -196,15 +205,6 @@ where
     TraitClause2: (IterMut<'a, T>[TraitClause0]: Sized),
     TraitClause3: (U: IntoIterator),
     Outlives0: (T: 'a),
-= <opaque>
-
-// Full name: core::slice::iter::{impl Iterator for IterMut<'a, T>[TraitClause0]}::next
-pub fn impl_Iterator_for_IterMut::next<'a, '_1, T>(_1: &'_1 mut IterMut<'a, T>[TraitClause0]) -> Option<&'a mut T>[{built_in impl Sized for &'a mut T}]
-where
-    TraitClause0: (T: Sized),
-    Outlives0: (T: 'a),
-    Outlives1: ('a: '_1),
-    Outlives2: (T: '_1),
 = <opaque>
 
 // Full name: core::slice::iter::{impl Iterator for IterMut<'a, T>[TraitClause0]}

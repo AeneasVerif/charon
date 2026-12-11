@@ -160,10 +160,6 @@ struct (_,)<A> {
     _0: A,
 }
 
-struct test_crate::FOO::{const}::{closure#1} {}
-
-struct test_crate::FOO::{const}::{closure#1}::{closure}<'_0> {}
-
 // Full name: test_crate::FOO::__rust_std_internal_init_fn
 #[inline(hint)]
 fn __rust_std_internal_init_fn(_lifetime_elision: PhantomData<&'static ()>) -> u32
@@ -176,6 +172,8 @@ fn __rust_std_internal_init_fn(_lifetime_elision: PhantomData<&'static ()>) -> u
     storage_dead(_lifetime_elision)
     return
 }
+
+struct test_crate::FOO::{const}::{closure#1}::{closure}<'_0> {}
 
 // Full name: test_crate::FOO::{const}::{closure#1}::{impl FnOnce<()> for test_crate::FOO::{const}::{closure#1}::{closure}<'_0>}::call_once
 extern "rust-call" fn impl_FnOnce_unit_for_closure::call_once<'_0>(_1: test_crate::FOO::{const}::{closure#1}::{closure}<'_0>, tupled_args: ()) -> u32
@@ -222,6 +220,8 @@ fn __RUST_STD_INTERNAL_VAL() -> Storage<u32, !>[{built_in impl Sized for u32}, {
 
 // Full name: test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL
 thread_local __RUST_STD_INTERNAL_VAL: Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}] = __RUST_STD_INTERNAL_VAL()
+
+struct test_crate::FOO::{const}::{closure#1} {}
 
 // Full name: test_crate::FOO::{const}::{impl Fn<(Option<&'_0 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'_0 mut Option<u32>[{built_in impl Sized for u32}]}],)> for test_crate::FOO::{const}::{closure#1}}::call
 extern "rust-call" fn call<'_0, '_1>(_1: &'_1 test_crate::FOO::{const}::{closure#1}, tupled_args: (Option<&'_0 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'_0 mut Option<u32>[{built_in impl Sized for u32}]}],)) -> *const u32

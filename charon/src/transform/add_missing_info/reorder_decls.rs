@@ -440,7 +440,7 @@ fn compute_reordered_decls(ctx: &mut TransformCtx) -> Vec<DeclarationGroup> {
     let item_sorted_index: HashMap<ItemId, usize> = ctx
         .translated
         .all_items()
-        .sorted_by(|a, b| a.cmp_stable(b, &ctx.translated))
+        .sorted_by(|a, b| a.item_meta().cmp_stable(b.item_meta(), &ctx.translated))
         .enumerate()
         .map(|(i, item)| (item.id(), i))
         .collect();

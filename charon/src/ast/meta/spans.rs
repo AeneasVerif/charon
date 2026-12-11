@@ -1,4 +1,3 @@
-use crate::ast::TranslatedCrate;
 use crate::utils::dedup::*;
 use derive_generic_visitor::{ControlFlow, Drive, DriveMut, DriveTwo, Visit, VisitMut, VisitTwo};
 use rustc_hash::FxHashMap as HashMap;
@@ -34,27 +33,6 @@ pub struct File {
     /// The contents of the source file, as seen by rustc at the time of translation.
     /// Some files don't have contents.
     pub contents: Option<String>,
-}
-
-impl FileId {
-    /// Compare two file IDs -- this order is invariant to file ID numbering.
-    pub fn cmp_stable(self, other: Self, krate: &TranslatedCrate) -> Ordering {
-        // Fast path for the common case.
-        if self == other {
-            return Ordering::Equal;
-        }
-        krate.files[self]
-            .cmp_key_stable()
-            .cmp(&krate.files[other].cmp_key_stable())
-    }
-}
-
-impl File {
-    /// A stable comparison key for this file.
-    fn cmp_key_stable(&self) -> impl Ord {
-        let is_std = self.crate_name == "std" || self.crate_name == "core";
-        (!is_std, &self.crate_name, &self.name)
-    }
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

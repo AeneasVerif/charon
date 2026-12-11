@@ -834,9 +834,7 @@ impl<'a> ComputeItemModifications<'a> {
             let traits = scc
                 .iter()
                 .filter_map(|&id| ctx.translated.trait_decls.get(id))
-                .sorted_by(|a, b| {
-                    ItemRef::TraitDecl(a).cmp_stable(&ItemRef::TraitDecl(b), &ctx.translated)
-                });
+                .sorted_by(|a, b| a.item_meta.cmp_stable(&b.item_meta, &ctx.translated));
             for tr in traits {
                 let modifications = computer.compute_trait_modifications(tr, is_self_referential);
                 computer

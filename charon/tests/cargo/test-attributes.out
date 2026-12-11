@@ -355,16 +355,6 @@ unsafe fn impl_Destruct_for_TestFn::drop_glue<'_0>(_1: &'_0 mut TestFn)
 unsafe fn impl_Destruct_for_TestDesc::drop_glue<'_0>(_1: &'_0 mut TestDesc)
 = <opaque>
 
-// Full name: test_attributes::foo
-fn foo()
-{
-    let mut _0: (); // return
-
-    storage_live(_0)
-    _0 = ()
-    return
-}
-
 pub const test_attributes::tests::test_ignore::{promoted_const#1}: str = "src/lib.rs" with_metadata(10usize)
 
 pub const test_attributes::tests::test_ignore::{promoted_const}: str = "tests::test_ignore" with_metadata(18usize)
@@ -665,6 +655,16 @@ pub const test_attributes::tests::test_foo::{promoted_const#1}: str = "src/lib.r
 pub const test_attributes::tests::test_foo::{promoted_const}: str = "tests::test_foo" with_metadata(15usize)
 
 struct test_attributes::tests::test_foo::{closure} {}
+
+// Full name: test_attributes::foo
+fn foo()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
 
 #[test]
 fn test_attributes::tests::test_foo#1()

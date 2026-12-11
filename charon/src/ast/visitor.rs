@@ -324,14 +324,15 @@ pub trait AstVisitable: Any {
             type Break = Ordering;
         }
         impl StableCmp<'_> {
-            fn cmp_items(&self, left: ItemId, right: ItemId) -> ControlFlow<Ordering> {
+            fn cmp_items(&mut self, left: ItemId, right: ItemId) -> ControlFlow<Ordering> {
                 if left == right {
                     return Continue(());
                 }
-                Ordering::from_ordering(match (self.0.get_item(left), self.0.get_item(right)) {
-                    (Some(l), Some(r)) => l.cmp_stable(&r, self.0),
-                    (l, r) => l.is_some().cmp(&r.is_some()),
-                })
+                let krate = self.0;
+                match (krate.get_item(left), krate.get_item(right)) {
+                    (Some(l), Some(r)) => self.visit(l.item_meta(), r.item_meta()),
+                    (l, r) => Ordering::from_ordering(l.is_some().cmp(&r.is_some())),
+                }
             }
         }
         macro_rules! visit_id {
@@ -371,16 +372,31 @@ pub trait AstVisitable: Any {
                 self.visit(l_trait, r_trait)?;
                 self.visit(l_neg, r_neg)?;
                 let krate = self.0;
-                Ordering::from_ordering(
-                    match (krate.trait_impls.get(*l_id), krate.trait_impls.get(*r_id)) {
-                        (Some(l), Some(r)) => (l.item_meta.is_local.cmp(&r.item_meta.is_local))
-                            .then_with(|| l.item_meta.span.cmp_stable(&r.item_meta.span, krate)),
-                        (l, r) => l.is_some().cmp(&r.is_some()),
-                    },
-                )
+                match (krate.trait_impls.get(*l_id), krate.trait_impls.get(*r_id)) {
+                    (Some(l), Some(r)) => {
+                        self.visit(&l.item_meta.is_local, &r.item_meta.is_local)?;
+                        self.visit(&l.item_meta.span, &r.item_meta.span)
+                    }
+                    (l, r) => Ordering::from_ordering(l.is_some().cmp(&r.is_some())),
+                }
+            }
+            fn visit_item_meta(&mut self, l: &ItemMeta, r: &ItemMeta) -> ControlFlow<Self::Break> {
+                self.visit(&l.is_local, &r.is_local)?;
+                self.visit(&l.span, &r.span)?;
+                self.visit(&l.name, &r.name)
             }
             fn visit_file_id(&mut self, l: &FileId, r: &FileId) -> ControlFlow<Self::Break> {
-                Ordering::from_ordering(FileId::cmp_stable(*l, *r, self.0))
+                // Fast path for the common case.
+                if l == r {
+                    return Continue(());
+                }
+                let krate = self.0;
+                let key = move |id: &FileId| {
+                    let file = &krate.files[*id];
+                    let is_std = file.crate_name == "std" || file.crate_name == "core";
+                    (!is_std, &file.crate_name, &file.name)
+                };
+                Ordering::from_ordering(key(l).cmp(&key(r)))
             }
         }
 
