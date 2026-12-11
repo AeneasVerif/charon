@@ -249,7 +249,23 @@ pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
         let base = s.base();
         let owner = s.owner();
         let base_state = s.base_state();
-        let mut predicate_searcher = base.elab_ctx.predicate_searcher_for(&base_state, owner);
+        let elab_ctx = base.elab_ctx;
+        let mut predicate_searcher = elab_ctx.predicate_searcher_for_with(owner.clone(), || {
+            let predicates =
+                ItemPredicates::required_recursively(elab_ctx, &base_state, owner.clone());
+            // Inside the builtin `impl<T> Destruct for T`, we can't assume `T: Destruct` since
+            // that's what the impl proves.
+            let has_destruct_bounds = elab_ctx.bounds_options().add_destruct_bounds
+                && !owner.in_builtin_destruct_impl(&base_state);
+            PredicateSearcher::new_for_owner(
+                elab_ctx,
+                &base_state,
+                &owner,
+                owner.typing_env(s),
+                predicates,
+                has_destruct_bounds,
+            )
+        });
         f(&mut predicate_searcher, &base_state)
     }
 }

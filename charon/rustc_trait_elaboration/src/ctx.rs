@@ -194,16 +194,6 @@ impl<'tcx, Id: ItemId> ElaborationCtx<'tcx, Id> {
         self.data.intern_trait_proof(contents)
     }
 
-    pub fn predicate_searcher_for(
-        &self,
-        state: &Id::State<'tcx>,
-        def_id: Id,
-    ) -> RefMut<'_, PredicateSearcher<'tcx, Id>> {
-        self.predicate_searcher_for_with(def_id.clone(), || {
-            PredicateSearcher::new_for_owner(*self, state, def_id)
-        })
-    }
-
     pub fn predicate_searcher_for_with(
         &self,
         def_id: Id,

@@ -396,10 +396,6 @@ impl rustc_trait_elaboration::ItemId for DefId {
         DefId::generics_of(self, s)
     }
 
-    fn param_env<'tcx>(&self, s: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
-        DefId::param_env(self, s)
-    }
-
     fn predicates_defined_on<'tcx>(
         &self,
         s: &Self::State<'tcx>,
