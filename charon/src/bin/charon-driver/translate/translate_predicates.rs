@@ -17,7 +17,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     front::DestructData::Glue { .. } => return None,
                 }
             }
-            front::BuiltinTraitData::Auto { .. } => BuiltinImplData::Auto,
+            front::BuiltinTraitData::Auto => BuiltinImplData::Auto,
             front::BuiltinTraitData::Other(item) => {
                 use front::SolverTraitLangItem;
                 // The ones for which we return `None` are those I don't think would show up in a
@@ -389,7 +389,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             }
                             type_map
                         };
-                        let vtable = match self.vtable_impl_item(impl_source) {
+                        let vtable = match impl_source.vtable_impl() {
                             Some(vtable_item) => {
                                 let vtable =
                                     self.translate_region_binder(span, tref, |ctx, tref| {
