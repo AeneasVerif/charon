@@ -29,7 +29,6 @@
 use itertools::Itertools;
 use rustc_hash::FxHashSet as HashSet;
 
-use rustc_attr_ir::LangItem;
 use rustc_hir::def::DefKind;
 use rustc_middle::ty::{self, *};
 use rustc_span::def_id::DefId;
@@ -180,7 +179,7 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
         }
     }
 
-    fn add_synthetic_predicates(
+    pub fn add_synthetic_predicates(
         &mut self,
         def_id: Id,
         predicates: impl IntoIterator<Item = Clause<'tcx>>,
@@ -195,7 +194,7 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
         }));
     }
     /// Add `T: Destruct` bounds for every generic parameter of the given item.
-    fn add_destruct_bounds(&mut self, tcx: TyCtxt<'tcx>, state: &Id::State<'tcx>, def_id: Id)
+    pub fn add_destruct_bounds(&mut self, tcx: TyCtxt<'tcx>, state: &Id::State<'tcx>, def_id: Id)
     where
         Id: ItemId,
     {
@@ -296,8 +295,6 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
     ///     type Type<T: Clone>: Debug;
     /// }
     /// ```
-    ///
-    /// If `add_drop` is true, we add a `T: Drop` bound for every type generic.
     pub fn required(
         elab_ctx: ElaborationCtx<'tcx, Id>,
         state: &Id::State<'tcx>,
@@ -320,16 +317,6 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
                         span: DUMMY_SP,
                     },
                 );
-            }
-            let is_trait = def_id.self_pred(state).is_some();
-            // Add a `T: Destruct` bound for every generic. For traits we consider these predicates
-            // implied instead of required.
-            if options.add_destruct_bounds && !is_trait && !def_id.in_builtin_destruct_impl(state) {
-                // Closures and inline consts have fictitious weird type parameters in their
-                // `own_args` that we don't want to add `Destruct` bounds for.
-                if def_id.typeck_parent(state).is_none() {
-                    predicates.add_destruct_bounds(elab_ctx.tcx, state, def_id.clone());
-                }
             }
             predicates.filter_traits(options);
             predicates
@@ -397,34 +384,8 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
         def_id: Id,
     ) -> Self {
         elab_ctx.cached_implied_predicates(def_id.clone(), || {
-            let tcx = elab_ctx.tcx;
             let options = elab_ctx.bounds_options();
             let mut predicates = def_id.predicates_defined_on(state, PredicateDirection::Implied);
-            if options.add_destruct_bounds {
-                if let Some(pred) = def_id.self_pred(state) {
-                    // Add a `T: Drop` bound for every generic, unless the current trait is `Drop` itself, or a
-                    // built-in marker trait that we know doesn't need the bound.
-                    if !matches!(
-                        tcx.as_lang_item(pred.def_id()),
-                        Some(
-                            LangItem::Destruct
-                                | LangItem::Sized
-                                | LangItem::MetaSized
-                                | LangItem::PointeeSized
-                                | LangItem::DiscriminantKind
-                                | LangItem::PointeeTrait
-                                | LangItem::Tuple
-                        )
-                    ) {
-                        predicates.add_destruct_bounds(tcx, state, def_id.clone());
-                    }
-                } else if let Some(ty) = def_id.as_identity_assoc_ty(state) {
-                    // Add a `Destruct` bound to the associated type itself.
-                    let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
-                    let tref = Binder::dummy(TraitRef::new(tcx, destruct_trait, [ty]));
-                    predicates.add_synthetic_predicates(def_id.clone(), [tref.upcast(tcx)]);
-                };
-            }
             predicates.filter_traits(options);
             predicates
         })
