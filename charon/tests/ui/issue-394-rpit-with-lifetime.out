@@ -149,7 +149,7 @@ fn sparse_transitions<'a>() -> FromFn<{closure}<'a>>[{built_in impl Sized for {c
     storage_live(_0)
     storage_live(_1)
     _1 = {closure} {  }
-    _0 = from_fn<u8, {closure}<'25>>[{built_in impl Sized for u8}, {built_in impl Sized for {closure}<'25>}, impl_FnMut_unit_for_closure<'25>](move _1)
+    _0 = from_fn<u8, {closure}<'24>>[{built_in impl Sized for u8}, {built_in impl Sized for {closure}<'24>}, impl_FnMut_unit_for_closure<'24>](move _1)
     ↳⚡ unwind_continue
     storage_dead(_1)
     return

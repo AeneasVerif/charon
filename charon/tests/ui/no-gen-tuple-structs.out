@@ -358,7 +358,7 @@ fn use_closure(z: u32) -> u32
     _3 = &z
     _2 = {closure} { _0: move _3 }
     storage_dead(_3)
-    _0 = call_closure<{closure}<'16>>[{built_in impl Sized for {closure}<'16>}, impl_Fn_unit_for_closure<'16>](move _2)
+    _0 = call_closure<{closure}<'15>>[{built_in impl Sized for {closure}<'15>}, impl_Fn_unit_for_closure<'15>](move _2)
     ↳⚡ storage_dead(z)
         unwind_continue
     storage_dead(_2)

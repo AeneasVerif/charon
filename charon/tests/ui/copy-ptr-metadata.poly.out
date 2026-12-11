@@ -366,11 +366,11 @@ fn main()
     let mut _18: &'21 u32; // anonymous local
     let mut _19: &'22 [u32; 2usize]; // anonymous local
     let mut _20: &'27 u32; // anonymous local
-    let mut _21: &'46 u32; // anonymous local
+    let mut _21: &'44 u32; // anonymous local
     let mut _22: u32; // anonymous local
-    let mut _23: &'47 [u32; 2usize]; // anonymous local
+    let mut _23: &'45 [u32; 2usize]; // anonymous local
     let mut _24: [u32; 2usize]; // anonymous local
-    let mut _25: &'48 u32; // anonymous local
+    let mut _25: &'46 u32; // anonymous local
     let mut _26: u32; // anonymous local
 
     storage_live(_18)
@@ -474,7 +474,7 @@ fn main()
     _12 = unsize_cast<&'28 (dyn Trait + '29), &impl_Trait_for_u32::{vtable}>(move _13)
     storage_dead(_13)
     _11 = &raw const (*_12) with_metadata(read _12.metadata)
-    _10 = metadata<(dyn Trait + '37)>[{built_in impl MetaSized for (dyn Trait + '39)}](move _11)
+    _10 = metadata<(dyn Trait + '36)>[{built_in impl MetaSized for (dyn Trait + '38)}](move _11)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(_15)

@@ -139,7 +139,7 @@ where
         storage_live(_14)
         storage_live(_15)
         _15 = &(*args_11._0)
-        _14 = new_debug<'3, '136, &'4 T>[{built_in impl Sized for &'4 T}, impl_Debug_for_ref<'2, T>[TraitClause1]](move _15)
+        _14 = new_debug<'3, '134, &'4 T>[{built_in impl Sized for &'4 T}, impl_Debug_for_ref<'2, T>[TraitClause1]](move _15)
         ↳⚡ storage_dead(slice)
             storage_dead(_20)
             unwind_continue
@@ -165,7 +165,7 @@ where
         storage_dead(_18)
         storage_dead(_17)
         storage_dead(_16)
-        _9 = _eprint<'149>(move _10)
+        _9 = _eprint<'147>(move _10)
         ↳⚡ storage_dead(slice)
             storage_dead(_20)
             unwind_continue

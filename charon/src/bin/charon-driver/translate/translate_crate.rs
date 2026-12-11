@@ -1039,8 +1039,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         .map(Some)
     }
 
-    /// Translate a function reference, assuming that the late-bound regions are in scope. Prefer
-    /// the `translate_bound_fn_ptr*` methods whenever sensible.
+    /// Translate a function reference, leaving its late-bound regions erased. Prefer the
+    /// `translate_bound_fn_ptr*` methods whenever sensible.
     #[tracing::instrument(skip(self, span))]
     pub(crate) fn translate_unbound_fn_ptr_maybe_enqueue(
         &mut self,
@@ -1060,11 +1060,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 FnPtrKind::Trait(trait_ref, method_id)
             }
         };
-        let mut generics = fun_item.generics;
-        // The last n regions are the late-bound ones and were provided as erased regions by
-        // `translate_item`.
-        generics.set_trailing_regions_to_identity(&self.innermost_binder().params);
-        Ok(FnPtr::new(fun_id, generics))
+        Ok(FnPtr::new(fun_id, fun_item.generics))
     }
 
     #[tracing::instrument(skip(self, span))]
@@ -1077,6 +1073,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         if let Some(fn_ptr) = self.translate_method_decl_fn_ptr(span, item)? {
             return Ok(fn_ptr);
         }
+        let fn_ptr = self.translate_unbound_fn_ptr_maybe_enqueue(span, item, enqueue)?;
 
         let def = self.frontend_def(item)?;
         // The late-bound lifetimes of closures are treated separately.
@@ -1089,7 +1086,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             &front::Binder::empty()
         };
         self.translate_region_binder(span, late_bound, |ctx, _| {
-            ctx.translate_unbound_fn_ptr_maybe_enqueue(span, item, enqueue)
+            let mut fn_ptr = fn_ptr.move_under_binder();
+            // The last n regions are the late-bound ones and were provided as erased regions by
+            // `translate_item`.
+            fn_ptr
+                .generics
+                .set_trailing_regions_to_identity(&ctx.innermost_binder().params);
+            Ok(fn_ptr)
         })
     }
 

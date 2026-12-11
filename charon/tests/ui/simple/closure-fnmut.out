@@ -205,7 +205,7 @@ fn main()
     _4 = &mut z
     _3 = {closure} { _0: move _4 }
     storage_dead(_4)
-    _2 = apply_to_zero_mut<{closure}<'16>>[{built_in impl Sized for {closure}<'16>}, impl_FnMut_tuple_for_closure<'16>](move _3)
+    _2 = apply_to_zero_mut<{closure}<'15>>[{built_in impl Sized for {closure}<'15>}, impl_FnMut_tuple_for_closure<'15>](move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)

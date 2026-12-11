@@ -1115,7 +1115,7 @@ fn unsafe_builtins<'_0>(x: u32, p: *const u32, s: &'_0 [u32], i: usize)
     storage_live(_9)
     _9 = copy i
     // unsafe
-    _7 = slice_get_unchecked<&'28 u32, &'29 [u32], u32>[{built_in impl Sized for &'28 u32}, {built_in impl Sized for &'29 [u32]}, {built_in impl Sized for u32}, impl_ChangePointee_for_ref<'28, u32, [u32]>](move _8, move _9)
+    _7 = slice_get_unchecked<&'26 u32, &'27 [u32], u32>[{built_in impl Sized for &'26 u32}, {built_in impl Sized for &'27 [u32]}, {built_in impl Sized for u32}, impl_ChangePointee_for_ref<'26, u32, [u32]>](move _8, move _9)
     ↳⚡ storage_dead(i)
         storage_dead(s)
         storage_dead(p)

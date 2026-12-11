@@ -83,7 +83,7 @@ fn test<'_0>(x: &'_0 (dyn Sub + '_0))
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = needs_alias<'32, (dyn Sub + '17)>[{built_in impl MetaSized for (dyn Sub + '19)}, Sub<(dyn Sub + '20)>::ImpliedClause1](move _3)
+    _2 = needs_alias<'30, (dyn Sub + '16)>[{built_in impl MetaSized for (dyn Sub + '18)}, Sub<(dyn Sub + '19)>::ImpliedClause1](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

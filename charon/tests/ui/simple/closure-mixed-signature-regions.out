@@ -312,7 +312,7 @@ where
         unwind_continue
     storage_live(_3)
     _3 = &(*x)
-    _0 = apply<'64, '121, {closure}<'67, '66, T>[TraitClause0, TraitClause1]>[{built_in impl Sized for {closure}<'67, '66, T>[TraitClause0, TraitClause1]}, for<'c> impl_Fn_tuple_for_closure<'67, '66, '79, T>[TraitClause0, TraitClause1]](move _2, move _3)
+    _0 = apply<'61, '115, {closure}<'64, '63, T>[TraitClause0, TraitClause1]>[{built_in impl Sized for {closure}<'64, '63, T>[TraitClause0, TraitClause1]}, for<'c> impl_Fn_tuple_for_closure<'64, '63, '76, T>[TraitClause0, TraitClause1]](move _2, move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

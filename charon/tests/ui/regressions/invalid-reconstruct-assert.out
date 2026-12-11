@@ -718,7 +718,7 @@ fn main()
         storage_dead(_7);
         storage_live(_8);
         _8 = {closure} {  };
-        res = binary_search_by<'31, u32, {closure}<'31>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'31>}, impl_FnMut_tuple_for_closure<'31>, {built_in impl Destruct for {closure}<'31>}](move _6, move _8) -> bb1 (unwind: bb2);
+        res = binary_search_by<'30, u32, {closure}<'30>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'30>}, impl_FnMut_tuple_for_closure<'30>, {built_in impl Destruct for {closure}<'30>}](move _6, move _8) -> bb1 (unwind: bb2);
     }
 
     bb1: {

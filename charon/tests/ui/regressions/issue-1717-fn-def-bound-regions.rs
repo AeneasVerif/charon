@@ -1,4 +1,3 @@
-//@ known-failure
 struct Wrapper<'a, T>(&'a u8, T);
 
 fn trait_method<T>()

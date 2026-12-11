@@ -253,7 +253,7 @@ fn use_generic()
     let _str_generic: Generic<&'9 str>[{built_in impl Sized for &'9 str}]; // local
     let mut _3: &'14 i32; // anonymous local
     let mut _4: &'16 Generic<i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _5: &'37 str; // anonymous local
+    let mut _5: &'35 str; // anonymous local
 
     storage_live(_0)
     storage_live(_int_generic)
@@ -269,7 +269,7 @@ fn use_generic()
     storage_live(_3)
     storage_live(_4)
     _4 = &_int_generic
-    _3 = test_crate::{Generic<T>[TraitClause0]}::get<'41, i32>[{built_in impl Sized for i32}](move _4)
+    _3 = test_crate::{Generic<T>[TraitClause0]}::get<'39, i32>[{built_in impl Sized for i32}](move _4)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
