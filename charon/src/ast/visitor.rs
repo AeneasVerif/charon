@@ -341,42 +341,20 @@ pub trait AstVisitable: Any {
                 Break(ord.then(left.cmp(&right)))
             }
         }
+        macro_rules! visit_id {
+            ($fn:ident -> $ty:ty) => {
+                fn $fn(&mut self, l: &$ty, r: &$ty) -> ControlFlow<Self::Break> {
+                    self.cmp_ids(*l, *r)
+                }
+            };
+        }
         impl ZipAst for StableCmp<'_> {
-            fn visit_type_decl_id(
-                &mut self,
-                l: &TypeDeclId,
-                r: &TypeDeclId,
-            ) -> ControlFlow<Self::Break> {
-                self.cmp_ids(*l, *r)
-            }
-            fn visit_fun_decl_id(
-                &mut self,
-                l: &FunDeclId,
-                r: &FunDeclId,
-            ) -> ControlFlow<Self::Break> {
-                self.cmp_ids(*l, *r)
-            }
-            fn visit_global_decl_id(
-                &mut self,
-                l: &GlobalDeclId,
-                r: &GlobalDeclId,
-            ) -> ControlFlow<Self::Break> {
-                self.cmp_ids(*l, *r)
-            }
-            fn visit_trait_decl_id(
-                &mut self,
-                l: &TraitDeclId,
-                r: &TraitDeclId,
-            ) -> ControlFlow<Self::Break> {
-                self.cmp_ids(*l, *r)
-            }
-            fn visit_trait_impl_id(
-                &mut self,
-                l: &TraitImplId,
-                r: &TraitImplId,
-            ) -> ControlFlow<Self::Break> {
-                self.cmp_ids(*l, *r)
-            }
+            visit_id!(visit_type_decl_id -> TypeDeclId);
+            visit_id!(visit_fun_decl_id -> FunDeclId);
+            visit_id!(visit_global_decl_id -> GlobalDeclId);
+            visit_id!(visit_trait_decl_id -> TraitDeclId);
+            visit_id!(visit_trait_impl_id -> TraitImplId);
+
             fn visit_impl_elem(&mut self, l: &ImplElem, r: &ImplElem) -> ControlFlow<Self::Break> {
                 // We need to override this case, as otherwise we get cycles:
                 // ImplId -> Name -> ImplElem -> ImplId...
