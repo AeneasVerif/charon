@@ -48,20 +48,20 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `Option<&'_ u16>[{built_in impl Sized for &'_ u16}]`:
-//     size: 8usize,
-//     align: 8usize,
-//     discriminator: read at offset 0 { 0isize => None, _ => Some },
+// layout of `Option<u8>[{built_in impl Sized for u8}]`:
+//     size: 2usize,
+//     align: 1usize,
+//     discriminator: read at offset 0 { 0u8 => None, 1u8 => Some, _ => invalid },
 //     inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
-//             tagger: [0 := 0isize],
+//             tagger: [0 := 0u8],
 //         },
 //         Some: {
-//             offset of _0: 0,
+//             offset of _0: 1,
 //             inhabited: true,
-//             tagger: [],
+//             tagger: [0 := 1u8],
 //         },
 //     ],
 //     repr(Rust),
@@ -82,20 +82,20 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `Option<u8>[{built_in impl Sized for u8}]`:
-//     size: 2usize,
-//     align: 1usize,
-//     discriminator: read at offset 0 { 0u8 => None, 1u8 => Some, _ => invalid },
+// layout of `Option<&'_ u16>[{built_in impl Sized for &'_ u16}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0isize => None, _ => Some },
 //     inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
-//             tagger: [0 := 0u8],
+//             tagger: [0 := 0isize],
 //         },
 //         Some: {
-//             offset of _0: 1,
+//             offset of _0: 0,
 //             inhabited: true,
-//             tagger: [0 := 1u8],
+//             tagger: [],
 //         },
 //     ],
 //     repr(Rust),
@@ -217,9 +217,9 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `Wrap<&'_ u16>[{built_in impl Sized for &'_ u16}]`:
-//     size: 8usize,
-//     align: 8usize,
+// layout of `Wrap<bool>[{built_in impl Sized for bool}]`:
+//     size: 1usize,
+//     align: 1usize,
 //     discriminator: _,
 //     inhabited: true,
 //     variants: [
@@ -230,9 +230,9 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `Wrap<bool>[{built_in impl Sized for bool}]`:
-//     size: 1usize,
-//     align: 1usize,
+// layout of `Wrap<&'_ u16>[{built_in impl Sized for &'_ u16}]`:
+//     size: 8usize,
+//     align: 8usize,
 //     discriminator: _,
 //     inhabited: true,
 //     variants: [
