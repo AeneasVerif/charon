@@ -330,6 +330,8 @@ pub unsafe auto trait Freeze<Self>
 #[lang_item(Unpin)]
 pub auto trait Unpin<Self>
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::ops::drop::Drop
 #[lang_item(Drop)]
 pub trait Drop<Self>
@@ -512,7 +514,7 @@ where
 
 // Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
 // unsafe to call
-unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
     TraitClause1: (A: Sized),
@@ -822,6 +824,7 @@ struct test_crate::DynTrait::{vtable} {
     method_unsafe_method: unsafe fn<'_0_1>(&'_0_1 (dyn DynTrait)),
     method_safe_method: fn<'_0_1>(&'_0_1 (dyn DynTrait)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::unsafe_deref_raw_ptr
@@ -1366,7 +1369,7 @@ fn safe_drop_dyn(_s: Box<(dyn DynTrait + 'static)>[{built_in impl MetaSized for 
 
     storage_live(_0)
     _0 = ()
-    conditional_drop[drop_glue<'23, (dyn DynTrait + '18), Global>[{built_in impl MetaSized for (dyn DynTrait + '18)}, {built_in impl Sized for Global}]] _s
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'23, (dyn DynTrait + '18), Global>[{built_in impl MetaSized for (dyn DynTrait + '18)}, {built_in impl Sized for Global}]] _s
     ↳⚡ storage_dead(_s)
         unwind_continue
     storage_dead(_s)

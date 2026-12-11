@@ -32,7 +32,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -50,7 +50,7 @@ where
 }
 
 // Full name: test_crate::Wrapper::{impl Destruct for Wrapper<'a, T>[TraitClause0]}::drop_glue
-unsafe fn drop_glue<'a, '_1, T>(_1: &'_1 mut Wrapper<'a, T>[TraitClause0])
+unsafe fn impl_Destruct_for_Wrapper::drop_glue<'a, '_1, T>(_1: &'_1 mut Wrapper<'a, T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
     Outlives0: ('a: '_1),
@@ -92,7 +92,7 @@ where
     _2 = TraitClause1<'1>::from(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
-    conditional_drop[drop_glue<'23, '24, T>[TraitClause0]] _2
+    conditional_drop[impl_Destruct_for_Wrapper::drop_glue<'23, '24, T>[TraitClause0]] _2
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_2)
@@ -172,7 +172,7 @@ where
         unwind_continue
     storage_dead(_6)
     storage_dead(_4)
-    conditional_drop[drop_glue<'12, '13, T>[TraitClause0]] _3
+    conditional_drop[impl_Destruct_for_Wrapper::drop_glue<'12, '13, T>[TraitClause0]] _3
     ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
         ↳⚡ storage_dead(value)
             unwind_terminate(in_cleanup)

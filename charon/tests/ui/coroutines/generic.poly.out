@@ -25,7 +25,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::ops::coroutine::CoroutineState
@@ -188,7 +188,7 @@ where
 }
 
 // Full name: test_crate::wrap::{coroutine}::{impl Destruct for {coroutine}<T>[TraitClause0]}::drop_glue
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut {coroutine}<T>[TraitClause0])
+unsafe fn impl_Destruct_for_coroutine::drop_glue<'_0, T>(_1: &'_0 mut {coroutine}<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -250,21 +250,21 @@ fn test_crate::resume()
     storage_live(_5)
     _5 = &mut c
     _4 = new<&'23 mut {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for &'23 mut {coroutine}<()>[{built_in impl Sized for ()}]}, impl_Deref_for_ref_mut<'23, {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl MetaSized for {coroutine}<()>[{built_in impl Sized for ()}]}], {built_in impl Unpin for {coroutine}<()>[{built_in impl Sized for ()}]}](move _5)
-    ↳⚡ drop[drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
+    ↳⚡ drop[impl_Destruct_for_coroutine::drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_5)
     storage_live(_6)
     _6 = ()
     _3 = impl_Coroutine_unit_for_coroutine::resume<'43, ()>[{built_in impl Sized for ()}](move _4, move _6)
-    ↳⚡ drop[drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
+    ↳⚡ drop[impl_Destruct_for_coroutine::drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_6)
     storage_dead(_4)
     storage_dead(_3)
     _0 = ()
-    drop[drop_glue<'44, ()>[{built_in impl Sized for ()}]] c
+    drop[impl_Destruct_for_coroutine::drop_glue<'44, ()>[{built_in impl Sized for ()}]] c
     ↳⚡ unwind_continue
     storage_dead(c)
     return

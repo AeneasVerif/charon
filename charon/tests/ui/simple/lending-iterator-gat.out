@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::Tuple
@@ -265,17 +265,17 @@ where
                 storage_dead(f)
                 storage_dead(iter)
                 unwind_terminate(in_cleanup)
-            conditional_drop[{built_in impl Destruct for TraitClause2::Item<'65>}::drop_glue<'66>] _9
+            conditional_drop[{built_in impl Destruct for TraitClause2::Item<'67>}::drop_glue<'70>] _9
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
                 unwind_terminate(in_cleanup)
-            conditional_drop[{built_in impl Destruct for TraitClause2::Item<'71>}::drop_glue<'72>] item
+            conditional_drop[{built_in impl Destruct for TraitClause2::Item<'77>}::drop_glue<'80>] item
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
                 unwind_terminate(in_cleanup)
-            conditional_drop[impl_Destruct_for_Option::drop_glue<'98, TraitClause2::Item<'94>>[TraitClause2::Item<'97>::ImpliedClause0]] _4
+            conditional_drop[impl_Destruct_for_Option::drop_glue<'106, TraitClause2::Item<'102>>[TraitClause2::Item<'105>::ImpliedClause0]] _4
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
@@ -294,13 +294,13 @@ where
             storage_dead(f)
             storage_dead(iter)
             unwind_continue
-        conditional_drop[{built_in impl Destruct for TraitClause2::Item<'61>}::drop_glue<'62>] _9
-        ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause2::Item<'71>}::drop_glue<'72>] item
+        conditional_drop[{built_in impl Destruct for TraitClause2::Item<'61>}::drop_glue<'64>] _9
+        ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause2::Item<'77>}::drop_glue<'80>] item
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
                 unwind_terminate(in_cleanup)
-            conditional_drop[impl_Destruct_for_Option::drop_glue<'98, TraitClause2::Item<'94>>[TraitClause2::Item<'97>::ImpliedClause0]] _4
+            conditional_drop[impl_Destruct_for_Option::drop_glue<'106, TraitClause2::Item<'102>>[TraitClause2::Item<'105>::ImpliedClause0]] _4
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
@@ -322,8 +322,8 @@ where
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
-        conditional_drop[{built_in impl Destruct for TraitClause2::Item<'68>}::drop_glue<'69>] item
-        ↳⚡ conditional_drop[impl_Destruct_for_Option::drop_glue<'98, TraitClause2::Item<'94>>[TraitClause2::Item<'97>::ImpliedClause0]] _4
+        conditional_drop[{built_in impl Destruct for TraitClause2::Item<'72>}::drop_glue<'75>] item
+        ↳⚡ conditional_drop[impl_Destruct_for_Option::drop_glue<'106, TraitClause2::Item<'102>>[TraitClause2::Item<'105>::ImpliedClause0]] _4
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
                 storage_dead(iter)
@@ -343,7 +343,7 @@ where
             storage_dead(iter)
             unwind_continue
         storage_dead(item)
-        conditional_drop[impl_Destruct_for_Option::drop_glue<'85, TraitClause2::Item<'81>>[TraitClause2::Item<'84>::ImpliedClause0]] _4
+        conditional_drop[impl_Destruct_for_Option::drop_glue<'93, TraitClause2::Item<'89>>[TraitClause2::Item<'92>::ImpliedClause0]] _4
         ↳⚡ conditional_drop[{built_in impl Destruct for T1}::drop_glue<'20>] f
             ↳⚡ storage_dead(_3)
                 storage_dead(f)
@@ -388,7 +388,7 @@ where
         storage_dead(f)
         storage_dead(iter)
         unwind_continue
-    conditional_drop[{built_in impl Destruct for I}::drop_glue<'63>] iter
+    conditional_drop[{built_in impl Destruct for I}::drop_glue<'65>] iter
     ↳⚡ storage_dead(_3)
         storage_dead(f)
         storage_dead(iter)

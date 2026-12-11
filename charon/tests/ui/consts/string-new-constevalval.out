@@ -78,7 +78,7 @@ where
     TraitClause0: (T: Sized),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_slice::drop_glue<'_0_1, T>[TraitClause0]
-    non-dyn-compatible
+    vtable: unknown // the vtable struct of the trait is excluded
 }
 
 // Full name: alloc::vec::{Vec<T, A>[TraitClause0, TraitClause1, TraitClause2]}::as_mut_ptr

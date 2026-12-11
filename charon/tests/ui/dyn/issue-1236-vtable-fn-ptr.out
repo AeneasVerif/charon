@@ -12,12 +12,18 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for Bar}::{vtable}::<Bar>
 vtable impl_MetaSized_for_Bar::{vtable}::<Bar>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for Bar}::{vtable}::<Bar>
+vtable impl_Destruct_for_Bar::{vtable}::<Bar>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 struct test_crate::Foo::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     method_foo: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Foo
@@ -90,7 +96,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Foo))
 }
 
 // Full name: test_crate::{impl Foo for Bar}::{vtable}
-vtable impl_Foo_for_Bar::{vtable}: test_crate::Foo::{vtable} = test_crate::Foo::{vtable} { size: size_of::<Bar>(), align: align_of::<Bar>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_foo: cast<*const ()>(fnptr({vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_Bar::{vtable}::<Bar> }
+vtable impl_Foo_for_Bar::{vtable}: test_crate::Foo::{vtable} = test_crate::Foo::{vtable} { size: size_of::<Bar>(), align: align_of::<Bar>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_foo: cast<*const ()>(fnptr({vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_Bar::{vtable}::<Bar>, root: &impl_Destruct_for_Bar::{vtable}::<Bar> }
 
 // Full name: test_crate::{impl Foo for Bar}
 impl "impl_Foo_for_Bar" Foo for Bar {

@@ -16,6 +16,8 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+
 struct () {}
 
 // Full name: test_crate::Trait
@@ -30,6 +32,7 @@ struct test_crate::Trait::{vtable}<'a> {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<'a>)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::use_type

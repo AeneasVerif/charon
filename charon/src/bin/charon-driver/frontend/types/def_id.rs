@@ -621,7 +621,9 @@ impl rustc_trait_elaboration::ItemId for DefId {
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             match (kind, &self.kind) {
                 (
-                    DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl,
+                    DerivedItemKind::FnImpl(_)
+                    | DerivedItemKind::DestructImpl
+                    | DerivedItemKind::MarkerImpl,
                     DefKind::Fn(FnKind::Assoc),
                 )
                 | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::Ty(TyDefKind::Assoc)) => {
@@ -656,6 +658,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match self.base {
             DefIdBase::Real(def_id) => def_id.has_default_value(&tcx),
+            _ => false,
+        }
+    }
+
+    fn in_builtin_destruct_impl<'tcx>(&self, s: &Self::State<'tcx>) -> bool {
+        match &self.base {
+            DefIdBase::DerivedItem(base, DerivedItemKind::MarkerImpl) => {
+                base.is_lang_item(s.base().tcx, rustc_attr_ir::LangItem::Destruct)
+            }
+            DefIdBase::DerivedItem(base, _) => base.in_builtin_destruct_impl(s),
             _ => false,
         }
     }

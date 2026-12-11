@@ -1,5 +1,7 @@
 # Final LLBC before serialization:
 
+struct () {}
+
 struct (_,)::<&'_ u8> {
     _0: &'_ u8,
 }

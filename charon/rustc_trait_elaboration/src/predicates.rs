@@ -324,7 +324,7 @@ impl<'tcx, Id: ItemId> ItemPredicates<'tcx, Id> {
             let is_trait = def_id.self_pred(state).is_some();
             // Add a `T: Destruct` bound for every generic. For traits we consider these predicates
             // implied instead of required.
-            if options.add_destruct_bounds && !is_trait {
+            if options.add_destruct_bounds && !is_trait && !def_id.in_builtin_destruct_impl(state) {
                 // Closures and inline consts have fictitious weird type parameters in their
                 // `own_args` that we don't want to add `Destruct` bounds for.
                 if def_id.typeck_parent(state).is_none() {
