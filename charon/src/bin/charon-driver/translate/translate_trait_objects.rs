@@ -262,6 +262,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         if !self.trait_is_dyn_compatible(&tref.def_id) {
             return Ok(None);
         }
+        // Auto traits use the root vtable, i.e. the vtable of `Destruct`.
+        let destruct_tref;
+        let tref = if tref.def_id.is_auto_trait(self.tcx) {
+            let self_ty = tref.rustc_args(self.frontend_state()).type_at(0);
+            destruct_tref = self.catch_sinto(span, &self.destruct_tref(self_ty))?;
+            &destruct_tref
+        } else {
+            tref
+        };
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
@@ -328,11 +337,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 unreachable!()
             };
             // If a clause looks like `Self: OtherTrait<...>`, we consider it a supertrait.
-            // We skip the `Destruct` clause as its vtable is the root vtable, which we add below.
+            // We skip the `Destruct`/auto-traits clauses as their vtable is the root vtable, which
+            // we add below.
             let def_id = &pred.trait_ref.def_id;
             if self.pred_is_for_self(&pred.trait_ref)
                 && self.trait_is_dyn_compatible(def_id)
                 && !def_id.is_lang_item(self.tcx, LangItem::Destruct)
+                && !def_id.is_auto_trait(self.tcx)
             {
                 supertrait_map[trait_clause_id] = Some(fields.next_idx());
                 fields.push(TrVTableField::SuperTrait(trait_clause_id, clause.clone()));
@@ -642,7 +653,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
     /// The impl whose vtable global is the vtable for this trait proof, if any. The returned item
     /// is under the binder of `trait_proof.pred`.
-    fn vtable_impl_item(
+    pub(crate) fn vtable_impl_item(
         &self,
         trait_proof: &front::TraitProof<'tcx>,
     ) -> Option<front::ItemRef<'tcx>> {
@@ -654,6 +665,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 recognize_fn_trait_impl_proof(trait_proof),
             ) {
                 (front::TraitProofKind::Concrete(impl_item), _) => impl_item.clone(),
+                (
+                    front::TraitProofKind::Builtin {
+                        trait_data: front::BuiltinTraitData::Auto { destruct },
+                        ..
+                    },
+                    _,
+                ) => return self.vtable_impl_item(destruct),
                 // This is a builtin `Fn*` impl for a callable.
                 (front::TraitProofKind::Builtin { .. }, Some((self_ty, kind))) => {
                     let Some(item) = self_ty.frontend_skip_binder_ref().callable_item() else {
@@ -709,15 +727,26 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 "the vtable struct of the trait is excluded".into(),
             ));
         }
-        let vtable = self
-            .translate_vtable_instance_ref_maybe_enqueue(
-                self.options.eager_vtables,
-                span,
-                trait_ref,
-                vtable_item,
-            )?
-            .unwrap();
-        Ok(VTableDecl::VTable(vtable))
+        // Auto traits use the root vtable, i.e. the vtable of the `Destruct` impl of the type.
+        let vtable_item = if trait_ref.def_id.is_auto_trait(self.tcx) {
+            let s = self.frontend_state_with_id();
+            let self_ty = trait_ref.rustc_args(s).type_at(0);
+            let Some(item) = self.vtable_impl_item(&front::solve_destruct(s, self_ty)) else {
+                return Ok(VTableDecl::Unknown(
+                    "the root vtable of the type isn't known".into(),
+                ));
+            };
+            item
+        } else {
+            vtable_item.clone()
+        };
+        let vtable = self.translate_vtable_instance_ref_maybe_enqueue(
+            self.options.eager_vtables,
+            span,
+            trait_ref,
+            &vtable_item,
+        )?;
+        Ok(VTableDecl::VTable(vtable.unwrap()))
     }
 
     pub fn translate_vtable_instance_ref_maybe_enqueue(
