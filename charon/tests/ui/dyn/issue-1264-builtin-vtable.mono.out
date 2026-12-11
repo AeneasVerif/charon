@@ -1,20 +1,13 @@
 # Final LLBC before serialization:
 
-struct () {}
-
 opaque type core::marker::Destruct::{vtable}
-
-struct core::marker::Send::{vtable} {
-    size: usize,
-    align: usize,
-    drop: *const (),
-    root: &'static core::marker::Destruct::{vtable},
-}
 
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
 pub unsafe auto trait Send<Self>
+
+struct () {}
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]

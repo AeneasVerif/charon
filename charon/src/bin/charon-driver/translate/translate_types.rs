@@ -321,9 +321,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     && let front::ClauseKind::Trait(trait_predicate) =
                         clause.frontend_skip_binder_ref()
                 {
-                    if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
+                    let def_id = &trait_predicate.trait_ref.def_id;
+                    if self.trait_is_dyn_compatible(def_id) && !def_id.is_auto_trait(self.tcx) {
                         // Ensure the vtable type is translated. The first predicate is the one that
-                        // can have methods, i.e. a vtable.
+                        // can have methods, i.e. a vtable. We don't do this for auto-traits as they
+                        // just reuse the root vtable.
                         let s = self.frontend_state_with_id();
                         let vtable_ref = trait_predicate
                             .trait_ref

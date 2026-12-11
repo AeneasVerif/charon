@@ -28,7 +28,7 @@ pub trait Destruct<Self>
 auto trait MyAuto<Self>
 {
     proof ImpliedClause0: (Self: Destruct)
-    vtable: test_crate::MyAuto::{vtable}
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: test_crate::{impl MyAuto for T}
@@ -38,7 +38,7 @@ where
     TraitClause1: (T: Destruct),
 {
     proof ImpliedClause0: (T: Destruct) = TraitClause1
-    vtable: lazy
+    vtable: unknown // the root vtable of the type isn't known
 }
 
 
