@@ -66,35 +66,6 @@ impl From<ClosureKind> for front::ClosureKind {
     }
 }
 
-/// If this trait proof is a built-in impl of a `Fn*` trait, return the `Self` type it is
-/// implemented for and the kind of the implemented trait.
-pub fn recognize_fn_trait_impl_proof<'a, 'tcx>(
-    trait_proof: &'a front::TraitProof<'tcx>,
-) -> Option<(front::Binder<&'a front::Ty<'tcx>>, ClosureKind)> {
-    let front::TraitProofKind::Builtin {
-        trait_data: front::BuiltinTraitData::Other(lang_item),
-        ..
-    } = &trait_proof.kind
-    else {
-        return None;
-    };
-    let kind = match lang_item {
-        front::SolverTraitLangItem::FnOnce => ClosureKind::FnOnce,
-        front::SolverTraitLangItem::FnMut => ClosureKind::FnMut,
-        front::SolverTraitLangItem::Fn => ClosureKind::Fn,
-        _ => return None,
-    };
-    let Some(front::GenericArg::Type(self_ty)) = trait_proof
-        .pred
-        .frontend_skip_binder_ref()
-        .generic_args
-        .first()
-    else {
-        unreachable!("no `Self` type arg on a `Fn*` trait ref")
-    };
-    Some((trait_proof.pred.rebind(self_ty), kind))
-}
-
 #[derive(Copy, Clone)]
 enum CallableKind {
     Closure(ClosureKind),

@@ -4,10 +4,7 @@ use rustc_middle::ty;
 use rustc_span::{DUMMY_SP, kw};
 use std::mem;
 
-use super::{
-    translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
-    translate_generics::BindingLevel,
-};
+use super::{translate_ctx::*, translate_generics::BindingLevel};
 use crate::frontend as front;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::Pretty;
@@ -633,7 +630,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let ty = TyKind::Ref(Region::Static, vtbl_ty.clone(), RefKind::Shared).into_ty();
 
-        let kind = match self.vtable_impl_item(trait_proof) {
+        let kind = match trait_proof.vtable_impl() {
             Some(impl_item) => {
                 // We could return `VTableRef` but we need to enqueue the translation of the static
                 // so may as well reuse that to normalize a bit.
@@ -649,42 +646,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
 
         Ok(ConstantExpr::new(kind, ty))
-    }
-
-    /// The impl whose vtable global is the vtable for this trait proof, if any. The returned item
-    /// is under the binder of `trait_proof.pred`.
-    pub(crate) fn vtable_impl_item(
-        &self,
-        trait_proof: &front::TraitProof<'tcx>,
-    ) -> Option<front::ItemRef<'tcx>> {
-        let s = self.frontend_state_with_id();
-        let tref = trait_proof.pred.frontend_skip_binder_ref();
-        Some(
-            match (
-                &trait_proof.kind,
-                recognize_fn_trait_impl_proof(trait_proof),
-            ) {
-                (front::TraitProofKind::Concrete(impl_item), _) => impl_item.clone(),
-                (
-                    front::TraitProofKind::Builtin {
-                        trait_data: front::BuiltinTraitData::Auto { destruct },
-                        ..
-                    },
-                    _,
-                ) => return self.vtable_impl_item(destruct),
-                // This is a builtin `Fn*` impl for a callable.
-                (front::TraitProofKind::Builtin { .. }, Some((self_ty, kind))) => {
-                    let Some(item) = self_ty.frontend_skip_binder_ref().callable_item() else {
-                        unreachable!("builtin `Fn*` impl for {self_ty:?}")
-                    };
-                    item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into()))
-                }
-                (front::TraitProofKind::Builtin { .. }, None) => {
-                    tref.make_derived(s, front::DerivedItemKind::MarkerImpl)
-                }
-                _ => return None,
-            },
-        )
     }
 
     /// You may want `translate_vtable_instance_const` instead.
@@ -731,7 +692,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let vtable_item = if trait_ref.def_id.is_auto_trait(self.tcx) {
             let s = self.frontend_state_with_id();
             let self_ty = trait_ref.rustc_args(s).type_at(0);
-            let Some(item) = self.vtable_impl_item(&front::solve_destruct(s, self_ty)) else {
+            let Some(item) = front::solve_destruct(s, self_ty).vtable_impl() else {
                 return Ok(VTableDecl::Unknown(
                     "the root vtable of the type isn't known".into(),
                 ));
