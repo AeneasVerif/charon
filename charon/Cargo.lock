@@ -797,7 +797,7 @@ dependencies = [
 [[package]]
 name = "gccompat-derive"
 version = "0.1.2"
-source = "git+https://github.com/Nadrieril/specr?branch=bump-toolchain#1ff69f18de6924bc0362eda43028b85d72992ba9"
+source = "git+https://github.com/Nadrieril/specr?branch=bump-toolchain#2b8cc695bede39d3daaf3ca154ee8d0b1117a65b"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1298,7 +1298,7 @@ dependencies = [
 [[package]]
 name = "libspecr"
 version = "0.1.41"
-source = "git+https://github.com/Nadrieril/specr?branch=bump-toolchain#1ff69f18de6924bc0362eda43028b85d72992ba9"
+source = "git+https://github.com/Nadrieril/specr?branch=bump-toolchain#2b8cc695bede39d3daaf3ca154ee8d0b1117a65b"
 dependencies = [
  "gccompat-derive",
  "im",
