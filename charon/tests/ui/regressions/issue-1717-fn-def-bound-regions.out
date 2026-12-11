@@ -1,0 +1,13 @@
+error: Unexpected error: could not find region '2_0
+ --> tests/ui/regressions/issue-1717-fn-def-bound-regions.rs:9:13
+  |
+9 |     let _ = Wrapper::<T>::from(&input);
+  |             ^^^^^^^^^^^^^^^^^^
+
+error: Unexpected error: could not find region '2_0
+ --> tests/ui/regressions/issue-1717-fn-def-bound-regions.rs:9:13
+  |
+9 |     let _ = Wrapper::<T>::from(&input);
+  |             ^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)
