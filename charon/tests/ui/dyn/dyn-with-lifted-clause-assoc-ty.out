@@ -18,12 +18,14 @@ pub trait Sized<Self>
 
 struct () {}
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -55,6 +57,7 @@ struct test_crate::Parser::{vtable}<I> {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn exists<Clause0_Clause2_Span> Parser<I, Clause0_Clause2_Span>)),
     method_parse: fn<'_0_1>(&'_0_1 (dyn exists<Clause0_Clause2_Span> Parser<I, Clause0_Clause2_Span>), I),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::use_dyn

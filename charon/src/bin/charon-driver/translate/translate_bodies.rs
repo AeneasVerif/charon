@@ -371,6 +371,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 }
                 UnsizingMetadata::VTableUpcast(field_path)
             }
+            front::UnsizingMetadata::RootVTable(src_principal) => {
+                let mut field_path = thin_vec::ThinVec::new();
+                // If the source has no principal, its vtable is already the root vtable.
+                if let Some(src_principal) = src_principal {
+                    let vtable =
+                        self.translate_region_binder(span, src_principal, |ctx, tref| {
+                            ctx.translate_vtable_struct_ref(span, tref)
+                        })?;
+                    let root_field =
+                        find_vtable_field(self, vtable.skip_binder.id, VTableField::Root)?;
+                    field_path.push(root_field);
+                }
+                UnsizingMetadata::VTableUpcast(field_path)
+            }
             front::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
                 self.translate_trait_proof(span, trait_proof)?.erase(),
             ),

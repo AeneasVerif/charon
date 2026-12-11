@@ -35,7 +35,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 struct (_, _)<A, B> {
@@ -48,7 +48,7 @@ struct (_, _)<A, B> {
 pub trait Destruct::<(&_ mut _, &_ mut _)><'_0, '_1, T0, T1>
 {
     fn drop_glue<'_0_1, Outlives0: ((&'_0 mut T0, &'_1 mut T1): '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: test_crate::id

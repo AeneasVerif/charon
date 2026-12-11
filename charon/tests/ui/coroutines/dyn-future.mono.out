@@ -9,12 +9,15 @@ pub trait MetaSized<Self>
 
 struct () {}
 
+opaque type core::marker::Destruct::{vtable}
+
 struct core::future::future::Future::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     method_poll: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::future::future::Future
@@ -84,6 +87,9 @@ enum {async} {
 // Full name: alloc::boxed::{Box::<{async}>}::pin::<{async}>
 pub fn pin::<{async}>(_1: {async}) -> Pin::<Box::<{async}>>
 = <opaque>
+
+// Full name: test_crate::boxed::{async}::{impl Destruct for {async}}::{vtable}
+vtable impl_Destruct_for_async::{vtable}: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::boxed::{async}::{impl Destruct for {async}}::drop_glue
 unsafe fn drop_glue<'_0>(_1: &'_0 mut {async})
@@ -198,7 +204,7 @@ fn {vtable_method}<'_0, '_1, '_2>(_1: Pin::<&'_ mut (dyn Future<Output = u32>)>,
 }
 
 // Full name: test_crate::boxed::{impl Future for {async}}::{vtable}
-vtable impl_Future_for_async::{vtable}: core::future::future::Future::{vtable} = core::future::future::Future::{vtable} { size: size_of::<{async}>(), align: align_of::<{async}>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_poll: cast<*const ()>(fnptr({vtable_method}<'_, '_, '_>)), super_trait_0: &impl_MetaSized_for_async::{vtable}::<{async}> }
+vtable impl_Future_for_async::{vtable}: core::future::future::Future::{vtable} = core::future::future::Future::{vtable} { size: size_of::<{async}>(), align: align_of::<{async}>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_poll: cast<*const ()>(fnptr({vtable_method}<'_, '_, '_>)), super_trait_0: &impl_MetaSized_for_async::{vtable}::<{async}>, root: &impl_Destruct_for_async::{vtable} }
 
 // Full name: test_crate::boxed::{impl Future for {async}}
 impl "impl_Future_for_async" Future for {async} {

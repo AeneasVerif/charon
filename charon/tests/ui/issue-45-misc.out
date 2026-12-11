@@ -113,7 +113,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 pub fn core::array::{[T; N]}::map<T, F, U, const N : usize>(_1: [T; N], _2: F) -> [U; N]

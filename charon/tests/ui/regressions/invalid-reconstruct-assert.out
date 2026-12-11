@@ -23,7 +23,7 @@ fn core::hint::assert_unchecked::precondition_check(_1: bool)
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::MetaSized
@@ -718,7 +718,7 @@ fn main()
         storage_dead(_7);
         storage_live(_8);
         _8 = {closure} {  };
-        res = binary_search_by<'30, u32, {closure}<'30>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'30>}, impl_FnMut_tuple_for_closure<'30>, {built_in impl Destruct for {closure}<'30>}](move _6, move _8) -> bb1 (unwind: bb2);
+        res = binary_search_by<'32, u32, {closure}<'32>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'32>}, impl_FnMut_tuple_for_closure<'32>, {built_in impl Destruct for {closure}<'32>}](move _6, move _8) -> bb1 (unwind: bb2);
     }
 
     bb1: {

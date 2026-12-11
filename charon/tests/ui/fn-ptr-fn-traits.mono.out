@@ -21,6 +21,11 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>
 vtable {impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>
+vtable {impl Destruct for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 // Full name: core::marker::Tuple
 #[fundamental]
 #[lang_item(Tuple)]
@@ -36,6 +41,7 @@ struct core::ops::function::FnOnce::{vtable} {
     drop: *const (),
     method_call_once: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::FnOnce
@@ -56,6 +62,7 @@ struct core::ops::function::FnMut::{vtable} {
     method_call_mut: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static core::ops::function::FnOnce::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::FnMut
@@ -77,6 +84,7 @@ struct core::ops::function::Fn::{vtable} {
     method_call: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static core::ops::function::FnMut::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::Fn
@@ -151,7 +159,7 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for fn(u32) -> u32}::call_once::{vtab
 }
 
 // Full name: {impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>
-vtable {impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for fn(u32) -> u32}::call_once::{vtable_method}::<u32, u32>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32> }
+vtable {impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for fn(u32) -> u32}::call_once::{vtable_method}::<u32, u32>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>, root: &{impl Destruct for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32> }
 
 // Full name: {impl FnOnce<(u32,)> for fn(u32) -> u32}
 impl FnOnce<(u32,)> for fn(u32) -> u32 {
@@ -217,7 +225,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::{vtable
 }
 
 // Full name: {impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>
-vtable {impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::{vtable_method}::<u32, u32><'_>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>, super_trait_1: &{impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32> }
+vtable {impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for fn(u32) -> u32}::call_mut::{vtable_method}::<u32, u32><'_>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>, super_trait_1: &{impl FnOnce<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>, root: &{impl Destruct for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32> }
 
 // Full name: {impl FnMut<(u32,)> for fn(u32) -> u32}
 impl FnMut<(u32,)> for fn(u32) -> u32 {
@@ -284,7 +292,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for fn(u32) -> u32}::call::{vtable_method
 }
 
 // Full name: {impl Fn<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>
-vtable {impl Fn<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for fn(u32) -> u32}::call::{vtable_method}::<u32, u32><'_>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>, super_trait_1: &{impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32> }
+vtable {impl Fn<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<fn(u32) -> u32>(), align: align_of::<fn(u32) -> u32>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for fn(u32) -> u32}::{vtable_drop_shim}::<u32, u32><'_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for fn(u32) -> u32}::call::{vtable_method}::<u32, u32><'_>)), super_trait_0: &{impl MetaSized for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32>, super_trait_1: &{impl FnMut<(u32,)> for fn(u32) -> u32}::{vtable}::<u32, u32>, root: &{impl Destruct for fn(u32) -> u32}::{vtable}::<fn(u32) -> u32> }
 
 // Full name: {impl Fn<(u32,)> for fn(u32) -> u32}
 impl Fn<(u32,)> for fn(u32) -> u32 {

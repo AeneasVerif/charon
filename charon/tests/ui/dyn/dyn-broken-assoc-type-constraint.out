@@ -18,13 +18,18 @@ pub trait Sized<Self>
 
 struct () {}
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::Foo
 pub trait Foo<Self>
@@ -55,6 +60,7 @@ struct test_crate::Broken::{vtable}<Ty0> {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Broken<Assoc = Ty0>)),
     method_broken: fn<'_0_1>(&'_0_1 (dyn Broken<Assoc = Ty0>)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::{impl Broken for T}::broken
@@ -121,7 +127,7 @@ where
 vtable impl_Broken_for_T::{vtable}<T>: test_crate::Broken::{vtable}<()>
 where
     TraitClause0: (T: Sized),
- = test_crate::Broken::{vtable} { size: size_of::<T>(), align: align_of::<T>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0]), method_broken: fnptr({vtable_method}<'_, T>[TraitClause0, impl_Foo_for_unit]), super_trait_0: &vtable_of(TraitClause0::ImpliedClause0) }
+ = test_crate::Broken::{vtable} { size: size_of::<T>(), align: align_of::<T>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0]), method_broken: fnptr({vtable_method}<'_, T>[TraitClause0, impl_Foo_for_unit]), super_trait_0: &vtable_of(TraitClause0::ImpliedClause0), root: &impl_Destruct_for_T::{vtable}<T> }
 
 // Full name: test_crate::{impl Broken for T}
 impl<T> "impl_Broken_for_T" Broken for T
