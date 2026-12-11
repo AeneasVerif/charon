@@ -65,11 +65,6 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
 
     /// Whether this item is a trait associated item that has a default value.
     fn has_default_value<'tcx>(&self, state: &Self::State<'tcx>) -> bool;
-
-    /// Whether this item is the builtin `impl<T> Destruct for T`, or an item derived from it.
-    /// This impl is what proves `T: Destruct`, so we can't assume this even if
-    /// `add_destruct_bounds` is true.
-    fn in_builtin_destruct_impl<'tcx>(&self, state: &Self::State<'tcx>) -> bool;
 }
 
 impl ItemId for DefId {
@@ -178,10 +173,6 @@ impl ItemId for DefId {
 
     fn has_default_value<'tcx>(&self, tcx: &Self::State<'tcx>) -> bool {
         tcx.def_kind(*self).is_assoc() && tcx.associated_item(*self).defaultness(*tcx).has_value()
-    }
-
-    fn in_builtin_destruct_impl<'tcx>(&self, _: &Self::State<'tcx>) -> bool {
-        false
     }
 }
 
