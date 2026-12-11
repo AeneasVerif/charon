@@ -108,18 +108,27 @@ impl Pattern {
             args = instantiated_args.as_ref();
             scrutinee_elems = prefix;
         };
-        // Patterns that start with an impl block match that impl block anywhere. In such a case we
-        // truncate the scrutinee name to start with the rightmost impl in its name. This isn't
-        // fully precise in case of impls within impls, but we'll ignore that.
-        if let Some(PatElem::Impl(_)) = self.elems.first()
-            && let Some((i, _)) = scrutinee_elems
-                .iter()
-                .enumerate()
-                .rfind(|(_, elem)| elem.is_impl())
-        {
-            scrutinee_elems = &scrutinee_elems[i..];
+        // Patterns that start with an impl block match that impl block anywhere. A name can contain
+        // several impls (e.g. the `Fn*` impls of a closure defined in a trait method), so we try
+        // each one as a starting point.
+        if let Some(PatElem::Impl(_)) = self.elems.first() {
+            for (i, elem) in scrutinee_elems.iter().enumerate() {
+                if elem.is_impl() && self.matches_prefix(ctx, &scrutinee_elems[i..], args) {
+                    return true;
+                }
+            }
+            return false;
         }
+        self.matches_prefix(ctx, scrutinee_elems, args)
+    }
 
+    /// Whether the pattern matches a prefix of these elements.
+    fn matches_prefix(
+        &self,
+        ctx: &TranslatedCrate,
+        scrutinee_elems: &[&PathElem],
+        args: Option<&GenericArgs>,
+    ) -> bool {
         // The pattern is longer than the scrutinee; they don't match.
         if self.elems.len() > scrutinee_elems.len() {
             return false;

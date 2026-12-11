@@ -279,5 +279,69 @@ fn use_generic()
     return
 }
 
+// Full name: test_crate::Outer
+trait Outer<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn outer;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::Inner
+trait Inner<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn inner;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Outer for ()}::outer
+fn outer()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    // The name of `inner` contains two impls.
+    return
+}
+
+// Full name: test_crate::{impl Outer for ()}
+impl "impl_Outer_for_unit" Outer for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    fn outer = outer
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Outer for ()}::outer::Local
+struct Local {}
+
+// Full name: test_crate::{impl Outer for ()}::outer::{impl Inner for Local}::inner
+#[pattern::pass("{impl test_crate::Inner for _}::inner")]
+#[pattern::pass("{impl test_crate::Inner for _}")]
+#[pattern::pass("{impl test_crate::Outer for _}::outer")]
+#[pattern::pass("{impl test_crate::Outer for _}")]
+#[pattern::pass("{impl test_crate::Outer for _}::outer::{impl test_crate::Inner for _}::inner")]
+#[pattern::pass("{impl test_crate::Outer for _}::outer::_::inner")]
+#[pattern::fail("{impl test_crate::Outer for _}::inner")]
+#[pattern::fail("{impl test_crate::Inner for _}::outer")]
+#[pattern::fail("{impl test_crate::Outer for _}::{impl test_crate::Inner for _}")]
+#[pattern::fail("{impl test_crate::Trait<_> for _}::outer")]
+fn inner()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::{impl Outer for ()}::outer::{impl Inner for Local}
+impl "impl_Inner_for_Local" Inner for Local {
+    proof ImpliedClause0: (Local: MetaSized) = {built_in impl MetaSized for Local}
+    fn inner = inner
+    non-dyn-compatible
+}
+
 
 
