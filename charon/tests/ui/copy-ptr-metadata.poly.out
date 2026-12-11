@@ -128,6 +128,8 @@ pub trait Hash<Self>
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
@@ -155,8 +157,6 @@ pub unsafe auto trait Freeze<Self>
 // Full name: core::marker::Unpin
 #[lang_item(Unpin)]
 pub auto trait Unpin<Self>
-
-opaque type core::marker::Destruct::{vtable}
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
 vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)

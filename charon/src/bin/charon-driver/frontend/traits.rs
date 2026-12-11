@@ -93,7 +93,10 @@ impl<'tcx> TraitProofKind<'tcx> {
 
 #[derive(AdtInto)]
 #[args(< S: UnderOwnerState<'tcx> >, from: elaboration::BuiltinTraitData<'tcx>, state: S as s)]
-#[append(FROM_TYPE::Alias => unreachable!("trait aliases use their blanket impl"),)]
+#[append(
+    FROM_TYPE::Alias => unreachable!("trait aliases use their blanket impl"),
+    FROM_TYPE::Auto => unreachable!("auto traits are handled when translating the `TraitProof`"),
+)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum BuiltinTraitData<'tcx> {
     /// A virtual `Destruct` implementation.
@@ -102,7 +105,11 @@ pub enum BuiltinTraitData<'tcx> {
     /// `drop_glue` the target type has.
     Destruct(DestructData<'tcx>),
     /// An auto-trait.
-    Auto,
+    #[disable_mapping]
+    Auto {
+        /// The `Destruct` proof for the same type.
+        destruct: TraitProof<'tcx>,
+    },
     /// Some other builtin trait.
     Other(SolverTraitLangItem),
 }
@@ -242,7 +249,15 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TraitProof<'tcx>>
                 proofs,
                 types,
             } => {
-                let trait_data: BuiltinTraitData<'tcx> = trait_data.sinto(s);
+                let trait_data: BuiltinTraitData<'tcx> = match trait_data {
+                    elaboration::BuiltinTraitData::Auto => {
+                        let trait_ref = elaboration::erase_binder(s.base().tcx, self.pred);
+                        BuiltinTraitData::Auto {
+                            destruct: solve_destruct(s, trait_ref.self_ty()),
+                        }
+                    }
+                    _ => trait_data.sinto(s),
+                };
                 if let Some(item) = trait_data.generated_impl(s, self.pred) {
                     TraitProofKind::Concrete(item)
                 } else {

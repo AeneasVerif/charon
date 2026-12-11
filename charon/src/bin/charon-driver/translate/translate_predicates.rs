@@ -17,7 +17,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     front::DestructData::Glue { .. } => return None,
                 }
             }
-            front::BuiltinTraitData::Auto => BuiltinImplData::Auto,
+            front::BuiltinTraitData::Auto { .. } => BuiltinImplData::Auto,
             front::BuiltinTraitData::Other(item) => {
                 use front::SolverTraitLangItem;
                 // The ones for which we return `None` are those I don't think would show up in a
@@ -389,17 +389,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             }
                             type_map
                         };
-                        let vtable = self.translate_region_binder(span, tref, |ctx, tref| {
-                            ctx.translate_vtable_instance_ref_no_enqueue(
-                                span,
-                                tref,
-                                &tref.make_derived(
-                                    ctx.frontend_state_with_id(),
-                                    front::DerivedItemKind::MarkerImpl,
-                                ),
-                            )
-                        })?;
-                        let vtable = self.erase_region_binder(vtable);
+                        let vtable = match self.vtable_impl_item(impl_source) {
+                            Some(vtable_item) => {
+                                let vtable =
+                                    self.translate_region_binder(span, tref, |ctx, tref| {
+                                        ctx.translate_vtable_instance_ref_no_enqueue(
+                                            span,
+                                            tref,
+                                            &vtable_item,
+                                        )
+                                    })?;
+                                self.erase_region_binder(vtable)
+                            }
+                            None => None,
+                        };
                         TraitRefKind::BuiltinOrAuto {
                             builtin_data,
                             parent_trait_refs,

@@ -749,6 +749,10 @@ impl DefId {
         self.as_real_def_id()
             .is_some_and(|id| tcx.is_lang_item(id, item))
     }
+    pub fn is_auto_trait(&self, tcx: ty::TyCtxt<'_>) -> bool {
+        self.as_real_def_id()
+            .is_some_and(|id| tcx.trait_is_auto(id))
+    }
 
     fn make<'tcx, S: BaseState<'tcx>>(s: &S, def_id: RDefId) -> Self {
         let base = DefIdBase::Real(def_id);

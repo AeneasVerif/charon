@@ -302,6 +302,8 @@ where
     TraitClause1: (T: Copy),
 = <intrinsic:unchecked_add>
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Send
 // unsafe to implement
 #[lang_item(Send)]
@@ -329,8 +331,6 @@ pub unsafe auto trait Freeze<Self>
 // Full name: core::marker::Unpin
 #[lang_item(Unpin)]
 pub auto trait Unpin<Self>
-
-opaque type core::marker::Destruct::{vtable}
 
 // Full name: core::ops::drop::Drop
 #[lang_item(Drop)]
