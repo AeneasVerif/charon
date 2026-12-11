@@ -377,6 +377,35 @@ pub trait AstVisitable: Any {
             ) -> ControlFlow<Self::Break> {
                 self.cmp_ids(*l, *r)
             }
+            fn visit_impl_elem(&mut self, l: &ImplElem, r: &ImplElem) -> ControlFlow<Self::Break> {
+                // We need to override this case, as otherwise we get cycles:
+                // ImplId -> Name -> ImplElem -> ImplId...
+                let (
+                    ImplElem::Trait {
+                        impl_id: l_id,
+                        impl_trait: l_trait,
+                        is_negative: l_neg,
+                    },
+                    ImplElem::Trait {
+                        impl_id: r_id,
+                        impl_trait: r_trait,
+                        is_negative: r_neg,
+                    },
+                ) = (l, r)
+                else {
+                    return self.visit_inner(l, r);
+                };
+                self.visit(l_trait, r_trait)?;
+                self.visit(l_neg, r_neg)?;
+                let krate = self.0;
+                Ordering::from_ordering(
+                    match (krate.trait_impls.get(*l_id), krate.trait_impls.get(*r_id)) {
+                        (Some(l), Some(r)) => (l.item_meta.is_local.cmp(&r.item_meta.is_local))
+                            .then_with(|| l.item_meta.span.cmp_stable(&r.item_meta.span, krate)),
+                        (l, r) => l.is_some().cmp(&r.is_some()),
+                    },
+                )
+            }
             fn visit_file_id(&mut self, l: &FileId, r: &FileId) -> ControlFlow<Self::Break> {
                 Ordering::from_ordering(FileId::cmp_stable(*l, *r, self.0))
             }

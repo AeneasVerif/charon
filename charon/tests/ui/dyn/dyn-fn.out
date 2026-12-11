@@ -145,6 +145,9 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
 // Full name: test_crate::gives_fn::{closure}
 struct {closure} {}
 
+// Full name: test_crate::gives_fn::{impl FnMut<(&'_0 mut u32,)> for {closure}}::{vtable}
+vtable impl_FnMut_tuple_for_closure::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 mut u32,), bool> = Opaque(VTable was chosen to be opaque)
+
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable_drop_shim}
 unsafe fn {vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_0 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>))
 where
@@ -209,9 +212,6 @@ where
     storage_dead(_1)
     return
 }
-
-// Full name: test_crate::gives_fn::{impl FnMut<(&'_0 mut u32,)> for {closure}}::{vtable}
-vtable impl_FnMut_tuple_for_closure::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 mut u32,), bool> = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable}
 vtable impl_Fn_tuple_for_closure::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(&'_0 mut u32,), bool> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr({vtable_drop_shim}<'_0, '_>), method_call: fnptr({vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable}<'_0> }

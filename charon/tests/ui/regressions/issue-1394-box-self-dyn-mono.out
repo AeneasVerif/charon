@@ -17,15 +17,6 @@ vtable impl_MetaSized_for_S::{vtable}::<S>: core::marker::MetaSized::{vtable} = 
 fn panic_in_cleanup() -> !
 = <opaque>
 
-// Full name: alloc::boxed::Box::<(dyn Trait)>
-#[fundamental]
-#[lang_item(OwnedBox)]
-pub opaque type Box::<(dyn Trait)>
-
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global>
-unsafe fn {impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'_0>(_1: &'_0 mut Box::<(dyn Trait)>)
-= <opaque>
-
 // Full name: alloc::boxed::Box::<S>
 #[fundamental]
 #[lang_item(OwnedBox)]
@@ -33,6 +24,15 @@ pub opaque type Box::<S>
 
 // Full name: alloc::boxed::Box::{impl Destruct for Box::<S>}::drop_glue::<S, Global>
 unsafe fn {impl Destruct for Box::<S>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S>)
+= <opaque>
+
+// Full name: alloc::boxed::Box::<(dyn Trait)>
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box::<(dyn Trait)>
+
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global>
+unsafe fn {impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'_0>(_1: &'_0 mut Box::<(dyn Trait)>)
 = <opaque>
 
 // Full name: test_crate::S

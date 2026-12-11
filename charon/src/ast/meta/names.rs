@@ -1,14 +1,11 @@
 //! User-visible names of items.
 use crate::ast::*;
-use crate::pretty::Pretty;
-use crate::pretty::formatter::IntoFormatter;
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo, OrdMismatch, Visit, VisitMut, VisitTwo};
 use enum_as_inner::EnumAsInner;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
 use smallvec::SmallVec;
-use std::cmp::Ordering;
 use std::ops::ControlFlow;
 use ustr::Ustr;
 
@@ -334,33 +331,6 @@ impl Name {
             self.first(),
             Some(PathElem::Builtin(..) | PathElem::Impl(_))
         )
-    }
-
-    /// Compare two names lexicographically, comparing each pairwise element.
-    /// This ordering is invariant over ID ordering.
-    pub fn cmp_stable(&self, other: &Self, krate: &TranslatedCrate) -> Ordering {
-        use PathElem::*;
-        let fmt = &krate.into_fmt();
-        let cmp_elems = |(x, y): (&PathElem, &PathElem)| match (x, y) {
-            // List here all path elements that mention IDs
-            (Impl(ImplElem::Ty(_)), Impl(ImplElem::Ty(_)))
-            | (Impl(ImplElem::Trait { .. }), Impl(ImplElem::Trait { .. }))
-            | (Instantiated(_), Instantiated(_))
-                if x != y =>
-            {
-                // FIXME: Could we do something nicer here? We could extend the `drive_two` macro
-                // to allow custom handling of variant mismatches (rn it just `Default`s)
-                x.with_ctx(fmt)
-                    .to_string()
-                    .cmp(&y.with_ctx(fmt).to_string())
-            }
-            _ => x.cmp(y),
-        };
-        self.elems()
-            .zip(other.elems())
-            .map(cmp_elems)
-            .find(|ord| ord.is_ne())
-            .unwrap_or_else(|| self.len().cmp(&other.len()))
     }
 
     /// Get the last identifier of the name, if any. This is useful for error messages and such.
