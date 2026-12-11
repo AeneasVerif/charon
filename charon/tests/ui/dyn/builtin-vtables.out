@@ -605,11 +605,11 @@ where
 // Full name: test_crate::main::{closure}
 struct {closure} {}
 
-// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::{vtable_drop_shim}
-unsafe fn impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
+// Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}::{vtable_drop_shim}
+unsafe fn impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32>))
 {
     let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
     let mut target_self: &'_0 mut {closure}; // local
 
     storage_live(ret)
@@ -636,44 +636,6 @@ extern "rust-call" fn impl_Fn_tuple_for_closure::call<'_0>(_1: &'_0 {closure}, t
     storage_dead(_3)
     storage_dead(tupled_args)
     storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::call::{vtable_method}
-extern "rust-call" fn impl_Fn_tuple_for_closure::call::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
-{
-    let mut _0: u32; // return
-    let mut _1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
-    let mut _2: (u32,); // arg #2
-    let mut _3: &'_0 {closure}; // anonymous local
-
-    storage_live(_0)
-    storage_live(_3)
-    _3 = concretize<&'_0 {closure}>(move _1)
-    _0 = impl_Fn_tuple_for_closure::call<'_0>(move _3, move _2)
-    ↳⚡ storage_dead(_3)
-        storage_dead(_2)
-        storage_dead(_1)
-        unwind_continue
-    storage_dead(_3)
-    storage_dead(_2)
-    storage_dead(_1)
-    return
-}
-
-// Full name: test_crate::main::{impl FnOnce<(u32,)> for {closure}}::{vtable_drop_shim}
-unsafe fn impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32>))
-{
-    let mut ret: (); // return
-    let mut dyn_self: &'_0 mut (dyn FnOnce<(u32,), Output = u32> + '0); // arg #1
-    let mut target_self: &'_0 mut {closure}; // local
-
-    storage_live(ret)
-    ret = ()
-    storage_live(target_self)
-    target_self = concretize<&'_0 mut {closure}>(move dyn_self)
-    storage_dead(target_self)
-    storage_dead(dyn_self)
     return
 }
 
@@ -786,6 +748,44 @@ extern "rust-call" fn impl_FnMut_tuple_for_closure::call_mut::{vtable_method}<'_
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for {closure}}::{vtable}
 vtable impl_FnMut_tuple_for_closure::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_FnMut_tuple_for_closure::{vtable_drop_shim}<'_>), method_call_mut: fnptr(impl_FnMut_tuple_for_closure::call_mut::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnOnce_tuple_for_closure::{vtable} }
+
+// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::{vtable_drop_shim}
+unsafe fn impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut target_self: &'_0 mut {closure}; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut {closure}>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::call::{vtable_method}
+extern "rust-call" fn impl_Fn_tuple_for_closure::call::{vtable_method}<'_0>(_1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), _2: (u32,)) -> u32
+{
+    let mut _0: u32; // return
+    let mut _1: &'_0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '0); // arg #1
+    let mut _2: (u32,); // arg #2
+    let mut _3: &'_0 {closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'_0 {closure}>(move _1)
+    _0 = impl_Fn_tuple_for_closure::call<'_0>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for {closure}}::{vtable}
 vtable impl_Fn_tuple_for_closure::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr(impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_>), method_call: fnptr(impl_Fn_tuple_for_closure::call::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable} }

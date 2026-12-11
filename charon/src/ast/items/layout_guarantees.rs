@@ -5,7 +5,7 @@ use enum_as_inner::EnumAsInner;
 use serde_state::{DeserializeState, SerializeState};
 
 /// The predecessor of a field in a struct or enum variant.
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Predecessor"))]
 pub enum FieldPredecessor {

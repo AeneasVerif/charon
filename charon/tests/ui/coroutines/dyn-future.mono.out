@@ -38,25 +38,25 @@ vtable impl_MetaSized_for_async::{vtable}::<{async}>: core::marker::MetaSized::{
 pub fn panic_const_async_fn_resumed() -> !
 = <opaque>
 
-// Full name: core::pin::Pin::<&'_ mut (dyn Future<Output = u32>)>
+// Full name: core::pin::Pin::<Box::<{async}>>
 #[fundamental]
 #[lang_item(Pin)]
-pub opaque type Pin::<&'_ mut (dyn Future<Output = u32>)>
-
-// Full name: core::pin::Pin::<&'_ mut {async}>
-#[fundamental]
-#[lang_item(Pin)]
-pub opaque type Pin::<&'_ mut {async}>
+pub opaque type Pin::<Box::<{async}>>
 
 // Full name: core::pin::Pin::<Box::<(dyn Future<Output = u32>)>>
 #[fundamental]
 #[lang_item(Pin)]
 pub opaque type Pin::<Box::<(dyn Future<Output = u32>)>>
 
-// Full name: core::pin::Pin::<Box::<{async}>>
+// Full name: core::pin::Pin::<&'_ mut {async}>
 #[fundamental]
 #[lang_item(Pin)]
-pub opaque type Pin::<Box::<{async}>>
+pub opaque type Pin::<&'_ mut {async}>
+
+// Full name: core::pin::Pin::<&'_ mut (dyn Future<Output = u32>)>
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin::<&'_ mut (dyn Future<Output = u32>)>
 
 // Full name: core::ptr::non_null::NonNull::<Context::<'_>>
 #[rustc_nonnull_optimization_guaranteed]

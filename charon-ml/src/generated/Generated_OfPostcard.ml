@@ -2302,8 +2302,7 @@ and discriminator_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* int_ty = integer_type_of_postcard ctx st in
          let* children =
            list_of_postcard
-             (pair_of_postcard
-                (range_inclusive_of_postcard integer_value_of_postcard)
+             (pair_of_postcard integer_range_of_postcard
                 discriminator_of_postcard)
              ctx st
          in
@@ -2625,6 +2624,13 @@ and rustc_inline_attr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          let* reason = option_of_postcard string_of_postcard ctx st in
          Ok (RustcInlineAttrForce (attr_span, reason))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and integer_range_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (integer_range, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* range_start = integer_value_of_postcard ctx st in
+     let* range_end = integer_value_of_postcard ctx st in
+     Ok ({ range_start; range_end } : integer_range))
 
 and item_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (item_id, string) result =

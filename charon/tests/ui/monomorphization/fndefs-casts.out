@@ -6,11 +6,11 @@ struct (_,)::<&'_ u32> {
     _0: &'_ u32,
 }
 
-// Full name: test_crate::foo::<char>
-fn foo::<char><'a>(x: &'a char)
+// Full name: test_crate::foo::<u8>
+fn foo::<u8><'a>(x: &'a u8)
 {
     let mut _0: (); // return
-    let x: &'1 char; // arg #1
+    let x: &'1 u8; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -30,11 +30,11 @@ fn foo::<u32><'a>(x: &'a u32)
     return
 }
 
-// Full name: test_crate::foo::<u8>
-fn foo::<u8><'a>(x: &'a u8)
+// Full name: test_crate::foo::<char>
+fn foo::<char><'a>(x: &'a char)
 {
     let mut _0: (); // return
-    let x: &'1 u8; // arg #1
+    let x: &'1 char; // arg #1
 
     storage_live(_0)
     _0 = ()

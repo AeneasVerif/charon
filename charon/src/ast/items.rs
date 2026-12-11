@@ -1,7 +1,6 @@
 use crate::ast::*;
 use derive_generic_visitor::{ControlFlow, Drive, DriveMut, DriveTwo, VisitTwo, Visitor};
 use enum_as_inner::EnumAsInner;
-use std::cmp::Ordering;
 
 pub mod fun_decl;
 pub mod global_decl;
@@ -187,18 +186,6 @@ impl<'ctx> ItemRef<'ctx> {
             ItemRef::TraitImpl(decl) => decl.is_unsafe_to_declare(krate),
             ItemRef::Type(_) | ItemRef::TraitDecl(_) => self.item_meta().is_unsafe_to_declare(),
         }
-    }
-
-    /// Compare two items in an order that doesn't depend on IDs.
-    pub fn cmp_stable(&self, other: &Self, krate: &TranslatedCrate) -> Ordering {
-        let (meta_a, meta_b) = (self.item_meta(), other.item_meta());
-        let (span_a, span_b) = (meta_a.span.data(), meta_b.span.data());
-        meta_a
-            .is_local
-            .cmp(&meta_b.is_local)
-            .then_with(|| span_a.file_id.cmp_stable(span_b.file_id, krate))
-            .then_with(|| span_a.beg.cmp(&span_b.beg))
-            .then_with(|| meta_a.name.cmp_stable(&meta_b.name, krate))
     }
 }
 

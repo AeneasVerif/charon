@@ -18,11 +18,11 @@ pub trait Sized<Self>
 
 struct () {}
 
-// Full name: core::marker::MetaSized::{impl MetaSized for bool}::{vtable}::<bool>
-vtable impl_MetaSized_for_bool::{vtable}::<bool>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
-
 // Full name: core::marker::MetaSized::{impl MetaSized for i32}::{vtable}::<i32>
 vtable impl_MetaSized_for_i32::{vtable}::<i32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::MetaSized::{impl MetaSized for bool}::{vtable}::<bool>
+vtable impl_MetaSized_for_bool::{vtable}::<bool>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 struct test_crate::Trait::{vtable} {
     size: usize,

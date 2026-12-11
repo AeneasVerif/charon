@@ -106,7 +106,7 @@ pub struct TranslatedCrate {
     pub ordered_decls: Option<Vec<DeclarationGroup>>,
 }
 
-#[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
 pub struct RuntimeChecks {
     pub ub_checks: bool,

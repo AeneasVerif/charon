@@ -20,13 +20,13 @@ vtable {impl MetaSized for *mut u32}::{vtable}::<*mut u32>: core::marker::MetaSi
 fn panic_in_cleanup() -> !
 = <opaque>
 
-// Full name: alloc::boxed::Box::<(dyn Consume)>
+// Full name: alloc::boxed::Box::<S>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<(dyn Consume)>
+pub opaque type Box::<S>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global>
-unsafe fn {impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'_0>(_1: &'_0 mut Box::<(dyn Consume)>)
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<S>}::drop_glue::<S, Global>
+unsafe fn {impl Destruct for Box::<S>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S>)
 = <opaque>
 
 // Full name: alloc::boxed::Box::<*mut u32>
@@ -38,18 +38,13 @@ pub opaque type Box::<*mut u32>
 unsafe fn {impl Destruct for Box::<*mut u32>}::drop_glue::<*mut u32, Global><'_0>(_1: &'_0 mut Box::<*mut u32>)
 = <opaque>
 
-// Full name: alloc::boxed::Box::<S>
+// Full name: alloc::boxed::Box::<(dyn Consume)>
 #[fundamental]
 #[lang_item(OwnedBox)]
-pub opaque type Box::<S>
+pub opaque type Box::<(dyn Consume)>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<S>}::drop_glue::<S, Global>
-unsafe fn {impl Destruct for Box::<S>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S>)
-= <opaque>
-
-#[track_caller]
-#[diagnostic_item("box_new")]
-pub fn alloc::boxed::{Box::<*mut u32>}::new::<*mut u32>(_1: *mut u32) -> Box::<*mut u32>
+// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global>
+unsafe fn {impl Destruct for Box::<(dyn Consume)>}::drop_glue::<(dyn Consume), Global><'_0>(_1: &'_0 mut Box::<(dyn Consume)>)
 = <opaque>
 
 // Full name: test_crate::S
@@ -60,6 +55,11 @@ struct S {
 #[track_caller]
 #[diagnostic_item("box_new")]
 pub fn alloc::boxed::{Box::<S>}::new::<S>(_1: S) -> Box::<S>
+= <opaque>
+
+#[track_caller]
+#[diagnostic_item("box_new")]
+pub fn alloc::boxed::{Box::<*mut u32>}::new::<*mut u32>(_1: *mut u32) -> Box::<*mut u32>
 = <opaque>
 
 struct test_crate::Consume::{vtable} {

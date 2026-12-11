@@ -2687,9 +2687,7 @@ and discriminator_of_json (ctx : of_json_ctx) (js : json) :
         let* int_ty = integer_type_of_json ctx int_ty in
         let* children =
           list_of_json
-            (pair_of_json
-               (range_inclusive_of_json integer_value_of_json)
-               discriminator_of_json)
+            (pair_of_json integer_range_of_json discriminator_of_json)
             ctx children
         in
         let* fallback = discriminator_of_json ctx fallback in
@@ -3109,6 +3107,16 @@ and rustc_inline_attr_of_json (ctx : of_json_ctx) (js : json) :
         let* attr_span = span_of_json ctx attr_span in
         let* reason = option_of_json string_of_json ctx reason in
         Ok (RustcInlineAttrForce (attr_span, reason))
+    | _ -> Error "")
+
+and integer_range_of_json (ctx : of_json_ctx) (js : json) :
+    (integer_range, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("start", start); ("end", end_) ] ->
+        let* range_start = integer_value_of_json ctx start in
+        let* range_end = integer_value_of_json ctx end_ in
+        Ok ({ range_start; range_end } : integer_range)
     | _ -> Error "")
 
 and item_id_of_json (ctx : of_json_ctx) (js : json) : (item_id, string) result =

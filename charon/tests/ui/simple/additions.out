@@ -165,49 +165,6 @@ impl "impl_Copy_for_u8" Copy for u8 {
     non-dyn-compatible
 }
 
-// Full name: core::num::{u8}::overflowing_add
-pub fn overflowing_add(self: u8, rhs: u8) -> (u8, bool)
-{
-    let mut _0: (u8, bool); // return
-    let self: u8; // arg #1
-    let rhs: u8; // arg #2
-    let a: u8; // local
-    let b: bool; // local
-    let mut _5: (u8, bool); // anonymous local
-    let mut _6: u8; // anonymous local
-    let mut _7: u8; // anonymous local
-    let mut _8: u8; // anonymous local
-    let mut _9: bool; // anonymous local
-
-    storage_live(_0)
-    storage_live(_5)
-    storage_live(_6)
-    _6 = copy self
-    storage_live(_7)
-    _7 = copy rhs
-    _5 = add_with_overflow<u8>[{built_in impl Sized for u8}, impl_Copy_for_u8](move _6, move _7)
-    ↳⚡ undefined_behavior
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_live(a)
-    a = copy _5._0
-    storage_live(b)
-    b = copy _5._1
-    storage_dead(_5)
-    storage_live(_8)
-    _8 = copy a
-    storage_live(_9)
-    _9 = copy b
-    _0 = (move _8, move _9)
-    storage_dead(_9)
-    storage_dead(_8)
-    storage_dead(b)
-    storage_dead(a)
-    storage_dead(rhs)
-    storage_dead(self)
-    return
-}
-
 pub fn core::num::{u8}::saturating_add(self: u8, rhs: u8) -> u8
 {
     let mut _0: u8; // return
@@ -247,6 +204,49 @@ pub fn wrapping_add(self: u8, rhs: u8) -> u8
     _0 = move _3 wrap.+ move _4
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(rhs)
+    storage_dead(self)
+    return
+}
+
+// Full name: core::num::{u8}::overflowing_add
+pub fn overflowing_add(self: u8, rhs: u8) -> (u8, bool)
+{
+    let mut _0: (u8, bool); // return
+    let self: u8; // arg #1
+    let rhs: u8; // arg #2
+    let a: u8; // local
+    let b: bool; // local
+    let mut _5: (u8, bool); // anonymous local
+    let mut _6: u8; // anonymous local
+    let mut _7: u8; // anonymous local
+    let mut _8: u8; // anonymous local
+    let mut _9: bool; // anonymous local
+
+    storage_live(_0)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = copy self
+    storage_live(_7)
+    _7 = copy rhs
+    _5 = add_with_overflow<u8>[{built_in impl Sized for u8}, impl_Copy_for_u8](move _6, move _7)
+    ↳⚡ undefined_behavior
+    storage_dead(_7)
+    storage_dead(_6)
+    storage_live(a)
+    a = copy _5._0
+    storage_live(b)
+    b = copy _5._1
+    storage_dead(_5)
+    storage_live(_8)
+    _8 = copy a
+    storage_live(_9)
+    _9 = copy b
+    _0 = (move _8, move _9)
+    storage_dead(_9)
+    storage_dead(_8)
+    storage_dead(b)
+    storage_dead(a)
     storage_dead(rhs)
     storage_dead(self)
     return

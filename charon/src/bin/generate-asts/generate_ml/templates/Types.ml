@@ -27,9 +27,6 @@ type integer_type = Values.integer_type [@@deriving show, ord, eq]
 type float_type = Values.float_type [@@deriving show, ord, eq]
 type scalar_type = Values.scalar_type [@@deriving show, ord, eq]
 
-(* A range that includes both endpoints. *)
-type 'a range_inclusive = 'a * 'a [@@deriving show, ord, eq, hash]
-
 (* Manually implemented because no type uses it (we use plain lists instead of
    vectors in generic_params), which causes visitor inference problems if we
    declare it within a visitor group. *)
@@ -51,11 +48,6 @@ and 'a assoc_const_id_map = 'a AssocConstId.Map.t [@@deriving show, eq, ord, has
 class ['self] iter_ty_base =
   object (self : 'self)
     inherit [_] iter_type_vars
-    method visit_range_inclusive : 'a. ('env -> 'a -> unit) -> 'env -> 'a range_inclusive -> unit =
-      fun visit_elem env (x, y) ->
-        visit_elem env x;
-        visit_elem env y
-
     method visit_assoc_type_id_map
         : 'a. ('env -> 'a -> unit) -> 'env -> 'a assoc_type_id_map -> unit =
       AssocTypeId.Map.visit_iter
@@ -67,10 +59,6 @@ class ['self] iter_ty_base =
 class ['self] map_ty_base =
   object (self : 'self)
     inherit [_] map_type_vars
-    method visit_range_inclusive :
-        'a 'b. ('env -> 'a -> 'b) -> 'env -> 'a range_inclusive -> 'b range_inclusive =
-      fun visit_elem env (x, y) -> (visit_elem env x, visit_elem env y)
-
     method visit_assoc_type_id_map
         : 'a 'b. ('env -> 'a -> 'b) -> 'env -> 'a assoc_type_id_map -> 'b assoc_type_id_map =
       AssocTypeId.Map.visit_map

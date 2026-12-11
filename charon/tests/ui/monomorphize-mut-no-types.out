@@ -14,17 +14,17 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
-// Full name: core::marker::MetaSized::<&_ mut _>
+// Full name: core::marker::MetaSized::<Option<Option<&_ mut _>>>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait MetaSized::<&_ mut _><'_0, T0>
+pub trait MetaSized::<Option<Option<&_ mut _>>><'_0, T0>
 
-// Full name: core::marker::Sized::<&_ mut _>
+// Full name: core::marker::Sized::<Option<Option<&_ mut _>>>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait Sized::<&_ mut _><'_0, T0>
+pub trait Sized::<Option<Option<&_ mut _>>><'_0, T0>
 {
-    proof ImpliedClause0: (T0: MetaSized::<&_ mut _><'_0>)
+    proof ImpliedClause0: (T0: MetaSized::<Option<Option<&_ mut _>>><'_0>)
     non-dyn-compatible
 }
 
@@ -42,17 +42,17 @@ pub trait Sized::<Option<&_ mut _>><'_0, T0>
     non-dyn-compatible
 }
 
-// Full name: core::marker::MetaSized::<Option<Option<&_ mut _>>>
+// Full name: core::marker::MetaSized::<&_ mut _>
 #[fundamental]
 #[lang_item(MetaSized)]
-pub trait MetaSized::<Option<Option<&_ mut _>>><'_0, T0>
+pub trait MetaSized::<&_ mut _><'_0, T0>
 
-// Full name: core::marker::Sized::<Option<Option<&_ mut _>>>
+// Full name: core::marker::Sized::<&_ mut _>
 #[fundamental]
 #[lang_item(Sized)]
-pub trait Sized::<Option<Option<&_ mut _>>><'_0, T0>
+pub trait Sized::<&_ mut _><'_0, T0>
 {
-    proof ImpliedClause0: (T0: MetaSized::<Option<Option<&_ mut _>>><'_0>)
+    proof ImpliedClause0: (T0: MetaSized::<&_ mut _><'_0>)
     non-dyn-compatible
 }
 
@@ -66,20 +66,20 @@ pub trait Destruct<Self>
     non-dyn-compatible
 }
 
-// Full name: core::marker::Destruct::<&_ mut _>
-#[lang_item(Destruct)]
-pub trait Destruct::<&_ mut _><'_0, T0>
-{
-    fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
-    non-dyn-compatible
-}
-
 // Full name: core::option::Option
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
 pub enum Option<T> {
     None,
     Some { _0: T },
+}
+
+// Full name: core::marker::Destruct::<Option<Option<&_ mut _>>>
+#[lang_item(Destruct)]
+pub trait Destruct::<Option<Option<&_ mut _>>><'_0, T0>
+{
+    fn drop_glue<'_0_1, Outlives0: (Option<Option<&'_0 mut T0>>: '_0_1)>;
+    non-dyn-compatible
 }
 
 // Full name: core::marker::Destruct::<Option<&_ mut _>>
@@ -90,11 +90,11 @@ pub trait Destruct::<Option<&_ mut _>><'_0, T0>
     non-dyn-compatible
 }
 
-// Full name: core::marker::Destruct::<Option<Option<&_ mut _>>>
+// Full name: core::marker::Destruct::<&_ mut _>
 #[lang_item(Destruct)]
-pub trait Destruct::<Option<Option<&_ mut _>>><'_0, T0>
+pub trait Destruct::<&_ mut _><'_0, T0>
 {
-    fn drop_glue<'_0_1, Outlives0: (Option<Option<&'_0 mut T0>>: '_0_1)>;
+    fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
     non-dyn-compatible
 }
 
@@ -120,17 +120,17 @@ where
     return
 }
 
-// Full name: test_crate::identity::<&_ mut _>
-fn identity::<&_ mut _><'_0, T0>(x: &'_0 mut T0) -> &'_0 mut T0
+// Full name: test_crate::identity::<Option<Option<&_ mut _>>>
+fn identity::<Option<Option<&_ mut _>>><'_0, T0>(x: Option<Option<&'_0 mut T0>>) -> Option<Option<&'_0 mut T0>>
 where
-    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
+    TraitClause0: (T0: Sized::<Option<Option<&_ mut _>>><'_0>),
 {
-    let mut _0: &'_0 mut T0; // return
-    let x: &'_0 mut T0; // arg #1
+    let mut _0: Option<Option<&'_0 mut T0>>; // return
+    let x: Option<Option<&'_0 mut T0>>; // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl Destruct::<&_ mut _><'_0> for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<Option<Option<&_ mut _>>><'_0> for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -154,17 +154,17 @@ where
     return
 }
 
-// Full name: test_crate::identity::<Option<Option<&_ mut _>>>
-fn identity::<Option<Option<&_ mut _>>><'_0, T0>(x: Option<Option<&'_0 mut T0>>) -> Option<Option<&'_0 mut T0>>
+// Full name: test_crate::identity::<&_ mut _>
+fn identity::<&_ mut _><'_0, T0>(x: &'_0 mut T0) -> &'_0 mut T0
 where
-    TraitClause0: (T0: Sized::<Option<Option<&_ mut _>>><'_0>),
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
-    let mut _0: Option<Option<&'_0 mut T0>>; // return
-    let x: Option<Option<&'_0 mut T0>>; // arg #1
+    let mut _0: &'_0 mut T0; // return
+    let x: &'_0 mut T0; // arg #1
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl Destruct::<Option<Option<&_ mut _>>><'_0> for T0}::drop_glue<'0>] x
+    conditional_drop[{built_in impl Destruct::<&_ mut _><'_0> for T0}::drop_glue<'0>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

@@ -10,6 +10,7 @@
 //!   subvalues encountered.
 //!
 //! Underneath it all, this uses `derive_generic_visitor::Drive[Mut]` to do the actual visiting.
+use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::mem;
 use std::path::PathBuf;
@@ -46,8 +47,8 @@ use derive_generic_visitor::*;
     visitor(drive(&VisitAst)),
     visitor(drive_mut(&mut VisitAstMut)),
     visitor(drive_two(&two ZipAst)),
-    // Types that are skipped by normal visitors but compared for equality by `ZipAst`.
-    skip_but_eq(
+    // Types that are skipped by normal visitors but compared with `Ord` by `ZipAst`.
+    skip_but_ord(
         (),
         AsmKind,
         AsmOperandId,
@@ -63,6 +64,7 @@ use derive_generic_visitor::*;
         FieldPredecessor,
         FileName,
         GlobalKind,
+        IntegerRange,
         ItemOpacity,
         LangItem,
         LifetimeMutability,
@@ -83,7 +85,6 @@ use derive_generic_visitor::*;
         from_rustc::ExternAbi,
         from_rustc::Linkage,
         i128,
-        std::ops::RangeInclusive<IntegerValue>,
         nonmax::NonMaxU16,
         u128,
         u32,
@@ -312,6 +313,97 @@ pub trait AstVisitable: Any {
     {
         let _ = VisitAstMut::visit(&mut DynVisitor::new_mut::<T>(f), self);
     }
+
+    /// Compare two values in an order that doesn't depend on IDs.
+    fn cmp_stable(&self, other: &Self, krate: &TranslatedCrate) -> Ordering
+    where
+        Self: Sized,
+    {
+        struct StableCmp<'a>(&'a TranslatedCrate);
+        impl Visitor for StableCmp<'_> {
+            type Break = Ordering;
+        }
+        impl StableCmp<'_> {
+            fn cmp_items(&mut self, left: ItemId, right: ItemId) -> ControlFlow<Ordering> {
+                if left == right {
+                    return Continue(());
+                }
+                let krate = self.0;
+                match (krate.get_item(left), krate.get_item(right)) {
+                    (Some(l), Some(r)) => self.visit(l.item_meta(), r.item_meta()),
+                    (l, r) => Ordering::from_ordering(l.is_some().cmp(&r.is_some())),
+                }
+            }
+        }
+        macro_rules! visit_id {
+            ($fn:ident -> $ty:ty) => {
+                fn $fn(&mut self, l: &$ty, r: &$ty) -> ControlFlow<Self::Break> {
+                    self.cmp_items((*l).into(), (*r).into())?;
+                    // Fall back to the ids if the items are indistinguishable or both missing.
+                    self.visit_inner(l, r)
+                }
+            };
+        }
+        impl ZipAst for StableCmp<'_> {
+            visit_id!(visit_type_decl_id -> TypeDeclId);
+            visit_id!(visit_fun_decl_id -> FunDeclId);
+            visit_id!(visit_global_decl_id -> GlobalDeclId);
+            visit_id!(visit_trait_decl_id -> TraitDeclId);
+            visit_id!(visit_trait_impl_id -> TraitImplId);
+
+            fn visit_impl_elem(&mut self, l: &ImplElem, r: &ImplElem) -> ControlFlow<Self::Break> {
+                // We need to override this case, as otherwise we get cycles:
+                // ImplId -> Name -> ImplElem -> ImplId...
+                let (
+                    ImplElem::Trait {
+                        impl_id: l_id,
+                        impl_trait: l_trait,
+                        is_negative: l_neg,
+                    },
+                    ImplElem::Trait {
+                        impl_id: r_id,
+                        impl_trait: r_trait,
+                        is_negative: r_neg,
+                    },
+                ) = (l, r)
+                else {
+                    return self.visit_inner(l, r);
+                };
+                self.visit(l_trait, r_trait)?;
+                self.visit(l_neg, r_neg)?;
+                let krate = self.0;
+                match (krate.trait_impls.get(*l_id), krate.trait_impls.get(*r_id)) {
+                    (Some(l), Some(r)) => {
+                        self.visit(&l.item_meta.is_local, &r.item_meta.is_local)?;
+                        self.visit(&l.item_meta.span, &r.item_meta.span)
+                    }
+                    (l, r) => Ordering::from_ordering(l.is_some().cmp(&r.is_some())),
+                }
+            }
+            fn visit_item_meta(&mut self, l: &ItemMeta, r: &ItemMeta) -> ControlFlow<Self::Break> {
+                self.visit(&l.is_local, &r.is_local)?;
+                self.visit(&l.span, &r.span)?;
+                self.visit(&l.name, &r.name)
+            }
+            fn visit_file_id(&mut self, l: &FileId, r: &FileId) -> ControlFlow<Self::Break> {
+                // Fast path for the common case.
+                if l == r {
+                    return Continue(());
+                }
+                let krate = self.0;
+                let key = move |id: &FileId| {
+                    let file = &krate.files[*id];
+                    let is_std = file.crate_name == "std" || file.crate_name == "core";
+                    (!is_std, &file.crate_name, &file.name)
+                };
+                Ordering::from_ordering(key(l).cmp(&key(r)))
+            }
+        }
+
+        ZipAst::visit(&mut StableCmp(krate), self, other)
+            .break_value()
+            .unwrap_or(Ordering::Equal)
+    }
 }
 
 /// Utility trait to handle merging values when visiting maps, in the case of a key
@@ -365,9 +457,7 @@ impl<K: AstVisitable + Hash + Eq, T: AstVisitable + MergeValue> AstVisitable for
         Continue(())
     }
     fn drive_two<V: ZipAst>(&self, other: &Self, v: &mut V) -> ControlFlow<V::Break> {
-        if self.len() != other.len() {
-            return Break(Default::default());
-        }
+        V::Break::from_ordering(self.len().cmp(&other.len()))?;
         for ((key, value), (other_key, other_value)) in self.iter().zip(other) {
             v.visit(key, other_key)?;
             v.visit(value, other_value)?;

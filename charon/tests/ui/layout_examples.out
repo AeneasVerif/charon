@@ -231,6 +231,17 @@ pub opaque type NonZeroI32Inner
 //     ],
 //     repr(Rust, transparent),
 
+// Full name: core::num::niche_types::{impl Clone for NonZeroI32Inner}::clone
+pub fn impl_Clone_for_NonZeroI32Inner::clone<'_0>(_1: &'_0 NonZeroI32Inner) -> NonZeroI32Inner
+= <opaque>
+
+// Full name: core::num::niche_types::{impl Clone for NonZeroI32Inner}
+impl "impl_Clone_for_NonZeroI32Inner" Clone for NonZeroI32Inner {
+    proof ImpliedClause0: (NonZeroI32Inner: Sized) = {built_in impl Sized for NonZeroI32Inner}
+    fn clone<'_0_1> = impl_Clone_for_NonZeroI32Inner::clone<'_0_1>
+    non-dyn-compatible
+}
+
 // Full name: core::num::niche_types::NonZeroU32Inner
 pub opaque type NonZeroU32Inner
 // layout:
@@ -246,17 +257,6 @@ pub opaque type NonZeroU32Inner
 //         },
 //     ],
 //     repr(Rust, transparent),
-
-// Full name: core::num::niche_types::{impl Clone for NonZeroI32Inner}::clone
-pub fn impl_Clone_for_NonZeroI32Inner::clone<'_0>(_1: &'_0 NonZeroI32Inner) -> NonZeroI32Inner
-= <opaque>
-
-// Full name: core::num::niche_types::{impl Clone for NonZeroI32Inner}
-impl "impl_Clone_for_NonZeroI32Inner" Clone for NonZeroI32Inner {
-    proof ImpliedClause0: (NonZeroI32Inner: Sized) = {built_in impl Sized for NonZeroI32Inner}
-    fn clone<'_0_1> = impl_Clone_for_NonZeroI32Inner::clone<'_0_1>
-    non-dyn-compatible
-}
 
 // Full name: core::num::niche_types::{impl Clone for NonZeroU32Inner}::clone
 pub fn impl_Clone_for_NonZeroU32Inner::clone<'_0>(_1: &'_0 NonZeroU32Inner) -> NonZeroU32Inner

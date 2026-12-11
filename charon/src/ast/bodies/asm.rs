@@ -26,7 +26,7 @@ pub struct InlineAsm {
 }
 
 /// The kind of assembly block this is.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(EnumAsInner)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub enum AsmKind {
@@ -53,7 +53,7 @@ pub enum AsmTemplatePiece {
 }
 
 /// An explicit register (such as `"rax"`) or a register class (such as `reg`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 #[serde_state(stateless)]
 pub enum AsmRegister {
@@ -97,7 +97,7 @@ pub enum AsmOperand {
 
 /// The flags set in `options(...)`. These flags constrain the assembly's effects; they do not
 /// describe instructions in the template itself.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub struct AsmOptions {
     /// The assembly code has no side effects, must eventually return, and its outputs depend only
