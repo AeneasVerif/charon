@@ -1,16 +1,11 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::Send::{vtable}
+opaque type core::marker::Destruct::{vtable}
 
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
 pub unsafe auto trait Send<Self>
-
-struct () {}
-
-// Full name: core::marker::Send::{impl Send for Self}::{vtable}
-vtable impl_Send_for_T::{vtable}<Self>: core::marker::Send::{vtable} = Opaque(VTable was chosen to be opaque)
 
 opaque type core::marker::MetaSized::{vtable}
 
@@ -19,8 +14,13 @@ opaque type core::marker::MetaSized::{vtable}
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
+struct () {}
+
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::MyTrait
 pub trait MyTrait<Self>
@@ -39,7 +39,7 @@ struct test_crate::MyTrait::{vtable} {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyTrait)),
     method_foo: fn<'_0_1>(&'_0_1 (dyn MyTrait)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static core::marker::Send::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::MyStruct
@@ -93,7 +93,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn MyTrait))
 }
 
 // Full name: test_crate::{impl MyTrait for MyStruct}::{vtable}
-vtable impl_MyTrait_for_MyStruct::{vtable}: test_crate::MyTrait::{vtable} = test_crate::MyTrait::{vtable} { size: size_of::<MyStruct>(), align: align_of::<MyStruct>(), drop: fnptr({vtable_drop_shim}<'_>), method_foo: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<MyStruct>, super_trait_1: &impl_Send_for_T::{vtable}<MyStruct> }
+vtable impl_MyTrait_for_MyStruct::{vtable}: test_crate::MyTrait::{vtable} = test_crate::MyTrait::{vtable} { size: size_of::<MyStruct>(), align: align_of::<MyStruct>(), drop: fnptr({vtable_drop_shim}<'_>), method_foo: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<MyStruct>, root: &impl_Destruct_for_T::{vtable}<MyStruct> }
 
 // Full name: test_crate::{impl MyTrait for MyStruct}
 impl "impl_MyTrait_for_MyStruct" MyTrait for MyStruct {

@@ -32,7 +32,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::bool::{bool}::then_some
@@ -499,7 +499,7 @@ where
 }
 
 // Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
-unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
     TraitClause1: (A: Sized),
@@ -659,7 +659,7 @@ fn vec(_x: Vec<u32>[{built_in impl Sized for u32}, {built_in impl Sized for Glob
 
     storage_live(_0)
     _0 = ()
-    conditional_drop[drop_glue<'0, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] _x
+    conditional_drop[impl_Destruct_for_Vec::drop_glue<'0, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] _x
     ↳⚡ storage_dead(_x)
         unwind_continue
     storage_dead(_x)

@@ -32,7 +32,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::iter::traits::iterator::Iterator
@@ -66,7 +66,7 @@ enum {gen} {
 }
 
 // Full name: test_crate::count::{gen}::{impl Destruct for {gen}}::drop_glue
-unsafe fn drop_glue<'_0>(_1: &'_0 mut {gen})
+unsafe fn impl_Destruct_for_gen::drop_glue<'_0>(_1: &'_0 mut {gen})
 {
     let mut _0: (); // return
     let mut _1: &'1 mut {gen}; // arg #1
@@ -94,8 +94,8 @@ unsafe fn drop_glue<'_0>(_1: &'_0 mut {gen})
 
 // Full name: test_crate::count::{gen}::{impl Destruct for {gen}}
 impl "impl_Destruct_for_gen" Destruct for {gen} {
-    fn drop_glue<'_0_1> = drop_glue<'_0_1>
-    non-dyn-compatible
+    fn drop_glue<'_0_1> = impl_Destruct_for_gen::drop_glue<'_0_1>
+    vtable: lazy
 }
 
 // Full name: test_crate::count::{impl Iterator for {gen}}::next

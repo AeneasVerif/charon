@@ -33,6 +33,20 @@ vtable {impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::
 // Full name: core::marker::MetaSized::{impl MetaSized for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>>
 vtable {impl MetaSized for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>
+vtable {impl Destruct for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Destruct::{impl Destruct for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>
+vtable {impl Destruct for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Destruct::{impl Destruct for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>
+vtable {impl Destruct for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Destruct::{impl Destruct for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>>
+vtable {impl Destruct for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 // Full name: core::marker::Tuple
 #[fundamental]
 #[lang_item(Tuple)]
@@ -56,6 +70,7 @@ struct core::ops::function::FnOnce::{vtable} {
     drop: *const (),
     method_call_once: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::FnOnce
@@ -76,6 +91,7 @@ struct core::ops::function::FnMut::{vtable} {
     method_call_mut: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static core::ops::function::FnOnce::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::FnMut
@@ -97,6 +113,7 @@ struct core::ops::function::Fn::{vtable} {
     method_call: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static core::ops::function::FnMut::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::ops::function::Fn
@@ -278,7 +295,7 @@ extern "rust-call" fn {impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::
 }
 
 // Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable}::<u32>
-vtable {impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable}::<u32>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::wrap::{closure}::<u32>>(), align: align_of::<test_crate::wrap::{closure}::<u32>>(), drop: cast<*const ()>(fnptr({impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable_drop_shim}::<u32><'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::call_once::{vtable_method}::<u32>)), super_trait_0: &{impl MetaSized for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>> }
+vtable {impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable}::<u32>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::wrap::{closure}::<u32>>(), align: align_of::<test_crate::wrap::{closure}::<u32>>(), drop: cast<*const ()>(fnptr({impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable_drop_shim}::<u32><'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::call_once::{vtable_method}::<u32>)), super_trait_0: &{impl MetaSized for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>>, root: &{impl Destruct for test_crate::wrap::{closure}::<u32>}::{vtable}::<test_crate::wrap::{closure}::<u32>> }
 
 // Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}
 impl FnOnce<()> for test_crate::wrap::{closure}::<u32> {
@@ -423,7 +440,7 @@ extern "rust-call" fn {impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}
 }
 
 // Full name: test_crate::main::{impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}> }
+vtable {impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>, root: &{impl Destruct for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}> }
 
 // Full name: test_crate::main::{impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(&'_ u32,), ImpliedClause1::Output = u32>))
@@ -464,7 +481,7 @@ extern "rust-call" fn {impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}
 }
 
 // Full name: test_crate::main::{impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
+vtable {impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>, root: &{impl Destruct for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}> }
 
 // Full name: test_crate::main::{impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
 unsafe fn {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_ u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -505,7 +522,7 @@ extern "rust-call" fn {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::c
 }
 
 // Full name: test_crate::main::{impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call: cast<*const ()>(fnptr({impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>, super_trait_1: &{impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
+vtable {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: cast<*const ()>(fnptr({impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>)), method_call: cast<*const ()>(fnptr({impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}>, super_trait_1: &{impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>, root: &{impl Destruct for test_crate::main::{closure#3}}::{vtable}::<test_crate::main::{closure#3}> }
 
 // Full name: test_crate::main::{impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}
 impl<'_0> FnOnce<(&'_ u32,)> for test_crate::main::{closure#3} {
@@ -534,7 +551,7 @@ impl<'_0> Fn<(&'_ u32,)> for test_crate::main::{closure#3} {
 }
 
 // Full name: test_crate::main::{closure#2}::{impl Destruct for test_crate::main::{closure#2}}::drop_glue
-unsafe fn impl_Destruct_for_closure::drop_glue<'_0>(_1: &'_0 mut test_crate::main::{closure#2})
+unsafe fn {impl Destruct for test_crate::main::{closure#2}}::drop_glue<'_0>(_1: &'_0 mut test_crate::main::{closure#2})
 {
     let mut _0: (); // return
     let _1: &'1 mut test_crate::main::{closure#2}; // arg #1
@@ -548,6 +565,9 @@ unsafe fn impl_Destruct_for_closure::drop_glue<'_0>(_1: &'_0 mut test_crate::mai
     return
 }
 
+// Full name: test_crate::main::{closure#2}::{impl Destruct for test_crate::main::{closure#2}}::{vtable}
+vtable {impl Destruct for test_crate::main::{closure#2}}::{vtable}: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}
 unsafe fn impl_FnOnce_unit_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnOnce<(), Output = Droppable>))
 {
@@ -559,7 +579,7 @@ unsafe fn impl_FnOnce_unit_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 m
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::main::{closure#2}>(move dyn_self)
-    drop[impl_Destruct_for_closure::drop_glue<'2>] (*target_self)
+    drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'2>] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -577,7 +597,7 @@ extern "rust-call" fn impl_FnOnce_unit_for_closure::call_once(_1: test_crate::ma
 
     storage_live(_0)
     _0 = move _1._0
-    conditional_drop[impl_Destruct_for_closure::drop_glue<'0>] _1
+    conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'0>] _1
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue
@@ -609,7 +629,7 @@ extern "rust-call" fn impl_FnOnce_unit_for_closure::call_once::{vtable_method}(_
 }
 
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}
-vtable impl_FnOnce_unit_for_closure::{vtable}: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#2}>(), align: align_of::<test_crate::main::{closure#2}>(), drop: cast<*const ()>(fnptr(impl_FnOnce_unit_for_closure::{vtable_drop_shim}<'_>)), method_call_once: cast<*const ()>(fnptr(impl_FnOnce_unit_for_closure::call_once::{vtable_method})), super_trait_0: &{impl MetaSized for test_crate::main::{closure#2}}::{vtable}::<test_crate::main::{closure#2}> }
+vtable impl_FnOnce_unit_for_closure::{vtable}: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#2}>(), align: align_of::<test_crate::main::{closure#2}>(), drop: cast<*const ()>(fnptr(impl_FnOnce_unit_for_closure::{vtable_drop_shim}<'_>)), method_call_once: cast<*const ()>(fnptr(impl_FnOnce_unit_for_closure::call_once::{vtable_method})), super_trait_0: &{impl MetaSized for test_crate::main::{closure#2}}::{vtable}::<test_crate::main::{closure#2}>, root: &{impl Destruct for test_crate::main::{closure#2}}::{vtable} }
 
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}
 impl "impl_FnOnce_unit_for_closure" FnOnce<()> for test_crate::main::{closure#2} {
@@ -740,7 +760,7 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>> }
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>, root: &{impl Destruct for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
@@ -781,7 +801,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>
 }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>, root: &{impl Destruct for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>> }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
 unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -822,7 +842,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
+vtable {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}<'_0, '_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>, root: &{impl Destruct for test_crate::main::{closure#1}<'_>}::{vtable}::<test_crate::main::{closure#1}<'_>> }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}
 impl<'_0> FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0> {
@@ -961,7 +981,7 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::cal
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method})), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}> }
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable} = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call_once: cast<*const ()>(fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method})), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>, root: &{impl Destruct for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
@@ -1002,7 +1022,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::call
 }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable} }
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable} = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call_mut: cast<*const ()>(fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}, root: &{impl Destruct for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}> }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
 unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -1043,7 +1063,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure}}::call::{
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}<'_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable} }
+vtable {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::Fn::{vtable} = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>)), method_call: cast<*const ()>(fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}<'_>)), super_trait_0: &{impl MetaSized for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}, root: &{impl Destruct for test_crate::main::{closure}}::{vtable}::<test_crate::main::{closure}> }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}
 impl FnOnce<(u32,)> for test_crate::main::{closure} {
@@ -1249,7 +1269,7 @@ fn main()
     storage_live(_19)
     _19 = test_crate::main::{closure#2} { _0: move d }
     _18 = alloc::boxed::{Box::<test_crate::main::{closure#2}>}::new::<test_crate::main::{closure#2}>(move _19)
-    ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'95>] _19
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'95>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1311,7 +1331,7 @@ fn main()
         unwind_continue
     _h = unsize_cast<Box::<(dyn FnOnce<(), Output = Droppable>)>, &impl_FnOnce_unit_for_closure::{vtable}>(move _18)
     conditional_drop[{impl Destruct for Box::<test_crate::main::{closure#2}>}::drop_glue::<test_crate::main::{closure#2}, Global><'96>] _18
-    ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'95>] _19
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'95>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)

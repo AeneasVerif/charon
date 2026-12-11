@@ -31,7 +31,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -75,21 +75,21 @@ where
     storage_live(_3)
     _3 = &x
     _2 = TraitClause1::LifetimeGat<'11>::ImpliedClause1::clone<'18>(move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'21>] x
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'23>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
-    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'23>}::drop_glue<'24>] _2
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'21>] x
+    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'25>}::drop_glue<'28>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'23>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'26>}::drop_glue<'27>] x
+    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'30>}::drop_glue<'33>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

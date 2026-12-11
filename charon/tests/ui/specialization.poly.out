@@ -21,6 +21,11 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 // Full name: test_crate::Tr
 trait Tr<Self>
 {
@@ -37,6 +42,7 @@ struct test_crate::Tr::{vtable} {
     method_inherited: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
     method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::{impl Tr for T}::overridden
@@ -149,7 +155,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Tr))
 }
 
 // Full name: test_crate::{impl Tr for u8}::{vtable}
-vtable impl_Tr_for_u8::{vtable}: test_crate::Tr::{vtable} = test_crate::Tr::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), method_inherited: fnptr(impl_Tr_for_T::inherited::{vtable_method}<'_, u8>[{built_in impl Sized for u8}]), method_overridden: fnptr(impl_Tr_for_u8::overridden::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8> }
+vtable impl_Tr_for_u8::{vtable}: test_crate::Tr::{vtable} = test_crate::Tr::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), method_inherited: fnptr(impl_Tr_for_T::inherited::{vtable_method}<'_, u8>[{built_in impl Sized for u8}]), method_overridden: fnptr(impl_Tr_for_u8::overridden::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, root: &impl_Destruct_for_T::{vtable}<u8> }
 
 // Full name: test_crate::{impl Tr for u8}
 impl "impl_Tr_for_u8" Tr for u8 {

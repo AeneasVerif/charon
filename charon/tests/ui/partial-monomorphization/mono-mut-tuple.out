@@ -53,7 +53,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::Destruct::<&_ mut _>
@@ -61,7 +61,7 @@ pub trait Destruct<Self>
 pub trait Destruct::<&_ mut _><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 struct (_, _)::<&_ mut _, _><'_0, T0, T1>
@@ -79,7 +79,7 @@ where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
     fn drop_glue<'_0_1, Outlives0: ((&'_0 mut T0, T1): '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -88,7 +88,7 @@ fn panic_in_cleanup() -> !
 = <opaque>
 
 // Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue::<_, &_ mut _, _>
-unsafe fn drop_glue::<_, &_ mut _, _><'_0, '_1, T0, T1>(_1: &'_0 mut (&'_1 mut T0, T1))
+unsafe fn impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'_0, '_1, T0, T1>(_1: &'_0 mut (&'_1 mut T0, T1))
 where
     TraitClause0: (T0: Sized::<&_ mut _><'_1>),
     Outlives0: (&'_1 mut T0: '_0),
@@ -160,16 +160,16 @@ where
     storage_live(_2)
     _2 = move x
     _0 = id::<(&_ mut _, _)><'60, u32, T>[{built_in impl Sized::<(&_ mut _, _)><'60, T>[{built_in impl Sized::<&_ mut _><'60> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'60> for u32}](move _2)
-    ↳⚡ conditional_drop[drop_glue::<_, &_ mut _, _><'135, '128, u32, T>[{built_in impl Sized::<&_ mut _><'128> for u32}]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'135, '128, u32, T>[{built_in impl Sized::<&_ mut _><'128> for u32}]] _2
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue::<_, &_ mut _, _><'175, '168, u32, T>[{built_in impl Sized::<&_ mut _><'168> for u32}]] x
+        conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'175, '168, u32, T>[{built_in impl Sized::<&_ mut _><'168> for u32}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue::<_, &_ mut _, _><'155, '148, u32, T>[{built_in impl Sized::<&_ mut _><'148> for u32}]] x
+    conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'155, '148, u32, T>[{built_in impl Sized::<&_ mut _><'148> for u32}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

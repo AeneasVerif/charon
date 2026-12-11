@@ -7,7 +7,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::MetaSized
@@ -258,7 +258,7 @@ where
 }
 
 // Full name: test_crate::closure_generic::{closure}::{impl Destruct for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::drop_glue
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_closure::drop_glue<'_0, T>(_1: &'_0 mut test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
@@ -296,7 +296,7 @@ where
     storage_live(_4)
     _4 = &f
     _3 = {impl Clone for test_crate::closure_generic::{closure}<T>[TraitClause0, TraitClause1]}::clone<'5, T>[TraitClause0, TraitClause1](move _4)
-    ↳⚡ conditional_drop[drop_glue<'6, T>[TraitClause0, TraitClause1]] f
+    ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'6, T>[TraitClause0, TraitClause1]] f
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
@@ -305,8 +305,8 @@ where
         storage_dead(x)
         unwind_continue
     storage_dead(_4)
-    conditional_drop[drop_glue<'7, T>[TraitClause0, TraitClause1]] _3
-    ↳⚡ conditional_drop[drop_glue<'6, T>[TraitClause0, TraitClause1]] f
+    conditional_drop[impl_Destruct_for_closure::drop_glue<'7, T>[TraitClause0, TraitClause1]] _3
+    ↳⚡ conditional_drop[impl_Destruct_for_closure::drop_glue<'6, T>[TraitClause0, TraitClause1]] f
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
@@ -316,7 +316,7 @@ where
         unwind_continue
     storage_dead(_3)
     _0 = ()
-    conditional_drop[drop_glue<'9, T>[TraitClause0, TraitClause1]] f
+    conditional_drop[impl_Destruct_for_closure::drop_glue<'9, T>[TraitClause0, TraitClause1]] f
     ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)

@@ -39,6 +39,8 @@ pub opaque type Pin<Ptr>
 where
     TraitClause0: (Ptr: Sized),
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
@@ -59,6 +61,7 @@ struct core::future::future::Future::{vtable}<Ty0> {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Future<Output = Ty0>)),
     method_poll: fn<'_0_1, '_1_1, '_2_1>(Pin<&'_0_1 mut (dyn Future<Output = Ty0>)>[{built_in impl Sized for &'_0_1 mut (dyn Future<Output = Ty0>)}], &'_1_1 mut Context<'_2_1>) -> Poll<Ty0>[Future<(dyn Future<Output = Ty0>)>::ImpliedClause1],
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: core::future::ResumeTy
@@ -100,6 +103,9 @@ enum {async} {
     Returned,
     Panicked,
 }
+
+// Full name: test_crate::boxed::{async}::{impl Destruct for {async}}::{vtable}
+vtable impl_Destruct_for_async::{vtable}: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::boxed::{async}::{impl Destruct for {async}}::drop_glue
 unsafe fn drop_glue<'_0>(_1: &'_0 mut {async})
@@ -218,7 +224,7 @@ where
 }
 
 // Full name: test_crate::boxed::{impl Future for {async}}::{vtable}
-vtable impl_Future_for_async::{vtable}: core::future::future::Future::{vtable}<u32> = core::future::future::Future::{vtable} { size: size_of::<{async}>(), align: align_of::<{async}>(), drop: fnptr({vtable_drop_shim}<'_>), method_poll: fnptr({vtable_method}<'_, '_, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{async}> }
+vtable impl_Future_for_async::{vtable}: core::future::future::Future::{vtable}<u32> = core::future::future::Future::{vtable} { size: size_of::<{async}>(), align: align_of::<{async}>(), drop: fnptr({vtable_drop_shim}<'_>), method_poll: fnptr({vtable_method}<'_, '_, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{async}>, root: &impl_Destruct_for_async::{vtable} }
 
 // Full name: test_crate::boxed::{impl Future for {async}}
 impl "impl_Future_for_async" Future for {async} {

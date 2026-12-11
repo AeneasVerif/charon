@@ -621,19 +621,20 @@ impl rustc_trait_elaboration::ItemId for DefId {
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             match (kind, &self.kind) {
                 (
-                    DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl,
+                    DerivedItemKind::FnImpl(_)
+                    | DerivedItemKind::DestructImpl
+                    | DerivedItemKind::MarkerImpl,
                     DefKind::Fn(FnKind::Assoc),
                 )
                 | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::Ty(TyDefKind::Assoc)) => {
                 }
                 (DerivedItemKind::ShimImpl(shim), DefKind::Fn(FnKind::Assoc))
-                    if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
+                    if self.is_lang_item(tcx, shim.method_lang_item()) => {}
                 (DerivedItemKind::CoroutineImpl, DefKind::Ty(TyDefKind::Assoc)) => {}
                 (DerivedItemKind::CoroutineImpl, DefKind::Fn(FnKind::Assoc))
                     if let Some(kind) =
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
-                        && tcx.lang_items().get(coroutine_lang_items(kind).1)
-                            == self.as_real_def_id() => {}
+                        && self.is_lang_item(tcx, coroutine_lang_items(kind).1) => {}
                 _ => return None,
             };
             let item = trait_impl
@@ -657,6 +658,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
         let tcx = s.base().tcx;
         match self.base {
             DefIdBase::Real(def_id) => def_id.has_default_value(&tcx),
+            _ => false,
+        }
+    }
+
+    fn in_builtin_destruct_impl<'tcx>(&self, s: &Self::State<'tcx>) -> bool {
+        match &self.base {
+            DefIdBase::DerivedItem(base, DerivedItemKind::MarkerImpl) => {
+                base.is_lang_item(s.base().tcx, rustc_attr_ir::LangItem::Destruct)
+            }
+            DefIdBase::DerivedItem(base, _) => base.in_builtin_destruct_impl(s),
             _ => false,
         }
     }
@@ -733,6 +744,14 @@ impl DefId {
             DefIdBase::Real(did) => s.base().tcx.is_typeck_child(did),
             _ => false,
         }
+    }
+    pub fn is_lang_item(&self, tcx: ty::TyCtxt<'_>, item: rustc_attr_ir::LangItem) -> bool {
+        self.as_real_def_id()
+            .is_some_and(|id| tcx.is_lang_item(id, item))
+    }
+    pub fn is_auto_trait(&self, tcx: ty::TyCtxt<'_>) -> bool {
+        self.as_real_def_id()
+            .is_some_and(|id| tcx.trait_is_auto(id))
     }
 
     fn make<'tcx, S: BaseState<'tcx>>(s: &S, def_id: RDefId) -> Self {

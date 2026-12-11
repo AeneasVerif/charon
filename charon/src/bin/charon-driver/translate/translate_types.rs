@@ -301,7 +301,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
 
             front::TyKind::DynTrait(dyn_trait) => {
-                // self.check_no_monomorphize(span)?;
                 // Translate the region outside the binder.
                 let region = self.translate_region(span, &dyn_trait.region)?;
 
@@ -322,12 +321,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     && let front::ClauseKind::Trait(trait_predicate) =
                         clause.frontend_skip_binder_ref()
                 {
-                    // TODO(dyn): for now, we consider traits with associated types to not be dyn
-                    // compatible because we don't know how to handle them; for these we skip
-                    // translating the vtable.
-                    if self.trait_is_dyn_compatible(&trait_predicate.trait_ref.def_id) {
+                    let def_id = &trait_predicate.trait_ref.def_id;
+                    if self.trait_is_dyn_compatible(def_id) && !def_id.is_auto_trait(self.tcx) {
                         // Ensure the vtable type is translated. The first predicate is the one that
-                        // can have methods, i.e. a vtable.
+                        // can have methods, i.e. a vtable. We don't do this for auto-traits as they
+                        // just reuse the root vtable.
                         let s = self.frontend_state_with_id();
                         let vtable_ref = trait_predicate
                             .trait_ref
@@ -623,9 +621,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 | front::SyntheticItem::FnPtr(_) => None,
             })
             .or_else(|| {
-                let def_id = item.def_id.as_real_def_id()?;
-                self.tcx
-                    .is_lang_item(def_id, rustc_attr_ir::LangItem::OwnedBox)
+                item.def_id
+                    .is_lang_item(self.tcx, rustc_attr_ir::LangItem::OwnedBox)
                     .then_some(BuiltinAdt::Box)
             })
     }
@@ -662,12 +659,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             {
                 // Use the `dyn Trait` type as self type so that assoc types projections on it can
                 // be normalized.
-                let principal = predicates
-                    .principal()
-                    .expect("expected a principal trait for vtable metadata")
-                    .with_self_ty(tcx, rustc_dyn_ty);
-                let principal = self.catch_sinto(span, &principal)?;
-                let vtable = self.translate_region_binder(span, &principal, |ctx, tref| {
+                let tref = match predicates.principal() {
+                    Some(principal) => principal.with_self_ty(tcx, rustc_dyn_ty),
+                    // `dyn` types without principal (e.g. `dyn Send`) use the root vtable.
+                    None => ty::Binder::dummy(self.destruct_tref(rustc_dyn_ty)),
+                };
+                let tref = self.catch_sinto(span, &tref)?;
+                let vtable = self.translate_region_binder(span, &tref, |ctx, tref| {
                     ctx.translate_vtable_struct_ref(span, tref)
                 })?;
                 let vtable = self.erase_region_binder(vtable);

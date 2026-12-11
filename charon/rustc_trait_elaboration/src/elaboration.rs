@@ -99,6 +99,8 @@ pub struct PredicateSearcher<'tcx, Id: ItemId = DefId> {
     /// Whether resolutions of concrete (parameter-free) values in this context can be shared
     /// with other owners, i.e. `!self.has_concrete_clauses()`.
     pub(crate) has_no_concrete_clauses: bool,
+    /// Whether we are inside `impl Destruct for T`, meaning destruct bounds can't be added.
+    in_builtin_destruct_impl: bool,
 }
 
 impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
@@ -117,6 +119,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             item_refs_cache: Default::default(),
             trait_proofs_cache: Default::default(),
             has_no_concrete_clauses: false,
+            in_builtin_destruct_impl: owner_id.in_builtin_destruct_impl(state),
         };
         out.has_no_concrete_clauses = !out.has_concrete_clauses();
         out.insert_predicates(
@@ -561,7 +564,9 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                             );
                         }
                         ty::Param(..) | ty::Alias(..) | ty::Bound(..) => {
-                            if self.elab_ctx.bounds_options().add_destruct_bounds {
+                            if self.elab_ctx.bounds_options().add_destruct_bounds
+                                && !self.in_builtin_destruct_impl
+                            {
                                 // We've added `Destruct` impls on everything, we should be able to resolve
                                 // it.
                                 match self.resolve_local(state, erased_tref.upcast(tcx)) {

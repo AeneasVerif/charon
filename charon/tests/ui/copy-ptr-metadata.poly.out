@@ -128,6 +128,8 @@ pub trait Hash<Self>
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
@@ -155,6 +157,9 @@ pub unsafe auto trait Freeze<Self>
 // Full name: core::marker::Unpin
 #[lang_item(Unpin)]
 pub auto trait Unpin<Self>
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::ops::range::RangeFull
 #[lang_item(RangeFull)]
@@ -315,6 +320,7 @@ struct test_crate::Trait::{vtable} {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for u32}::{vtable_drop_shim}
@@ -334,7 +340,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for u32}::{vtable}
-vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u32> }
+vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u32>, root: &impl_Destruct_for_T::{vtable}<u32> }
 
 // Full name: test_crate::{impl Trait for u32}
 impl "impl_Trait_for_u32" Trait for u32 {

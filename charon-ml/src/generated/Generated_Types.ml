@@ -430,8 +430,8 @@ and constant_expr_kind =
             }
           ]} *)
   | CVTableRef of poly_trait_ref
-      (** A reference to the vtable [static] item for this trait ref. This can
-          be normalized if we emitted a vtable item.
+      (** A reference to the vtable global item for this trait ref. This can be
+          normalized if we emitted a vtable item.
 
           This is eliminated if [--raw-consts] is off. *)
   | CDiscriminant of type_decl_ref * variant_id
@@ -1008,7 +1008,7 @@ and unsizing_metadata =
   | MetaVTable of poly_trait_ref * constant_expr
       (** Cast from a sized value to a [dyn Trait] value. The [TraitRef] is the
           proof of the [dyn Trait] predicate; the constant expression is a
-          reference to the vtable [static] value. *)
+          reference to the vtable global value. *)
   | MetaVTableUpcast of field_id list
       (** Cast from [dyn Trait] to [dyn OtherTrait]. The fields indicate how to
           retreive the vtable: it's always either the same we already had, or
@@ -1840,6 +1840,10 @@ and v_table_field =
   | VTableDrop
   | VTableMethod of trait_method_id * field_id list
   | VTableSuperTrait of trait_clause_id
+  | VTableRoot
+      (** Every non-root vtable has a "root" vtable, shared by marker traits,
+          which is [Destruct]'s vtable (since all [dyn] types have drop glue).
+      *)
 
 and variant = {
   id : variant_id;

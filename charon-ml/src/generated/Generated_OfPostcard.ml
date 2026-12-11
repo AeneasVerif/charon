@@ -1572,6 +1572,7 @@ and v_table_field_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 4 ->
          let* _0 = trait_clause_id_of_postcard ctx st in
          Ok (VTableSuperTrait _0)
+     | 5 -> Ok VTableRoot
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and variance_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

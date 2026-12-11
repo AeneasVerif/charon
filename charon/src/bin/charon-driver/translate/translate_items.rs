@@ -625,6 +625,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 Some(DerivedItemKind::DestructImpl) => {
                     self.translate_drop_glue_method_body(span, def)?
                 }
+                Some(DerivedItemKind::MarkerImpl) => {
+                    self.translate_marker_drop_glue_method_body(span, def, &signature)?
+                }
                 Some(DerivedItemKind::ShimImpl(_)) => {
                     let method = def.kind().as_fn().unwrap();
                     let body = method

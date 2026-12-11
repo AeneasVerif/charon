@@ -16,6 +16,8 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Tuple
 #[fundamental]
 #[lang_item(Tuple)]
@@ -125,6 +127,7 @@ struct test_crate::Obj::{vtable}<'a, Ty0> {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Obj<'a, V = Ty0>)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::f

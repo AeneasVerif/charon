@@ -1792,6 +1792,7 @@ and v_table_field_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("SuperTrait", _0) ] ->
         let* _0 = trait_clause_id_of_json ctx _0 in
         Ok (VTableSuperTrait _0)
+    | `String "Root" -> Ok VTableRoot
     | _ -> Error "")
 
 and variance_of_json (ctx : of_json_ctx) (js : json) : (variance, string) result

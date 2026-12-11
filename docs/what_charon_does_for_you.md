@@ -12,6 +12,6 @@ TODO: explain each item
 - Make non-overriden default methods in impl blocks appear as normal methods;
 - Handle trait method implementations that have a more general signature than as declared in the trait (WIP: https://github.com/AeneasVerif/charon/issues/513);
 - Represent closures as normal structs that implement the `Fn*` traits;
-- Represent VTables as normal structs stored in statics;
+- Represent VTables as normal structs stored in globals;
 - Represent drop glue via the `Destruct` trait;
 - Many useful post-processing transformations to make the output more usable; see [the dedicated file](./transformations.md).

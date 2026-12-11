@@ -1,6 +1,7 @@
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
-use rustc_span::kw;
+use rustc_middle::ty;
+use rustc_span::{DUMMY_SP, kw};
 use std::mem;
 
 use super::{
@@ -184,6 +185,7 @@ pub enum TrVTableField<'tcx> {
         MetadataPath,
     ),
     SuperTrait(TraitClauseId, front::Clause<'tcx>),
+    Root,
 }
 
 pub struct VTableData<'tcx> {
@@ -193,14 +195,18 @@ pub struct VTableData<'tcx> {
 
 /// Generate the vtable struct.
 impl<'tcx> ItemTransCtx<'tcx, '_> {
-    /// Query whether a trait is dyn compatible.
-    /// TODO(dyn): for now we return `false` if the trait has any associated types, as we don't
-    /// handle associated types in vtables.
+    /// Query whether a trait gets a vtable.
     pub fn trait_is_dyn_compatible(&mut self, def_id: &front::DefId) -> bool {
         matches!(def_id.kind, front::DefKind::Trait)
             && def_id
                 .as_real_def_id()
-                .is_some_and(|id| self.tcx.is_dyn_compatible(id))
+                .is_some_and(|id| front::trait_has_vtable(self.tcx, id))
+    }
+
+    /// `<self_ty as Destruct>`
+    pub fn destruct_tref(&self, self_ty: ty::Ty<'tcx>) -> ty::TraitRef<'tcx> {
+        let destruct = self.tcx.require_lang_item(LangItem::Destruct, DUMMY_SP);
+        ty::TraitRef::new(self.tcx, destruct, [self_ty])
     }
 
     /// Check whether this trait ref is of the form `Self: Trait<...>`.
@@ -256,6 +262,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         if !self.trait_is_dyn_compatible(&tref.def_id) {
             return Ok(None);
         }
+        // Auto traits use the root vtable, i.e. the vtable of `Destruct`.
+        let destruct_tref;
+        let tref = if tref.def_id.is_auto_trait(self.tcx) {
+            let self_ty = tref.rustc_args(self.frontend_state()).type_at(0);
+            destruct_tref = self.catch_sinto(span, &self.destruct_tref(self_ty))?;
+            &destruct_tref
+        } else {
+            tref
+        };
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
@@ -287,6 +302,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         fields.push(TrVTableField::Align);
         fields.push(TrVTableField::Drop);
 
+        // If this is the `Destruct` vtable (aka the root vtable), then it has no other fields.
+        if poly_trait_def
+            .def_id()
+            .is_lang_item(self.tcx, LangItem::Destruct)
+        {
+            return Ok(VTableData {
+                fields,
+                supertrait_map,
+            });
+        }
+
         // Method fields.
         if let front::FullDefKind::Trait(t) = poly_trait_def.kind() {
             for item_def_id in t.items(self.frontend_state()) {
@@ -311,16 +337,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 unreachable!()
             };
             // If a clause looks like `Self: OtherTrait<...>`, we consider it a supertrait.
-            if self.pred_is_for_self(&pred.trait_ref) {
-                if !self.trait_is_dyn_compatible(&pred.trait_ref.def_id) {
-                    // We add fake `Destruct` supertraits, but these are not dyn-compatible.
-                    self.assert_is_destruct(&pred.trait_ref);
-                    continue;
-                }
+            // We skip the `Destruct`/auto-traits clauses as their vtable is the root vtable, which
+            // we add below.
+            let def_id = &pred.trait_ref.def_id;
+            if self.pred_is_for_self(&pred.trait_ref)
+                && self.trait_is_dyn_compatible(def_id)
+                && !def_id.is_lang_item(self.tcx, LangItem::Destruct)
+                && !def_id.is_auto_trait(self.tcx)
+            {
                 supertrait_map[trait_clause_id] = Some(fields.next_idx());
                 fields.push(TrVTableField::SuperTrait(trait_clause_id, clause.clone()));
             }
         }
+
+        fields.push(TrVTableField::Root);
 
         Ok(VTableData {
             fields,
@@ -328,25 +358,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         })
     }
 
-    /// The Charon+frontend machinery will add Destruct super-traits to trait bounds,
-    /// however for `dyn Trait` the Destruct super-trait is unexepcted, as it is not
-    /// dyn-compatible.
-    /// We use this function to ensure that any non dyn-compatible super-trait is
-    /// Destruct and can be safely ignored.
-    fn assert_is_destruct(&self, tref: &front::TraitRef<'tcx>) {
-        assert!(
-            tref.def_id
-                .as_real_def_id()
-                .is_some_and(|id| self.tcx.is_lang_item(id, LangItem::Destruct)),
-            "unexpected non-dyn compatible supertrait: {:?}",
-            tref.def_id
-        );
-    }
-
     fn gen_vtable_struct_fields(
         &mut self,
         span: Span,
         self_trait_ref: &TraitRef,
+        self_ty: ty::Ty<'tcx>,
         vtable_data: &VTableData<'tcx>,
     ) -> Result<IndexVec<FieldId, Field>, Error> {
         let mut fields = IndexVec::new();
@@ -399,6 +415,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let name = format!("super_trait_{}", supertrait_counter.next().unwrap());
                     (name, ty)
                 }
+                TrVTableField::Root => {
+                    let tref = self.catch_sinto(span, &self.destruct_tref(self_ty))?;
+                    let vtbl_struct = self.translate_vtable_struct_ref(span, &tref)?;
+                    let ty = Ty::new(TyKind::Ref(
+                        Region::Static,
+                        Ty::new(TyKind::Adt(vtbl_struct)),
+                        RefKind::Shared,
+                    ));
+                    ("root".into(), ty)
+                }
             };
             fields.push(Field {
                 span,
@@ -449,9 +475,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             panic!("Trying to generate a vtable for a non-dyn-compatible trait")
         };
 
+        let self_predicate = t.self_predicate(self.frontend_state());
         let self_trait_ref = TraitRef::new(
             TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, &t.self_predicate(self.frontend_state()))?,
+            self.translate_trait_predicate(span, &self_predicate)?,
         );
         let trait_id = self_trait_ref.trait_id();
 
@@ -467,7 +494,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // type). We fixup the types and generics below.
             let vtable_data =
                 self.prepare_vtable_fields(trait_def, trait_id, implied_predicates)?;
-            let fields = self.gen_vtable_struct_fields(span, &self_trait_ref, &vtable_data)?;
+            let self_ty = self_predicate
+                .trait_ref
+                .rustc_args(self.frontend_state())
+                .type_at(0);
+            let fields =
+                self.gen_vtable_struct_fields(span, &self_trait_ref, self_ty, &vtable_data)?;
 
             let kind = TypeDeclKind::Struct(fields);
             let l = self.generate_naive_layout(span, &kind)?;
@@ -478,6 +510,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Drop => VTableField::Drop,
                 TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
                 TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
+                TrVTableField::Root => VTableField::Root,
             });
             let layout = TargetLayouts(SeqHashMap::from_iter([(self.get_target_triple(), l)]));
             (kind, layout)
@@ -600,38 +633,58 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let ty = TyKind::Ref(Region::Static, vtbl_ty.clone(), RefKind::Shared).into_ty();
 
-        let fn_trait_impl = recognize_fn_trait_impl_proof(trait_proof);
-        let kind = match &trait_proof.kind {
-            front::TraitProofKind::Concrete { .. } | front::TraitProofKind::Builtin { .. } => {
+        let kind = match self.vtable_impl_item(trait_proof) {
+            Some(impl_item) => {
                 // We could return `VTableRef` but we need to enqueue the translation of the static
                 // so may as well reuse that to normalize a bit.
                 let vtable_instance =
                     self.translate_region_binder(span, &trait_proof.pred, |ctx, tref| {
-                        let s = ctx.frontend_state_with_id();
-                        // We're inside the binder of `trait_proof.pred`, so we can skip the
-                        // binder of the `Self` type.
-                        let impl_item = match (&trait_proof.kind, fn_trait_impl) {
-                            (front::TraitProofKind::Concrete(impl_item), _) => impl_item,
-                            // This is a builtin `Fn*` impl for a callable.
-                            (_, Some((self_ty, kind))) => {
-                                let Some(item) = self_ty.frontend_skip_binder_ref().callable_item()
-                                else {
-                                    unreachable!("builtin `Fn*` impl for {self_ty:?}")
-                                };
-                                &item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into()))
-                            }
-                            (_, None) => &tref.make_derived(s, front::DerivedItemKind::MarkerImpl),
-                        };
-                        ctx.translate_vtable_instance_ref(span, tref, impl_item)
+                        ctx.translate_vtable_instance_ref(span, tref, &impl_item)
                     })?;
                 let vtable_instance = self.erase_region_binder(vtable_instance);
                 let vtable_instance = GlobalPlace::new_global(vtable_instance, vtbl_ty);
                 ConstantExprKind::Ref(vtable_instance, None)
             }
-            _ => ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?),
+            None => ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?),
         };
 
         Ok(ConstantExpr::new(kind, ty))
+    }
+
+    /// The impl whose vtable global is the vtable for this trait proof, if any. The returned item
+    /// is under the binder of `trait_proof.pred`.
+    pub(crate) fn vtable_impl_item(
+        &self,
+        trait_proof: &front::TraitProof<'tcx>,
+    ) -> Option<front::ItemRef<'tcx>> {
+        let s = self.frontend_state_with_id();
+        let tref = trait_proof.pred.frontend_skip_binder_ref();
+        Some(
+            match (
+                &trait_proof.kind,
+                recognize_fn_trait_impl_proof(trait_proof),
+            ) {
+                (front::TraitProofKind::Concrete(impl_item), _) => impl_item.clone(),
+                (
+                    front::TraitProofKind::Builtin {
+                        trait_data: front::BuiltinTraitData::Auto { destruct },
+                        ..
+                    },
+                    _,
+                ) => return self.vtable_impl_item(destruct),
+                // This is a builtin `Fn*` impl for a callable.
+                (front::TraitProofKind::Builtin { .. }, Some((self_ty, kind))) => {
+                    let Some(item) = self_ty.frontend_skip_binder_ref().callable_item() else {
+                        unreachable!("builtin `Fn*` impl for {self_ty:?}")
+                    };
+                    item.make_derived(s, front::DerivedItemKind::FnImpl(kind.into()))
+                }
+                (front::TraitProofKind::Builtin { .. }, None) => {
+                    tref.make_derived(s, front::DerivedItemKind::MarkerImpl)
+                }
+                _ => return None,
+            },
+        )
     }
 
     /// You may want `translate_vtable_instance_const` instead.
@@ -674,15 +727,26 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 "the vtable struct of the trait is excluded".into(),
             ));
         }
-        let vtable = self
-            .translate_vtable_instance_ref_maybe_enqueue(
-                self.options.eager_vtables,
-                span,
-                trait_ref,
-                vtable_item,
-            )?
-            .unwrap();
-        Ok(VTableDecl::VTable(vtable))
+        // Auto traits use the root vtable, i.e. the vtable of the `Destruct` impl of the type.
+        let vtable_item = if trait_ref.def_id.is_auto_trait(self.tcx) {
+            let s = self.frontend_state_with_id();
+            let self_ty = trait_ref.rustc_args(s).type_at(0);
+            let Some(item) = self.vtable_impl_item(&front::solve_destruct(s, self_ty)) else {
+                return Ok(VTableDecl::Unknown(
+                    "the root vtable of the type isn't known".into(),
+                ));
+            };
+            item
+        } else {
+            vtable_item.clone()
+        };
+        let vtable = self.translate_vtable_instance_ref_maybe_enqueue(
+            self.options.eager_vtables,
+            span,
+            trait_ref,
+            &vtable_item,
+        )?;
+        Ok(VTableDecl::VTable(vtable.unwrap()))
     }
 
     pub fn translate_vtable_instance_ref_maybe_enqueue(
@@ -692,13 +756,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         trait_ref: &front::TraitRef<'tcx>,
         vtable_item: &front::ItemRef<'tcx>,
     ) -> Result<Option<GlobalDeclRef>, Error> {
-        if !self.trait_is_dyn_compatible(&trait_ref.def_id) {
+        // In mono mode, vtables only exist for monomorphic instances.
+        if !self.trait_is_dyn_compatible(&trait_ref.def_id)
+            || (self.monomorphize() && vtable_item.mentions_non_lt_param)
+        {
             return Ok(None);
         }
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
-        // `dyn Trait` coercion.
-        // TODO(dyn): To do this properly we'd need to know for each clause whether it ultimately
-        // ends up used in a vtable cast.
+        // `dyn Trait` coercion, and added to the impl at the end of translation.
         let vtable_ref: GlobalDeclRef = self.translate_item_maybe_enqueue(
             span,
             &vtable_item.make_derived(
@@ -713,9 +778,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub(crate) fn get_vtable_instance_source(
         &mut self,
         span: Span,
-        vtable_static_def: &front::FullDef<'tcx>,
+        vtable_def: &front::FullDef<'tcx>,
     ) -> Result<GlobalSource, Error> {
-        let impl_item = vtable_static_def.this().peel_derived(self.frontend_state());
+        let impl_item = vtable_def.this().peel_derived(self.frontend_state());
         let impl_def = self.frontend_def(&impl_item)?;
         let timpl = impl_def.kind().as_trait_impl().unwrap();
         let implemented_trait = &timpl.trait_pred().trait_ref;
@@ -928,6 +993,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let trait_proof = &implied_trait_proofs[clause_id.index()];
                     self.translate_vtable_instance_const(span, trait_proof)?
                 }
+                TrVTableField::Root => {
+                    let s = self.frontend_state_with_id();
+                    let self_ty = implemented_trait_ref.rustc_args(s).type_at(0);
+                    let trait_proof = front::solve_destruct(s, self_ty);
+                    self.translate_vtable_instance_const(span, &trait_proof)?
+                }
             };
             aggregate_fields.push(constant);
         }
@@ -1104,6 +1175,33 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let drop_arg = target_self.clone().deref();
         builder.insert_drop(drop_arg, fn_ptr);
 
+        Ok(Body::Unstructured(builder.build()))
+    }
+
+    /// The `drop_glue` method of the `impl<T> Destruct for T` impl we use to build the vtable of
+    /// a builtin `Destruct` impl. It simply drops `*self`.
+    pub(crate) fn translate_marker_drop_glue_method_body(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        let impl_ref = def.this().peel_derived(self.frontend_state());
+        let impl_def = self.frontend_def(&impl_ref)?;
+        let trait_ref = &impl_def
+            .kind()
+            .as_trait_impl()
+            .unwrap()
+            .trait_pred()
+            .trait_ref;
+        let self_ty = trait_ref.rustc_args(self.frontend_state()).type_at(0);
+        let fn_ptr = self.translate_drop_glue_method_call(span, self_ty)?;
+
+        let mut builder = BodyBuilder::new(span, 1);
+        let ret = builder.new_var(Some("ret".into()), Ty::mk_unit());
+        builder.push_statement(StatementKind::Assign(ret, Rvalue::unit_value()));
+        let self_ref = builder.new_var(Some("self".into()), signature.inputs[0].clone());
+        builder.insert_drop(self_ref.deref(), fn_ptr);
         Ok(Body::Unstructured(builder.build()))
     }
 }

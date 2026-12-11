@@ -12,13 +12,18 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for ()}::{vtable}::<()>
 vtable impl_MetaSized_for_unit::{vtable}::<()>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
+
+// Full name: core::marker::Destruct::{impl Destruct for ()}::{vtable}::<()>
+vtable impl_Destruct_for_unit::{vtable}::<()>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
@@ -83,6 +88,7 @@ struct test_crate::T::{vtable} {
     method_by_ref: *const (),
     method_by_val: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::T
@@ -159,7 +165,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn T))
 }
 
 // Full name: test_crate::{impl T for ()}::{vtable}
-vtable impl_T_for_unit::{vtable}: test_crate::T::{vtable} = test_crate::T::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_by_ref: cast<*const ()>(fnptr(impl_T_for_unit::by_ref::{vtable_method}<'_>)), method_by_val: cast<*const ()>(fnptr(impl_T_for_unit::by_val::{vtable_method})), super_trait_0: &impl_MetaSized_for_unit::{vtable}::<()> }
+vtable impl_T_for_unit::{vtable}: test_crate::T::{vtable} = test_crate::T::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_by_ref: cast<*const ()>(fnptr(impl_T_for_unit::by_ref::{vtable_method}<'_>)), method_by_val: cast<*const ()>(fnptr(impl_T_for_unit::by_val::{vtable_method})), super_trait_0: &impl_MetaSized_for_unit::{vtable}::<()>, root: &impl_Destruct_for_unit::{vtable}::<()> }
 
 // Full name: test_crate::{impl T for ()}
 impl "impl_T_for_unit" T for () {

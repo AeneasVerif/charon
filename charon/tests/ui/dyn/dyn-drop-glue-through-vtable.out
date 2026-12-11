@@ -9,12 +9,14 @@ pub struct AllocError {}
 
 struct () {}
 
+opaque type core::marker::Destruct::{vtable}
+
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 opaque type core::marker::MetaSized::{vtable}
@@ -122,6 +124,7 @@ struct test_crate::T::{vtable} {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn T)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::A
@@ -153,7 +156,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 // Full name: test_crate::A::{impl Destruct for A}
 impl "impl_Destruct_for_A" Destruct for A {
     fn drop_glue<'_0_1> = impl_Destruct_for_A::drop_glue<'_0_1>
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::f

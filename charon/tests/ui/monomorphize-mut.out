@@ -156,7 +156,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::Destruct::<&_ mut _>
@@ -164,7 +164,7 @@ pub trait Destruct<Self>
 pub trait Destruct::<&_ mut _><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::slice::iter::IterMut
@@ -183,7 +183,7 @@ where
     Outlives1: (T0: '_0),
 {
     fn drop_glue<'_0_1, Outlives0: (IterMut<'_0, T0>[TraitClause0]: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::option::Option::<&_ mut _>
@@ -204,7 +204,7 @@ where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
     fn drop_glue<'_0_1, Outlives0: (Option::<&_ mut _><'_0, T0>[TraitClause0]: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::option::Option::<Option::<&_ mut _><_, _>[TraitClause1]>
@@ -227,7 +227,7 @@ where
     TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
     fn drop_glue<'_0_1, Outlives0: (Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause0, TraitClause1]: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::marker::Tuple
@@ -608,9 +608,9 @@ where
     let mut _19: &'124 u32; // anonymous local
     let mut _20: &'125 u32; // anonymous local
     let mut _21: &'793 u32; // anonymous local
-    let mut _22: &'1024 u32; // anonymous local
+    let mut _22: &'1052 u32; // anonymous local
     let mut _23: u32; // anonymous local
-    let mut _24: &'1025 u32; // anonymous local
+    let mut _24: &'1053 u32; // anonymous local
     let mut _25: u32; // anonymous local
 
     storage_live(_20)
@@ -764,7 +764,7 @@ where
     _17 = &(*_18)
     _16 = Option::Some { _0: move _17 }
     storage_dead(_17)
-    _15 = map<&'888 u32, &'889 u32, identity<&'890 u32>[{built_in impl Sized for &'890 u32}]>[{built_in impl Sized for &'888 u32}, {built_in impl Sized for &'889 u32}, {built_in impl Sized for identity<&'908 u32>[{built_in impl Sized for &'908 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'888 u32>[{built_in impl Sized for &'888 u32}], {built_in impl Destruct for identity<&'921 u32>[{built_in impl Sized for &'921 u32}]}](move _16, const identity<&'1016 u32>[{built_in impl Sized for &'1016 u32}])
+    _15 = map<&'900 u32, &'901 u32, identity<&'902 u32>[{built_in impl Sized for &'902 u32}]>[{built_in impl Sized for &'900 u32}, {built_in impl Sized for &'901 u32}, {built_in impl Sized for identity<&'920 u32>[{built_in impl Sized for &'920 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'900 u32>[{built_in impl Sized for &'900 u32}], {built_in impl Destruct for identity<&'937 u32>[{built_in impl Sized for &'937 u32}]}](move _16, const identity<&'1044 u32>[{built_in impl Sized for &'1044 u32}])
     ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
@@ -789,7 +789,7 @@ where
     storage_dead(_16)
     storage_dead(_15)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1023>] x
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1051>] x
     ↳⚡ storage_dead(_19)
         storage_dead(_18)
         storage_dead(x)
