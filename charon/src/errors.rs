@@ -55,7 +55,7 @@ macro_rules! error_assert {
 pub use error_assert;
 
 /// Common error used during the translation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize)]
 pub struct Error {
     pub span: Span,

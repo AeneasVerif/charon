@@ -495,9 +495,9 @@ dependencies = [
 
 [[package]]
 name = "derive_generic_visitor"
-version = "1.1.1"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39b33555faa5eba9aeec762080cad4c9debd88f36e085829993a4376e4577e81"
+checksum = "694a69d41db0a7778efb98cf96f4005717947f1c8c76255184054b8c94bca621"
 dependencies = [
  "derive_generic_visitor_macros",
  "itertools 0.14.0",
@@ -505,9 +505,9 @@ dependencies = [
 
 [[package]]
 name = "derive_generic_visitor_macros"
-version = "1.1.1"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99c627c3a2729eea79e71c31482abb026752df6d09bce92c3b2c1e9e5b6fde9c"
+checksum = "5915afb561270019ccc0af4316c8fb3d2cbe9e18882ba5f58776c35dba15fc30"
 dependencies = [
  "convert_case",
  "darling",

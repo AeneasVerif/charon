@@ -10,6 +10,7 @@
 //!   subvalues encountered.
 //!
 //! Underneath it all, this uses `derive_generic_visitor::Drive[Mut]` to do the actual visiting.
+use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::mem;
 use std::path::PathBuf;
@@ -46,8 +47,8 @@ use derive_generic_visitor::*;
     visitor(drive(&VisitAst)),
     visitor(drive_mut(&mut VisitAstMut)),
     visitor(drive_two(&two ZipAst)),
-    // Types that are skipped by normal visitors but compared for equality by `ZipAst`.
-    skip_but_eq(
+    // Types that are skipped by normal visitors but compared with `Ord` by `ZipAst`.
+    skip_but_ord(
         (),
         AsmKind,
         AsmOperandId,
@@ -312,6 +313,79 @@ pub trait AstVisitable: Any {
     {
         let _ = VisitAstMut::visit(&mut DynVisitor::new_mut::<T>(f), self);
     }
+
+    /// Compare two values in an order that doesn't depend on IDs.
+    fn cmp_stable(&self, other: &Self, krate: &TranslatedCrate) -> Ordering
+    where
+        Self: Sized,
+    {
+        struct StableCmp<'a>(&'a TranslatedCrate);
+        impl Visitor for StableCmp<'_> {
+            type Break = Ordering;
+        }
+        impl StableCmp<'_> {
+            fn cmp_ids(
+                &self,
+                left: impl Into<ItemId>,
+                right: impl Into<ItemId>,
+            ) -> ControlFlow<Ordering> {
+                let (left, right) = (left.into(), right.into());
+                if left == right {
+                    return Continue(());
+                }
+                let ord = match (self.0.get_item(left), self.0.get_item(right)) {
+                    (Some(l), Some(r)) => l.cmp_stable(&r, self.0),
+                    (l, r) => l.is_some().cmp(&r.is_some()),
+                };
+                // Fall back to the ids if the items are indistinguishable or both missing.
+                Break(ord.then(left.cmp(&right)))
+            }
+        }
+        impl ZipAst for StableCmp<'_> {
+            fn visit_type_decl_id(
+                &mut self,
+                l: &TypeDeclId,
+                r: &TypeDeclId,
+            ) -> ControlFlow<Self::Break> {
+                self.cmp_ids(*l, *r)
+            }
+            fn visit_fun_decl_id(
+                &mut self,
+                l: &FunDeclId,
+                r: &FunDeclId,
+            ) -> ControlFlow<Self::Break> {
+                self.cmp_ids(*l, *r)
+            }
+            fn visit_global_decl_id(
+                &mut self,
+                l: &GlobalDeclId,
+                r: &GlobalDeclId,
+            ) -> ControlFlow<Self::Break> {
+                self.cmp_ids(*l, *r)
+            }
+            fn visit_trait_decl_id(
+                &mut self,
+                l: &TraitDeclId,
+                r: &TraitDeclId,
+            ) -> ControlFlow<Self::Break> {
+                self.cmp_ids(*l, *r)
+            }
+            fn visit_trait_impl_id(
+                &mut self,
+                l: &TraitImplId,
+                r: &TraitImplId,
+            ) -> ControlFlow<Self::Break> {
+                self.cmp_ids(*l, *r)
+            }
+            fn visit_file_id(&mut self, l: &FileId, r: &FileId) -> ControlFlow<Self::Break> {
+                Ordering::from_ordering(FileId::cmp_stable(*l, *r, self.0))
+            }
+        }
+
+        ZipAst::visit(&mut StableCmp(krate), self, other)
+            .break_value()
+            .unwrap_or(Ordering::Equal)
+    }
 }
 
 /// Utility trait to handle merging values when visiting maps, in the case of a key
@@ -365,9 +439,7 @@ impl<K: AstVisitable + Hash + Eq, T: AstVisitable + MergeValue> AstVisitable for
         Continue(())
     }
     fn drive_two<V: ZipAst>(&self, other: &Self, v: &mut V) -> ControlFlow<V::Break> {
-        if self.len() != other.len() {
-            return Break(Default::default());
-        }
+        V::Break::from_ordering(self.len().cmp(&other.len()))?;
         for ((key, value), (other_key, other_value)) in self.iter().zip(other) {
             v.visit(key, other_key)?;
             v.visit(value, other_value)?;

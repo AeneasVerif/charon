@@ -2,7 +2,7 @@
 use crate::ast::*;
 use crate::pretty::Pretty;
 use crate::pretty::formatter::IntoFormatter;
-use derive_generic_visitor::{Drive, DriveMut, DriveTwo, Visit, VisitMut, VisitTwo};
+use derive_generic_visitor::{Drive, DriveMut, DriveTwo, OrdMismatch, Visit, VisitMut, VisitTwo};
 use enum_as_inner::EnumAsInner;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
@@ -443,7 +443,7 @@ impl<'s, V: for<'a> VisitMut<'a, PathElem>> DriveMut<'s, V> for Name {
         res
     }
 }
-impl<'s, V: VisitTwo<'s, PathElem>> DriveTwo<'s, V> for Name {
+impl<'s, V: VisitTwo<'s, PathElem, Break: OrdMismatch>> DriveTwo<'s, V> for Name {
     fn drive_two_inner(&'s self, other: &'s Self, v: &mut V) -> ControlFlow<V::Break> {
         derive_generic_visitor::drive_iter_two(self.elems(), other.elems(), v)
     }

@@ -34,7 +34,7 @@ pub struct BlockData {
 }
 
 /// Where a block runs relative to unwinding.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub enum UnwindKind {
     /// A non-unwind block; it may start unwinding.

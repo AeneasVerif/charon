@@ -9,6 +9,7 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_state::{DeserializeState, SerializeState};
 use std::{
+    cmp::Ordering,
     iter::{FromIterator, IntoIterator},
     ops::{ControlFlow, Index, IndexMut},
 };
@@ -550,16 +551,17 @@ impl<'s, I: Idx, T, V: VisitMut<'s, T>> DriveMut<'s, V> for IndexMap<I, T> {
         Continue(())
     }
 }
-impl<'s, I: Idx, T, V: VisitTwo<'s, T>> DriveTwo<'s, V> for IndexMap<I, T> {
+impl<'s, I: Idx, T, V: VisitTwo<'s, T, Break: OrdMismatch>> DriveTwo<'s, V> for IndexMap<I, T> {
     fn drive_two_inner(&'s self, other: &'s Self, v: &mut V) -> ControlFlow<V::Break> {
+        use itertools::EitherOrBoth::*;
         for x in self.iter_enumerated().zip_longest(other.iter_enumerated()) {
             match x {
-                itertools::EitherOrBoth::Both((left_id, left), (right_id, right))
-                    if left_id == right_id =>
-                {
+                Both((left_id, left), (right_id, right)) => {
+                    V::Break::from_ordering(left_id.cmp(&right_id))?;
                     v.visit(left, right)?;
                 }
-                _ => return Break(Default::default()),
+                Left(_) => return V::Break::from_ordering(Ordering::Greater),
+                Right(_) => return V::Break::from_ordering(Ordering::Less),
             }
         }
         Continue(())

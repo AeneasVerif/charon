@@ -224,7 +224,7 @@ pub struct Call {
 
 /// Whether we statically know something about the safety of this call, that takes
 /// precedence over the safety of the callee's signature.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(EnumAsInner)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub enum CallSafety {
@@ -281,7 +281,7 @@ pub enum AbortKind {
 }
 
 /// Why unwinding had to stop.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub enum UnwindTerminateReason {
     /// Unwinding out of a function that cannot unwind (e.g. an `extern "C"` function).
@@ -293,7 +293,7 @@ pub enum UnwindTerminateReason {
 /// A `Drop` statement/terminator can mean two things, depending on what MIR phase we retrieved
 /// from rustc: it could be a real drop, or it could be a "conditional drop", which is where drop
 /// may happen depending on whether the borrow-checker determines a drop is needed.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub enum DropKind {
     /// A real drop. This calls `<T as Destruct>::drop_glue(&mut place)` and marks the

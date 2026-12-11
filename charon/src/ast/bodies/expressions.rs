@@ -94,7 +94,7 @@ pub enum Operand {
 
 /// Used for [`Rvalue::Use`] to indicate whether the operand should be retagged (this is used
 /// for Rust's aliasing model).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_suffix("Retag"))]
 pub enum WithRetag {
@@ -102,7 +102,7 @@ pub enum WithRetag {
     Yes,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize)]
 #[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("O"))]
 pub enum OverflowMode {

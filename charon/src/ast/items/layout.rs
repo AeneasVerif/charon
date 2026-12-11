@@ -183,7 +183,7 @@ impl Layout {
 }
 
 /// An inclusive range of integers.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState)]
 pub struct IntegerRange {
     #[cfg_attr(feature = "charon_on_charon", charon::rename("range_start"))]
@@ -499,7 +499,7 @@ impl std::ops::Deref for InhabitedPredicate {
 /// NOTE: This does not include the compiler internal `#[repr(linear)]`. Similarly, enum
 /// discriminant representations are encoded in [`Variant::discriminant`] and [`Discriminator`]
 /// instead.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize)]
 pub struct ReprOptions {
     pub repr_algo: ReprAlgorithm,
@@ -511,7 +511,7 @@ pub struct ReprOptions {
 
 /// Describes which layout algorithm is used for representing the corresponding type.
 /// Depends on the `#[repr(...)]` used.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize)]
 pub enum ReprAlgorithm {
     /// The default layout algorithm. Used without an explicit `ŗepr` or for `repr(Rust)`.
@@ -525,7 +525,7 @@ pub enum ReprAlgorithm {
 
 /// Describes modifiers to the alignment and packing of the corresponding type.
 /// Represents `repr(align(n))` and `repr(packed(n))`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(Serialize, Deserialize)]
 pub enum AlignmentModifier {
     Align(ByteCount),
