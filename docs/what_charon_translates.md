@@ -82,8 +82,6 @@ Patterns use a name-matcher syntax (`charon/src/name_matcher/`). Examples:
 
 Patterns are **prefix matches**: `crate::foo` matches `crate::foo`, `crate::foo::bar`, `crate::foo::bar::baz`, etc.[^4]
 
-`--start-from` doesn't support inherent impl patterns yet: write `crate::module::_::method` instead.
-
 ### Precedence
 
 When multiple patterns match the same item, the **most precise pattern wins**[^5]:

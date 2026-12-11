@@ -1,0 +1,41 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::num::{u8}::is_ascii
+pub fn is_ascii<'_0>(_1: &'_0 u8) -> bool
+= <opaque>
+
+struct () {}
+
+// Full name: test_crate::Type
+struct Type {}
+
+// Full name: test_crate::{Type}::method
+fn method()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Trait::{vtable}
+}
+
+// Full name: test_crate::{impl Trait for Type}
+impl "impl_Trait_for_Type" Trait for Type {
+    proof ImpliedClause0: (Type: MetaSized) = {built_in impl MetaSized for Type}
+    vtable: lazy
+}
+
+
+
