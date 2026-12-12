@@ -1,0 +1,257 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::marker::Copy
+#[lang_item(Copy)]
+#[diagnostic_item("Copy")]
+pub trait Copy<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Clone)
+    non-dyn-compatible
+}
+
+// Full name: test_crate::RefNever
+struct RefNever {
+    _0: &'static !,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(RefNever._0) + size_of::<&'static !>()), align_of::<&'static !>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<&'static !>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'static !>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::GenericRef
+struct GenericRef<'a, T>
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'a),
+{
+    _0: &'a T,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(GenericRef<'a, T>[TraitClause0]._0) + size_of::<&'a T>()), align_of::<&'a T>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<&'a T>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'a T>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `GenericRef<'static, !>[{built_in impl Sized for !}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::UsesGenericRef
+struct UsesGenericRef {
+    _0: GenericRef<'static, !>[{built_in impl Sized for !}],
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(UsesGenericRef._0) + size_of::<GenericRef<'static, !>[{built_in impl Sized for !}]>()), align_of::<GenericRef<'static, !>[{built_in impl Sized for !}]>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<GenericRef<'static, !>[{built_in impl Sized for !}]>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<GenericRef<'static, !>[{built_in impl Sized for !}]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::RecursiveRef
+struct RecursiveRef {
+    _0: &'static RecursiveRef,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(RecursiveRef._0) + size_of::<&'static RecursiveRef>()), align_of::<&'static RecursiveRef>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<&'static RecursiveRef>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'static RecursiveRef>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::RecursiveRefNever
+struct RecursiveRefNever {
+    _0: &'static RecursiveRefNever,
+    _1: &'static !,
+}
+// layout:
+//     size: 16usize (guaranteed: at_least(align_to(max((offset_of(RecursiveRefNever._0) + size_of::<&'static RecursiveRefNever>()), (offset_of(RecursiveRefNever._1) + size_of::<&'static !>())), max(align_of::<&'static RecursiveRefNever>(), align_of::<&'static !>())))),
+//     align: 8usize (guaranteed: at_least(max(align_of::<&'static RecursiveRefNever>(), align_of::<&'static !>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'static RecursiveRefNever>())),
+//             offset of _1: 8 (guaranteed: aligned(align_of::<&'static !>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::MutualA
+struct MutualA {
+    _0: &'static MutualB,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(MutualA._0) + size_of::<&'static MutualB>()), align_of::<&'static MutualB>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<&'static MutualB>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'static MutualB>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::MutualB
+struct MutualB {
+    _0: &'static MutualA,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(MutualB._0) + size_of::<&'static MutualA>()), align_of::<&'static MutualA>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<&'static MutualA>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<&'static MutualA>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::GenericUnion
+union GenericUnion<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+{
+    x: T,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(GenericUnion<T>[TraitClause0, TraitClause1].x) + size_of::<T>()), align_of::<T>()))),
+//     align: ? (guaranteed: at_least(align_of::<T>())),
+//     discriminator: none,
+//     inhabited: if_inhabited(T),
+//     variants: [
+//         _: {
+//             offset of x: ? (guaranteed: aligned(align_of::<T>())),
+//             inhabited: if_inhabited(T),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::Opaque
+opaque type Opaque<T>
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'static),
+// layout:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: @Variant0,
+//     inhabited: false,
+//     variants: [
+//         @Variant0: {
+//             offset of 0: 0,
+//             offset of 1: 8,
+//             inhabited: false,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Opaque<u8>[{built_in impl Sized for u8}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: @Variant0,
+//     inhabited: false,
+//     variants: [
+//         @Variant0: {
+//             offset of 0: 0,
+//             offset of 1: 8,
+//             inhabited: false,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::UsesOpaque
+struct UsesOpaque {
+    _0: Opaque<u8>[{built_in impl Sized for u8}],
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to((offset_of(UsesOpaque._0) + size_of::<Opaque<u8>[{built_in impl Sized for u8}]>()), align_of::<Opaque<u8>[{built_in impl Sized for u8}]>()))),
+//     align: 8usize (guaranteed: at_least(align_of::<Opaque<u8>[{built_in impl Sized for u8}]>())),
+//     discriminator: _,
+//     inhabited: false,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<Opaque<u8>[{built_in impl Sized for u8}]>())),
+//             inhabited: false,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+
+
