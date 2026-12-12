@@ -1,5 +1,7 @@
 // Entry point: main
 
+// Global ctors for x86_64-unknown-linux-gnu: ELF_CTOR, ELF_CTORS
+
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]

@@ -436,6 +436,10 @@ and translated_crate = {
   entry_point : fun_decl_ref option;
       (** For binary crates only, the function that runs when the program
           starts. *)
+  global_ctors : global_decl_id list target_map;
+      (** The statics that the target runs as constructors at program startup
+          (e.g. those placed in [.init_array] on ELF). Only computed with
+          [--start-from-global-ctors]. *)
   ordered_decls : declaration_group list option;
       (** This contains a list of all the reachable items in the crate in a
           stable, logical order based on crate and file order, then further

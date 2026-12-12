@@ -1311,13 +1311,19 @@ pub fn translate<'tcx>(
                     BinaryFormat::Elf | BinaryFormat::Wasm => section == ".init_array",
                     _ => false,
                 };
+                let target = ctx.get_target_triple();
+                ctx.translated
+                    .global_ctors
+                    .insert(target.clone(), Vec::new());
                 let mut add_if_ctor = |rust_def_id: DefId, used: bool| {
                     if used
                         && let Some(section) = tcx.codegen_fn_attrs(rust_def_id).link_section
                         && is_ctor_section(section.as_str())
                     {
                         let def_id: front::DefId = rust_def_id.sinto(&ctx.frontend_state);
-                        ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
+                        if let Some(id) = ctx.enqueue_module_item(&def_id, ContainmentNode::Start) {
+                            ctx.translated.global_ctors[&target].push(id.expect_item());
+                        }
                     }
                 };
                 // For the local crate, we walk all its items and check their `#[used]` flags.

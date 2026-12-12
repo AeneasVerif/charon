@@ -113,6 +113,10 @@ pub(super) fn merge<S: MergeStrategy>(
     // If all entry points don't match, remove it.
     // TODO: any way to make this nicer? Only reachable on multi-target anyways
     merged.translated.entry_point = entry_points.into_iter().all_equal_value().ok();
+    // Linking may have unified the ctors of several crates.
+    for ctors in merged.translated.global_ctors.values_mut() {
+        *ctors = ctors.drain(..).unique().collect();
+    }
 
     // step 5: cleanup!
     let mut ctx = TransformCtx {
@@ -259,6 +263,7 @@ impl CrateMerger {
             trait_decls,
             trait_impls,
             entry_point,
+            global_ctors,
             ordered_decls: _, // Recomputed on the merged crate
         } = krate;
         if self.merged.translated.crate_name.is_empty() {
@@ -275,6 +280,15 @@ impl CrateMerger {
             .target_information
             .extend(target_information.0);
         self.entry_points.extend(entry_point);
+        for (target, ctors) in global_ctors.0 {
+            let merged_ctors = self
+                .merged
+                .translated
+                .global_ctors
+                .entry(target)
+                .or_default();
+            merged_ctors.extend(ctors);
+        }
         // add some padding to align assoc IDs with trait IDs
         let merged = &mut self.merged.translated;
         merged
