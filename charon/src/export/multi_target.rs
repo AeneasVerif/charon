@@ -472,13 +472,14 @@ impl<'a> ItemDeduplicator<'a> {
 
         // Merge per-target layouts into the canonical type.
         if let ItemId::Type(canonical_type_id) = canonical {
-            let mut layouts = TargetLayouts::default();
-            let mut mono_layouts: SeqHashMap<GenericArgs, TargetLayouts> = SeqHashMap::default();
+            let mut layouts = TargetMap::default();
+            let mut mono_layouts: SeqHashMap<GenericArgs, TargetMap<Layout>> =
+                SeqHashMap::default();
             for &id in group.ids.values() {
                 if let Some(tdecl) = self.krate.type_decls.get_mut(*id.as_type().unwrap()) {
-                    layouts.extend(mem::take(&mut tdecl.layout.0));
+                    layouts.merge(mem::take(&mut tdecl.layout));
                     for (args, layouts) in mem::take(&mut tdecl.monomorphic_layouts) {
-                        mono_layouts.entry(args).or_default().extend(layouts.0);
+                        mono_layouts.entry(args).or_default().merge(layouts);
                     }
                 }
             }

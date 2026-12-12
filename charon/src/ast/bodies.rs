@@ -3,7 +3,6 @@ use crate::ast::*;
 use crate::ids::IndexVec;
 use crate::llbc_ast;
 use crate::ullbc_ast;
-use crate::utils::serialize_map_to_array::SeqHashMapToArray;
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
 use enum_as_inner::EnumAsInner;
 use serde_state::DeserializeState;
@@ -50,10 +49,7 @@ pub enum Body {
     /// A façade body that dispatches to one of several per-target function bodies. This is created
     /// during multi-target merging (using `--target`) to represent functions that have a different
     /// implementation across targets.
-    TargetDispatch(
-        #[serde(with = "SeqHashMapToArray::<TargetTriple, FunDeclRef>")]
-        SeqHashMap<TargetTriple, FunDeclRef>,
-    ),
+    TargetDispatch(TargetMap<FunDeclRef>),
     /// Function declared in an `extern { ... }` block.
     Extern {
         /// The foreign symbol name.

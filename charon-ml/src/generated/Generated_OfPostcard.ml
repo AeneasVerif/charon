@@ -2102,12 +2102,7 @@ and body_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = gexpr_body_of_postcard Llbc.block_of_postcard ctx st in
          Ok (StructuredBody _0)
      | 2 ->
-         let* _0 =
-           list_of_postcard
-             (key_value_pair_of_postcard string_of_postcard
-                fun_decl_ref_of_postcard)
-             ctx st
-         in
+         let* _0 = target_map_of_postcard fun_decl_ref_of_postcard ctx st in
          Ok (TargetDispatchBody _0)
      | 3 ->
          let* symbol = string_of_postcard ctx st in
@@ -3388,11 +3383,16 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
         }
          : target_info))
 
-and target_layouts_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
-    (target_layouts, string) result =
+and target_map_of_postcard :
+    'a0.
+    (of_postcard_ctx -> postcard_state -> ('a0, string) result) ->
+    of_postcard_ctx ->
+    postcard_state ->
+    ('a0 target_map, string) result =
+ fun arg0_of_postcard ctx st ->
   combine_error_msgs st __FUNCTION__
     (list_of_postcard
-       (key_value_pair_of_postcard string_of_postcard layout_of_postcard)
+       (key_value_pair_of_postcard string_of_postcard arg0_of_postcard)
        ctx st)
 
 and trait_assoc_const_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
@@ -3564,9 +3564,7 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* crate_name = string_of_postcard ctx st in
      let* preset = option_of_postcard preset_of_postcard ctx st in
      let* target_information =
-       list_of_postcard
-         (key_value_pair_of_postcard string_of_postcard target_info_of_postcard)
-         ctx st
+       target_map_of_postcard target_info_of_postcard ctx st
      in
      let* runtime_checks = runtime_checks_of_postcard ctx st in
      let* files = list_of_postcard file_of_postcard ctx st in
@@ -3640,11 +3638,11 @@ and type_decl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* generics = generic_params_of_postcard ctx st in
      let* src = type_source_of_postcard ctx st in
      let* kind = type_decl_kind_of_postcard ctx st in
-     let* layout = target_layouts_of_postcard ctx st in
+     let* layout = target_map_of_postcard layout_of_postcard ctx st in
      let* monomorphic_layouts =
        list_of_postcard
          (key_value_pair_of_postcard generic_args_of_postcard
-            target_layouts_of_postcard)
+            (target_map_of_postcard layout_of_postcard))
          ctx st
      in
      let* ptr_metadata = ptr_metadata_of_postcard ctx st in

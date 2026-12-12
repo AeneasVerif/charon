@@ -2464,11 +2464,7 @@ and body_of_json (ctx : of_json_ctx) (js : json) : (body, string) result =
         let* _0 = gexpr_body_of_json Llbc.block_of_json ctx _0 in
         Ok (StructuredBody _0)
     | `Assoc [ ("TargetDispatch", _0) ] ->
-        let* _0 =
-          list_of_json
-            (key_value_pair_of_json string_of_json fun_decl_ref_of_json)
-            ctx _0
-        in
+        let* _0 = target_map_of_json fun_decl_ref_of_json ctx _0 in
         Ok (TargetDispatchBody _0)
     | `Assoc
         [
@@ -3975,10 +3971,15 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
             : target_info)
     | _ -> Error "")
 
-and target_layouts_of_json (ctx : of_json_ctx) (js : json) :
-    (target_layouts, string) result =
+and target_map_of_json :
+    'a0.
+    (of_json_ctx -> json -> ('a0, string) result) ->
+    of_json_ctx ->
+    json ->
+    ('a0 target_map, string) result =
+ fun arg0_of_json ctx js ->
   combine_error_msgs js __FUNCTION__
-    (list_of_json (key_value_pair_of_json string_of_json layout_of_json) ctx js)
+    (list_of_json (key_value_pair_of_json string_of_json arg0_of_json) ctx js)
 
 and trait_assoc_const_of_json (ctx : of_json_ctx) (js : json) :
     (trait_assoc_const, string) result =
@@ -4230,9 +4231,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* crate_name = string_of_json ctx crate_name in
         let* preset = option_of_json preset_of_json ctx preset in
         let* target_information =
-          list_of_json
-            (key_value_pair_of_json string_of_json target_info_of_json)
-            ctx target_information
+          target_map_of_json target_info_of_json ctx target_information
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
         let* files = list_of_json file_of_json ctx files in
@@ -4322,10 +4321,11 @@ and type_decl_of_json (ctx : of_json_ctx) (js : json) :
         let* generics = generic_params_of_json ctx generics in
         let* src = type_source_of_json ctx src in
         let* kind = type_decl_kind_of_json ctx kind in
-        let* layout = target_layouts_of_json ctx layout in
+        let* layout = target_map_of_json layout_of_json ctx layout in
         let* monomorphic_layouts =
           list_of_json
-            (key_value_pair_of_json generic_args_of_json target_layouts_of_json)
+            (key_value_pair_of_json generic_args_of_json
+               (target_map_of_json layout_of_json))
             ctx monomorphic_layouts
         in
         let* ptr_metadata = ptr_metadata_of_json ctx ptr_metadata in

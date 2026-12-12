@@ -273,7 +273,7 @@ impl CrateMerger {
         self.merged
             .translated
             .target_information
-            .extend(target_information);
+            .extend(target_information.0);
         self.entry_points.extend(entry_point);
         // add some padding to align assoc IDs with trait IDs
         let merged = &mut self.merged.translated;
