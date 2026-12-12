@@ -370,6 +370,9 @@ and target_info = {
       (** The panic strategy used, which depends on the target but can be
           overridden with [-C panic]. *)
   target_pointer_size : int;  (** The pointer size of the target in bytes. *)
+  allocation_size_bound : int;
+      (** The exclusive bound on the size of a type or an allocation, in bytes.
+      *)
   is_little_endian : bool;
       (** Whether the target platform uses little endian byte order. *)
   c_enum_smallest_repr_ty : int_ty;
