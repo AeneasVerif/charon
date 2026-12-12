@@ -90,7 +90,7 @@ pub fn no_os(left: u64, right: u64) -> u64
     _4 = copy right
     _5 = add_with_overflow<u64>[{built_in impl Sized for u64}, impl_Copy_for_u64](copy _3, copy _4)
     ↳⚡ undefined_behavior
-    assert(move _5._1 == false) (overflow) else panic(panic_const_add_overflow())
+    assert(move _5._1 == false) (overflow) if overflow_checks else panic(panic_const_add_overflow())
     ↳⚡ unwind_continue
     _0 = move _5._0
     storage_dead(_4)
@@ -116,7 +116,7 @@ pub fn on_unix(left: u64, right: u64) -> u64
     _4 = copy right
     _5 = add_with_overflow<u64>[{built_in impl Sized for u64}, impl_Copy_for_u64](copy _3, copy _4)
     ↳⚡ undefined_behavior
-    assert(move _5._1 == false) (overflow) else panic(panic_const_add_overflow())
+    assert(move _5._1 == false) (overflow) if overflow_checks else panic(panic_const_add_overflow())
     ↳⚡ unwind_continue
     _0 = move _5._0
     storage_dead(_4)

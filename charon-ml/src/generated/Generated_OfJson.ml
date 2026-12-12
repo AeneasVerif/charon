@@ -238,16 +238,26 @@ and assertion_of_json (ctx : of_json_ctx) (js : json) :
         [
           ("cond", cond);
           ("expected", expected);
+          ("mode", mode);
           ("check_kind", check_kind);
           ("call", call);
         ] ->
         let* cond = operand_of_json ctx cond in
         let* expected = bool_of_json ctx expected in
+        let* mode = assert_mode_of_json ctx mode in
         let* check_kind =
           option_of_json builtin_assert_kind_of_json ctx check_kind
         in
         let* call = call_of_json ctx call in
-        Ok ({ cond; expected; check_kind; call } : assertion)
+        Ok ({ cond; expected; mode; check_kind; call } : assertion)
+    | _ -> Error "")
+
+and assert_mode_of_json (ctx : of_json_ctx) (js : json) :
+    (assert_mode, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Always" -> Ok AssertAlways
+    | `String "IfOverflowChecks" -> Ok AssertIfOverflowChecks
     | _ -> Error "")
 
 and assoc_const_id_of_json (ctx : of_json_ctx) (js : json) :

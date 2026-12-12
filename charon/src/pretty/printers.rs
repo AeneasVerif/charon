@@ -158,6 +158,7 @@ impl Pretty for Assert {
         pretty! {
             "assert(", self.cond, " == ", self.expected, ")",
             if let Some(kind) = &self.check_kind { " (", kind, ")" },
+            if self.mode == AssertMode::IfOverflowChecks { " if overflow_checks" },
         }
     }
 }

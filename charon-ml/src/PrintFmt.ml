@@ -1846,7 +1846,10 @@ let pp_assertion (env : fmt_env) (fmt : Format.formatter) (a : assertion) : unit
         | ResumedAfterDrop -> "resumed_after_drop"
       in
       Format.fprintf fmt " (%s)" kind)
-    a.check_kind
+    a.check_kind;
+  match a.mode with
+  | AssertAlways -> ()
+  | AssertIfOverflowChecks -> Format.fprintf fmt " if overflow_checks"
 
 let pp_place_type_constraint (env : fmt_env) (fmt : Format.formatter)
     (constraint_ : place_type_constraint) : unit =
