@@ -1588,6 +1588,11 @@ and layout = {
       (** For unions: the bytes that aren't padding, i.e. that are data in at
           least one field. The other bytes are lost on a typed copy. [None] for
           non-unions and when the layout isn't known. *)
+  unsafe_cells : byte_chunk list option;
+      (** The bytes that are inside an [UnsafeCell]. These affect aliasing rules
+          like in Tree Borrows. Non-[Freeze] enums and unions count as
+          [UnsafeCell] in their entirety, tag and padding included. [None] for
+          unsized types and when the layout isn't known. *)
   repr : repr_options;
       (** The representation options of this type declaration as annotated by
           the user. *)

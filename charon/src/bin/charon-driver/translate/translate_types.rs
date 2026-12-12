@@ -1163,6 +1163,23 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 _ => Select::Recurse,
             })
         });
+        let unsafe_cells = ty_layout.is_sized().then(|| {
+            select_bytes(&layout_cx, ty_layout, &|l| {
+                if l.ty.is_freeze(tcx, layout_cx.typing_env) {
+                    Select::Nothing
+                } else if l.ty.is_unsafe_cell()
+                    // Like Miri, we don't track which variant is active: a non-`Freeze` enum or
+                    // union is entirely `UnsafeCell`. See
+                    // https://github.com/rust-lang/unsafe-code-guidelines/issues/236.
+                    || matches!(l.fields, r_abi::FieldsShape::Union(_))
+                    || matches!(l.variants, r_abi::Variants::Multiple { .. })
+                {
+                    Select::All
+                } else {
+                    Select::Recurse
+                }
+            })
+        });
 
         Some(Layout {
             size,
@@ -1171,6 +1188,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             inhabited,
             variant_layouts,
             union_chunks,
+            unsafe_cells,
             repr,
         })
     }
@@ -1208,6 +1226,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         inhabited: InhabitedPredicate::mk_true(),
                     })]),
                     union_chunks: None,
+                    unsafe_cells: None,
                     repr: ReprOptions::default(),
                 })
             }

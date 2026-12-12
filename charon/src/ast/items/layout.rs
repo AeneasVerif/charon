@@ -110,6 +110,12 @@ pub struct Layout {
     /// other bytes are lost on a typed copy. `None` for non-unions and when the layout isn't known.
     #[serde_state(stateless)]
     pub union_chunks: Option<Vec<ByteChunk>>,
+    /// The bytes that are inside an `UnsafeCell`. These affect aliasing
+    /// rules like in Tree Borrows. Non-`Freeze` enums and unions count as `UnsafeCell` in their
+    /// entirety, tag and padding included. `None` for unsized types and when the layout isn't
+    /// known.
+    #[serde_state(stateless)]
+    pub unsafe_cells: Option<Vec<ByteChunk>>,
     /// The representation options of this type declaration as annotated by the user.
     #[serde_state(stateless)]
     pub repr: ReprOptions,
@@ -217,6 +223,7 @@ impl Layout {
             inhabited,
             variant_layouts,
             union_chunks: None,
+            unsafe_cells: None,
             repr,
         })
     }

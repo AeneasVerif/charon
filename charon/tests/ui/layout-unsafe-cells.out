@@ -68,6 +68,7 @@ struct WithCell {
 //             tagger: [],
 //         },
 //     ],
+//     unsafe cells: [0..4],
 //     repr(Rust),
 
 // Full name: test_crate::Nested
@@ -88,6 +89,7 @@ struct Nested {
 //             tagger: [],
 //         },
 //     ],
+//     unsafe cells: [0..4],
 //     repr(Rust),
 
 // Full name: test_crate::Enum
@@ -113,6 +115,7 @@ enum Enum {
 //             tagger: [0 := 1u8],
 //         },
 //     ],
+//     unsafe cells: [0..8],
 //     repr(Rust),
 
 // Full name: test_crate::Array
@@ -133,6 +136,7 @@ struct Array {
 //             tagger: [],
 //         },
 //     ],
+//     unsafe cells: [0..6],
 //     repr(Rust),
 
 // Full name: test_crate::Union
@@ -153,6 +157,7 @@ union Union {
 //             tagger: [],
 //         },
 //     ],
+//     unsafe cells: [0..4],
 //     union chunks: [0..4],
 //     repr(Rust),
 
