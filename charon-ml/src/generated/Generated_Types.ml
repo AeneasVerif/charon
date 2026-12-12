@@ -1570,6 +1570,10 @@ and layout = {
           i.e. that are data in at least one field. The other bytes are lost on
           a typed copy. [None] for non-unions and when the layout isn't known.
       *)
+  unsafe_cells : (int * int) list option;
+      (** The [(offset, size)] ranges of bytes that are inside an [UnsafeCell]
+          in at least one variant. These affect aliasing rules like in Tree
+          Borrows. [None] for unsized types and when the layout isn't known. *)
   repr : repr_options;
       (** The representation options of this type declaration as annotated by
           the user. *)

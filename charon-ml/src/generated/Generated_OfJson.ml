@@ -3516,6 +3516,7 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
           ("inhabited", inhabited);
           ("variant_layouts", variant_layouts);
           ("union_chunks", union_chunks);
+          ("unsafe_cells", unsafe_cells);
           ("repr", repr);
         ] ->
         let* size = size_of_json ctx size in
@@ -3534,6 +3535,11 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
             (list_of_json (pair_of_json int_of_json int_of_json))
             ctx union_chunks
         in
+        let* unsafe_cells =
+          option_of_json
+            (list_of_json (pair_of_json int_of_json int_of_json))
+            ctx unsafe_cells
+        in
         let* repr = repr_options_of_json ctx repr in
         Ok
           ({
@@ -3543,6 +3549,7 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
              inhabited;
              variant_layouts;
              union_chunks;
+             unsafe_cells;
              repr;
            }
             : layout)

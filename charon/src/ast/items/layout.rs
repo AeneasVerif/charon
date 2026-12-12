@@ -36,6 +36,11 @@ pub struct Layout {
     /// the layout isn't known.
     #[serde_state(stateless)]
     pub union_chunks: Option<Vec<(ByteCount, ByteCount)>>,
+    /// The `(offset, size)` ranges of bytes that are inside an `UnsafeCell` in at least one
+    /// variant. These affect aliasing rules like in Tree Borrows. `None` for unsized types and
+    /// when the layout isn't known.
+    #[serde_state(stateless)]
+    pub unsafe_cells: Option<Vec<(ByteCount, ByteCount)>>,
     /// The representation options of this type declaration as annotated by the user.
     #[serde_state(stateless)]
     pub repr: ReprOptions,
@@ -143,6 +148,7 @@ impl Layout {
             inhabited,
             variant_layouts,
             union_chunks: None,
+            unsafe_cells: None,
             repr,
         })
     }
