@@ -334,11 +334,28 @@ pub struct Assert {
     pub cond: Operand,
     /// The value that the operand should evaluate to for the assert to succeed.
     pub expected: bool,
+    pub mode: AssertMode,
     /// The kind of check performed by this assert. This is only used for error reporting, as the check
     /// is actually performed by the instructions preceding the assert.
     pub check_kind: Option<BuiltinAssertKind>,
     /// The call to a panicking function that happens when the check fails
     pub call: Box<Call>,
+}
+
+/// Whether an [`Assert`] is performed unconditionally or depends on the context it runs in.
+///
+/// Arithmetic overflow asserts are emitted by rustc even when overflow checks are disabled, inside
+/// functions marked `#[rustc_inherit_overflow_checks]` (e.g. std's `impl Add for i32`). At
+/// runtime, whether they run is decided by the `-Coverflow-checks` setting of the crate that ends
+/// up using that code. In const evaluation, on the other hand, they are always performed.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+#[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Assert"))]
+pub enum AssertMode {
+    Always,
+    /// The assert is only performed during const evaluation or if
+    /// [`RuntimeChecks::overflow_checks`] is enabled; otherwise it is skipped.
+    IfOverflowChecks,
 }
 
 /// The kind of a built-in assertion, which may panic and unwind. These are removed

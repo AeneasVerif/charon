@@ -200,11 +200,21 @@ and assertion_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
   combine_error_msgs st __FUNCTION__
     (let* cond = operand_of_postcard ctx st in
      let* expected = bool_of_postcard ctx st in
+     let* mode = assert_mode_of_postcard ctx st in
      let* check_kind =
        option_of_postcard builtin_assert_kind_of_postcard ctx st
      in
      let* call = call_of_postcard ctx st in
-     Ok ({ cond; expected; check_kind; call } : assertion))
+     Ok ({ cond; expected; mode; check_kind; call } : assertion))
+
+and assert_mode_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (assert_mode, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok AssertAlways
+     | 1 -> Ok AssertIfOverflowChecks
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and assoc_const_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (assoc_const_id, string) result =

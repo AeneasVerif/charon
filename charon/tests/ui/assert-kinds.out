@@ -167,7 +167,7 @@ fn main()
     }
 
     bb2: {
-        assert assert(move _5._1 == false) (overflow) -> bb3 (unwind: bb10);
+        assert assert(move _5._1 == false) (overflow) if overflow_checks -> bb3 (unwind: bb10);
     }
 
     bb3: {
@@ -180,7 +180,7 @@ fn main()
         storage_live(_8);
         _8 = copy x;
         _9 = copy _8 == const -128i8;
-        assert assert(move _9 == false) (overflow_neg) -> bb4 (unwind: bb10);
+        assert assert(move _9 == false) (overflow_neg) if overflow_checks -> bb4 (unwind: bb10);
     }
 
     bb4: {
