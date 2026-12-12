@@ -3362,6 +3362,7 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* binary_format = rustc_binary_format_of_postcard ctx st in
      let* panic_strategy = rustc_panic_strategy_of_postcard ctx st in
      let* target_pointer_size = u64_of_postcard ctx st in
+     let* allocation_size_bound = u64_of_postcard ctx st in
      let* is_little_endian = bool_of_postcard ctx st in
      let* c_enum_smallest_repr_ty = int_ty_of_postcard ctx st in
      let* primitive_alignments =
@@ -3380,6 +3381,7 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           binary_format;
           panic_strategy;
           target_pointer_size;
+          allocation_size_bound;
           is_little_endian;
           c_enum_smallest_repr_ty;
           primitive_alignments;

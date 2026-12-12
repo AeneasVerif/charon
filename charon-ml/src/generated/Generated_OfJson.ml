@@ -3932,6 +3932,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
           ("binary_format", binary_format);
           ("panic_strategy", panic_strategy);
           ("target_pointer_size", target_pointer_size);
+          ("allocation_size_bound", allocation_size_bound);
           ("is_little_endian", is_little_endian);
           ("c_enum_smallest_repr_ty", c_enum_smallest_repr_ty);
           ("primitive_alignments", primitive_alignments);
@@ -3945,6 +3946,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
         let* binary_format = rustc_binary_format_of_json ctx binary_format in
         let* panic_strategy = rustc_panic_strategy_of_json ctx panic_strategy in
         let* target_pointer_size = int_of_json ctx target_pointer_size in
+        let* allocation_size_bound = int_of_json ctx allocation_size_bound in
         let* is_little_endian = bool_of_json ctx is_little_endian in
         let* c_enum_smallest_repr_ty =
           int_ty_of_json ctx c_enum_smallest_repr_ty
@@ -3965,6 +3967,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
              binary_format;
              panic_strategy;
              target_pointer_size;
+             allocation_size_bound;
              is_little_endian;
              c_enum_smallest_repr_ty;
              primitive_alignments;

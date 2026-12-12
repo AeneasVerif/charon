@@ -555,6 +555,8 @@ pub struct TargetInfo {
     pub panic_strategy: from_rustc::PanicStrategy,
     /// The pointer size of the target in bytes.
     pub target_pointer_size: ByteCount,
+    /// The exclusive bound on the size of a type or an allocation, in bytes.
+    pub allocation_size_bound: ByteCount,
     /// Whether the target platform uses little endian byte order.
     pub is_little_endian: bool,
     /// The minimum size of a [`repr(C)`] enum.
