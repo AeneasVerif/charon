@@ -957,6 +957,7 @@ mod tests {
                 inhabited: InhabitedPredicate::mk_true(),
                 variant_layouts: Default::default(),
                 union_chunks: None,
+                unsafe_cells: None,
                 repr: Default::default(),
             },
         );

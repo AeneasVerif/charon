@@ -3023,6 +3023,9 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* union_chunks =
        option_of_postcard (list_of_postcard byte_chunk_of_postcard) ctx st
      in
+     let* unsafe_cells =
+       option_of_postcard (list_of_postcard byte_chunk_of_postcard) ctx st
+     in
      let* repr = repr_options_of_postcard ctx st in
      Ok
        ({
@@ -3032,6 +3035,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           inhabited;
           variant_layouts;
           union_chunks;
+          unsafe_cells;
           repr;
         }
          : layout))

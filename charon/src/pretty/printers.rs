@@ -1242,6 +1242,9 @@ impl Pretty for Layout {
                     }, ",",
                 },
             }, nl, "],",
+            if let Some(cells) = &self.unsafe_cells && !cells.is_empty() {
+                nl, "unsafe cells: [", cells join with ", ", "],",
+            },
             if let Some(chunks) = &self.union_chunks {
                 nl, "union chunks: [", chunks join with ", ", "],",
             },
