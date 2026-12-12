@@ -2819,6 +2819,16 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
           Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
             entry_point))
     m.entry_point;
+  List.iter
+    (fun (target, ctors) ->
+      if ctors <> [] then
+        emit (fun fmt ->
+            Format.fprintf fmt "// Global ctors for %s: %a" target
+              (Format.pp_print_list
+                 ~pp_sep:(fun fmt () -> Format.pp_print_string fmt ", ")
+                 (pp_global_decl_id env))
+              ctors))
+    m.global_ctors;
   (match m.declarations with
   | None ->
       List.iter

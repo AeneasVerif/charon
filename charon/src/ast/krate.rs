@@ -131,6 +131,9 @@ pub struct TranslatedCrate {
 
     /// For binary crates only, the function that runs when the program starts.
     pub entry_point: Option<FunDeclRef>,
+    /// The statics that the target runs as constructors at program startup (e.g. those placed in
+    /// `.init_array` on ELF). Only computed with `--start-from-global-ctors`.
+    pub global_ctors: TargetMap<Vec<GlobalDeclId>>,
 
     /// This contains a list of all the reachable items in the crate in a stable, logical order
     /// based on crate and file order, then further grouped and sorted such that every item comes
@@ -255,6 +258,12 @@ impl Pretty for TranslatedCrate {
         pretty! {
             if let Some(entry_point) = &self.entry_point {
                 "// Entry point: ", entry_point, "\n\n",
+            },
+            for (target, ctors) in self.global_ctors.iter() {
+                if !ctors.is_empty() {
+                    "// Global ctors for ", target, ": ",
+                    for id in ctors join with ", " { id }, "\n\n",
+                },
             },
         }
         match &self.ordered_decls {

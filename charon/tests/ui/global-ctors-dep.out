@@ -2,6 +2,8 @@
 
 // Entry point: main
 
+// Global ctors for x86_64-unknown-linux-gnu: DEP_CTOR
+
 struct () {}
 
 // Full name: global_ctors_dep_aux::dep_ctor

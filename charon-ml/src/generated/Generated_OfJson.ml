@@ -4226,6 +4226,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("trait_decls", trait_decls);
           ("trait_impls", trait_impls);
           ("entry_point", entry_point);
+          ("global_ctors", global_ctors);
           ("ordered_decls", ordered_decls);
         ] ->
         let* crate_name = string_of_json ctx crate_name in
@@ -4275,6 +4276,11 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* entry_point =
           option_of_json fun_decl_ref_of_json ctx entry_point
         in
+        let* global_ctors =
+          target_map_of_json
+            (list_of_json global_decl_id_of_json)
+            ctx global_ctors
+        in
         let* ordered_decls =
           option_of_json
             (list_of_json declaration_group_of_json)
@@ -4295,6 +4301,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              trait_decls;
              trait_impls;
              entry_point;
+             global_ctors;
              ordered_decls;
            }
             : translated_crate)
