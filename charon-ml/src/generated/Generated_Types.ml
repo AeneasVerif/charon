@@ -1744,8 +1744,10 @@ and size_expr_kind =
           - [then_size]
           - [else_size] *)
 
-(** The layouts of a type, for each target. *)
-and target_layouts = (string * layout) list
+(** Target-dependent data, for each target we translated for (see [--targets]).
+    When merging the per-target crates, the maps of the items we deduplicate are
+    merged. *)
+and 'a0 target_map = (string * 'a0) list
 
 (** The implemented trait, bound by the impl generics. Every item in a trait
     impl has it in its name, so we hash-cons it. *)
@@ -1772,11 +1774,11 @@ and type_decl = {
       (** The context of the type: distinguishes top-level items from
           closure-related items etc. *)
   kind : type_decl_kind;  (** The type kind: enum, struct, or opaque. *)
-  layout : target_layouts;
+  layout : layout target_map;
       (** The layout of the type for each target. Information may be partial
           because of generics or dynamically-sized types. If we cannot compute a
           layout, the target has no entry. *)
-  monomorphic_layouts : (generic_args * target_layouts) list;
+  monomorphic_layouts : (generic_args * layout target_map) list;
       (** The layouts of the monomorphic instances of this type that were
           reached while translating. This is empty in monomorphic mode, or when
           the type is already monomorphic; just use [layout] instead. *)

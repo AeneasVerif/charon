@@ -260,7 +260,6 @@ use derive_generic_visitor::*;
         SizeExpr,
         SizeExprKind,
         Span,
-        TargetLayouts,
         TraitAssocConst,
         TraitAssocTy,
         TraitAssocTyImpl,
@@ -293,6 +292,7 @@ use derive_generic_visitor::*;
         for<T: TypeLevelVar> DeBruijnVar<T>,
         for<T: AstVisitable> Binder<T>,
         for<T: AstVisitable> RegionBinder<T>,
+        for<T: AstVisitable + MergeValue> TargetMap<T>,
         // This is used for shortcutting visitors; by catching the HashConsed instead of just
         // WithCachedTypeInfo, we can avoid unnecessary clones
         with_cached_type_info: for<T: AstVisitable + HashConsable> HashConsed<WithCachedTypeInfo<T>>,
@@ -420,12 +420,12 @@ impl<T: PartialEq + Debug> MergeValue for T {
         assert_eq!(*self, other, "cannot merge two different values of a map");
     }
 }
-impl MergeValue for TargetLayouts {
+impl<T> MergeValue for TargetMap<T> {
     fn merge(&mut self, other: Self) {
         other.0.into_iter().for_each(|(k, v)| {
             assert!(
                 !self.contains_key(&k),
-                "cannot merge overlapping TargetLayouts"
+                "cannot merge overlapping TargetMaps"
             );
             self.insert(k, v);
         });
@@ -586,6 +586,7 @@ impl<K: BodyVisitable + Hash + Eq, T: BodyVisitable + MergeValue> BodyVisitable
         for<T: BodyVisitable> Box<T>,
         for<T: BodyVisitable> GExprBody<T>,
         for<T: BodyVisitable> Option<T>,
+        for<T: BodyVisitable + MergeValue> TargetMap<T>,
         for<T: BodyVisitable> Vec<T>,
     ),
     // Types for which we call the corresponding `visit_$ty` method, which by default explores the

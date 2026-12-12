@@ -93,7 +93,7 @@ and body =
 
           This structure is recovered from the unstructured body in the
           [ullbc_to_llbc] pass. *)
-  | TargetDispatchBody of (string * fun_decl_ref) list
+  | TargetDispatchBody of fun_decl_ref target_map
       (** A façade body that dispatches to one of several per-target function
           bodies. This is created during multi-target merging (using [--target])
           to represent functions that have a different implementation across
@@ -402,7 +402,7 @@ and translated_crate = {
   preset : preset option;
       (** The preset used when calling Charon. Can be used to check that Charon
           was called with the preset that a given consumer requires. *)
-  target_information : (string * target_info) list;
+  target_information : target_info target_map;
       (** Information about each target platform for which the crate was
           translated. When translating a crate normally this will have a single
           entry; when using [--targets] this will have one entry per chosen

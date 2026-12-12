@@ -280,7 +280,7 @@ impl Pretty for ast::Body {
                 Body::Error(error) => pretty! { "= error(\"", error.msg, "\")" },
                 Body::TargetDispatch(targets) => pretty! {
                     "= target_dispatch {",
-                    indent { for (target, fun) in targets { nl, target, " => ", fun, "," } },
+                    indent { for (target, fun) in targets.iter() { nl, target, " => ", fun, "," } },
                     nl, "}",
                 },
             },
