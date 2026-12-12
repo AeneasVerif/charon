@@ -109,13 +109,9 @@ impl Layout {
                 (inhabited, layouts)
             }
             TypeDeclKind::Union(fields) => {
-                let inhabited = InhabitedPredicateKind::Or(
-                    fields
-                        .iter()
-                        .map(|field| field.ty.inhabited_predicate(krate, None))
-                        .collect(),
-                )
-                .into_pred();
+                // Unions are always inhabited, as they have a trivial validity invariant (UCG#438)
+                // Reference (to be merged): <https://github.com/rust-lang/reference/pull/2337>
+                let inhabited = InhabitedPredicate::mk_true();
                 let field_offsets = fields
                     .iter()
                     .map(|_| OffsetExpr::new(None::<ByteCount>))

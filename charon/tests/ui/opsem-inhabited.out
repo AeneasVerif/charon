@@ -191,11 +191,11 @@ where
 //     size: ? (guaranteed: at_least(align_to((offset_of(GenericUnion<T>[TraitClause0, TraitClause1].x) + size_of::<T>()), align_of::<T>()))),
 //     align: ? (guaranteed: at_least(align_of::<T>())),
 //     discriminator: none,
-//     inhabited: if_inhabited(T),
+//     inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: ? (guaranteed: aligned(align_of::<T>())),
-//             inhabited: if_inhabited(T),
+//             inhabited: true,
 //             tagger: [],
 //         },
 //     ],
