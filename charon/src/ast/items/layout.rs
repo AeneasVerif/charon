@@ -83,48 +83,32 @@ impl Layout {
         kind: &TypeDeclKind,
         repr: ReprOptions,
     ) -> Option<Self> {
+        let unknown_offsets = |fields: &IndexVec<FieldId, Field>| {
+            fields
+                .iter()
+                .map(|_| OffsetExpr::new(None::<ByteCount>))
+                .collect()
+        };
         let layout_inhabited = kind.inhabited_predicate(krate)?;
         let variant_layouts = match kind {
-            TypeDeclKind::Struct(fields) => {
-                let field_offsets = fields
-                    .iter()
-                    .map(|_| OffsetExpr::new(None::<ByteCount>))
-                    .collect();
+            TypeDeclKind::Struct(fields) | TypeDeclKind::Union(fields) => {
                 vec![Some(VariantLayout {
-                    field_offsets,
+                    field_offsets: unknown_offsets(fields),
                     inhabited: layout_inhabited.clone(),
                     tagger: Vec::new(),
                 })]
                 .into()
             }
-            TypeDeclKind::Union(fields) => {
-                let field_offsets = fields
-                    .iter()
-                    .map(|_| OffsetExpr::new(None::<ByteCount>))
-                    .collect();
-                vec![Some(VariantLayout {
-                    field_offsets,
-                    inhabited: layout_inhabited.clone(),
-                    tagger: Vec::new(),
-                })]
-                .into()
-            }
-            TypeDeclKind::Enum(variants) => {
-                let mut layouts = IndexVec::new();
-                for variant in variants {
-                    let field_offsets = variant
-                        .fields
-                        .iter()
-                        .map(|_| OffsetExpr::new(None::<ByteCount>))
-                        .collect();
-                    layouts.push(Some(VariantLayout {
-                        field_offsets,
+            TypeDeclKind::Enum(variants) => variants
+                .iter()
+                .map(|variant| {
+                    Some(VariantLayout {
+                        field_offsets: unknown_offsets(&variant.fields),
                         inhabited: fields_inhabited(krate, &variant.fields),
                         tagger: Vec::new(),
-                    }));
-                }
-                layouts
-            }
+                    })
+                })
+                .collect(),
             TypeDeclKind::Alias(_) | TypeDeclKind::Opaque | TypeDeclKind::Error(_) => {
                 IndexVec::new()
             }
