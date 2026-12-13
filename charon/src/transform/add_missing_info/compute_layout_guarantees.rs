@@ -244,7 +244,10 @@ impl TransformPass for Transform {
             };
 
             // Normalize Inhabited predicates
-            layout.inhabited = layout.inhabited.clone().normalize(&ctx.translated, None);
+            layout.layout_inhabited = layout
+                .layout_inhabited
+                .clone()
+                .normalize(&ctx.translated, None);
             for layout in layout.variant_layouts.iter_mut().flatten() {
                 layout.inhabited = layout.inhabited.clone().normalize(&ctx.translated, None);
             }

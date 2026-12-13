@@ -2947,7 +2947,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* size = size_of_postcard ctx st in
      let* align = size_of_postcard ctx st in
      let* discriminator = option_of_postcard discriminator_of_postcard ctx st in
-     let* inhabited = inhabited_predicate_of_postcard ctx st in
+     let* layout_inhabited = inhabited_predicate_of_postcard ctx st in
      let* variant_layouts =
        list_of_postcard (option_of_postcard variant_layout_of_postcard) ctx st
      in
@@ -2962,7 +2962,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           size;
           align;
           discriminator;
-          inhabited;
+          layout_inhabited;
           variant_layouts;
           union_chunks;
           repr;

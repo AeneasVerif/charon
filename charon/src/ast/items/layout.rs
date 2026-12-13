@@ -26,7 +26,7 @@ pub struct Layout {
     /// Whether the type has any valid value.
     /// Note that uninhabited types can have arbitrary layouts: `(u32, !)` has space for the `u32`
     /// and `enum E2 { A, B(!), C(i32, !) }` may have space for a discriminant.
-    pub inhabited: InhabitedPredicate,
+    pub layout_inhabited: InhabitedPredicate,
     /// Map from `VariantId` to the corresponding field layouts. Some variants don't have a
     /// meaningful layout due to being uninhabited (though an uninhabited variant may have a
     /// layout). Structs and unions are modeled as having exactly one variant.
@@ -154,7 +154,7 @@ impl Layout {
             size: Size::from_expr(None),
             align: Size::from_expr(None),
             discriminator: None,
-            inhabited,
+            layout_inhabited: inhabited,
             variant_layouts,
             union_chunks: None,
             repr,
@@ -457,7 +457,7 @@ impl Ty {
                         decl.layout.values().exactly_one().ok()
                     } =>
             {
-                layout.inhabited.clone().substitute(&ty_ref.generics)
+                layout.layout_inhabited.clone().substitute(&ty_ref.generics)
             }
             TyKind::TypeVar(_) | TyKind::TraitType(..) | TyKind::Adt(_) => {
                 InhabitedPredicateKind::GenericType(self.clone()).into_pred()

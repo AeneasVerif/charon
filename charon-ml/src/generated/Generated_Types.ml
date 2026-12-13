@@ -1556,7 +1556,7 @@ and layout = {
   discriminator : discriminator option;
       (** Decision tree that determines the active variant by reading memory.
           Only [Some] for enums. *)
-  inhabited : inhabited_predicate;
+  layout_inhabited : inhabited_predicate;
       (** Whether the type has any valid value. Note that uninhabited types can
           have arbitrary layouts: [(u32, !)] has space for the [u32] and
           [enum E2 { A, B(!), C(i32, !) }] may have space for a discriminant. *)

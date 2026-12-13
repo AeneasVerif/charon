@@ -950,7 +950,7 @@ mod tests {
                 },
                 align: Size::new(1),
                 discriminator: None,
-                inhabited: InhabitedPredicate::mk_true(),
+                layout_inhabited: InhabitedPredicate::mk_true(),
                 variant_layouts: Default::default(),
                 union_chunks: None,
                 repr: Default::default(),

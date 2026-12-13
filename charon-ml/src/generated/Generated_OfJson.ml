@@ -3462,7 +3462,7 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
           ("size", size);
           ("align", align);
           ("discriminator", discriminator);
-          ("inhabited", inhabited);
+          ("layout_inhabited", layout_inhabited);
           ("variant_layouts", variant_layouts);
           ("union_chunks", union_chunks);
           ("repr", repr);
@@ -3472,7 +3472,9 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
         let* discriminator =
           option_of_json discriminator_of_json ctx discriminator
         in
-        let* inhabited = inhabited_predicate_of_json ctx inhabited in
+        let* layout_inhabited =
+          inhabited_predicate_of_json ctx layout_inhabited
+        in
         let* variant_layouts =
           list_of_json
             (option_of_json variant_layout_of_json)
@@ -3489,7 +3491,7 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
              size;
              align;
              discriminator;
-             inhabited;
+             layout_inhabited;
              variant_layouts;
              union_chunks;
              repr;

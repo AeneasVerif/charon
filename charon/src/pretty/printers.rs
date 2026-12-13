@@ -1232,7 +1232,7 @@ impl Pretty for Layout {
                 Some(discriminator) => pretty! { discriminator },
                 None => pretty! { "none" },
             }, ",",
-            nl, "inhabited: ", self.inhabited, ",",
+            nl, "layout_inhabited: ", self.layout_inhabited, ",",
             nl, "variants: [", indent {
                 for (variant_id, layout) in self.variant_layouts.iter_enumerated() {
                     nl, c.current_variant_name(out, variant_id), ": ", match layout {

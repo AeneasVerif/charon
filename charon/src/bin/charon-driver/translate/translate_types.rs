@@ -870,7 +870,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 .instantiate(tcx, *args),
             _ => ty.inhabited_predicate(tcx),
         };
-        let inhabited = self
+        let layout_inhabited = self
             .translate_inhabited_predicate(span, ty.inhabited_predicate(tcx))
             .ok()?;
         let layout_cx = ty::layout::LayoutCx::new(tcx, ty_env);
@@ -1135,7 +1135,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             size,
             align,
             discriminator,
-            inhabited,
+            layout_inhabited,
             variant_layouts,
             union_chunks,
             repr,
@@ -1168,7 +1168,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     size: Size::new(size),
                     align: Size::new(align),
                     discriminator: None,
-                    inhabited: InhabitedPredicate::mk_true(),
+                    layout_inhabited: InhabitedPredicate::mk_true(),
                     variant_layouts: IndexVec::from([Some(VariantLayout {
                         field_offsets,
                         tagger: vec![],
