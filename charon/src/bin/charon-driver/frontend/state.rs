@@ -255,8 +255,8 @@ pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
                 ItemPredicates::required_recursively(elab_ctx, &base_state, owner.clone());
             // Inside the builtin `impl<T> Destruct for T`, we can't assume `T: Destruct` since
             // that's what the impl proves.
-            let has_destruct_bounds = elab_ctx.bounds_options().add_destruct_bounds
-                && !owner.in_builtin_destruct_impl(&base_state);
+            let has_destruct_bounds =
+                base.options.add_destruct_bounds && !owner.in_builtin_destruct_impl(&base_state);
             PredicateSearcher::new_for_owner(
                 elab_ctx,
                 &base_state,

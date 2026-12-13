@@ -31,5 +31,8 @@ pub mod options {
         pub consts: rustc_const_uneval::Config,
         /// Whether `Box<T>` is treated as a built-in pointer rather than as a struct.
         pub treat_box_as_builtin: bool,
+        /// Add `T: Destruct` bounds to every type generic, so that we can build trait proofs to know
+        /// what code is run on drop.
+        pub add_destruct_bounds: bool,
     }
 }
