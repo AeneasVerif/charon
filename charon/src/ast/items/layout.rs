@@ -83,52 +83,35 @@ impl Layout {
         kind: &TypeDeclKind,
         repr: ReprOptions,
     ) -> Option<Self> {
-        let fields_inhabited = |fields: &IndexVec<FieldId, Field>| {
-            InhabitedPredicateKind::And(
-                fields
-                    .iter()
-                    .map(|field| field.ty.inhabited_predicate(krate, None))
-                    .collect(),
-            )
-            .into_pred()
-        };
-
-        let (inhabited, variant_layouts) = match kind {
+        let layout_inhabited = kind.inhabited_predicate(krate)?;
+        let variant_layouts = match kind {
             TypeDeclKind::Struct(fields) => {
-                let inhabited = fields_inhabited(fields);
                 let field_offsets = fields
                     .iter()
                     .map(|_| OffsetExpr::new(None::<ByteCount>))
                     .collect();
-                let layouts = vec![Some(VariantLayout {
+                vec![Some(VariantLayout {
                     field_offsets,
-                    inhabited: inhabited.clone(),
+                    inhabited: layout_inhabited.clone(),
                     tagger: Vec::new(),
                 })]
-                .into();
-                (inhabited, layouts)
+                .into()
             }
             TypeDeclKind::Union(fields) => {
-                // Unions are always inhabited, as they have a trivial validity invariant (UCG#438)
-                // Reference (to be merged): <https://github.com/rust-lang/reference/pull/2337>
-                let inhabited = InhabitedPredicate::mk_true();
                 let field_offsets = fields
                     .iter()
                     .map(|_| OffsetExpr::new(None::<ByteCount>))
                     .collect();
-                let layouts = vec![Some(VariantLayout {
+                vec![Some(VariantLayout {
                     field_offsets,
-                    inhabited: inhabited.clone(),
+                    inhabited: layout_inhabited.clone(),
                     tagger: Vec::new(),
                 })]
-                .into();
-                (inhabited, layouts)
+                .into()
             }
             TypeDeclKind::Enum(variants) => {
                 let mut layouts = IndexVec::new();
-                let mut variant_predicates = Vec::new();
                 for variant in variants {
-                    let variant_inhabited = fields_inhabited(&variant.fields);
                     let field_offsets = variant
                         .fields
                         .iter()
@@ -136,25 +119,22 @@ impl Layout {
                         .collect();
                     layouts.push(Some(VariantLayout {
                         field_offsets,
-                        inhabited: variant_inhabited.clone(),
+                        inhabited: fields_inhabited(krate, &variant.fields),
                         tagger: Vec::new(),
                     }));
-                    variant_predicates.push(variant_inhabited);
                 }
-                (
-                    InhabitedPredicateKind::Or(variant_predicates).into_pred(),
-                    layouts,
-                )
+                layouts
             }
-            TypeDeclKind::Alias(ty) => (ty.inhabited_predicate(krate, None), IndexVec::new()),
-            TypeDeclKind::Opaque | TypeDeclKind::Error(_) => return None,
+            TypeDeclKind::Alias(_) | TypeDeclKind::Opaque | TypeDeclKind::Error(_) => {
+                IndexVec::new()
+            }
         };
 
         Some(Self {
             size: Size::from_expr(None),
             align: Size::from_expr(None),
             discriminator: None,
-            layout_inhabited: inhabited,
+            layout_inhabited,
             variant_layouts,
             union_chunks: None,
             repr,
@@ -175,6 +155,42 @@ impl Layout {
 
     pub fn is_c_repr(&self) -> bool {
         self.repr.repr_algo == ReprAlgorithm::C
+    }
+}
+
+/// Whether a value made of all these fields can exist.
+fn fields_inhabited(
+    krate: &TranslatedCrate,
+    fields: &IndexVec<FieldId, Field>,
+) -> InhabitedPredicate {
+    InhabitedPredicateKind::And(
+        fields
+            .iter()
+            .map(|field| field.ty.inhabited_predicate(krate, None))
+            .collect(),
+    )
+    .into_pred()
+}
+
+impl TypeDeclKind {
+    /// Computes whether this type is inhabited from its fields. `None` if we don't know the
+    /// contents of the type.
+    pub fn inhabited_predicate(&self, krate: &TranslatedCrate) -> Option<InhabitedPredicate> {
+        Some(match self {
+            TypeDeclKind::Struct(fields) => fields_inhabited(krate, fields),
+            // Unions are always inhabited, as they have a trivial validity invariant (UCG#438)
+            // Reference (to be merged): <https://github.com/rust-lang/reference/pull/2337>
+            TypeDeclKind::Union(_) => InhabitedPredicate::mk_true(),
+            TypeDeclKind::Enum(variants) => InhabitedPredicateKind::Or(
+                variants
+                    .iter()
+                    .map(|variant| fields_inhabited(krate, &variant.fields))
+                    .collect(),
+            )
+            .into_pred(),
+            TypeDeclKind::Alias(ty) => ty.inhabited_predicate(krate, None),
+            TypeDeclKind::Opaque | TypeDeclKind::Error(_) => return None,
+        })
     }
 }
 
