@@ -6,6 +6,7 @@ struct () {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,

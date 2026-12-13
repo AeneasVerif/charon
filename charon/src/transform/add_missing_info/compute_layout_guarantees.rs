@@ -248,6 +248,7 @@ impl TransformPass for Transform {
                 continue;
             };
             layout.layout_inhabited = layout.layout_inhabited.clone().normalize(krate, None);
+            layout.opsem_inhabited = layout.opsem_inhabited.clone().normalize(krate, None);
             for layout in layout.variant_layouts.iter_mut().flatten() {
                 layout.inhabited = layout.inhabited.clone().normalize(krate, None);
             }

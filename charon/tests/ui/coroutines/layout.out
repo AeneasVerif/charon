@@ -36,6 +36,7 @@ where
 //     align: ?,
 //     discriminator: none,
 //     layout_inhabited: ((if_inhabited(Y)) || (if_inhabited(R))),
+//     opsem_inhabited: ((if_opsem_inhabited(Y)) || (if_opsem_inhabited(R))),
 //     variants: [
 //         Yielded: {
 //             offset of _0: ?,
@@ -64,6 +65,7 @@ struct () {}
 //     align: 1usize,
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -86,6 +88,7 @@ enum {coroutine} {
 //     align: 8usize,
 //     discriminator: read at offset 13 { 0u8 => Unresumed, 1u8 => Returned, 2u8 => Panicked, 3u8 => Suspend0, 4u8 => Suspend1, 5u8 => Suspend2, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Unresumed: {
 //             offset of _0: 12,

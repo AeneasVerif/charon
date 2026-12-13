@@ -2573,6 +2573,15 @@ and implements_marker_traits_of_postcard (ctx : of_postcard_ctx)
        ({ is_sized; is_send; is_sync; is_freeze; is_unpin }
          : implements_marker_traits))
 
+and inhabited_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (inhabited_kind, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok Layout
+     | 1 -> Ok Opsem
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
 and inhabited_predicate_of_postcard (ctx : of_postcard_ctx)
     (st : postcard_state) : (inhabited_predicate, string) result =
   combine_error_msgs st __FUNCTION__
@@ -2591,7 +2600,8 @@ and inhabited_predicate_kind_of_postcard (ctx : of_postcard_ctx)
          Ok (InhabitedPredicateConstIsZero _0)
      | 3 ->
          let* _0 = ty_of_postcard ctx st in
-         Ok (InhabitedPredicateGenericType _0)
+         let* _1 = inhabited_kind_of_postcard ctx st in
+         Ok (InhabitedPredicateGenericType (_0, _1))
      | 4 ->
          let* _0 = list_of_postcard inhabited_predicate_of_postcard ctx st in
          Ok (InhabitedPredicateAnd _0)
@@ -2948,6 +2958,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* align = size_of_postcard ctx st in
      let* discriminator = option_of_postcard discriminator_of_postcard ctx st in
      let* layout_inhabited = inhabited_predicate_of_postcard ctx st in
+     let* opsem_inhabited = inhabited_predicate_of_postcard ctx st in
      let* variant_layouts =
        list_of_postcard (option_of_postcard variant_layout_of_postcard) ctx st
      in
@@ -2963,6 +2974,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           align;
           discriminator;
           layout_inhabited;
+          opsem_inhabited;
           variant_layouts;
           union_chunks;
           repr;

@@ -198,7 +198,7 @@ impl Evaluator<'_> {
                 else_size,
             } => {
                 let inhabited = ty
-                    .inhabited_predicate(self.krate, Some(self.target))
+                    .inhabited_predicate(self.krate, Some(self.target), InhabitedKind::Layout)
                     .normalize(self.krate, Some(self.target))
                     .as_bool()?;
                 self.eval(if inhabited { then_size } else { else_size })?

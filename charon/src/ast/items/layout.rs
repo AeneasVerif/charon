@@ -23,10 +23,16 @@ pub struct Layout {
     pub align: Size,
     /// Decision tree that determines the active variant by reading memory. Only `Some` for enums.
     pub discriminator: Option<Discriminator>,
-    /// Whether the type has any valid value.
+    /// Whether the type is inhabited as far as layout is concerned. This does not look through
+    /// references: `&!` is layout-inhabited.
     /// Note that uninhabited types can have arbitrary layouts: `(u32, !)` has space for the `u32`
     /// and `enum E2 { A, B(!), C(i32, !) }` may have space for a discriminant.
     pub layout_inhabited: InhabitedPredicate,
+    /// Whether the type is inhabited on the operational-semantics level, i.e. whether its validity
+    /// invariant may be satisfiable. Unlike `layout_inhabited`, this looks through references:
+    /// `&!` is opsem-uninhabited. This also means that if `layout_inhabited` is false, then so is
+    /// `opsem_inhabited`.
+    pub opsem_inhabited: InhabitedPredicate,
     /// Map from `VariantId` to the corresponding field layouts. Some variants don't have a
     /// meaningful layout due to being uninhabited (though an uninhabited variant may have a
     /// layout). Structs and unions are modeled as having exactly one variant.
@@ -67,7 +73,7 @@ impl std::ops::DerefMut for TargetLayouts {
 pub struct VariantLayout {
     /// The offset of each field.
     pub field_offsets: IndexVec<FieldId, OffsetExpr>,
-    /// Whether the variant has any valid possible value.
+    /// Whether the variant is layout inhabited (not opsem inhabited!)
     /// Note that uninhabited types can have arbitrary layouts.
     pub inhabited: InhabitedPredicate,
     /// How to write the tag when constructing this variant. Each entry means: write `value` at
@@ -89,7 +95,7 @@ impl Layout {
                 .map(|_| OffsetExpr::new(None::<ByteCount>))
                 .collect()
         };
-        let layout_inhabited = kind.inhabited_predicate(krate)?;
+        let layout_inhabited = kind.inhabited_predicate(krate, InhabitedKind::Layout)?;
         let variant_layouts = match kind {
             TypeDeclKind::Struct(fields) | TypeDeclKind::Union(fields) => {
                 vec![Some(VariantLayout {
@@ -104,7 +110,7 @@ impl Layout {
                 .map(|variant| {
                     Some(VariantLayout {
                         field_offsets: unknown_offsets(&variant.fields),
-                        inhabited: fields_inhabited(krate, &variant.fields),
+                        inhabited: fields_inhabited(krate, &variant.fields, InhabitedKind::Layout),
                         tagger: Vec::new(),
                     })
                 })
@@ -119,6 +125,7 @@ impl Layout {
             align: Size::from_expr(None),
             discriminator: None,
             layout_inhabited,
+            opsem_inhabited: kind.inhabited_predicate(krate, InhabitedKind::Opsem)?,
             variant_layouts,
             union_chunks: None,
             repr,
@@ -142,15 +149,33 @@ impl Layout {
     }
 }
 
+/// Which notion of inhabitedness we're talking about. Note that layout uninhabited implies opsem
+/// uninhabited, and opsem inhabited implies layout inhabited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Serialize, Deserialize, SerializeState, DeserializeState)]
+#[serde_state(stateless)]
+pub enum InhabitedKind {
+    /// This is about layout inhabitedness: whether a type is inhabited at the layout level,
+    /// meaning such a value can be put into memory. This is the case of `&!`: a reference can exist
+    /// within memory, unlike `(u8, !)`, since `!` can't exist in memory.
+    Layout,
+    /// This is about inhabitedness at the operational semantics level: a type is opsem inhabited if
+    /// there is a value that can satisfy it's validity invariant. Because the validity invariant of
+    /// a reference requires it to point it to an opsem inhabited value, `&!` has no valid values,
+    /// and is thus opsem uninhabited.
+    Opsem,
+}
+
 /// Whether a value made of all these fields can exist.
 fn fields_inhabited(
     krate: &TranslatedCrate,
     fields: &IndexVec<FieldId, Field>,
+    kind: InhabitedKind,
 ) -> InhabitedPredicate {
     InhabitedPredicateKind::And(
         fields
             .iter()
-            .map(|field| field.ty.inhabited_predicate(krate, None))
+            .map(|field| field.ty.inhabited_predicate(krate, None, kind))
             .collect(),
     )
     .into_pred()
@@ -159,20 +184,24 @@ fn fields_inhabited(
 impl TypeDeclKind {
     /// Computes whether this type is inhabited from its fields. `None` if we don't know the
     /// contents of the type.
-    pub fn inhabited_predicate(&self, krate: &TranslatedCrate) -> Option<InhabitedPredicate> {
+    pub fn inhabited_predicate(
+        &self,
+        krate: &TranslatedCrate,
+        kind: InhabitedKind,
+    ) -> Option<InhabitedPredicate> {
         Some(match self {
-            TypeDeclKind::Struct(fields) => fields_inhabited(krate, fields),
+            TypeDeclKind::Struct(fields) => fields_inhabited(krate, fields, kind),
             // Unions are always inhabited, as they have a trivial validity invariant (UCG#438)
             // Reference (to be merged): <https://github.com/rust-lang/reference/pull/2337>
             TypeDeclKind::Union(_) => InhabitedPredicate::mk_true(),
             TypeDeclKind::Enum(variants) => InhabitedPredicateKind::Or(
                 variants
                     .iter()
-                    .map(|variant| fields_inhabited(krate, &variant.fields))
+                    .map(|variant| fields_inhabited(krate, &variant.fields, kind))
                     .collect(),
             )
             .into_pred(),
-            TypeDeclKind::Alias(ty) => ty.inhabited_predicate(krate, None),
+            TypeDeclKind::Alias(ty) => ty.inhabited_predicate(krate, None, kind),
             TypeDeclKind::Opaque | TypeDeclKind::Error(_) => return None,
         })
     }
@@ -286,8 +315,8 @@ pub enum InhabitedPredicateKind {
     False,
     /// Inhabited when this constant is zero.
     ConstIsZero(ConstantExpr),
-    /// Inhabited when this generic type is inhabited.
-    GenericType(Ty),
+    /// Inhabited when this generic type is inhabited in the given sense.
+    GenericType(Ty, InhabitedKind),
     And(Vec<InhabitedPredicate>),
     Or(Vec<InhabitedPredicate>),
 }
@@ -311,6 +340,10 @@ impl InhabitedPredicate {
 
     pub fn mk_false() -> Self {
         InhabitedPredicateKind::False.into_pred()
+    }
+
+    pub fn mk_bool(b: bool) -> Self {
+        if b { Self::mk_true() } else { Self::mk_false() }
     }
 
     pub fn always_true(&self) -> bool {
@@ -367,7 +400,7 @@ impl InhabitedPredicate {
                             return;
                         }
                     }
-                    InhabitedPredicateKind::GenericType(ty) => {
+                    InhabitedPredicateKind::GenericType(ty, kind) => {
                         let adt_id = ty.as_adt_id();
                         // If we reach a cycle (if a type refers to itself through references), we
                         // give up.
@@ -452,9 +485,10 @@ impl Ty {
         &self,
         krate: &TranslatedCrate,
         for_target: Option<&TargetTriple>,
+        kind: InhabitedKind,
     ) -> InhabitedPredicate {
-        self.known_inhabited_predicate(krate, for_target)
-            .unwrap_or_else(|| InhabitedPredicateKind::GenericType(self.clone()).into_pred())
+        self.known_inhabited_predicate(krate, for_target, kind)
+            .unwrap_or_else(|| InhabitedPredicateKind::GenericType(self.clone(), kind).into_pred())
     }
 
     /// Like [`Self::inhabited_predicate`], but returns `None` instead of `GenericType(self)` for
@@ -463,17 +497,22 @@ impl Ty {
         &self,
         krate: &TranslatedCrate,
         for_target: Option<&TargetTriple>,
+        kind: InhabitedKind,
     ) -> Option<InhabitedPredicate> {
         Some(match self.kind() {
             TyKind::Never => InhabitedPredicate::mk_false(),
             TyKind::Array(ty, len, _) => match len.as_usize_literal() {
                 Some(0) => InhabitedPredicate::mk_true(),
-                Some(_) => ty.inhabited_predicate(krate, for_target),
+                Some(_) => ty.inhabited_predicate(krate, for_target, kind),
                 None => InhabitedPredicateKind::Or(vec![
                     InhabitedPredicateKind::ConstIsZero(len.clone()).into_pred(),
-                    ty.inhabited_predicate(krate, for_target),
+                    ty.inhabited_predicate(krate, for_target, kind),
                 ])
                 .into_pred(),
+            },
+            TyKind::Ref(_, ty, _) => match kind {
+                InhabitedKind::Layout => InhabitedPredicate::mk_true(),
+                InhabitedKind::Opsem => ty.inhabited_predicate(krate, for_target, kind),
             },
             TyKind::Adt(ty_ref)
                 if let Some(decl) = krate.type_decls.get(ty_ref.id)
@@ -483,12 +522,15 @@ impl Ty {
                         decl.layout.values().exactly_one().ok()
                     } =>
             {
-                layout.layout_inhabited.clone().substitute(&ty_ref.generics)
+                let pred = match kind {
+                    InhabitedKind::Layout => &layout.layout_inhabited,
+                    InhabitedKind::Opsem => &layout.opsem_inhabited,
+                };
+                pred.clone().substitute(&ty_ref.generics)
             }
             TyKind::TypeVar(_) | TyKind::TraitType(..) | TyKind::Adt(_) => return None,
             TyKind::Scalar(_)
             | TyKind::Slice(..)
-            | TyKind::Ref(..)
             | TyKind::RawPtr(..)
             | TyKind::FnDef(..)
             | TyKind::FnPtr(..)

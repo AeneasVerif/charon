@@ -8,6 +8,7 @@ pub opaque type Layout
 //     align: 8usize,
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 8,
@@ -25,6 +26,7 @@ pub struct AllocError {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -39,6 +41,7 @@ struct () {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -76,6 +79,7 @@ where
 //     align: ? (guaranteed: at_least(max(align_of::<T>(), align_of::<E>()))),
 //     discriminator: none,
 //     layout_inhabited: (if_inhabited(T) || if_inhabited(E)),
+//     opsem_inhabited: (if_opsem_inhabited(T) || if_opsem_inhabited(E)),
 //     variants: [
 //         Ok: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
@@ -144,6 +148,7 @@ pub struct Error {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -162,6 +167,7 @@ where
 //     align: 8usize,
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 16,
@@ -222,6 +228,7 @@ pub opaque type NonZeroI32Inner
 //     align: 4usize,
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 0,
@@ -249,6 +256,7 @@ pub opaque type NonZeroU32Inner
 //     align: 4usize,
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 0,
@@ -331,6 +339,7 @@ pub struct Global {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -375,6 +384,7 @@ pub opaque type String
 //     align: 8usize,
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 0,
@@ -396,6 +406,7 @@ where
 //     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
 //     discriminator: none,
 //     layout_inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     opsem_inhabited: (if_opsem_inhabited(A) && if_opsem_inhabited(B)),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
@@ -414,6 +425,7 @@ struct str {
 //     align: 1usize (guaranteed: at_least(align_of::<[u8]>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[u8]>())),
@@ -434,6 +446,7 @@ struct SimpleStruct {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<u32>(), align_of::<u32>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u32>())),
@@ -458,6 +471,7 @@ where
 //     align: ? (guaranteed: at_least(max(align_of::<usize>(), align_of::<T>()))),
 //     discriminator: none,
 //     layout_inhabited: if_inhabited(T),
+//     opsem_inhabited: if_opsem_inhabited(T),
 //     variants: [
 //         _: {
 //             offset of a: ? (guaranteed: aligned(align_of::<usize>())),
@@ -478,6 +492,7 @@ struct UnsizedStruct {
 //     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<[usize]>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<usize>())),
@@ -498,6 +513,7 @@ struct UnsizedDyn {
 //     align: max(dyn_align, 1usize) (guaranteed: at_least(max(align_of::<u8>(), dyn_align))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u8>())),
@@ -518,6 +534,7 @@ struct NestedUnsized {
 //     align: 8usize (guaranteed: at_least(max(align_of::<u16>(), align_of::<UnsizedStruct>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u16>())),
@@ -538,6 +555,7 @@ struct PackedUnsized {
 //     align: 2usize (guaranteed: at_least(max(min(align_of::<u8>(), 2usize), min(align_of::<[u32]>(), 2usize)))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(min(align_of::<u8>(), 2usize))),
@@ -558,6 +576,7 @@ enum SimpleEnum {
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: read at offset 0 { 0u8 => Var1, 1u8 => Other, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Var1: {
 //             inhabited: true,
@@ -581,6 +600,7 @@ enum SimpleAdt {
 //     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<u32>(), align_of::<u32>()))),
 //     discriminator: read at offset 0 { 0u32 => EmptyVar, 1u32 => StructVar, 2u32 => TupleVar, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         EmptyVar: {
 //             inhabited: true,
@@ -611,6 +631,7 @@ enum NicheAdt {
 //     align: 4usize (guaranteed: at_least(align_of::<NonZero<u32>[{built_in impl Sized for u32}, impl_ZeroablePrimitive_for_u32]>())),
 //     discriminator: read at offset 0 { 0u32 => None, _ => Some },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -634,6 +655,7 @@ enum NicheAdtSigned {
 //     align: 4usize (guaranteed: at_least(align_of::<NonZero<i32>[{built_in impl Sized for i32}, impl_ZeroablePrimitive_for_i32]>())),
 //     discriminator: read at offset 0 { 0i32 => None, _ => Some },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -657,6 +679,7 @@ enum NicheAdtChar {
 //     align: 4usize (guaranteed: at_least(align_of::<char>())),
 //     discriminator: read at offset 0 { 1114112u32..=4294967294u32 => invalid, 4294967295u32 => None, _ => Some },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -677,6 +700,7 @@ struct IsAZST {}
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -698,6 +722,7 @@ where
 //     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<Box<T, Global>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Box<T, Global>[TraitClause0::ImpliedClause0, {built_in impl Sized for Global}, impl_Allocator_for_Global]),
 //     variants: [
 //         _: {
 //             offset of x: 8 (guaranteed: aligned(align_of::<usize>())),
@@ -719,6 +744,7 @@ struct Reordered {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<u32>(), align_of::<u8>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 4 (guaranteed: aligned(align_of::<u8>())),
@@ -741,6 +767,7 @@ struct NotReordered {
 //     align: 4usize (guaranteed: max(align_of::<u8>(), align_of::<u32>(), align_of::<u8>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: 0usize),
@@ -763,6 +790,7 @@ struct Packed {
 //     align: 1usize (guaranteed: at_least(max(min(align_of::<u8>(), 1usize), min(align_of::<u32>(), 1usize), min(align_of::<u8>(), 1usize)))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(min(align_of::<u8>(), 1usize))),
@@ -784,6 +812,7 @@ enum UninhabitedVariant {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), 1usize))),
 //     discriminator: B,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: none,
 //         B: {
@@ -804,6 +833,7 @@ enum UninhabitedVariant2 {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<u32>(), 1usize))),
 //     discriminator: read at offset 0 { 1u32 => B, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 4 (guaranteed: aligned(align_of::<!>())),
@@ -829,6 +859,7 @@ enum UninhabitedVariantWithFields {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<u32>(), 1usize))),
 //     discriminator: read at offset 0 { 0u32 => Bar, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Bar: {
 //             inhabited: true,
@@ -853,6 +884,7 @@ struct Uninhabited {
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
 //     layout_inhabited: false,
+//     opsem_inhabited: false,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<!>())),
@@ -876,6 +908,7 @@ where
 //     align: 8usize (guaranteed: at_least(align_of::<(usize, &'a T)>())),
 //     discriminator: read at offset 8 { 0isize => None, _ => Some },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -899,6 +932,7 @@ union MaybeUninitInt {
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<()>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u32>())),
@@ -920,6 +954,7 @@ union PackIntsUnion {
 //     align: 8usize (guaranteed: at_least(max(align_of::<(u32, u32)>(), align_of::<u64>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<(u32, u32)>())),
@@ -941,6 +976,7 @@ union PaddedUnion {
 //     align: 4usize (guaranteed: at_least(max(align_of::<ManuallyDrop<NotReordered>[{built_in impl MetaSized for NotReordered}]>(), align_of::<u16>()))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<ManuallyDrop<NotReordered>[{built_in impl MetaSized for NotReordered}]>())),
@@ -963,6 +999,7 @@ enum NonZeroNiche {
 //     align: 4usize (guaranteed: at_least(align_of::<char>())),
 //     discriminator: read at offset 0 { 1114112u32 => B, 1114113u32 => C, 1114114u32..=4294967295u32 => invalid, _ => A },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<char>())),
@@ -991,6 +1028,7 @@ enum ArbitraryDiscriminants {
 //     align: 8usize (guaranteed: max(align_of::<i32>(), align_of::<String>(), align_of::<u32>())),
 //     discriminator: read at offset 0 { 12i32 => A, 43i32 => B, 123456i32 => C, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 8 (guaranteed: repr_c_after_tag),
@@ -1020,6 +1058,7 @@ enum MyOrder {
 //     align: 1usize (guaranteed: align_of::<i8>()),
 //     discriminator: read at offset 0 { -1i8 => Less, 0i8 => Equal, 1i8 => Greater, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Less: {
 //             inhabited: true,
@@ -1047,6 +1086,7 @@ enum WithNicheAndUninhabited {
 //     align: 4usize (guaranteed: at_least(max(align_of::<NonZero<u32>[{built_in impl Sized for u32}, impl_ZeroablePrimitive_for_u32]>(), 1usize))),
 //     discriminator: read at offset 0 { 0u32 => First, _ => Third },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         First: {
 //             inhabited: true,
@@ -1079,6 +1119,7 @@ where
 //     align: ? (guaranteed: at_least(align_of::<&'a T>())),
 //     discriminator: none,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         First: {
 //             inhabited: true,
@@ -1106,6 +1147,7 @@ where
 //     align: 8usize (guaranteed: at_least(align_of::<&'a T>())),
 //     discriminator: read at offset 0 { 0isize => First, _ => Second },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         First: {
 //             inhabited: true,
@@ -1129,6 +1171,7 @@ enum MaxBitsDiscr {
 //     align: 16usize (guaranteed: align_of::<u128>()),
 //     discriminator: read at offset 0 { 42u128 => First, 18446744073709551615u128 => Second, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         First: {
 //             inhabited: true,
@@ -1151,6 +1194,7 @@ where
 //     align: 1usize (guaranteed: align_of::<Result<!, ()>[{built_in impl Sized for !}, {built_in impl Sized for ()}]>()),
 //     discriminator: Err,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Ok: none,
 //         Err: {
@@ -1170,6 +1214,7 @@ where
 //     align: ? (guaranteed: align_of::<T>()),
 //     discriminator: none,
 //     layout_inhabited: if_inhabited(T),
+//     opsem_inhabited: if_opsem_inhabited(T),
 //     variants: [
 //     ],
 //     repr(Rust),
@@ -1181,6 +1226,7 @@ type Tuple = (u32, u32)
 //     align: 4usize (guaranteed: align_of::<(u32, u32)>()),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,
@@ -1198,6 +1244,7 @@ type Usize = usize
 //     align: 8usize (guaranteed: align_of::<usize>()),
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //     ],
 //     repr(Rust),
@@ -1209,6 +1256,7 @@ type Str = str
 //     align: 1usize (guaranteed: align_of::<str>()),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,
@@ -1225,6 +1273,7 @@ type Ref<'a> = &'a mut u32
 //     align: 8usize (guaranteed: align_of::<&'a mut u32>()),
 //     discriminator: @Variant0,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //     ],
 //     repr(Rust),
@@ -1240,6 +1289,7 @@ enum HasInvalidDiscr {
 //     align: 1usize (guaranteed: at_least(align_of::<bool>())),
 //     discriminator: read at offset 0 { 2u8 => Var1, 3u8 => invalid, 4u8 => Var3, 5u8..=255u8 => invalid, _ => Var2 },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         Var1: {
 //             inhabited: true,
@@ -1267,6 +1317,7 @@ enum NicheInSignedRepr {
 //     align: 1usize (guaranteed: at_least(align_of::<MyOrder>())),
 //     discriminator: read at offset 0 { -128i8..=-3i8 => invalid, -2i8 => B, 2i8..=127i8 => invalid, _ => A },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<MyOrder>())),
@@ -1290,6 +1341,7 @@ struct BigWithChar {
 //     align: 8usize (guaranteed: max(align_of::<u64>(), align_of::<char>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of a: 0 (guaranteed: 0usize),
@@ -1311,6 +1363,7 @@ enum UninhabitedAtNicheEdge {
 //     align: 8usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<BigWithChar>(), 1usize))),
 //     discriminator: read at offset 8 { 1114112u32 => invalid, 1114113u32 => B, 1114114u32..=4294967295u32 => invalid, _ => C },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<u32>())),
@@ -1340,6 +1393,7 @@ enum UninhabitedUntagged {
 //     align: 4usize (guaranteed: at_least(max(align_of::<char>(), 1usize))),
 //     discriminator: read at offset 0 { 1114112u32..=4294967294u32 => invalid, 4294967295u32 => B, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<char>())),
@@ -1367,6 +1421,7 @@ where
 //     align: ? (guaranteed: max(align_of::<usize>(), align_of::<T>())),
 //     discriminator: none,
 //     layout_inhabited: if_inhabited(T),
+//     opsem_inhabited: if_opsem_inhabited(T),
 //     variants: [
 //         _: {
 //             offset of hd: ? (guaranteed: 0usize),
@@ -1387,6 +1442,7 @@ struct Transparent {
 //     align: 4usize (guaranteed: max(align_of::<u32>(), align_of::<()>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<u32>())),
@@ -1406,6 +1462,7 @@ struct Aligned {
 //     align: 16usize (guaranteed: at_least(max(align_of::<u8>(), 16usize))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u8>())),
@@ -1425,6 +1482,7 @@ struct PackedReprC {
 //     align: 2usize (guaranteed: max(min(align_of::<u8>(), 2usize), min(align_of::<u32>(), 2usize))),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: 0usize),
@@ -1445,6 +1503,7 @@ union ReprCUnion {
 //     align: 4usize (guaranteed: max(align_of::<u8>(), align_of::<u32>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: 0usize),
@@ -1467,6 +1526,7 @@ enum ReprCEnum {
 //     align: 8usize (guaranteed: max(align_of::<i32>(), align_of::<u8>(), align_of::<u64>())),
 //     discriminator: read at offset 0 { 0u32 => A, 1u32 => B, 2u32 => C, _ => invalid },
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         A: {
 //             offset of _0: 8 (guaranteed: align_to(size_of::<i32>(), max(align_of::<u8>(), align_of::<u64>()))),
@@ -1494,6 +1554,7 @@ struct SimdVec {
 //     align: 16usize (guaranteed: at_least(align_of::<[f32; 3usize]>())),
 //     discriminator: _,
 //     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[f32; 3usize]>())),
