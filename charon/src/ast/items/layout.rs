@@ -338,6 +338,8 @@ impl InhabitedPredicate {
         struct NormalizeInhabitedPredicate<'a> {
             krate: &'a TranslatedCrate,
             for_target: Option<&'a TargetTriple>,
+            /// The ADTs whose predicates we are in the middle of inlining.
+            expanding: Vec<TypeDeclId>,
         }
 
         fn fold_concrete_values(
@@ -366,14 +368,22 @@ impl InhabitedPredicate {
                         }
                     }
                     InhabitedPredicateKind::GenericType(ty) => {
-                        let mut new = ty.inhabited_predicate(self.krate, self.for_target);
-                        if let InhabitedPredicateKind::GenericType(new_ty) = new.kind()
-                            && new_ty == ty
+                        let adt_id = ty.as_adt_id();
+                        // If we reach a cycle (if a type refers to itself through references), we
+                        // give up.
+                        if adt_id.is_none_or(|id| !self.expanding.contains(&id))
+                            && let Some(mut new) =
+                                ty.known_inhabited_predicate(self.krate, self.for_target, *kind)
                         {
+                            self.expanding.extend(adt_id);
+                            self.visit(&mut new);
+                            if adt_id.is_some() {
+                                self.expanding.pop();
+                            }
+                            new.kind().clone()
+                        } else {
                             return;
                         }
-                        self.visit(&mut new);
-                        new.kind().clone()
                     }
                     InhabitedPredicateKind::And(predicates) => {
                         for pred in std::mem::take(predicates) {
@@ -421,7 +431,12 @@ impl InhabitedPredicate {
             }
         }
 
-        NormalizeInhabitedPredicate { krate, for_target }.visit(&mut self);
+        NormalizeInhabitedPredicate {
+            krate,
+            for_target,
+            expanding: Vec::new(),
+        }
+        .visit(&mut self);
         self
     }
 }
@@ -438,7 +453,18 @@ impl Ty {
         krate: &TranslatedCrate,
         for_target: Option<&TargetTriple>,
     ) -> InhabitedPredicate {
-        match self.kind() {
+        self.known_inhabited_predicate(krate, for_target)
+            .unwrap_or_else(|| InhabitedPredicateKind::GenericType(self.clone()).into_pred())
+    }
+
+    /// Like [`Self::inhabited_predicate`], but returns `None` instead of `GenericType(self)` for
+    /// types whose inhabitedness we don't know of.
+    fn known_inhabited_predicate(
+        &self,
+        krate: &TranslatedCrate,
+        for_target: Option<&TargetTriple>,
+    ) -> Option<InhabitedPredicate> {
+        Some(match self.kind() {
             TyKind::Never => InhabitedPredicate::mk_false(),
             TyKind::Array(ty, len, _) => match len.as_usize_literal() {
                 Some(0) => InhabitedPredicate::mk_true(),
@@ -459,9 +485,7 @@ impl Ty {
             {
                 layout.layout_inhabited.clone().substitute(&ty_ref.generics)
             }
-            TyKind::TypeVar(_) | TyKind::TraitType(..) | TyKind::Adt(_) => {
-                InhabitedPredicateKind::GenericType(self.clone()).into_pred()
-            }
+            TyKind::TypeVar(_) | TyKind::TraitType(..) | TyKind::Adt(_) => return None,
             TyKind::Scalar(_)
             | TyKind::Slice(..)
             | TyKind::Ref(..)
@@ -472,7 +496,7 @@ impl Ty {
             | TyKind::Pattern(..)
             | TyKind::PtrMetadata(..)
             | TyKind::Error(_) => InhabitedPredicate::mk_true(),
-        }
+        })
     }
 }
 

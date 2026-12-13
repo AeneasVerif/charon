@@ -8,11 +8,11 @@ pub opaque type NonZero::<u32>
 //     size: 4usize,
 //     align: 4usize,
 //     discriminator: @Variant0,
-//     layout_inhabited: (false || if_inhabited(NonZeroU32Inner)),
+//     layout_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 0,
-//             inhabited: (false || if_inhabited(NonZeroU32Inner)),
+//             inhabited: true,
 //             tagger: [],
 //         },
 //     ],

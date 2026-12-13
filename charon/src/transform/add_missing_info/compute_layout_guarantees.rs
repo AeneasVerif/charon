@@ -234,6 +234,28 @@ impl TransformPass for Transform {
             .expect("layout guarantees expect exactly one target")
             .clone();
 
+        // Normalize inhabitedness predicates. We don't use `for_each_type_decl` here because it
+        // removes the current decl from the crate, which would prevent `normalize` from seeing
+        // types that refer to themselves.
+        for id in ctx.translated.type_decls.indices() {
+            let krate = &ctx.translated;
+            let Some(mut layout) = krate
+                .type_decls
+                .get(id)
+                .and_then(|decl| decl.layout.get(&target))
+                .cloned()
+            else {
+                continue;
+            };
+            layout.layout_inhabited = layout.layout_inhabited.clone().normalize(krate, None);
+            for layout in layout.variant_layouts.iter_mut().flatten() {
+                layout.inhabited = layout.inhabited.clone().normalize(krate, None);
+            }
+            ctx.translated.type_decls[id]
+                .layout
+                .insert(target.clone(), layout);
+        }
+
         ctx.for_each_type_decl(|ctx, decl| {
             let Some(guarantees) = compute_guarantees(&ctx.translated, &target, decl) else {
                 return;
@@ -242,15 +264,6 @@ impl TransformPass for Transform {
             let Some(layout) = decl.layout.get_mut(&target) else {
                 return;
             };
-
-            // Normalize Inhabited predicates
-            layout.layout_inhabited = layout
-                .layout_inhabited
-                .clone()
-                .normalize(&ctx.translated, None);
-            for layout in layout.variant_layouts.iter_mut().flatten() {
-                layout.inhabited = layout.inhabited.clone().normalize(&ctx.translated, None);
-            }
 
             layout.size.guarantee = Some(guarantees.size.normalize(None, None, false));
             layout.align.guarantee = Some(guarantees.align.normalize(None, None, false));
