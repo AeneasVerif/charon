@@ -402,7 +402,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
         direction: PredicateDirection,
     ) -> ItemPredicates<'tcx, Self> {
         let mut predicates = self.own_predicates_defined_on(s, direction);
-        if s.base().elab_ctx.bounds_options().add_destruct_bounds {
+        if s.base().options.add_destruct_bounds {
             self.add_destruct_bounds(s, direction, &mut predicates);
         }
         predicates

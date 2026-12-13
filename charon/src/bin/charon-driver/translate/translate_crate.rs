@@ -1139,9 +1139,9 @@ pub fn translate<'tcx>(
                 ),
             },
             treat_box_as_builtin: translate_options.treat_box_as_builtin,
+            add_destruct_bounds: translate_options.add_destruct_bounds,
         },
         front::options::BoundsOptions {
-            add_destruct_bounds: translate_options.add_destruct_bounds,
             remove_traits: traits_to_remove,
         },
     );
