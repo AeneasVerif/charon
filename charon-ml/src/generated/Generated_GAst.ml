@@ -235,9 +235,6 @@ and drop_kind =
 
           Drop are conditional in MIR [built] and [promoted]. *)
 
-(** Common error used during the translation. *)
-and error = { span : span; msg : string }
-
 (** A function operand is used in function calls. It either designates a
     top-level function, or a place in case we are using function pointers stored
     in local variables. *)

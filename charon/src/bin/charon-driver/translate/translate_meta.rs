@@ -413,9 +413,9 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// The names we will generate for `foo` and `bar` are:
     /// `[Ident("test"), Ident("bla"), Ident("Foo"), Impl(impl<T> Ty<T>, Disambiguator(0)), Ident("foo")]`
     /// `[Ident("test"), Ident("bla"), Ident("Foo"), Impl(impl<T> Ty<T>, Disambiguator(1)), Ident("bar")]`
-    fn name_for_base_item(&mut self, item: &TransItemSource<'tcx>) -> Result<Name, Error> {
+    fn name_for_base_item(&mut self, item: &TransItemSource<'tcx>) -> Name {
         if let Some(name) = self.cached_names.get(item) {
-            return Ok(name.clone());
+            return name.clone();
         }
         let def_id = item.def_id();
         trace!("Computing name for `{def_id:?}`");
@@ -433,30 +433,30 @@ impl<'tcx> TranslateCtx<'tcx> {
                 if let RustcItem::Mono(item_ref) = &item.item
                     && let Some(parent_item) = item_ref.typing_parent(s)
                 {
-                    self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))?
+                    self.name_for_base_item(&TransItemSource::monomorphic(&parent_item))
                 } else {
-                    self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))?
+                    self.name_for_base_item(&TransItemSource::polymorphic(&parent_id))
                 }
             } else {
                 Name::default()
             };
         let span = self.def_span(def_id);
         let mut name = parent_name;
-        if let Some(path_elem) = self.path_elem_for_def(span, item)? {
-            name.push(path_elem);
+        if let Some(path_elem) = self.path_elem_for_def(span, item).transpose() {
+            name.push(path_elem.unwrap_or_else(PathElem::Error));
         }
 
         trace!("Computed name for `{def_id:?}`: `{name:?}`");
         self.cached_names.insert(item.clone(), name.clone());
-        Ok(name)
+        name
     }
 
     /// Compute the name for an item.
     /// Internal function, use `translate_name`.
-    pub fn name_for_item(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
+    pub fn name_for_item(&mut self, src: &TransItemSource<'tcx>) -> Name {
         use front::DerivedItemKind::*;
         let mut name = if let Some(parent) = src.naming_parent(&self.frontend_state) {
-            self.name_for_item(&parent)?
+            self.name_for_item(&parent)
         } else if src.def_id().as_derived() == Some(&ShimImpl(front::ShimTrait::Clone))
             && let Some(front::SyntheticItem::Tuple(_)) = src
                 .def_id()
@@ -466,9 +466,9 @@ impl<'tcx> TranslateCtx<'tcx> {
             // we put our made up tuple `Clone` impls in `core::clone` for consistency.
             let clone_trait = self.tcx.lang_items().clone_trait().unwrap();
             let clone_mod = self.tcx.parent(clone_trait).sinto(&self.frontend_state);
-            self.name_for_base_item(&TransItemSource::polymorphic(&clone_mod))?
+            self.name_for_base_item(&TransItemSource::polymorphic(&clone_mod))
         } else {
-            self.name_for_base_item(src)?
+            self.name_for_base_item(src)
         };
         match src.def_id().as_derived() {
             // These items keep the base name.
@@ -482,8 +482,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                     let _ = name.pop(); // Pop the `{closure}`/`{async}`/etc
                 }
                 let span = self.def_span(src.def_id());
-                let impl_elem = self.trait_impl_elem(span, src)?;
-                name.push(PathElem::Impl(impl_elem));
+                let elem = self.trait_impl_elem(span, src).map(PathElem::Impl);
+                name.push(elem.unwrap_or_else(PathElem::Error));
             }
             Some(DropGlueMethodDef) => {
                 name.push(PathElem::Ident("drop_glue".into(), Disambiguator::ZERO));
@@ -493,8 +493,10 @@ impl<'tcx> TranslateCtx<'tcx> {
                     PathElem::Builtin(BuiltinPathElem::DropGlue, Disambiguator::ZERO)
                 } else {
                     let span = self.def_span(item);
-                    self.path_elem_for_def(span, &TransItemSource::polymorphic(item))?
-                        .unwrap()
+                    match self.path_elem_for_def(span, &TransItemSource::polymorphic(item)) {
+                        Ok(elem) => elem.unwrap(),
+                        Err(err) => PathElem::Error(err),
+                    }
                 };
                 name.push(elem);
             }
@@ -510,12 +512,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                 name.push(PathElem::Builtin(elem, Disambiguator::ZERO));
             }
         }
-        Ok(name)
+        name
     }
 
     /// Retrieve the name for an item.
-    pub fn translate_name(&mut self, src: &TransItemSource<'tcx>) -> Result<Name, Error> {
-        let mut name = self.name_for_item(src)?;
+    pub fn translate_name(&mut self, src: &TransItemSource<'tcx>) -> Name {
+        let mut name = self.name_for_item(src);
         // Push the generics used for monomorphization, if any. We skip mono trait impls as the
         // generics are already included in the `PathElem::Impl` reference.
         if let RustcItem::Mono(item_ref) = &src.item
@@ -528,12 +530,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             let binder = bt_ctx.inside_binder(BinderKind::Other, |bt_ctx| {
                 // We skip the clauses: the args are enough to uniquely identify an item.
                 bt_ctx.translate_generic_args_without_trait_refs(span, item_ref)
-            })?;
-            if !binder.skip_binder.is_empty() {
-                name.push(PathElem::Instantiated(Box::new(binder)));
+            });
+            match binder {
+                Ok(binder) if binder.skip_binder.is_empty() => {}
+                Ok(binder) => name.push(PathElem::Instantiated(Box::new(binder))),
+                Err(err) => name.push(PathElem::Error(err)),
             }
         }
-        Ok(name)
+        name
     }
 
     pub(crate) fn opacity_for_name(&self, name: &Name) -> ItemOpacity {

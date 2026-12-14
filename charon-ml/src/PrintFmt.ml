@@ -1149,6 +1149,7 @@ and pp_path_elem (env : fmt_env) (fmt : Format.formatter) (e : path_elem) : unit
         if d = Disambiguator.zero then "" else "#" ^ Disambiguator.to_string d
       in
       Format.fprintf fmt "{%s%s}" (builtin_path_elem_ident b) d
+  | PeError error -> Format.fprintf fmt "{error(\"%s\")}" error.msg
 
 and pp_name (env : fmt_env) (fmt : Format.formatter) (n : name) : unit =
   let env = { env with generics = [] } in

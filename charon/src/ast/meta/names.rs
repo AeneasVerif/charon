@@ -44,6 +44,9 @@ pub enum PathElem {
     /// tuples, or an item that has no name of its own such as a closure or a vtable.
     #[serde_state(stateless)]
     Builtin(BuiltinPathElem, Disambiguator),
+    /// We failed to compute this part of the name.
+    #[serde_state(stateless)]
+    Error(Error),
 }
 
 /// Used for builtin items, rather than hardcoding these as strings.
@@ -378,6 +381,7 @@ impl Name {
                 PathElem::Instantiated(..) => "<mono>".to_string(),
                 PathElem::Target(target) => target.clone(),
                 PathElem::Builtin(builtin, _) => format!("<{}>", builtin.ident()),
+                PathElem::Error(_) => "<error>".to_string(),
             })
             .join("::")
     }
