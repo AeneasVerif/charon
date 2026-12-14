@@ -221,13 +221,16 @@ impl TransformPass for Transform {
         };
 
         // Adjust references to clauses.
-        for mut item in ctx.translated.all_items_mut() {
-            let item_id = item.as_ref().id();
-            item.drive_mut(&mut RemoveClausesVisitor {
+        for (item_id, slot) in ctx.translated.all_slots_mut() {
+            let mut visitor = RemoveClausesVisitor {
                 remaps: &remaps,
                 current_item: item_id,
                 binder_depth: DeBruijnId::ZERO,
-            });
+            };
+            let _ = match slot {
+                Ok(mut item) => item.drive_mut(&mut visitor),
+                Err(not_translated) => visitor.visit(not_translated),
+            };
         }
     }
 }

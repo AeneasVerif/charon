@@ -84,9 +84,8 @@ impl TransformPass for Transform {
         let duplicated_methods: IndexMap<
             TraitImplId,
             Vec<(TraitMethodId, FunDecl, Binder<GenericArgs>)>,
-        > = ctx.translated.trait_impls.map_ref_opt(|trait_impl| {
-            let trait_impl = trait_impl?;
-            let methods = trait_impl
+        > = ctx.translated.trait_impls.map_ref(|trait_impl| {
+            trait_impl
                 .methods
                 .iter_indexed()
                 .filter_map(|(method_id, method)| {
@@ -95,8 +94,7 @@ impl TransformPass for Transform {
                     )?;
                     Some((method_id, fun_decl, generics))
                 })
-                .collect();
-            Some(methods)
+                .collect()
         });
 
         let mut methods_to_insert: Vec<(TraitMethodId, Binder<FunDeclRef>)> = Vec::new();

@@ -290,15 +290,15 @@ macro_rules! mk_index_impls_and_fns {
         )*
 
         impl TranslatedCrate {
-            /// The name of the item with this id, whether it was translated or not.
+            /// Get the name of this item.
             pub fn get_item_name(&self, id: impl Into<ItemId>) -> Option<&Name> {
                 match id.into() {
-                    $(ItemId::$variant(id) => self.$field.name(id),)*
+                    $(ItemId::$variant(id) => Some(self.$field.get_slot(id)?.item_name()),)*
                 }
             }
             pub fn item_name_mut(&mut self, id: ItemId) -> Option<&mut Name> {
                 match id {
-                    $(ItemId::$variant(id) => self.$field.name_mut(id),)*
+                    $(ItemId::$variant(id) => Some(self.$field.get_slot_mut(id)?.item_name_mut()),)*
                 }
             }
             /// Iterate over the names of all the items, whether they were translated or not.
@@ -339,7 +339,7 @@ macro_rules! mk_index_impls_and_fns {
                     $(ItemId::$variant(id) => self.$field.set_not_translated_reason(id, reason),)*
                 }
             }
-            /// Remove this item from the crate without touching the name maps.
+            /// Remove this item from the crate, keeping its name.
             /// Useful for modifying items whilst being able to access the rest of the crate.
             /// Put the item back using [`TranslatedCrate::put_item_back`].
             ///
@@ -349,8 +349,7 @@ macro_rules! mk_index_impls_and_fns {
                     $(ItemId::$variant(id) => self.$field.remove(id).map(ItemByVal::$variant),)*
                 }
             }
-            /// Insert the item into the corresponding slot without recording its name in the name map.
-            /// Only use if the item already has its name registered, e.g. if you got it using
+            /// Insert the item into the corresponding slot, e.g. after getting it with
             /// [`TranslatedCrate::remove_item_temporarily`].
             pub fn put_item_back(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
                 match (id, item.into()) {
@@ -367,6 +366,16 @@ macro_rules! mk_index_impls_and_fns {
             }
             pub fn all_items_mut(&mut self) -> impl Iterator<Item = ItemRefMut<'_>> {
                 std::iter::empty()$(.chain(self.$field.iter_mut().map(ItemRefMut::$variant)))*
+            }
+            /// Iterate over all the entries, whether the item was translated or not.
+            pub fn all_slots_mut(
+                &mut self,
+            ) -> impl Iterator<Item = (ItemId, Result<ItemRefMut<'_>, &mut NotTranslated>)> {
+                std::iter::empty()$(.chain(
+                    self.$field
+                        .iter_mut_slots_indexed()
+                        .map(|(id, slot)| (ItemId::$variant(id), slot.map(ItemRefMut::$variant)))
+                ))*
             }
         }
     };

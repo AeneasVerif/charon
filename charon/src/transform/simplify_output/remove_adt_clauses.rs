@@ -19,17 +19,15 @@ fn has_assoc_types(
     cache: &mut IndexMap<TraitDeclId, CycleDetector<bool>>,
     id: TraitDeclId,
 ) -> bool {
+    let Some(tdecl) = translated.trait_decls.get(id) else {
+        return false;
+    };
     if cache[id].start_processing() {
-        let result = match translated.trait_decls.get(id) {
-            Some(tdecl) => {
-                !tdecl.types.is_empty()
-                    || tdecl
-                        .implied_clauses
-                        .iter()
-                        .any(|p| has_assoc_types(translated, cache, p.trait_.skip_binder.id))
-            }
-            None => false,
-        };
+        let result = !tdecl.types.is_empty()
+            || tdecl
+                .implied_clauses
+                .iter()
+                .any(|p| has_assoc_types(translated, cache, p.trait_.skip_binder.id));
         cache[id].done_processing(result);
     }
     match &cache[id] {
@@ -44,7 +42,7 @@ fn has_assoc_types(
 fn untouchable_adts(translated: &TranslatedCrate) -> HashSet<TypeDeclId> {
     let mut cache: IndexMap<TraitDeclId, CycleDetector<bool>> = translated
         .trait_decls
-        .map_ref_opt(|_| Some(CycleDetector::Unprocessed));
+        .map_ref(|_| CycleDetector::Unprocessed);
     translated
         .type_decls
         .iter()

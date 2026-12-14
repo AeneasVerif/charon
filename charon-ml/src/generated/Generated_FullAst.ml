@@ -251,9 +251,13 @@ and not_translated = { name : name; reason : not_translated_reason }
 (** Why an item that we registered wasn't translated. *)
 and not_translated_reason =
   | NotUsed  (** Nothing needed the contents of this item. *)
-  | Excluded  (** The item was excluded. *)
-  | Error  (** Translating the item failed. *)
-  | Removed  (** A transformation pass removed the item. *)
+  | Excluded
+      (** The item was excluded in the command-line options (see [--exclude]).
+      *)
+  | Error of error  (** Translating the item failed. *)
+  | Removed
+      (** A transformation pass removed the item. This happens to the functions
+          we inline (see [inline_selected_functions]). *)
 
 and rustc_os =
   | RustcOsAix

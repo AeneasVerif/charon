@@ -3070,7 +3070,9 @@ and not_translated_reason_of_postcard (ctx : of_postcard_ctx)
      match __tag with
      | 0 -> Ok NotUsed
      | 1 -> Ok Excluded
-     | 2 -> Ok Error
+     | 2 ->
+         let* _0 = error_of_postcard ctx st in
+         Ok (Error _0)
      | 3 -> Ok Removed
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 

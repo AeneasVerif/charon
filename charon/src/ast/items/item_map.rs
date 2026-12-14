@@ -1,6 +1,5 @@
 use derive_generic_visitor::{Drive, DriveMut, DriveTwo};
 use index_vec::{Idx, IdxSliceIndex};
-use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
 
@@ -8,15 +7,15 @@ use crate::ast::*;
 use crate::ids::IndexMap;
 
 /// Why an item that we registered wasn't translated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
 pub enum NotTranslatedReason {
     /// Nothing needed the contents of this item.
     NotUsed,
-    /// The item was excluded.
+    /// The item was excluded in the command-line options (see `--exclude`).
     Excluded,
     /// Translating the item failed.
-    Error,
+    Error(Error),
     /// A transformation pass removed the item.
     Removed,
 }
@@ -30,16 +29,48 @@ pub struct NotTranslated {
     pub reason: NotTranslatedReason,
 }
 
-/// The items of one kind, indexed by their id.
+/// A map from item ids to the items themselves, or an error if the item was not translated.
 #[derive(Clone)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub struct ItemMap<I: Idx, T>(IndexMap<I, Result<T, NotTranslated>>);
 
-/// The kinds of items stored in an [`ItemMap`].
+/// Trait implemented by all our item kinds, for use in the methods of [`ItemMap`].
 pub trait HasItemMeta {
     fn item_meta(&self) -> &ItemMeta;
     fn item_meta_mut(&mut self) -> &mut ItemMeta;
 }
+
+/// Methods on the entries of an [`ItemMap`].
+pub trait ItemSlot {
+    type Item;
+    /// Get the name of this item.
+    fn item_name(&self) -> &Name;
+    fn item_name_mut(&mut self) -> &mut Name;
+    /// Remove this item if it was translated.
+    fn remove(&mut self) -> Option<Self::Item>;
+}
+
+impl<T: HasItemMeta> ItemSlot for Result<T, NotTranslated> {
+    type Item = T;
+    fn item_name(&self) -> &Name {
+        match self {
+            Ok(item) => &item.item_meta().name,
+            Err(not_translated) => &not_translated.name,
+        }
+    }
+    fn item_name_mut(&mut self) -> &mut Name {
+        match self {
+            Ok(item) => &mut item.item_meta_mut().name,
+            Err(not_translated) => &mut not_translated.name,
+        }
+    }
+    fn remove(&mut self) -> Option<T> {
+        let name = self.as_ref().ok()?.item_meta().name.clone();
+        let reason = NotTranslatedReason::Removed;
+        std::mem::replace(self, Err(NotTranslated { name, reason })).ok()
+    }
+}
+
 impl<I: Idx, T> Default for ItemMap<I, T> {
     fn default() -> Self {
         Self(IndexMap::default())
@@ -53,6 +84,12 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     }
     pub fn get_mut(&mut self, id: I) -> Option<&mut T> {
         self.0.get_mut(id)?.as_mut().ok()
+    }
+    pub fn get_slot(&self, id: I) -> Option<&Result<T, NotTranslated>> {
+        self.0.get(id)
+    }
+    pub fn get_slot_mut(&mut self, id: I) -> Option<&mut Result<T, NotTranslated>> {
+        self.0.get_mut(id)
     }
 
     /// Iterate over the translated items.
@@ -71,6 +108,12 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
         self.0
             .iter_mut_indexed()
             .filter_map(|(id, x)| Some((id, x.as_mut().ok()?)))
+    }
+    /// Iterate over all the entries, regardless of it the item was translated.
+    pub fn iter_mut_slots_indexed(
+        &mut self,
+    ) -> impl Iterator<Item = (I, Result<&mut T, &mut NotTranslated>)> {
+        self.0.iter_mut_indexed().map(|(id, x)| (id, x.as_mut()))
     }
     pub fn reserve_slot(&mut self) -> I {
         self.0.reserve_slot()
@@ -92,26 +135,19 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     pub fn push_with(&mut self, f: impl FnOnce(I) -> T) -> I {
         self.0.push_with(|id| Ok(f(id)))
     }
-    /// Remove this item if it was translated, keeping its name.
-    pub fn remove(&mut self, id: I) -> Option<T>
-    where
-        T: HasItemMeta,
-    {
-        let entry = self.0.get_mut(id)?;
-        let name = entry.as_ref().ok()?.item_meta().name.clone();
-        let reason = NotTranslatedReason::Removed;
-        std::mem::replace(entry, Err(NotTranslated { name, reason })).ok()
+    /// Remove this item if it was translated.
+    pub fn remove(&mut self, id: I) -> Option<T> {
+        self.0.get_mut(id)?.remove()
     }
-    /// Remove the translated items that match the predicate, keeping their names.
-    pub fn extract(&mut self, mut f: impl FnMut(I, &mut T) -> bool) -> impl Iterator<Item = (I, T)>
-    where
-        T: HasItemMeta,
-    {
-        let ids = self
-            .iter_mut_indexed()
-            .filter_map(|(id, item)| f(id, item).then_some(id))
-            .collect_vec();
-        ids.into_iter().map(|id| (id, self.remove(id).unwrap()))
+    /// Remove the translated items that match the predicate.
+    pub fn extract_if(
+        &mut self,
+        mut f: impl FnMut(I, &mut T) -> bool,
+    ) -> impl Iterator<Item = (I, T)> {
+        self.0.iter_mut_indexed().filter_map(move |(id, slot)| {
+            let item = slot.as_mut().ok()?;
+            f(id, item).then(|| (id, slot.remove().unwrap()))
+        })
     }
     pub fn extend_from_other(&mut self, other: Self) {
         self.0.extend_from_other(other.0)
@@ -121,34 +157,16 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
         self.0.remove(id)
     }
 
-    /// Map each slot to a new value, keeping the same ids. `f` gets `None` for the empty slots and
-    /// the items that weren't translated.
-    pub fn map_ref_opt<'a, U>(
-        &'a self,
-        mut f: impl FnMut(Option<&'a T>) -> Option<U>,
-    ) -> IndexMap<I, U> {
-        self.0.map_ref_opt(|x| f(x.and_then(|x| x.as_ref().ok())))
+    /// Map each translated item to a new value, keeping the same ids.
+    pub fn map_ref<'a, U>(&'a self, mut f: impl FnMut(&'a T) -> U) -> IndexMap<I, U> {
+        self.0.map_ref_opt(|x| Some(f(x?.as_ref().ok()?)))
     }
 
-    /// The name of the item with this id, whether it was translated or not.
-    pub fn name(&self, id: I) -> Option<&Name> {
-        match self.0.get(id)? {
-            Ok(item) => Some(&item.item_meta().name),
-            Err(not_translated) => Some(&not_translated.name),
-        }
-    }
-    pub fn name_mut(&mut self, id: I) -> Option<&mut Name> {
-        match self.0.get_mut(id)? {
-            Ok(item) => Some(&mut item.item_meta_mut().name),
-            Err(not_translated) => Some(&mut not_translated.name),
-        }
-    }
     /// Iterate over the names of all the items, whether they were translated or not.
     pub fn iter_names(&self) -> impl Iterator<Item = (I, &Name)> {
-        self.0.iter_indexed().map(|(id, entry)| match entry {
-            Ok(item) => (id, &item.item_meta().name),
-            Err(not_translated) => (id, &not_translated.name),
-        })
+        self.0
+            .iter_indexed()
+            .map(|(id, slot)| (id, slot.item_name()))
     }
 }
 

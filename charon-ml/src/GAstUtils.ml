@@ -2,7 +2,7 @@ open Types
 open TypesUtils
 open GAst
 
-(** The name of an item, whether it was translated or not. *)
+(** Get the name of this item, if we could compute it. *)
 let crate_get_item_name (crate : crate) (id : item_id) : name option =
   let name item_meta = function
     | Ok d -> (item_meta d : item_meta).name

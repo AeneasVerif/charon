@@ -29,7 +29,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return;
         }
         self.translate_stack.push(trans_id);
-        self.with_def_id(def_id, &trans_id, |mut ctx| {
+        let error = self.with_def_id(def_id, &trans_id, |mut ctx| {
             let span = ctx.def_span(def_id);
             // Catch cycles
             let res = {
@@ -38,27 +38,31 @@ impl<'tcx> TranslateCtx<'tcx> {
                 std::panic::catch_unwind(move || ctx.translate_item_aux(item_src, trans_id))
             };
             match res {
-                Ok(Ok(())) => return,
+                Ok(Ok(())) => None,
                 // Translation error
-                Ok(Err(_)) => {
-                    register_error!(ctx, span, "Item `{def_id:?}` caused errors; ignoring.")
+                Ok(Err(err)) => {
+                    register_error!(ctx, span, "Item `{def_id:?}` caused errors; ignoring.");
+                    Some(err)
                 }
                 // Panic
-                Err(_) => register_error!(
+                Err(_) => Some(register_error!(
                     ctx,
                     span,
                     "Thread panicked when extracting item `{def_id:?}`."
-                ),
-            };
+                )),
+            }
         });
         if let Some(trans_id) = trans_id.as_item()
             && self.errors.borrow().item_has_errors(trans_id)
         {
             match self.translated.get_item_mut(trans_id) {
                 Some(mut item) => item.item_meta().has_errors = true,
-                None => self
-                    .translated
-                    .set_not_translated_reason(trans_id, NotTranslatedReason::Error),
+                None => {
+                    if let Some(error) = error {
+                        self.translated
+                            .set_not_translated_reason(trans_id, NotTranslatedReason::Error(error))
+                    }
+                }
             }
         }
         // We must be careful not to early-return from this function to not unbalance the stack.

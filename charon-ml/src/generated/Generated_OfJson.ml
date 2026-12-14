@@ -3609,7 +3609,9 @@ and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
     (match js with
     | `String "NotUsed" -> Ok NotUsed
     | `String "Excluded" -> Ok Excluded
-    | `String "Error" -> Ok Error
+    | `Assoc [ ("Error", _0) ] ->
+        let* _0 = error_of_json ctx _0 in
+        Ok (Error _0)
     | `String "Removed" -> Ok Removed
     | _ -> Error "")
 
