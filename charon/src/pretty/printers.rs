@@ -1414,6 +1414,7 @@ impl Pretty for PathElem {
                 pretty! { "<", binder.skip_binder.pretty_explicits(c, out), ">" }
             }
             PathElem::Target(target) => pretty! { target },
+            PathElem::Error(error) => pretty! { "{error(\"", error.msg, "\")}" },
         }
     }
 }

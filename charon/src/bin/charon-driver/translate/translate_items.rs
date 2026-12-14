@@ -66,19 +66,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: &TransItemSource<'tcx>,
         trans_id: ItemOrModuleId,
     ) -> Result<(), Error> {
-        // The name may have already been computed.
-        let name = match trans_id
-            .as_item()
-            .and_then(|id| self.translated.item_names.get(&id))
-        {
-            Some(name) => name.clone(),
-            None => {
-                let name = self.translate_name(item_src)?;
-                if let Some(trans_id) = trans_id.as_item() {
-                    self.translated.item_names.insert(trans_id, name.clone());
-                }
-                name
-            }
+        let name = match trans_id.as_item() {
+            // Items get their name when they're registered.
+            Some(id) => self.translated.item_names[&id].clone(),
+            None => self.translate_name(item_src),
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
@@ -864,7 +855,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let is_auto = t.is_auto(s);
         let impl_restriction = if let Some(mod_id) = t.impl_restriction(s) {
             let mod_src = TransItemSource::polymorphic(&mod_id);
-            ImplRestriction::Restricted(self.translate_name(&mod_src)?)
+            ImplRestriction::Restricted(self.translate_name(&mod_src))
         } else {
             ImplRestriction::Unrestricted
         };
@@ -936,7 +927,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             match item_def.kind() {
                 front::FullDefKind::Fn(f) => {
                     let trait_method_id = *assoc_item_id.as_method().unwrap();
-                    let method_name = self.translate_name(&item_src)?;
+                    let method_name = self.translate_name(&item_src);
                     let method_opacity = self.opacity_for_name(&method_name);
                     let method_item_meta =
                         self.translate_item_meta(&item_def, &item_src, method_name, method_opacity);

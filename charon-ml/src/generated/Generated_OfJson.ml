@@ -3723,6 +3723,9 @@ and path_elem_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = builtin_path_elem_of_json ctx _0 in
         let* _1 = disambiguator_of_json ctx _1 in
         Ok (PeBuiltin (_0, _1))
+    | `Assoc [ ("Error", _0) ] ->
+        let* _0 = error_of_json ctx _0 in
+        Ok (PeError _0)
     | _ -> Error "")
 
 and preset_of_json (ctx : of_json_ctx) (js : json) : (preset, string) result =

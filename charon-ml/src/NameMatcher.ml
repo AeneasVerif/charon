@@ -944,6 +944,8 @@ and path_elem_with_generic_args_to_pattern (ctx : ctx) (c : to_pat_config)
       | None -> [ PIdent (s, d, []) ]
       | Some args -> [ PIdent (s, d, args) ]
     end
+  | PeError _ ->
+      failwith "Can't convert a name that contains errors to a pattern"
 
 and impl_elem_to_pattern (ctx : ctx) (c : to_pat_config) (impl : T.impl_elem) :
     pattern_elem =

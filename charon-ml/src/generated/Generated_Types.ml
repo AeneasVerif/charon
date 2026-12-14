@@ -1130,6 +1130,9 @@ and discriminator =
             the given [Discriminator]. The ranges are sorted.
           - [fallback]: Fallback if no range in [children] matches. *)
 
+(** Common error used during the translation. *)
+and error = { span : span; msg : string }
+
 and field = {
   span : span;
   attr_info : attr_info;
@@ -1657,6 +1660,7 @@ and path_elem =
       (** A path element that doesn't come from the source code: either a
           builtin type such as tuples, or an item that has no name of its own
           such as a closure or a vtable. *)
+  | PeError of error  (** We failed to compute this part of the name. *)
 
 (** The metadata stored in a pointer. That's the information stored in pointers
     alongside their address. It's empty for [Sized] types, and interesting for

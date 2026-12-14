@@ -3186,6 +3186,9 @@ and path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = builtin_path_elem_of_postcard ctx st in
          let* _1 = disambiguator_of_postcard ctx st in
          Ok (PeBuiltin (_0, _1))
+     | 5 ->
+         let* _0 = error_of_postcard ctx st in
+         Ok (PeError _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and preset_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
