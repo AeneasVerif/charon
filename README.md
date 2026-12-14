@@ -11,28 +11,19 @@ Museo del Prado, Madrid.
 
 # Charon
 
-Charon (pronounced "Ka-ron") extracts the complete contents of a Rust crate (and its dependencies) into a JSON file:
+Charon (pronounced "Ka-ron") is a powerful MIR extractor
+that fills in the gaps left in the representations of the compiler.
 
-```json
-{
-  "crate_name": "...",
-  "type_decls": [ ... ],
-  "fun_decls": [ ... ],
-  "global_decls": [ ... ],
-  "trait_decls": [ ... ],
-  "trait_impls": [ ... ],
-}
-```
-
-The output contains the types, functions and traits of the crate and its dependencies, the
-simplified MIR bodies of functions, source information for each item, and other semantic information described below.
+A single call to `charon cargo` on your crate returns a file that contains the complete MIR of the
+crate and its dependencies, as well as type and trait definitions, trait implementations, and other
+necessary semantic information.
 
 We are **open to contributions**! Please contact us so that we can coordinate ourselves, if you are
 willing to contribute. Discussions happen on [Zulip](https://aeneas-verif.zulipchat.com/).
 
 ## Usage
 
-Run `charon` inside the crate of interest, much like you would call `cargo build`. It will produce
+Run `charon cargo` inside the crate of interest, much like you would call `cargo build`. It will produce
 a `crate_name.llbc` file.
 
 The `charon-lib` crate can read this file and let you manipulate its contents. Parse the file using
@@ -45,8 +36,9 @@ For more detailed usage instructions, see the [manual](https://aeneasverif.githu
 
 The output of Charon looks simple but constructing the relevant information is hard. The purpose of
 Charon is to centralize the efforts of extracting information from rustc internals and turning them
-into a uniform and usable shape. See the [documentation](./docs/what_charon_does_for_you.md) for an overview of what
-Charon has to do today.
+into a uniform and usable shape. See the
+[documentation](https://aeneasverif.github.io/charon/manual/what_charon_does_for_you.html) for an
+overview of what Charon does today.
 
 If you're writing a rustc driver, chances are you could use Charon instead. Charon is however geared
 towards semantic analyses; it likely won't help you for syntactic analyses like many lints.
@@ -61,7 +53,8 @@ the world of code analysis and verification.
 Charon is beta software. It works quite well for a large number of crates, and the correctness of
 its translation is well-tested.
 That said, it is as of now poorly documented, has a number of open bugs, and a number of
-breaking changes in its API are planned. See the [limitations](./docs/limitations.md) for details.
+breaking changes in its API are planned. See the
+[limitations](https://aeneasverif.github.io/charon/manual/limitations.html) for details.
 
 ## Installation & Build
 
