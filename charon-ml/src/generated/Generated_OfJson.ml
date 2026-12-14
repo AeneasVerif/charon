@@ -3612,7 +3612,9 @@ and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("Error", _0) ] ->
         let* _0 = error_of_json ctx _0 in
         Ok (Error _0)
-    | `String "Removed" -> Ok Removed
+    | `Assoc [ ("Removed", _0) ] ->
+        let* _0 = removed_cause_of_json ctx _0 in
+        Ok (Removed _0)
     | _ -> Error "")
 
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
@@ -3784,6 +3786,17 @@ and raw_attribute_of_json (ctx : of_json_ctx) (js : json) :
         let* path = string_of_json ctx path in
         let* args = option_of_json string_of_json ctx args in
         Ok ({ path; args } : raw_attribute)
+    | _ -> Error "")
+
+and removed_cause_of_json (ctx : of_json_ctx) (js : json) :
+    (removed_cause, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Inlined" -> Ok Inlined
+    | `String "ReplacedByInitializer" -> Ok ReplacedByInitializer
+    | `String "Duplicate" -> Ok Duplicate
+    | `String "Unreachable" -> Ok Unreachable
+    | `String "BeingModified" -> Ok BeingModified
     | _ -> Error "")
 
 and repr_algorithm_of_json (ctx : of_json_ctx) (js : json) :

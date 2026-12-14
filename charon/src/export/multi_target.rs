@@ -492,7 +492,7 @@ impl<'a> ItemDeduplicator<'a> {
         // Remove non-canonical copies.
         for &id in group.ids.values() {
             if id != canonical {
-                self.krate.remove_item(id);
+                self.krate.remove_item(id, RemovedCause::Duplicate);
             }
         }
     }

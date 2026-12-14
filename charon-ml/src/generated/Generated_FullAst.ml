@@ -255,9 +255,7 @@ and not_translated_reason =
       (** The item was excluded in the command-line options (see [--exclude]).
       *)
   | Error of error  (** Translating the item failed. *)
-  | Removed
-      (** A transformation pass removed the item. This happens to the functions
-          we inline (see [inline_selected_functions]). *)
+  | Removed of removed_cause  (** A transformation pass removed the item. *)
 
 and rustc_os =
   | RustcOsAix
@@ -343,6 +341,24 @@ and preset =
   | Eurydice
   | Soteria
   | Tests
+
+(** Why a transformation pass removed an item. *)
+and removed_cause =
+  | Inlined
+      (** The function was inlined into its callers (see
+          [inline_selected_functions]). *)
+  | ReplacedByInitializer
+      (** The anonymous constant was replaced by calls to its initializer
+          function (see [anon_const_to_call]). *)
+  | Duplicate
+      (** When merging several crates or targets into one, this item turned out
+          to be a copy of another one, which we kept instead. *)
+  | Unreachable
+      (** After merging several crates or targets into one, nothing used this
+          method anymore (see [remove_unmentioned_methods]). *)
+  | BeingModified
+      (** The item is temporarily taken out of the crate while a pass modifies
+          it. It will be put back once the pass is done with it. *)
 
 and runtime_checks = {
   ub_checks : bool;

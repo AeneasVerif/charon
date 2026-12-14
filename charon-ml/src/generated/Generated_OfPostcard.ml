@@ -3073,7 +3073,9 @@ and not_translated_reason_of_postcard (ctx : of_postcard_ctx)
      | 2 ->
          let* _0 = error_of_postcard ctx st in
          Ok (Error _0)
-     | 3 -> Ok Removed
+     | 3 ->
+         let* _0 = removed_cause_of_postcard ctx st in
+         Ok (Removed _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and offset_expr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -3246,6 +3248,18 @@ and raw_attribute_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* path = string_of_postcard ctx st in
      let* args = option_of_postcard string_of_postcard ctx st in
      Ok ({ path; args } : raw_attribute))
+
+and removed_cause_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (removed_cause, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok Inlined
+     | 1 -> Ok ReplacedByInitializer
+     | 2 -> Ok Duplicate
+     | 3 -> Ok Unreachable
+     | 4 -> Ok BeingModified
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and repr_algorithm_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (repr_algorithm, string) result =

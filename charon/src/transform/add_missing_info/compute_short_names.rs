@@ -46,6 +46,9 @@ impl TransformPass for Transform {
         let mut new_short_names = SeqHashMap::default();
         let mut short_names: HashMap<PathElem, FoundName> = Default::default();
         for (id, name) in krate.all_item_names() {
+            if krate.was_removed(id) {
+                continue;
+            }
             let mut long = name.clone();
             // Trait impls are sufficiently unique information, so truncate starting from the
             // rightmost impl.

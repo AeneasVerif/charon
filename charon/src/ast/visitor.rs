@@ -100,6 +100,7 @@ use derive_generic_visitor::*;
         ImplementsMarkerTraits,
         NotTranslatedReason,
         PredicateOrigin,
+        RemovedCause,
         TargetInfo,
         TypeInfo,
         llbc_ast::BlockId,

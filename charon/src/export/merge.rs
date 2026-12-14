@@ -322,6 +322,9 @@ fn discover_groups<K: Clone + Eq + Hash>(
     let mut groups_map: SeqHashMap<(Name, std::mem::Discriminant<ItemId>), SeqHashMap<K, ItemId>> =
         SeqHashMap::default();
     for (item_id, name) in krate.all_item_names() {
+        if krate.was_removed(item_id) {
+            continue;
+        }
         if let Some((base_name, key)) = item_key(item_id, name) {
             let group_key = (base_name, std::mem::discriminant(&item_id));
             let group = groups_map.entry(group_key).or_default();
@@ -494,7 +497,7 @@ fn remove_unmentioned_methods(krate: &mut TranslatedCrate) {
             }
             Fun(fun_id) => {
                 // Remove unreachable functions.
-                krate.remove_item(ItemId::Fun(fun_id));
+                krate.remove_item(ItemId::Fun(fun_id), RemovedCause::Unreachable);
             }
         }
     }

@@ -165,6 +165,14 @@ impl TranslatedCrate {
         }
     }
 
+    /// Whether a transformation pass removed this item.
+    pub fn was_removed(&self, id: ItemId) -> bool {
+        matches!(
+            self.not_translated_reason(id),
+            Some(NotTranslatedReason::Removed(_))
+        )
+    }
+
     pub fn item_short_name(&self, id: impl Into<ItemId>) -> &Name {
         let id = id.into();
         self.short_names
@@ -318,13 +326,20 @@ macro_rules! mk_index_impls_and_fns {
                 }
             }
 
-            /// Remove this item from the crate, including the name information about it.
+            /// Remove this item from the crate.
             ///
             /// See also [`TranslatedCrate::remove_item_temporarily`].
-            pub fn remove_item(&mut self, id: ItemId) -> Option<ItemByVal> {
+            pub fn remove_item(&mut self, id: ItemId, cause: RemovedCause) -> Option<ItemByVal> {
                 self.short_names.swap_remove(&id);
+                let reason = NotTranslatedReason::Removed(cause);
                 match id {
-                    $(ItemId::$variant(id) => self.$field.remove_entry(id)?.ok().map(ItemByVal::$variant),)*
+                    $(ItemId::$variant(id) => self.$field.remove(id, reason).map(ItemByVal::$variant),)*
+                }
+            }
+            /// If the item with this id wasn't translated, get why.
+            pub fn not_translated_reason(&self, id: ItemId) -> Option<&NotTranslatedReason> {
+                match id {
+                    $(ItemId::$variant(id) => Some(&self.$field.get_slot(id)?.as_ref().err()?.reason),)*
                 }
             }
             /// Record that the item with this id wasn't translated.
@@ -346,7 +361,10 @@ macro_rules! mk_index_impls_and_fns {
             /// See also [`TranslatedCrate::remove_item`].
             pub fn remove_item_temporarily(&mut self, id: ItemId) -> Option<ItemByVal> {
                 match id {
-                    $(ItemId::$variant(id) => self.$field.remove(id).map(ItemByVal::$variant),)*
+                    $(ItemId::$variant(id) => self
+                        .$field
+                        .remove(id, NotTranslatedReason::Removed(RemovedCause::BeingModified))
+                        .map(ItemByVal::$variant),)*
                 }
             }
             /// Insert the item into the corresponding slot, e.g. after getting it with
