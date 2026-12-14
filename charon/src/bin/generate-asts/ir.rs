@@ -10,7 +10,7 @@ const HIDDEN_TYPES: &[&str] = &[
     "charon_lib::ast::type_level::type_info::WithCachedTypeInfo",
     "charon_lib::ids::index_vec::IndexVec",
     "charon_lib::ids::index_map::IndexMap",
-    "charon_lib::ast::krate::ItemMap",
+    "charon_lib::ast::items::item_map::ItemMap",
 ];
 
 /// Types that are deduplicated in the serialized output, apart from hash-consed ones (which we
@@ -183,7 +183,7 @@ impl<'a> Decls<'a> {
                         "charon_lib::ids::index_map::IndexMap" => Ty::IndexMap(arg(), arg()),
                         "core::result::Result" => Ty::Result(arg(), arg()),
                         // A newtype: we represent it by its contents.
-                        "charon_lib::ast::krate::ItemMap" => {
+                        "charon_lib::ast::items::item_map::ItemMap" => {
                             let fields = self.krate.type_decls[tref.id].kind.as_struct().unwrap();
                             self.ty(&fields[0].ty).subst(&args)
                         }
