@@ -80,7 +80,7 @@ Patterns use a name-matcher syntax (`charon/src/name_matcher/`). Examples:
 
 Patterns are **prefix matches**: `crate::foo` matches `crate::foo`, `crate::foo::bar`, `crate::foo::bar::baz`, etc.[^4]
 
-Currently matching on inherent impl blocks isn't supported, writing `crate::module::_::method` is the standard workaround.
+Currently matching on inherent impl blocks isn't supported, writing `crate::module::_::method` is the standard workaround. `--start-from` is the exception: it accepts `{crate::module::Type}::method`.
 
 ### Precedence
 

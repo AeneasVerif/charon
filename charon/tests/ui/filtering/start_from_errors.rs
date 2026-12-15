@@ -4,7 +4,7 @@
 //@ charon-arg=--start-from=crate::module3
 //@ charon-arg=--start-from=std::iter:once
 //@ charon-arg=--start-from=std::ops::Deref::Target
-//@ charon-arg=--start-from={impl crate::Type}
+//@ charon-arg=--start-from={crate::module3}
 //@ charon-arg=--start-from={impl crate::Trait for &crate::Type}
 //@ charon-arg=--start-from={impl crate::Trait for crate::MissingType}
 //@ charon-arg=--start-from={impl crate::Trait<_> for _}
