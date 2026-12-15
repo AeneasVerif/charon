@@ -1745,8 +1745,7 @@ and size_expr_kind =
           - [else_size] *)
 
 (** Target-dependent data, for each target we translated for (see [--targets]).
-    When merging the per-target crates, the maps of the items we deduplicate are
-    merged. *)
+*)
 and 'a0 target_map = (string * 'a0) list
 
 (** The implemented trait, bound by the impl generics. Every item in a trait

@@ -6,12 +6,11 @@
     clippy::just_underscores_and_digits,
     clippy::large_enum_variant,
     clippy::needless_borrow,
-    clippy::needless_question_mark,
     unreachable_patterns
 )]
 
 use super::translate_ctx::TranslateCtx;
-use charon_lib::ast::from_rustc::{self, FromRustcError};
+use charon_lib::ast::from_rustc;
 use rustc_abi::*;
 use rustc_attr_ir::lang_items::*;
 use rustc_attr_ir::*;
@@ -22,804 +21,727 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn translate_rustc_attribute_kind(
         &mut self,
         value: &AttributeKind,
-    ) -> Result<from_rustc::AttributeKind, FromRustcError> {
+    ) -> Option<from_rustc::AttributeKind> {
         self.translate_attribute_kind_from_rustc(value)
     }
 
-    pub(crate) fn translate_rustc_lang_item(
-        &mut self,
-        value: &LangItem,
-    ) -> Result<from_rustc::LangItem, FromRustcError> {
+    pub(crate) fn translate_rustc_lang_item(&mut self, value: &LangItem) -> from_rustc::LangItem {
         self.translate_lang_item_from_rustc(value)
     }
 
-    pub(crate) fn translate_rustc_arch(
-        &mut self,
-        value: &Arch,
-    ) -> Result<from_rustc::Arch, FromRustcError> {
+    pub(crate) fn translate_rustc_arch(&mut self, value: &Arch) -> from_rustc::Arch {
         self.translate_arch_from_rustc(value)
     }
 
-    pub(crate) fn translate_rustc_os(
-        &mut self,
-        value: &Os,
-    ) -> Result<from_rustc::Os, FromRustcError> {
+    pub(crate) fn translate_rustc_os(&mut self, value: &Os) -> from_rustc::Os {
         self.translate_os_from_rustc(value)
     }
 
-    pub(crate) fn translate_rustc_env(
-        &mut self,
-        value: &Env,
-    ) -> Result<from_rustc::Env, FromRustcError> {
+    pub(crate) fn translate_rustc_env(&mut self, value: &Env) -> from_rustc::Env {
         self.translate_env_from_rustc(value)
     }
 
-    pub(crate) fn translate_rustc_cfg_abi(
-        &mut self,
-        value: &CfgAbi,
-    ) -> Result<from_rustc::CfgAbi, FromRustcError> {
+    pub(crate) fn translate_rustc_cfg_abi(&mut self, value: &CfgAbi) -> from_rustc::CfgAbi {
         self.translate_cfg_abi_from_rustc(value)
     }
 
     pub(crate) fn translate_rustc_binary_format(
         &mut self,
         value: &BinaryFormat,
-    ) -> Result<from_rustc::BinaryFormat, FromRustcError> {
+    ) -> from_rustc::BinaryFormat {
         self.translate_binary_format_from_rustc(value)
     }
 
     pub(crate) fn translate_rustc_panic_strategy(
         &mut self,
         value: &PanicStrategy,
-    ) -> Result<from_rustc::PanicStrategy, FromRustcError> {
+    ) -> from_rustc::PanicStrategy {
         self.translate_panic_strategy_from_rustc(value)
     }
 
     pub(crate) fn translate_rustc_extern_abi(
         &mut self,
         value: &ExternAbi,
-    ) -> Result<from_rustc::ExternAbi, FromRustcError> {
+    ) -> from_rustc::ExternAbi {
         self.translate_extern_abi_from_rustc(value)
     }
 
     fn translate_attribute_kind_from_rustc(
         &mut self,
         value: &AttributeKind,
-    ) -> Result<from_rustc::AttributeKind, FromRustcError> {
+    ) -> Option<from_rustc::AttributeKind> {
         match value {
             AttributeKind::AutomaticallyDerived => {
-                Ok(from_rustc::AttributeKind::AutomaticallyDerived)
+                Some(from_rustc::AttributeKind::AutomaticallyDerived)
             }
-            AttributeKind::Cold => Ok(from_rustc::AttributeKind::Cold),
+            AttributeKind::Cold => Some(from_rustc::AttributeKind::Cold),
             AttributeKind::Deprecated {
                 deprecation,
                 span,
                 is_inner,
-            } => Ok(from_rustc::AttributeKind::Deprecated {
-                deprecation: self.translate_deprecation_from_rustc(deprecation)?,
+            } => Some(from_rustc::AttributeKind::Deprecated {
+                deprecation: self.translate_deprecation_from_rustc(deprecation),
                 span: self.translate_span(span),
                 is_inner: *(is_inner),
             }),
-            AttributeKind::ExportName { name, span } => Ok(from_rustc::AttributeKind::ExportName {
-                name: (name).to_string().into(),
+            AttributeKind::ExportName { name, span } => {
+                Some(from_rustc::AttributeKind::ExportName {
+                    name: (name).to_string().into(),
+                    span: self.translate_span(span),
+                })
+            }
+            AttributeKind::Fundamental => Some(from_rustc::AttributeKind::Fundamental),
+            AttributeKind::Ignore { span, reason } => Some(from_rustc::AttributeKind::Ignore {
                 span: self.translate_span(span),
+                reason: (reason).as_ref().map(|value| (value).to_string().into()),
             }),
-            AttributeKind::Fundamental => Ok(from_rustc::AttributeKind::Fundamental),
-            AttributeKind::Ignore { span, reason } => Ok(from_rustc::AttributeKind::Ignore {
-                span: self.translate_span(span),
-                reason: (reason)
-                    .as_ref()
-                    .map(|value| Ok((value).to_string().into()))
-                    .transpose()?,
-            }),
-            AttributeKind::Inline(_0, _1) => Ok(from_rustc::AttributeKind::Inline(
-                self.translate_inline_attr_from_rustc(_0)?,
+            AttributeKind::Inline(_0, _1) => Some(from_rustc::AttributeKind::Inline(
+                self.translate_inline_attr_from_rustc(_0),
                 self.translate_span(_1),
             )),
-            AttributeKind::LinkSection { name } => Ok(from_rustc::AttributeKind::LinkSection {
+            AttributeKind::LinkSection { name } => Some(from_rustc::AttributeKind::LinkSection {
                 name: (name).to_string().into(),
             }),
-            AttributeKind::Linkage(_0, _1) => Ok(from_rustc::AttributeKind::Linkage(
-                self.translate_linkage_from_rustc(_0)?,
+            AttributeKind::Linkage(_0, _1) => Some(from_rustc::AttributeKind::Linkage(
+                self.translate_linkage_from_rustc(_0),
                 self.translate_span(_1),
             )),
-            AttributeKind::MayDangle(_0) => Ok(from_rustc::AttributeKind::MayDangle(
+            AttributeKind::MayDangle(_0) => Some(from_rustc::AttributeKind::MayDangle(
                 self.translate_span(_0),
             )),
             AttributeKind::Naked(_0) => {
-                Ok(from_rustc::AttributeKind::Naked(self.translate_span(_0)))
+                Some(from_rustc::AttributeKind::Naked(self.translate_span(_0)))
             }
-            AttributeKind::NoLink => Ok(from_rustc::AttributeKind::NoLink),
+            AttributeKind::NoLink => Some(from_rustc::AttributeKind::NoLink),
             AttributeKind::NoMangle(_0) => {
-                Ok(from_rustc::AttributeKind::NoMangle(self.translate_span(_0)))
+                Some(from_rustc::AttributeKind::NoMangle(self.translate_span(_0)))
             }
-            AttributeKind::NonExhaustive(_0) => Ok(from_rustc::AttributeKind::NonExhaustive(
+            AttributeKind::NonExhaustive(_0) => Some(from_rustc::AttributeKind::NonExhaustive(
                 self.translate_span(_0),
             )),
-            AttributeKind::Optimize(_0, _1) => Ok(from_rustc::AttributeKind::Optimize(
-                self.translate_optimize_attr_from_rustc(_0)?,
+            AttributeKind::Optimize(_0, _1) => Some(from_rustc::AttributeKind::Optimize(
+                self.translate_optimize_attr_from_rustc(_0),
                 self.translate_span(_1),
             )),
             AttributeKind::RustcAlign { align, span } => {
-                Ok(from_rustc::AttributeKind::RustcAlign {
+                Some(from_rustc::AttributeKind::RustcAlign {
                     align: align.bytes(),
                     span: self.translate_span(span),
                 })
             }
-            AttributeKind::RustcAllocator => Ok(from_rustc::AttributeKind::RustcAllocator),
+            AttributeKind::RustcAllocator => Some(from_rustc::AttributeKind::RustcAllocator),
             AttributeKind::RustcAllocatorZeroed => {
-                Ok(from_rustc::AttributeKind::RustcAllocatorZeroed)
+                Some(from_rustc::AttributeKind::RustcAllocatorZeroed)
             }
             AttributeKind::RustcAllocatorZeroedVariant { name } => {
-                Ok(from_rustc::AttributeKind::RustcAllocatorZeroedVariant {
+                Some(from_rustc::AttributeKind::RustcAllocatorZeroedVariant {
                     name: (name).to_string().into(),
                 })
             }
-            AttributeKind::RustcDeallocator => Ok(from_rustc::AttributeKind::RustcDeallocator),
+            AttributeKind::RustcDeallocator => Some(from_rustc::AttributeKind::RustcDeallocator),
             AttributeKind::RustcIntrinsic { llvm } => {
-                Ok(from_rustc::AttributeKind::RustcIntrinsic {
-                    llvm: (llvm)
-                        .as_ref()
-                        .map(|value| Ok((value).to_string().into()))
-                        .transpose()?,
+                Some(from_rustc::AttributeKind::RustcIntrinsic {
+                    llvm: (llvm).as_ref().map(|value| (value).to_string().into()),
                 })
             }
-            AttributeKind::RustcNoWritable => Ok(from_rustc::AttributeKind::RustcNoWritable),
+            AttributeKind::RustcNoWritable => Some(from_rustc::AttributeKind::RustcNoWritable),
             AttributeKind::RustcNonnullOptimizationGuaranteed => {
-                Ok(from_rustc::AttributeKind::RustcNonnullOptimizationGuaranteed)
+                Some(from_rustc::AttributeKind::RustcNonnullOptimizationGuaranteed)
             }
-            AttributeKind::RustcReallocator => Ok(from_rustc::AttributeKind::RustcReallocator),
+            AttributeKind::RustcReallocator => Some(from_rustc::AttributeKind::RustcReallocator),
             AttributeKind::RustcTestEntrypointMarker => {
-                Ok(from_rustc::AttributeKind::RustcTestEntrypointMarker)
+                Some(from_rustc::AttributeKind::RustcTestEntrypointMarker)
             }
-            AttributeKind::ShouldPanic { reason } => Ok(from_rustc::AttributeKind::ShouldPanic {
-                reason: (reason)
-                    .as_ref()
-                    .map(|value| Ok((value).to_string().into()))
-                    .transpose()?,
+            AttributeKind::ShouldPanic { reason } => Some(from_rustc::AttributeKind::ShouldPanic {
+                reason: (reason).as_ref().map(|value| (value).to_string().into()),
             }),
             AttributeKind::TargetFeature {
                 features,
                 attr_span,
                 was_forced,
-            } => Ok(from_rustc::AttributeKind::TargetFeature {
+            } => Some(from_rustc::AttributeKind::TargetFeature {
                 features: (features)
                     .iter()
                     .map(|value| {
-                        Ok((
+                        (
                             (&((value).0)).to_string().into(),
                             self.translate_span(&((value).1)),
-                        ))
+                        )
                     })
-                    .collect::<Result<Vec<_>, FromRustcError>>()?,
+                    .collect::<Vec<_>>(),
                 attr_span: self.translate_span(attr_span),
                 was_forced: *(was_forced),
             }),
-            AttributeKind::TrackCaller(_0) => Ok(from_rustc::AttributeKind::TrackCaller(
+            AttributeKind::TrackCaller(_0) => Some(from_rustc::AttributeKind::TrackCaller(
                 self.translate_span(_0),
             )),
-            _ => Err(FromRustcError),
+            _ => None,
         }
     }
 
-    fn translate_lang_item_from_rustc(
-        &mut self,
-        value: &LangItem,
-    ) -> Result<from_rustc::LangItem, FromRustcError> {
+    fn translate_lang_item_from_rustc(&mut self, value: &LangItem) -> from_rustc::LangItem {
         match value {
-            LangItem::Sized => Ok(from_rustc::LangItem::Sized),
-            LangItem::MetaSized => Ok(from_rustc::LangItem::MetaSized),
-            LangItem::PointeeSized => Ok(from_rustc::LangItem::PointeeSized),
-            LangItem::Unsize => Ok(from_rustc::LangItem::Unsize),
-            LangItem::AlignOf => Ok(from_rustc::LangItem::AlignOf),
-            LangItem::SizeOf => Ok(from_rustc::LangItem::SizeOf),
-            LangItem::OffsetOf => Ok(from_rustc::LangItem::OffsetOf),
-            LangItem::RawEq => Ok(from_rustc::LangItem::RawEq),
-            LangItem::CompareBytes => Ok(from_rustc::LangItem::CompareBytes),
-            LangItem::StructuralPeq => Ok(from_rustc::LangItem::StructuralPeq),
-            LangItem::Debug => Ok(from_rustc::LangItem::Debug),
-            LangItem::Copy => Ok(from_rustc::LangItem::Copy),
-            LangItem::Clone => Ok(from_rustc::LangItem::Clone),
-            LangItem::CloneFn => Ok(from_rustc::LangItem::CloneFn),
-            LangItem::CloneFromFn => Ok(from_rustc::LangItem::CloneFromFn),
-            LangItem::UseCloned => Ok(from_rustc::LangItem::UseCloned),
-            LangItem::TrivialClone => Ok(from_rustc::LangItem::TrivialClone),
-            LangItem::Sync => Ok(from_rustc::LangItem::Sync),
-            LangItem::Send => Ok(from_rustc::LangItem::Send),
-            LangItem::DiscriminantKind => Ok(from_rustc::LangItem::DiscriminantKind),
-            LangItem::Discriminant => Ok(from_rustc::LangItem::Discriminant),
-            LangItem::PointeeTrait => Ok(from_rustc::LangItem::PointeeTrait),
-            LangItem::Metadata => Ok(from_rustc::LangItem::Metadata),
-            LangItem::DynMetadata => Ok(from_rustc::LangItem::DynMetadata),
-            LangItem::NonNull => Ok(from_rustc::LangItem::NonNull),
-            LangItem::Freeze => Ok(from_rustc::LangItem::Freeze),
-            LangItem::UnsafeUnpin => Ok(from_rustc::LangItem::UnsafeUnpin),
-            LangItem::FnPtrTrait => Ok(from_rustc::LangItem::FnPtrTrait),
-            LangItem::FnAddrTrait => Ok(from_rustc::LangItem::FnAddrTrait),
-            LangItem::FnAddrAsPtr => Ok(from_rustc::LangItem::FnAddrAsPtr),
-            LangItem::FnAddrAddrFn => Ok(from_rustc::LangItem::FnAddrAddrFn),
-            LangItem::FnPtrFromPtr => Ok(from_rustc::LangItem::FnPtrFromPtr),
-            LangItem::Code => Ok(from_rustc::LangItem::Code),
-            LangItem::Drop => Ok(from_rustc::LangItem::Drop),
-            LangItem::Forget => Ok(from_rustc::LangItem::Forget),
-            LangItem::Destruct => Ok(from_rustc::LangItem::Destruct),
-            LangItem::AsyncDrop => Ok(from_rustc::LangItem::AsyncDrop),
-            LangItem::AsyncDropInPlace => Ok(from_rustc::LangItem::AsyncDropInPlace),
-            LangItem::CoerceUnsized => Ok(from_rustc::LangItem::CoerceUnsized),
-            LangItem::DispatchFromDyn => Ok(from_rustc::LangItem::DispatchFromDyn),
-            LangItem::TryAsDyn => Ok(from_rustc::LangItem::TryAsDyn),
-            LangItem::TransmuteOpts => Ok(from_rustc::LangItem::TransmuteOpts),
-            LangItem::TransmuteTrait => Ok(from_rustc::LangItem::TransmuteTrait),
-            LangItem::Add => Ok(from_rustc::LangItem::Add),
-            LangItem::Sub => Ok(from_rustc::LangItem::Sub),
-            LangItem::Mul => Ok(from_rustc::LangItem::Mul),
-            LangItem::Div => Ok(from_rustc::LangItem::Div),
-            LangItem::Rem => Ok(from_rustc::LangItem::Rem),
-            LangItem::Neg => Ok(from_rustc::LangItem::Neg),
-            LangItem::Not => Ok(from_rustc::LangItem::Not),
-            LangItem::BitXor => Ok(from_rustc::LangItem::BitXor),
-            LangItem::BitAnd => Ok(from_rustc::LangItem::BitAnd),
-            LangItem::BitOr => Ok(from_rustc::LangItem::BitOr),
-            LangItem::Shl => Ok(from_rustc::LangItem::Shl),
-            LangItem::Shr => Ok(from_rustc::LangItem::Shr),
-            LangItem::AddAssign => Ok(from_rustc::LangItem::AddAssign),
-            LangItem::SubAssign => Ok(from_rustc::LangItem::SubAssign),
-            LangItem::MulAssign => Ok(from_rustc::LangItem::MulAssign),
-            LangItem::DivAssign => Ok(from_rustc::LangItem::DivAssign),
-            LangItem::RemAssign => Ok(from_rustc::LangItem::RemAssign),
-            LangItem::BitXorAssign => Ok(from_rustc::LangItem::BitXorAssign),
-            LangItem::BitAndAssign => Ok(from_rustc::LangItem::BitAndAssign),
-            LangItem::BitOrAssign => Ok(from_rustc::LangItem::BitOrAssign),
-            LangItem::ShlAssign => Ok(from_rustc::LangItem::ShlAssign),
-            LangItem::ShrAssign => Ok(from_rustc::LangItem::ShrAssign),
-            LangItem::Index => Ok(from_rustc::LangItem::Index),
-            LangItem::IndexMut => Ok(from_rustc::LangItem::IndexMut),
-            LangItem::UnsafeCell => Ok(from_rustc::LangItem::UnsafeCell),
-            LangItem::CovariantUnsafeCell => Ok(from_rustc::LangItem::CovariantUnsafeCell),
-            LangItem::UnsafePinned => Ok(from_rustc::LangItem::UnsafePinned),
-            LangItem::VaArgSafe => Ok(from_rustc::LangItem::VaArgSafe),
-            LangItem::VaList => Ok(from_rustc::LangItem::VaList),
-            LangItem::Complex => Ok(from_rustc::LangItem::Complex),
-            LangItem::PpcF128 => Ok(from_rustc::LangItem::PpcF128),
-            LangItem::X87F80 => Ok(from_rustc::LangItem::X87F80),
-            LangItem::X87F80Raw => Ok(from_rustc::LangItem::X87F80Raw),
-            LangItem::Deref => Ok(from_rustc::LangItem::Deref),
-            LangItem::DerefMut => Ok(from_rustc::LangItem::DerefMut),
-            LangItem::DerefPure => Ok(from_rustc::LangItem::DerefPure),
-            LangItem::DerefTarget => Ok(from_rustc::LangItem::DerefTarget),
-            LangItem::Receiver => Ok(from_rustc::LangItem::Receiver),
-            LangItem::ReceiverTarget => Ok(from_rustc::LangItem::ReceiverTarget),
-            LangItem::LegacyReceiver => Ok(from_rustc::LangItem::LegacyReceiver),
-            LangItem::Fn => Ok(from_rustc::LangItem::Fn),
-            LangItem::FnMut => Ok(from_rustc::LangItem::FnMut),
-            LangItem::FnOnce => Ok(from_rustc::LangItem::FnOnce),
-            LangItem::FnStatic => Ok(from_rustc::LangItem::FnStatic),
-            LangItem::AsyncFn => Ok(from_rustc::LangItem::AsyncFn),
-            LangItem::AsyncFnMut => Ok(from_rustc::LangItem::AsyncFnMut),
-            LangItem::AsyncFnOnce => Ok(from_rustc::LangItem::AsyncFnOnce),
-            LangItem::AsyncFnOnceOutput => Ok(from_rustc::LangItem::AsyncFnOnceOutput),
-            LangItem::CallOnceFuture => Ok(from_rustc::LangItem::CallOnceFuture),
-            LangItem::CallRefFuture => Ok(from_rustc::LangItem::CallRefFuture),
-            LangItem::AsyncFnKindHelper => Ok(from_rustc::LangItem::AsyncFnKindHelper),
-            LangItem::AsyncFnKindUpvars => Ok(from_rustc::LangItem::AsyncFnKindUpvars),
-            LangItem::FnOnceOutput => Ok(from_rustc::LangItem::FnOnceOutput),
-            LangItem::Iterator => Ok(from_rustc::LangItem::Iterator),
-            LangItem::FusedIterator => Ok(from_rustc::LangItem::FusedIterator),
-            LangItem::Future => Ok(from_rustc::LangItem::Future),
-            LangItem::FutureOutput => Ok(from_rustc::LangItem::FutureOutput),
-            LangItem::AsyncIterator => Ok(from_rustc::LangItem::AsyncIterator),
-            LangItem::CoroutineState => Ok(from_rustc::LangItem::CoroutineState),
-            LangItem::Coroutine => Ok(from_rustc::LangItem::Coroutine),
-            LangItem::CoroutineReturn => Ok(from_rustc::LangItem::CoroutineReturn),
-            LangItem::CoroutineYield => Ok(from_rustc::LangItem::CoroutineYield),
-            LangItem::CoroutineResume => Ok(from_rustc::LangItem::CoroutineResume),
-            LangItem::Unpin => Ok(from_rustc::LangItem::Unpin),
-            LangItem::Pin => Ok(from_rustc::LangItem::Pin),
-            LangItem::Move => Ok(from_rustc::LangItem::Move),
-            LangItem::OrderingEnum => Ok(from_rustc::LangItem::OrderingEnum),
-            LangItem::PartialEq => Ok(from_rustc::LangItem::PartialEq),
-            LangItem::Eq => Ok(from_rustc::LangItem::Eq),
-            LangItem::PartialOrd => Ok(from_rustc::LangItem::PartialOrd),
-            LangItem::CVoid => Ok(from_rustc::LangItem::CVoid),
-            LangItem::F16B => Ok(from_rustc::LangItem::F16B),
-            LangItem::TypeKind => Ok(from_rustc::LangItem::TypeKind),
-            LangItem::TypeGeneric => Ok(from_rustc::LangItem::TypeGeneric),
-            LangItem::TypeId => Ok(from_rustc::LangItem::TypeId),
-            LangItem::Panic => Ok(from_rustc::LangItem::Panic),
-            LangItem::PanicNounwind => Ok(from_rustc::LangItem::PanicNounwind),
-            LangItem::PanicFmt => Ok(from_rustc::LangItem::PanicFmt),
-            LangItem::PanicDisplay => Ok(from_rustc::LangItem::PanicDisplay),
-            LangItem::ConstPanicFmt => Ok(from_rustc::LangItem::ConstPanicFmt),
-            LangItem::PanicBoundsCheck => Ok(from_rustc::LangItem::PanicBoundsCheck),
+            LangItem::Sized => from_rustc::LangItem::Sized,
+            LangItem::MetaSized => from_rustc::LangItem::MetaSized,
+            LangItem::PointeeSized => from_rustc::LangItem::PointeeSized,
+            LangItem::Unsize => from_rustc::LangItem::Unsize,
+            LangItem::AlignOf => from_rustc::LangItem::AlignOf,
+            LangItem::SizeOf => from_rustc::LangItem::SizeOf,
+            LangItem::OffsetOf => from_rustc::LangItem::OffsetOf,
+            LangItem::RawEq => from_rustc::LangItem::RawEq,
+            LangItem::CompareBytes => from_rustc::LangItem::CompareBytes,
+            LangItem::StructuralPeq => from_rustc::LangItem::StructuralPeq,
+            LangItem::Debug => from_rustc::LangItem::Debug,
+            LangItem::Copy => from_rustc::LangItem::Copy,
+            LangItem::Clone => from_rustc::LangItem::Clone,
+            LangItem::CloneFn => from_rustc::LangItem::CloneFn,
+            LangItem::CloneFromFn => from_rustc::LangItem::CloneFromFn,
+            LangItem::UseCloned => from_rustc::LangItem::UseCloned,
+            LangItem::TrivialClone => from_rustc::LangItem::TrivialClone,
+            LangItem::Sync => from_rustc::LangItem::Sync,
+            LangItem::Send => from_rustc::LangItem::Send,
+            LangItem::DiscriminantKind => from_rustc::LangItem::DiscriminantKind,
+            LangItem::Discriminant => from_rustc::LangItem::Discriminant,
+            LangItem::PointeeTrait => from_rustc::LangItem::PointeeTrait,
+            LangItem::Metadata => from_rustc::LangItem::Metadata,
+            LangItem::DynMetadata => from_rustc::LangItem::DynMetadata,
+            LangItem::NonNull => from_rustc::LangItem::NonNull,
+            LangItem::Freeze => from_rustc::LangItem::Freeze,
+            LangItem::UnsafeUnpin => from_rustc::LangItem::UnsafeUnpin,
+            LangItem::FnPtrTrait => from_rustc::LangItem::FnPtrTrait,
+            LangItem::FnAddrTrait => from_rustc::LangItem::FnAddrTrait,
+            LangItem::FnAddrAsPtr => from_rustc::LangItem::FnAddrAsPtr,
+            LangItem::FnAddrAddrFn => from_rustc::LangItem::FnAddrAddrFn,
+            LangItem::FnPtrFromPtr => from_rustc::LangItem::FnPtrFromPtr,
+            LangItem::Code => from_rustc::LangItem::Code,
+            LangItem::Drop => from_rustc::LangItem::Drop,
+            LangItem::Forget => from_rustc::LangItem::Forget,
+            LangItem::Destruct => from_rustc::LangItem::Destruct,
+            LangItem::AsyncDrop => from_rustc::LangItem::AsyncDrop,
+            LangItem::AsyncDropInPlace => from_rustc::LangItem::AsyncDropInPlace,
+            LangItem::CoerceUnsized => from_rustc::LangItem::CoerceUnsized,
+            LangItem::DispatchFromDyn => from_rustc::LangItem::DispatchFromDyn,
+            LangItem::TryAsDyn => from_rustc::LangItem::TryAsDyn,
+            LangItem::TransmuteOpts => from_rustc::LangItem::TransmuteOpts,
+            LangItem::TransmuteTrait => from_rustc::LangItem::TransmuteTrait,
+            LangItem::Add => from_rustc::LangItem::Add,
+            LangItem::Sub => from_rustc::LangItem::Sub,
+            LangItem::Mul => from_rustc::LangItem::Mul,
+            LangItem::Div => from_rustc::LangItem::Div,
+            LangItem::Rem => from_rustc::LangItem::Rem,
+            LangItem::Neg => from_rustc::LangItem::Neg,
+            LangItem::Not => from_rustc::LangItem::Not,
+            LangItem::BitXor => from_rustc::LangItem::BitXor,
+            LangItem::BitAnd => from_rustc::LangItem::BitAnd,
+            LangItem::BitOr => from_rustc::LangItem::BitOr,
+            LangItem::Shl => from_rustc::LangItem::Shl,
+            LangItem::Shr => from_rustc::LangItem::Shr,
+            LangItem::AddAssign => from_rustc::LangItem::AddAssign,
+            LangItem::SubAssign => from_rustc::LangItem::SubAssign,
+            LangItem::MulAssign => from_rustc::LangItem::MulAssign,
+            LangItem::DivAssign => from_rustc::LangItem::DivAssign,
+            LangItem::RemAssign => from_rustc::LangItem::RemAssign,
+            LangItem::BitXorAssign => from_rustc::LangItem::BitXorAssign,
+            LangItem::BitAndAssign => from_rustc::LangItem::BitAndAssign,
+            LangItem::BitOrAssign => from_rustc::LangItem::BitOrAssign,
+            LangItem::ShlAssign => from_rustc::LangItem::ShlAssign,
+            LangItem::ShrAssign => from_rustc::LangItem::ShrAssign,
+            LangItem::Index => from_rustc::LangItem::Index,
+            LangItem::IndexMut => from_rustc::LangItem::IndexMut,
+            LangItem::UnsafeCell => from_rustc::LangItem::UnsafeCell,
+            LangItem::CovariantUnsafeCell => from_rustc::LangItem::CovariantUnsafeCell,
+            LangItem::UnsafePinned => from_rustc::LangItem::UnsafePinned,
+            LangItem::VaArgSafe => from_rustc::LangItem::VaArgSafe,
+            LangItem::VaList => from_rustc::LangItem::VaList,
+            LangItem::Complex => from_rustc::LangItem::Complex,
+            LangItem::PpcF128 => from_rustc::LangItem::PpcF128,
+            LangItem::X87F80 => from_rustc::LangItem::X87F80,
+            LangItem::X87F80Raw => from_rustc::LangItem::X87F80Raw,
+            LangItem::Deref => from_rustc::LangItem::Deref,
+            LangItem::DerefMut => from_rustc::LangItem::DerefMut,
+            LangItem::DerefPure => from_rustc::LangItem::DerefPure,
+            LangItem::DerefTarget => from_rustc::LangItem::DerefTarget,
+            LangItem::Receiver => from_rustc::LangItem::Receiver,
+            LangItem::ReceiverTarget => from_rustc::LangItem::ReceiverTarget,
+            LangItem::LegacyReceiver => from_rustc::LangItem::LegacyReceiver,
+            LangItem::Fn => from_rustc::LangItem::Fn,
+            LangItem::FnMut => from_rustc::LangItem::FnMut,
+            LangItem::FnOnce => from_rustc::LangItem::FnOnce,
+            LangItem::FnStatic => from_rustc::LangItem::FnStatic,
+            LangItem::AsyncFn => from_rustc::LangItem::AsyncFn,
+            LangItem::AsyncFnMut => from_rustc::LangItem::AsyncFnMut,
+            LangItem::AsyncFnOnce => from_rustc::LangItem::AsyncFnOnce,
+            LangItem::AsyncFnOnceOutput => from_rustc::LangItem::AsyncFnOnceOutput,
+            LangItem::CallOnceFuture => from_rustc::LangItem::CallOnceFuture,
+            LangItem::CallRefFuture => from_rustc::LangItem::CallRefFuture,
+            LangItem::AsyncFnKindHelper => from_rustc::LangItem::AsyncFnKindHelper,
+            LangItem::AsyncFnKindUpvars => from_rustc::LangItem::AsyncFnKindUpvars,
+            LangItem::FnOnceOutput => from_rustc::LangItem::FnOnceOutput,
+            LangItem::Iterator => from_rustc::LangItem::Iterator,
+            LangItem::FusedIterator => from_rustc::LangItem::FusedIterator,
+            LangItem::Future => from_rustc::LangItem::Future,
+            LangItem::FutureOutput => from_rustc::LangItem::FutureOutput,
+            LangItem::AsyncIterator => from_rustc::LangItem::AsyncIterator,
+            LangItem::CoroutineState => from_rustc::LangItem::CoroutineState,
+            LangItem::Coroutine => from_rustc::LangItem::Coroutine,
+            LangItem::CoroutineReturn => from_rustc::LangItem::CoroutineReturn,
+            LangItem::CoroutineYield => from_rustc::LangItem::CoroutineYield,
+            LangItem::CoroutineResume => from_rustc::LangItem::CoroutineResume,
+            LangItem::Unpin => from_rustc::LangItem::Unpin,
+            LangItem::Pin => from_rustc::LangItem::Pin,
+            LangItem::Move => from_rustc::LangItem::Move,
+            LangItem::OrderingEnum => from_rustc::LangItem::OrderingEnum,
+            LangItem::PartialEq => from_rustc::LangItem::PartialEq,
+            LangItem::Eq => from_rustc::LangItem::Eq,
+            LangItem::PartialOrd => from_rustc::LangItem::PartialOrd,
+            LangItem::CVoid => from_rustc::LangItem::CVoid,
+            LangItem::F16B => from_rustc::LangItem::F16B,
+            LangItem::TypeKind => from_rustc::LangItem::TypeKind,
+            LangItem::TypeGeneric => from_rustc::LangItem::TypeGeneric,
+            LangItem::TypeId => from_rustc::LangItem::TypeId,
+            LangItem::Panic => from_rustc::LangItem::Panic,
+            LangItem::PanicNounwind => from_rustc::LangItem::PanicNounwind,
+            LangItem::PanicFmt => from_rustc::LangItem::PanicFmt,
+            LangItem::PanicDisplay => from_rustc::LangItem::PanicDisplay,
+            LangItem::ConstPanicFmt => from_rustc::LangItem::ConstPanicFmt,
+            LangItem::PanicBoundsCheck => from_rustc::LangItem::PanicBoundsCheck,
             LangItem::PanicMisalignedPointerDereference => {
-                Ok(from_rustc::LangItem::PanicMisalignedPointerDereference)
+                from_rustc::LangItem::PanicMisalignedPointerDereference
             }
-            LangItem::PanicInfo => Ok(from_rustc::LangItem::PanicInfo),
-            LangItem::PanicLocation => Ok(from_rustc::LangItem::PanicLocation),
-            LangItem::PanicImpl => Ok(from_rustc::LangItem::PanicImpl),
-            LangItem::PanicCannotUnwind => Ok(from_rustc::LangItem::PanicCannotUnwind),
-            LangItem::PanicInCleanup => Ok(from_rustc::LangItem::PanicInCleanup),
-            LangItem::PanicAddOverflow => Ok(from_rustc::LangItem::PanicAddOverflow),
-            LangItem::PanicSubOverflow => Ok(from_rustc::LangItem::PanicSubOverflow),
-            LangItem::PanicMulOverflow => Ok(from_rustc::LangItem::PanicMulOverflow),
-            LangItem::PanicDivOverflow => Ok(from_rustc::LangItem::PanicDivOverflow),
-            LangItem::PanicRemOverflow => Ok(from_rustc::LangItem::PanicRemOverflow),
-            LangItem::PanicNegOverflow => Ok(from_rustc::LangItem::PanicNegOverflow),
-            LangItem::PanicShrOverflow => Ok(from_rustc::LangItem::PanicShrOverflow),
-            LangItem::PanicShlOverflow => Ok(from_rustc::LangItem::PanicShlOverflow),
-            LangItem::PanicDivZero => Ok(from_rustc::LangItem::PanicDivZero),
-            LangItem::PanicRemZero => Ok(from_rustc::LangItem::PanicRemZero),
-            LangItem::PanicCoroutineResumed => Ok(from_rustc::LangItem::PanicCoroutineResumed),
-            LangItem::PanicAsyncFnResumed => Ok(from_rustc::LangItem::PanicAsyncFnResumed),
-            LangItem::PanicAsyncGenFnResumed => Ok(from_rustc::LangItem::PanicAsyncGenFnResumed),
-            LangItem::PanicGenFnNone => Ok(from_rustc::LangItem::PanicGenFnNone),
+            LangItem::PanicInfo => from_rustc::LangItem::PanicInfo,
+            LangItem::PanicLocation => from_rustc::LangItem::PanicLocation,
+            LangItem::PanicImpl => from_rustc::LangItem::PanicImpl,
+            LangItem::PanicCannotUnwind => from_rustc::LangItem::PanicCannotUnwind,
+            LangItem::PanicInCleanup => from_rustc::LangItem::PanicInCleanup,
+            LangItem::PanicAddOverflow => from_rustc::LangItem::PanicAddOverflow,
+            LangItem::PanicSubOverflow => from_rustc::LangItem::PanicSubOverflow,
+            LangItem::PanicMulOverflow => from_rustc::LangItem::PanicMulOverflow,
+            LangItem::PanicDivOverflow => from_rustc::LangItem::PanicDivOverflow,
+            LangItem::PanicRemOverflow => from_rustc::LangItem::PanicRemOverflow,
+            LangItem::PanicNegOverflow => from_rustc::LangItem::PanicNegOverflow,
+            LangItem::PanicShrOverflow => from_rustc::LangItem::PanicShrOverflow,
+            LangItem::PanicShlOverflow => from_rustc::LangItem::PanicShlOverflow,
+            LangItem::PanicDivZero => from_rustc::LangItem::PanicDivZero,
+            LangItem::PanicRemZero => from_rustc::LangItem::PanicRemZero,
+            LangItem::PanicCoroutineResumed => from_rustc::LangItem::PanicCoroutineResumed,
+            LangItem::PanicAsyncFnResumed => from_rustc::LangItem::PanicAsyncFnResumed,
+            LangItem::PanicAsyncGenFnResumed => from_rustc::LangItem::PanicAsyncGenFnResumed,
+            LangItem::PanicGenFnNone => from_rustc::LangItem::PanicGenFnNone,
             LangItem::PanicCoroutineResumedPanic => {
-                Ok(from_rustc::LangItem::PanicCoroutineResumedPanic)
+                from_rustc::LangItem::PanicCoroutineResumedPanic
             }
-            LangItem::PanicAsyncFnResumedPanic => {
-                Ok(from_rustc::LangItem::PanicAsyncFnResumedPanic)
-            }
+            LangItem::PanicAsyncFnResumedPanic => from_rustc::LangItem::PanicAsyncFnResumedPanic,
             LangItem::PanicAsyncGenFnResumedPanic => {
-                Ok(from_rustc::LangItem::PanicAsyncGenFnResumedPanic)
+                from_rustc::LangItem::PanicAsyncGenFnResumedPanic
             }
-            LangItem::PanicGenFnNonePanic => Ok(from_rustc::LangItem::PanicGenFnNonePanic),
+            LangItem::PanicGenFnNonePanic => from_rustc::LangItem::PanicGenFnNonePanic,
             LangItem::PanicNullPointerDereference => {
-                Ok(from_rustc::LangItem::PanicNullPointerDereference)
+                from_rustc::LangItem::PanicNullPointerDereference
             }
             LangItem::PanicNullReferenceConstructed => {
-                Ok(from_rustc::LangItem::PanicNullReferenceConstructed)
+                from_rustc::LangItem::PanicNullReferenceConstructed
             }
             LangItem::PanicInvalidEnumConstruction => {
-                Ok(from_rustc::LangItem::PanicInvalidEnumConstruction)
+                from_rustc::LangItem::PanicInvalidEnumConstruction
             }
-            LangItem::PanicCoroutineResumedDrop => {
-                Ok(from_rustc::LangItem::PanicCoroutineResumedDrop)
-            }
-            LangItem::PanicAsyncFnResumedDrop => Ok(from_rustc::LangItem::PanicAsyncFnResumedDrop),
+            LangItem::PanicCoroutineResumedDrop => from_rustc::LangItem::PanicCoroutineResumedDrop,
+            LangItem::PanicAsyncFnResumedDrop => from_rustc::LangItem::PanicAsyncFnResumedDrop,
             LangItem::PanicAsyncGenFnResumedDrop => {
-                Ok(from_rustc::LangItem::PanicAsyncGenFnResumedDrop)
+                from_rustc::LangItem::PanicAsyncGenFnResumedDrop
             }
-            LangItem::PanicGenFnNoneDrop => Ok(from_rustc::LangItem::PanicGenFnNoneDrop),
-            LangItem::BeginPanic => Ok(from_rustc::LangItem::BeginPanic),
-            LangItem::FormatArgument => Ok(from_rustc::LangItem::FormatArgument),
-            LangItem::FormatArguments => Ok(from_rustc::LangItem::FormatArguments),
-            LangItem::DropGlue => Ok(from_rustc::LangItem::DropGlue),
-            LangItem::AllocLayout => Ok(from_rustc::LangItem::AllocLayout),
-            LangItem::Start => Ok(from_rustc::LangItem::Start),
-            LangItem::EhPersonality => Ok(from_rustc::LangItem::EhPersonality),
-            LangItem::CompilerMove => Ok(from_rustc::LangItem::CompilerMove),
-            LangItem::CompilerCopy => Ok(from_rustc::LangItem::CompilerCopy),
-            LangItem::OwnedBox => Ok(from_rustc::LangItem::OwnedBox),
-            LangItem::GlobalAlloc => Ok(from_rustc::LangItem::GlobalAlloc),
-            LangItem::PhantomData => Ok(from_rustc::LangItem::PhantomData),
-            LangItem::ManuallyDrop => Ok(from_rustc::LangItem::ManuallyDrop),
-            LangItem::MaybeDangling => Ok(from_rustc::LangItem::MaybeDangling),
-            LangItem::BikeshedGuaranteedNoDrop => {
-                Ok(from_rustc::LangItem::BikeshedGuaranteedNoDrop)
-            }
-            LangItem::MaybeUninit => Ok(from_rustc::LangItem::MaybeUninit),
-            LangItem::Termination => Ok(from_rustc::LangItem::Termination),
-            LangItem::Try => Ok(from_rustc::LangItem::Try),
-            LangItem::Tuple => Ok(from_rustc::LangItem::Tuple),
-            LangItem::SliceLen => Ok(from_rustc::LangItem::SliceLen),
-            LangItem::TryTraitFromResidual => Ok(from_rustc::LangItem::TryTraitFromResidual),
-            LangItem::TryTraitFromOutput => Ok(from_rustc::LangItem::TryTraitFromOutput),
-            LangItem::TryTraitBranch => Ok(from_rustc::LangItem::TryTraitBranch),
-            LangItem::TryTraitFromYeet => Ok(from_rustc::LangItem::TryTraitFromYeet),
-            LangItem::ResidualIntoTryType => Ok(from_rustc::LangItem::ResidualIntoTryType),
-            LangItem::CoercePointeeValidated => Ok(from_rustc::LangItem::CoercePointeeValidated),
-            LangItem::ConstParamTy => Ok(from_rustc::LangItem::ConstParamTy),
-            LangItem::Poll => Ok(from_rustc::LangItem::Poll),
-            LangItem::PollReady => Ok(from_rustc::LangItem::PollReady),
-            LangItem::PollPending => Ok(from_rustc::LangItem::PollPending),
-            LangItem::AsyncGenReady => Ok(from_rustc::LangItem::AsyncGenReady),
-            LangItem::AsyncGenPending => Ok(from_rustc::LangItem::AsyncGenPending),
-            LangItem::AsyncGenFinished => Ok(from_rustc::LangItem::AsyncGenFinished),
-            LangItem::ResumeTy => Ok(from_rustc::LangItem::ResumeTy),
-            LangItem::GetContext => Ok(from_rustc::LangItem::GetContext),
-            LangItem::Context => Ok(from_rustc::LangItem::Context),
-            LangItem::FuturePoll => Ok(from_rustc::LangItem::FuturePoll),
-            LangItem::AsyncIteratorPollNext => Ok(from_rustc::LangItem::AsyncIteratorPollNext),
-            LangItem::IntoAsyncIterIntoIter => Ok(from_rustc::LangItem::IntoAsyncIterIntoIter),
-            LangItem::Option => Ok(from_rustc::LangItem::Option),
-            LangItem::OptionSome => Ok(from_rustc::LangItem::OptionSome),
-            LangItem::OptionNone => Ok(from_rustc::LangItem::OptionNone),
-            LangItem::ResultOk => Ok(from_rustc::LangItem::ResultOk),
-            LangItem::ResultErr => Ok(from_rustc::LangItem::ResultErr),
-            LangItem::ControlFlowContinue => Ok(from_rustc::LangItem::ControlFlowContinue),
-            LangItem::ControlFlowBreak => Ok(from_rustc::LangItem::ControlFlowBreak),
-            LangItem::IntoFutureIntoFuture => Ok(from_rustc::LangItem::IntoFutureIntoFuture),
-            LangItem::IntoIterIntoIter => Ok(from_rustc::LangItem::IntoIterIntoIter),
-            LangItem::IteratorNext => Ok(from_rustc::LangItem::IteratorNext),
-            LangItem::PinNewUnchecked => Ok(from_rustc::LangItem::PinNewUnchecked),
-            LangItem::RangeFrom => Ok(from_rustc::LangItem::RangeFrom),
-            LangItem::RangeFull => Ok(from_rustc::LangItem::RangeFull),
-            LangItem::RangeInclusiveStruct => Ok(from_rustc::LangItem::RangeInclusiveStruct),
-            LangItem::RangeInclusiveNew => Ok(from_rustc::LangItem::RangeInclusiveNew),
-            LangItem::Range => Ok(from_rustc::LangItem::Range),
-            LangItem::RangeToInclusive => Ok(from_rustc::LangItem::RangeToInclusive),
-            LangItem::RangeTo => Ok(from_rustc::LangItem::RangeTo),
-            LangItem::RangeMax => Ok(from_rustc::LangItem::RangeMax),
-            LangItem::RangeMin => Ok(from_rustc::LangItem::RangeMin),
-            LangItem::RangeSub => Ok(from_rustc::LangItem::RangeSub),
-            LangItem::RangeFromCopy => Ok(from_rustc::LangItem::RangeFromCopy),
-            LangItem::RangeCopy => Ok(from_rustc::LangItem::RangeCopy),
-            LangItem::RangeInclusiveCopy => Ok(from_rustc::LangItem::RangeInclusiveCopy),
-            LangItem::RangeToInclusiveCopy => Ok(from_rustc::LangItem::RangeToInclusiveCopy),
-            LangItem::String => Ok(from_rustc::LangItem::String),
-            LangItem::CStr => Ok(from_rustc::LangItem::CStr),
-            LangItem::ContractBuildCheckEnsures => {
-                Ok(from_rustc::LangItem::ContractBuildCheckEnsures)
-            }
-            LangItem::ContractCheckRequires => Ok(from_rustc::LangItem::ContractCheckRequires),
-            LangItem::DefaultTrait4 => Ok(from_rustc::LangItem::DefaultTrait4),
-            LangItem::DefaultTrait3 => Ok(from_rustc::LangItem::DefaultTrait3),
-            LangItem::DefaultTrait2 => Ok(from_rustc::LangItem::DefaultTrait2),
-            LangItem::DefaultTrait1 => Ok(from_rustc::LangItem::DefaultTrait1),
-            LangItem::ContractCheckEnsures => Ok(from_rustc::LangItem::ContractCheckEnsures),
-            LangItem::Reborrow => Ok(from_rustc::LangItem::Reborrow),
-            LangItem::CoerceShared => Ok(from_rustc::LangItem::CoerceShared),
-            LangItem::FieldRepresentingType => Ok(from_rustc::LangItem::FieldRepresentingType),
-            LangItem::Field => Ok(from_rustc::LangItem::Field),
-            LangItem::FieldBase => Ok(from_rustc::LangItem::FieldBase),
-            LangItem::FieldType => Ok(from_rustc::LangItem::FieldType),
-            LangItem::FieldOffset => Ok(from_rustc::LangItem::FieldOffset),
-            LangItem::From => Ok(from_rustc::LangItem::From),
-            LangItem::FromFn => Ok(from_rustc::LangItem::FromFn),
-            LangItem::FnPtr => Ok(from_rustc::LangItem::FnPtr),
-            LangItem::DynTrait => Ok(from_rustc::LangItem::DynTrait),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            LangItem::PanicGenFnNoneDrop => from_rustc::LangItem::PanicGenFnNoneDrop,
+            LangItem::BeginPanic => from_rustc::LangItem::BeginPanic,
+            LangItem::FormatArgument => from_rustc::LangItem::FormatArgument,
+            LangItem::FormatArguments => from_rustc::LangItem::FormatArguments,
+            LangItem::DropGlue => from_rustc::LangItem::DropGlue,
+            LangItem::AllocLayout => from_rustc::LangItem::AllocLayout,
+            LangItem::Start => from_rustc::LangItem::Start,
+            LangItem::EhPersonality => from_rustc::LangItem::EhPersonality,
+            LangItem::CompilerMove => from_rustc::LangItem::CompilerMove,
+            LangItem::CompilerCopy => from_rustc::LangItem::CompilerCopy,
+            LangItem::OwnedBox => from_rustc::LangItem::OwnedBox,
+            LangItem::GlobalAlloc => from_rustc::LangItem::GlobalAlloc,
+            LangItem::PhantomData => from_rustc::LangItem::PhantomData,
+            LangItem::ManuallyDrop => from_rustc::LangItem::ManuallyDrop,
+            LangItem::MaybeDangling => from_rustc::LangItem::MaybeDangling,
+            LangItem::BikeshedGuaranteedNoDrop => from_rustc::LangItem::BikeshedGuaranteedNoDrop,
+            LangItem::MaybeUninit => from_rustc::LangItem::MaybeUninit,
+            LangItem::Termination => from_rustc::LangItem::Termination,
+            LangItem::Try => from_rustc::LangItem::Try,
+            LangItem::Tuple => from_rustc::LangItem::Tuple,
+            LangItem::SliceLen => from_rustc::LangItem::SliceLen,
+            LangItem::TryTraitFromResidual => from_rustc::LangItem::TryTraitFromResidual,
+            LangItem::TryTraitFromOutput => from_rustc::LangItem::TryTraitFromOutput,
+            LangItem::TryTraitBranch => from_rustc::LangItem::TryTraitBranch,
+            LangItem::TryTraitFromYeet => from_rustc::LangItem::TryTraitFromYeet,
+            LangItem::ResidualIntoTryType => from_rustc::LangItem::ResidualIntoTryType,
+            LangItem::CoercePointeeValidated => from_rustc::LangItem::CoercePointeeValidated,
+            LangItem::ConstParamTy => from_rustc::LangItem::ConstParamTy,
+            LangItem::Poll => from_rustc::LangItem::Poll,
+            LangItem::PollReady => from_rustc::LangItem::PollReady,
+            LangItem::PollPending => from_rustc::LangItem::PollPending,
+            LangItem::AsyncGenReady => from_rustc::LangItem::AsyncGenReady,
+            LangItem::AsyncGenPending => from_rustc::LangItem::AsyncGenPending,
+            LangItem::AsyncGenFinished => from_rustc::LangItem::AsyncGenFinished,
+            LangItem::ResumeTy => from_rustc::LangItem::ResumeTy,
+            LangItem::GetContext => from_rustc::LangItem::GetContext,
+            LangItem::Context => from_rustc::LangItem::Context,
+            LangItem::FuturePoll => from_rustc::LangItem::FuturePoll,
+            LangItem::AsyncIteratorPollNext => from_rustc::LangItem::AsyncIteratorPollNext,
+            LangItem::IntoAsyncIterIntoIter => from_rustc::LangItem::IntoAsyncIterIntoIter,
+            LangItem::Option => from_rustc::LangItem::Option,
+            LangItem::OptionSome => from_rustc::LangItem::OptionSome,
+            LangItem::OptionNone => from_rustc::LangItem::OptionNone,
+            LangItem::ResultOk => from_rustc::LangItem::ResultOk,
+            LangItem::ResultErr => from_rustc::LangItem::ResultErr,
+            LangItem::ControlFlowContinue => from_rustc::LangItem::ControlFlowContinue,
+            LangItem::ControlFlowBreak => from_rustc::LangItem::ControlFlowBreak,
+            LangItem::IntoFutureIntoFuture => from_rustc::LangItem::IntoFutureIntoFuture,
+            LangItem::IntoIterIntoIter => from_rustc::LangItem::IntoIterIntoIter,
+            LangItem::IteratorNext => from_rustc::LangItem::IteratorNext,
+            LangItem::PinNewUnchecked => from_rustc::LangItem::PinNewUnchecked,
+            LangItem::RangeFrom => from_rustc::LangItem::RangeFrom,
+            LangItem::RangeFull => from_rustc::LangItem::RangeFull,
+            LangItem::RangeInclusiveStruct => from_rustc::LangItem::RangeInclusiveStruct,
+            LangItem::RangeInclusiveNew => from_rustc::LangItem::RangeInclusiveNew,
+            LangItem::Range => from_rustc::LangItem::Range,
+            LangItem::RangeToInclusive => from_rustc::LangItem::RangeToInclusive,
+            LangItem::RangeTo => from_rustc::LangItem::RangeTo,
+            LangItem::RangeMax => from_rustc::LangItem::RangeMax,
+            LangItem::RangeMin => from_rustc::LangItem::RangeMin,
+            LangItem::RangeSub => from_rustc::LangItem::RangeSub,
+            LangItem::RangeFromCopy => from_rustc::LangItem::RangeFromCopy,
+            LangItem::RangeCopy => from_rustc::LangItem::RangeCopy,
+            LangItem::RangeInclusiveCopy => from_rustc::LangItem::RangeInclusiveCopy,
+            LangItem::RangeToInclusiveCopy => from_rustc::LangItem::RangeToInclusiveCopy,
+            LangItem::String => from_rustc::LangItem::String,
+            LangItem::CStr => from_rustc::LangItem::CStr,
+            LangItem::ContractBuildCheckEnsures => from_rustc::LangItem::ContractBuildCheckEnsures,
+            LangItem::ContractCheckRequires => from_rustc::LangItem::ContractCheckRequires,
+            LangItem::DefaultTrait4 => from_rustc::LangItem::DefaultTrait4,
+            LangItem::DefaultTrait3 => from_rustc::LangItem::DefaultTrait3,
+            LangItem::DefaultTrait2 => from_rustc::LangItem::DefaultTrait2,
+            LangItem::DefaultTrait1 => from_rustc::LangItem::DefaultTrait1,
+            LangItem::ContractCheckEnsures => from_rustc::LangItem::ContractCheckEnsures,
+            LangItem::Reborrow => from_rustc::LangItem::Reborrow,
+            LangItem::CoerceShared => from_rustc::LangItem::CoerceShared,
+            LangItem::FieldRepresentingType => from_rustc::LangItem::FieldRepresentingType,
+            LangItem::Field => from_rustc::LangItem::Field,
+            LangItem::FieldBase => from_rustc::LangItem::FieldBase,
+            LangItem::FieldType => from_rustc::LangItem::FieldType,
+            LangItem::FieldOffset => from_rustc::LangItem::FieldOffset,
+            LangItem::From => from_rustc::LangItem::From,
+            LangItem::FromFn => from_rustc::LangItem::FromFn,
+            LangItem::FnPtr => from_rustc::LangItem::FnPtr,
+            LangItem::DynTrait => from_rustc::LangItem::DynTrait,
+            _ => panic!("`LangItem` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_arch_from_rustc(
-        &mut self,
-        value: &Arch,
-    ) -> Result<from_rustc::Arch, FromRustcError> {
+    fn translate_arch_from_rustc(&mut self, value: &Arch) -> from_rustc::Arch {
         match value {
-            Arch::AArch64 => Ok(from_rustc::Arch::AArch64),
-            Arch::AmdGpu => Ok(from_rustc::Arch::AmdGpu),
-            Arch::Arm => Ok(from_rustc::Arch::Arm),
-            Arch::Arm64EC => Ok(from_rustc::Arch::Arm64EC),
-            Arch::Avr => Ok(from_rustc::Arch::Avr),
-            Arch::Bpf => Ok(from_rustc::Arch::Bpf),
-            Arch::CSky => Ok(from_rustc::Arch::CSky),
-            Arch::Hexagon => Ok(from_rustc::Arch::Hexagon),
-            Arch::LoongArch32 => Ok(from_rustc::Arch::LoongArch32),
-            Arch::LoongArch64 => Ok(from_rustc::Arch::LoongArch64),
-            Arch::M68k => Ok(from_rustc::Arch::M68k),
-            Arch::Mips => Ok(from_rustc::Arch::Mips),
-            Arch::Mips32r6 => Ok(from_rustc::Arch::Mips32r6),
-            Arch::Mips64 => Ok(from_rustc::Arch::Mips64),
-            Arch::Mips64r6 => Ok(from_rustc::Arch::Mips64r6),
-            Arch::Msp430 => Ok(from_rustc::Arch::Msp430),
-            Arch::Nvptx64 => Ok(from_rustc::Arch::Nvptx64),
-            Arch::PowerPC => Ok(from_rustc::Arch::PowerPC),
-            Arch::PowerPC64 => Ok(from_rustc::Arch::PowerPC64),
-            Arch::RiscV32 => Ok(from_rustc::Arch::RiscV32),
-            Arch::RiscV64 => Ok(from_rustc::Arch::RiscV64),
-            Arch::S390x => Ok(from_rustc::Arch::S390x),
-            Arch::Sparc => Ok(from_rustc::Arch::Sparc),
-            Arch::Sparc64 => Ok(from_rustc::Arch::Sparc64),
-            Arch::SpirV => Ok(from_rustc::Arch::SpirV),
-            Arch::Wasm32 => Ok(from_rustc::Arch::Wasm32),
-            Arch::Wasm64 => Ok(from_rustc::Arch::Wasm64),
-            Arch::X86 => Ok(from_rustc::Arch::X86),
-            Arch::X86_64 => Ok(from_rustc::Arch::X86_64),
-            Arch::Xtensa => Ok(from_rustc::Arch::Xtensa),
-            Arch::Other(_0) => Ok(from_rustc::Arch::Other((_0).as_ref().into())),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            Arch::AArch64 => from_rustc::Arch::AArch64,
+            Arch::AmdGpu => from_rustc::Arch::AmdGpu,
+            Arch::Arm => from_rustc::Arch::Arm,
+            Arch::Arm64EC => from_rustc::Arch::Arm64EC,
+            Arch::Avr => from_rustc::Arch::Avr,
+            Arch::Bpf => from_rustc::Arch::Bpf,
+            Arch::CSky => from_rustc::Arch::CSky,
+            Arch::Hexagon => from_rustc::Arch::Hexagon,
+            Arch::LoongArch32 => from_rustc::Arch::LoongArch32,
+            Arch::LoongArch64 => from_rustc::Arch::LoongArch64,
+            Arch::M68k => from_rustc::Arch::M68k,
+            Arch::Mips => from_rustc::Arch::Mips,
+            Arch::Mips32r6 => from_rustc::Arch::Mips32r6,
+            Arch::Mips64 => from_rustc::Arch::Mips64,
+            Arch::Mips64r6 => from_rustc::Arch::Mips64r6,
+            Arch::Msp430 => from_rustc::Arch::Msp430,
+            Arch::Nvptx64 => from_rustc::Arch::Nvptx64,
+            Arch::PowerPC => from_rustc::Arch::PowerPC,
+            Arch::PowerPC64 => from_rustc::Arch::PowerPC64,
+            Arch::RiscV32 => from_rustc::Arch::RiscV32,
+            Arch::RiscV64 => from_rustc::Arch::RiscV64,
+            Arch::S390x => from_rustc::Arch::S390x,
+            Arch::Sparc => from_rustc::Arch::Sparc,
+            Arch::Sparc64 => from_rustc::Arch::Sparc64,
+            Arch::SpirV => from_rustc::Arch::SpirV,
+            Arch::Wasm32 => from_rustc::Arch::Wasm32,
+            Arch::Wasm64 => from_rustc::Arch::Wasm64,
+            Arch::X86 => from_rustc::Arch::X86,
+            Arch::X86_64 => from_rustc::Arch::X86_64,
+            Arch::Xtensa => from_rustc::Arch::Xtensa,
+            Arch::Other(_0) => from_rustc::Arch::Other((_0).as_ref().into()),
+            _ => panic!("`Arch` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_os_from_rustc(&mut self, value: &Os) -> Result<from_rustc::Os, FromRustcError> {
+    fn translate_os_from_rustc(&mut self, value: &Os) -> from_rustc::Os {
         match value {
-            Os::Aix => Ok(from_rustc::Os::Aix),
-            Os::AmdHsa => Ok(from_rustc::Os::AmdHsa),
-            Os::Android => Ok(from_rustc::Os::Android),
-            Os::Cuda => Ok(from_rustc::Os::Cuda),
-            Os::Cygwin => Ok(from_rustc::Os::Cygwin),
-            Os::Dragonfly => Ok(from_rustc::Os::Dragonfly),
-            Os::Emscripten => Ok(from_rustc::Os::Emscripten),
-            Os::EspIdf => Ok(from_rustc::Os::EspIdf),
-            Os::FreeBsd => Ok(from_rustc::Os::FreeBsd),
-            Os::Fuchsia => Ok(from_rustc::Os::Fuchsia),
-            Os::Haiku => Ok(from_rustc::Os::Haiku),
-            Os::HelenOs => Ok(from_rustc::Os::HelenOs),
-            Os::Hermit => Ok(from_rustc::Os::Hermit),
-            Os::Horizon => Ok(from_rustc::Os::Horizon),
-            Os::Hurd => Ok(from_rustc::Os::Hurd),
-            Os::Hyperlight => Ok(from_rustc::Os::Hyperlight),
-            Os::Illumos => Ok(from_rustc::Os::Illumos),
-            Os::IOs => Ok(from_rustc::Os::IOs),
-            Os::L4Re => Ok(from_rustc::Os::L4Re),
-            Os::Linux => Ok(from_rustc::Os::Linux),
-            Os::LynxOs178 => Ok(from_rustc::Os::LynxOs178),
-            Os::MacOs => Ok(from_rustc::Os::MacOs),
-            Os::Managarm => Ok(from_rustc::Os::Managarm),
-            Os::Motor => Ok(from_rustc::Os::Motor),
-            Os::NetBsd => Ok(from_rustc::Os::NetBsd),
-            Os::None => Ok(from_rustc::Os::None),
-            Os::Nto => Ok(from_rustc::Os::Nto),
-            Os::NuttX => Ok(from_rustc::Os::NuttX),
-            Os::OpenBsd => Ok(from_rustc::Os::OpenBsd),
-            Os::Ps3 => Ok(from_rustc::Os::Ps3),
-            Os::Psp => Ok(from_rustc::Os::Psp),
-            Os::Psx => Ok(from_rustc::Os::Psx),
-            Os::Qnx => Ok(from_rustc::Os::Qnx),
-            Os::Qtee => Ok(from_rustc::Os::Qtee),
-            Os::Qurt => Ok(from_rustc::Os::Qurt),
-            Os::Redox => Ok(from_rustc::Os::Redox),
-            Os::Rtems => Ok(from_rustc::Os::Rtems),
-            Os::Serenity => Ok(from_rustc::Os::Serenity),
-            Os::Solaris => Ok(from_rustc::Os::Solaris),
-            Os::SolidAsp3 => Ok(from_rustc::Os::SolidAsp3),
-            Os::TeeOs => Ok(from_rustc::Os::TeeOs),
-            Os::Trusty => Ok(from_rustc::Os::Trusty),
-            Os::TvOs => Ok(from_rustc::Os::TvOs),
-            Os::Uefi => Ok(from_rustc::Os::Uefi),
-            Os::VexOs => Ok(from_rustc::Os::VexOs),
-            Os::VisionOs => Ok(from_rustc::Os::VisionOs),
-            Os::Vita => Ok(from_rustc::Os::Vita),
-            Os::VxWorks => Ok(from_rustc::Os::VxWorks),
-            Os::Wasi => Ok(from_rustc::Os::Wasi),
-            Os::WatchOs => Ok(from_rustc::Os::WatchOs),
-            Os::Windows => Ok(from_rustc::Os::Windows),
-            Os::Xous => Ok(from_rustc::Os::Xous),
-            Os::Zkvm => Ok(from_rustc::Os::Zkvm),
-            Os::Unknown => Ok(from_rustc::Os::Unknown),
-            Os::Other(_0) => Ok(from_rustc::Os::Other((_0).as_ref().into())),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            Os::Aix => from_rustc::Os::Aix,
+            Os::AmdHsa => from_rustc::Os::AmdHsa,
+            Os::Android => from_rustc::Os::Android,
+            Os::Cuda => from_rustc::Os::Cuda,
+            Os::Cygwin => from_rustc::Os::Cygwin,
+            Os::Dragonfly => from_rustc::Os::Dragonfly,
+            Os::Emscripten => from_rustc::Os::Emscripten,
+            Os::EspIdf => from_rustc::Os::EspIdf,
+            Os::FreeBsd => from_rustc::Os::FreeBsd,
+            Os::Fuchsia => from_rustc::Os::Fuchsia,
+            Os::Haiku => from_rustc::Os::Haiku,
+            Os::HelenOs => from_rustc::Os::HelenOs,
+            Os::Hermit => from_rustc::Os::Hermit,
+            Os::Horizon => from_rustc::Os::Horizon,
+            Os::Hurd => from_rustc::Os::Hurd,
+            Os::Hyperlight => from_rustc::Os::Hyperlight,
+            Os::Illumos => from_rustc::Os::Illumos,
+            Os::IOs => from_rustc::Os::IOs,
+            Os::L4Re => from_rustc::Os::L4Re,
+            Os::Linux => from_rustc::Os::Linux,
+            Os::LynxOs178 => from_rustc::Os::LynxOs178,
+            Os::MacOs => from_rustc::Os::MacOs,
+            Os::Managarm => from_rustc::Os::Managarm,
+            Os::Motor => from_rustc::Os::Motor,
+            Os::NetBsd => from_rustc::Os::NetBsd,
+            Os::None => from_rustc::Os::None,
+            Os::Nto => from_rustc::Os::Nto,
+            Os::NuttX => from_rustc::Os::NuttX,
+            Os::OpenBsd => from_rustc::Os::OpenBsd,
+            Os::Ps3 => from_rustc::Os::Ps3,
+            Os::Psp => from_rustc::Os::Psp,
+            Os::Psx => from_rustc::Os::Psx,
+            Os::Qnx => from_rustc::Os::Qnx,
+            Os::Qtee => from_rustc::Os::Qtee,
+            Os::Qurt => from_rustc::Os::Qurt,
+            Os::Redox => from_rustc::Os::Redox,
+            Os::Rtems => from_rustc::Os::Rtems,
+            Os::Serenity => from_rustc::Os::Serenity,
+            Os::Solaris => from_rustc::Os::Solaris,
+            Os::SolidAsp3 => from_rustc::Os::SolidAsp3,
+            Os::TeeOs => from_rustc::Os::TeeOs,
+            Os::Trusty => from_rustc::Os::Trusty,
+            Os::TvOs => from_rustc::Os::TvOs,
+            Os::Uefi => from_rustc::Os::Uefi,
+            Os::VexOs => from_rustc::Os::VexOs,
+            Os::VisionOs => from_rustc::Os::VisionOs,
+            Os::Vita => from_rustc::Os::Vita,
+            Os::VxWorks => from_rustc::Os::VxWorks,
+            Os::Wasi => from_rustc::Os::Wasi,
+            Os::WatchOs => from_rustc::Os::WatchOs,
+            Os::Windows => from_rustc::Os::Windows,
+            Os::Xous => from_rustc::Os::Xous,
+            Os::Zkvm => from_rustc::Os::Zkvm,
+            Os::Unknown => from_rustc::Os::Unknown,
+            Os::Other(_0) => from_rustc::Os::Other((_0).as_ref().into()),
+            _ => panic!("`Os` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_env_from_rustc(&mut self, value: &Env) -> Result<from_rustc::Env, FromRustcError> {
+    fn translate_env_from_rustc(&mut self, value: &Env) -> from_rustc::Env {
         match value {
-            Env::Gnu => Ok(from_rustc::Env::Gnu),
-            Env::MacAbi => Ok(from_rustc::Env::MacAbi),
-            Env::Mlibc => Ok(from_rustc::Env::Mlibc),
-            Env::Msvc => Ok(from_rustc::Env::Msvc),
-            Env::Musl => Ok(from_rustc::Env::Musl),
-            Env::Newlib => Ok(from_rustc::Env::Newlib),
-            Env::Nto70 => Ok(from_rustc::Env::Nto70),
-            Env::Nto71 => Ok(from_rustc::Env::Nto71),
-            Env::Nto71IoSock => Ok(from_rustc::Env::Nto71IoSock),
-            Env::Ohos => Ok(from_rustc::Env::Ohos),
-            Env::Relibc => Ok(from_rustc::Env::Relibc),
-            Env::Sgx => Ok(from_rustc::Env::Sgx),
-            Env::Sim => Ok(from_rustc::Env::Sim),
-            Env::P1 => Ok(from_rustc::Env::P1),
-            Env::P2 => Ok(from_rustc::Env::P2),
-            Env::P3 => Ok(from_rustc::Env::P3),
-            Env::Uclibc => Ok(from_rustc::Env::Uclibc),
-            Env::V5 => Ok(from_rustc::Env::V5),
-            Env::Unspecified => Ok(from_rustc::Env::Unspecified),
-            Env::Other(_0) => Ok(from_rustc::Env::Other((_0).as_ref().into())),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            Env::Gnu => from_rustc::Env::Gnu,
+            Env::MacAbi => from_rustc::Env::MacAbi,
+            Env::Mlibc => from_rustc::Env::Mlibc,
+            Env::Msvc => from_rustc::Env::Msvc,
+            Env::Musl => from_rustc::Env::Musl,
+            Env::Newlib => from_rustc::Env::Newlib,
+            Env::Nto70 => from_rustc::Env::Nto70,
+            Env::Nto71 => from_rustc::Env::Nto71,
+            Env::Nto71IoSock => from_rustc::Env::Nto71IoSock,
+            Env::Ohos => from_rustc::Env::Ohos,
+            Env::Relibc => from_rustc::Env::Relibc,
+            Env::Sgx => from_rustc::Env::Sgx,
+            Env::Sim => from_rustc::Env::Sim,
+            Env::P1 => from_rustc::Env::P1,
+            Env::P2 => from_rustc::Env::P2,
+            Env::P3 => from_rustc::Env::P3,
+            Env::Uclibc => from_rustc::Env::Uclibc,
+            Env::V5 => from_rustc::Env::V5,
+            Env::Unspecified => from_rustc::Env::Unspecified,
+            Env::Other(_0) => from_rustc::Env::Other((_0).as_ref().into()),
+            _ => panic!("`Env` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_cfg_abi_from_rustc(
-        &mut self,
-        value: &CfgAbi,
-    ) -> Result<from_rustc::CfgAbi, FromRustcError> {
+    fn translate_cfg_abi_from_rustc(&mut self, value: &CfgAbi) -> from_rustc::CfgAbi {
         match value {
-            CfgAbi::Abi64 => Ok(from_rustc::CfgAbi::Abi64),
-            CfgAbi::AbiV2 => Ok(from_rustc::CfgAbi::AbiV2),
-            CfgAbi::AbiV2Hf => Ok(from_rustc::CfgAbi::AbiV2Hf),
-            CfgAbi::Eabi => Ok(from_rustc::CfgAbi::Eabi),
-            CfgAbi::EabiHf => Ok(from_rustc::CfgAbi::EabiHf),
-            CfgAbi::ElfV1 => Ok(from_rustc::CfgAbi::ElfV1),
-            CfgAbi::ElfV2 => Ok(from_rustc::CfgAbi::ElfV2),
-            CfgAbi::Fortanix => Ok(from_rustc::CfgAbi::Fortanix),
-            CfgAbi::Ilp32 => Ok(from_rustc::CfgAbi::Ilp32),
-            CfgAbi::Ilp32e => Ok(from_rustc::CfgAbi::Ilp32e),
-            CfgAbi::Llvm => Ok(from_rustc::CfgAbi::Llvm),
-            CfgAbi::MacAbi => Ok(from_rustc::CfgAbi::MacAbi),
-            CfgAbi::Pauthtest => Ok(from_rustc::CfgAbi::Pauthtest),
-            CfgAbi::Sim => Ok(from_rustc::CfgAbi::Sim),
-            CfgAbi::SoftFloat => Ok(from_rustc::CfgAbi::SoftFloat),
-            CfgAbi::Spe => Ok(from_rustc::CfgAbi::Spe),
-            CfgAbi::Uwp => Ok(from_rustc::CfgAbi::Uwp),
-            CfgAbi::VecDefault => Ok(from_rustc::CfgAbi::VecDefault),
-            CfgAbi::X32 => Ok(from_rustc::CfgAbi::X32),
-            CfgAbi::V8Plus => Ok(from_rustc::CfgAbi::V8Plus),
-            CfgAbi::Unspecified => Ok(from_rustc::CfgAbi::Unspecified),
-            CfgAbi::Other(_0) => Ok(from_rustc::CfgAbi::Other((_0).as_ref().into())),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            CfgAbi::Abi64 => from_rustc::CfgAbi::Abi64,
+            CfgAbi::AbiV2 => from_rustc::CfgAbi::AbiV2,
+            CfgAbi::AbiV2Hf => from_rustc::CfgAbi::AbiV2Hf,
+            CfgAbi::Eabi => from_rustc::CfgAbi::Eabi,
+            CfgAbi::EabiHf => from_rustc::CfgAbi::EabiHf,
+            CfgAbi::ElfV1 => from_rustc::CfgAbi::ElfV1,
+            CfgAbi::ElfV2 => from_rustc::CfgAbi::ElfV2,
+            CfgAbi::Fortanix => from_rustc::CfgAbi::Fortanix,
+            CfgAbi::Ilp32 => from_rustc::CfgAbi::Ilp32,
+            CfgAbi::Ilp32e => from_rustc::CfgAbi::Ilp32e,
+            CfgAbi::Llvm => from_rustc::CfgAbi::Llvm,
+            CfgAbi::MacAbi => from_rustc::CfgAbi::MacAbi,
+            CfgAbi::Pauthtest => from_rustc::CfgAbi::Pauthtest,
+            CfgAbi::Sim => from_rustc::CfgAbi::Sim,
+            CfgAbi::SoftFloat => from_rustc::CfgAbi::SoftFloat,
+            CfgAbi::Spe => from_rustc::CfgAbi::Spe,
+            CfgAbi::Uwp => from_rustc::CfgAbi::Uwp,
+            CfgAbi::VecDefault => from_rustc::CfgAbi::VecDefault,
+            CfgAbi::X32 => from_rustc::CfgAbi::X32,
+            CfgAbi::V8Plus => from_rustc::CfgAbi::V8Plus,
+            CfgAbi::Unspecified => from_rustc::CfgAbi::Unspecified,
+            CfgAbi::Other(_0) => from_rustc::CfgAbi::Other((_0).as_ref().into()),
+            _ => panic!("`CfgAbi` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
     fn translate_binary_format_from_rustc(
         &mut self,
         value: &BinaryFormat,
-    ) -> Result<from_rustc::BinaryFormat, FromRustcError> {
+    ) -> from_rustc::BinaryFormat {
         match value {
-            BinaryFormat::Coff => Ok(from_rustc::BinaryFormat::Coff),
-            BinaryFormat::Elf => Ok(from_rustc::BinaryFormat::Elf),
-            BinaryFormat::MachO => Ok(from_rustc::BinaryFormat::MachO),
-            BinaryFormat::Wasm => Ok(from_rustc::BinaryFormat::Wasm),
-            BinaryFormat::Xcoff => Ok(from_rustc::BinaryFormat::Xcoff),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            BinaryFormat::Coff => from_rustc::BinaryFormat::Coff,
+            BinaryFormat::Elf => from_rustc::BinaryFormat::Elf,
+            BinaryFormat::MachO => from_rustc::BinaryFormat::MachO,
+            BinaryFormat::Wasm => from_rustc::BinaryFormat::Wasm,
+            BinaryFormat::Xcoff => from_rustc::BinaryFormat::Xcoff,
+            _ => panic!("`BinaryFormat` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
     fn translate_panic_strategy_from_rustc(
         &mut self,
         value: &PanicStrategy,
-    ) -> Result<from_rustc::PanicStrategy, FromRustcError> {
+    ) -> from_rustc::PanicStrategy {
         match value {
-            PanicStrategy::Unwind => Ok(from_rustc::PanicStrategy::Unwind),
-            PanicStrategy::Abort => Ok(from_rustc::PanicStrategy::Abort),
-            PanicStrategy::ImmediateAbort => Ok(from_rustc::PanicStrategy::ImmediateAbort),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            PanicStrategy::Unwind => from_rustc::PanicStrategy::Unwind,
+            PanicStrategy::Abort => from_rustc::PanicStrategy::Abort,
+            PanicStrategy::ImmediateAbort => from_rustc::PanicStrategy::ImmediateAbort,
+            _ => panic!("`PanicStrategy` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_extern_abi_from_rustc(
-        &mut self,
-        value: &ExternAbi,
-    ) -> Result<from_rustc::ExternAbi, FromRustcError> {
+    fn translate_extern_abi_from_rustc(&mut self, value: &ExternAbi) -> from_rustc::ExternAbi {
         match value {
-            ExternAbi::C { unwind } => Ok(from_rustc::ExternAbi::C { unwind: *(unwind) }),
-            ExternAbi::System { unwind } => Ok(from_rustc::ExternAbi::System { unwind: *(unwind) }),
-            ExternAbi::Rust => Ok(from_rustc::ExternAbi::Rust),
-            ExternAbi::RustCall => Ok(from_rustc::ExternAbi::RustCall),
-            ExternAbi::RustCold => Ok(from_rustc::ExternAbi::RustCold),
-            ExternAbi::RustInvalid => Ok(from_rustc::ExternAbi::RustInvalid),
-            ExternAbi::RustPreserveNone => Ok(from_rustc::ExternAbi::RustPreserveNone),
-            ExternAbi::RustTail => Ok(from_rustc::ExternAbi::RustTail),
-            ExternAbi::LlvmIntrinsic => Ok(from_rustc::ExternAbi::LlvmIntrinsic),
-            ExternAbi::Custom => Ok(from_rustc::ExternAbi::Custom),
-            ExternAbi::EfiApi => Ok(from_rustc::ExternAbi::EfiApi),
-            ExternAbi::Swift => Ok(from_rustc::ExternAbi::Swift),
-            ExternAbi::Aapcs { unwind } => Ok(from_rustc::ExternAbi::Aapcs { unwind: *(unwind) }),
-            ExternAbi::CmseNonSecureCall => Ok(from_rustc::ExternAbi::CmseNonSecureCall),
-            ExternAbi::CmseNonSecureEntry => Ok(from_rustc::ExternAbi::CmseNonSecureEntry),
-            ExternAbi::GpuKernel => Ok(from_rustc::ExternAbi::GpuKernel),
-            ExternAbi::PtxKernel => Ok(from_rustc::ExternAbi::PtxKernel),
-            ExternAbi::AvrInterrupt => Ok(from_rustc::ExternAbi::AvrInterrupt),
-            ExternAbi::AvrNonBlockingInterrupt => {
-                Ok(from_rustc::ExternAbi::AvrNonBlockingInterrupt)
-            }
-            ExternAbi::Msp430Interrupt => Ok(from_rustc::ExternAbi::Msp430Interrupt),
-            ExternAbi::RiscvInterruptM => Ok(from_rustc::ExternAbi::RiscvInterruptM),
-            ExternAbi::RiscvInterruptS => Ok(from_rustc::ExternAbi::RiscvInterruptS),
-            ExternAbi::X86Interrupt => Ok(from_rustc::ExternAbi::X86Interrupt),
-            ExternAbi::Cdecl { unwind } => Ok(from_rustc::ExternAbi::Cdecl { unwind: *(unwind) }),
-            ExternAbi::Stdcall { unwind } => {
-                Ok(from_rustc::ExternAbi::Stdcall { unwind: *(unwind) })
-            }
-            ExternAbi::Fastcall { unwind } => {
-                Ok(from_rustc::ExternAbi::Fastcall { unwind: *(unwind) })
-            }
-            ExternAbi::Thiscall { unwind } => {
-                Ok(from_rustc::ExternAbi::Thiscall { unwind: *(unwind) })
-            }
+            ExternAbi::C { unwind } => from_rustc::ExternAbi::C { unwind: *(unwind) },
+            ExternAbi::System { unwind } => from_rustc::ExternAbi::System { unwind: *(unwind) },
+            ExternAbi::Rust => from_rustc::ExternAbi::Rust,
+            ExternAbi::RustCall => from_rustc::ExternAbi::RustCall,
+            ExternAbi::RustCold => from_rustc::ExternAbi::RustCold,
+            ExternAbi::RustInvalid => from_rustc::ExternAbi::RustInvalid,
+            ExternAbi::RustPreserveNone => from_rustc::ExternAbi::RustPreserveNone,
+            ExternAbi::RustTail => from_rustc::ExternAbi::RustTail,
+            ExternAbi::LlvmIntrinsic => from_rustc::ExternAbi::LlvmIntrinsic,
+            ExternAbi::Custom => from_rustc::ExternAbi::Custom,
+            ExternAbi::EfiApi => from_rustc::ExternAbi::EfiApi,
+            ExternAbi::Swift => from_rustc::ExternAbi::Swift,
+            ExternAbi::Aapcs { unwind } => from_rustc::ExternAbi::Aapcs { unwind: *(unwind) },
+            ExternAbi::CmseNonSecureCall => from_rustc::ExternAbi::CmseNonSecureCall,
+            ExternAbi::CmseNonSecureEntry => from_rustc::ExternAbi::CmseNonSecureEntry,
+            ExternAbi::GpuKernel => from_rustc::ExternAbi::GpuKernel,
+            ExternAbi::PtxKernel => from_rustc::ExternAbi::PtxKernel,
+            ExternAbi::AvrInterrupt => from_rustc::ExternAbi::AvrInterrupt,
+            ExternAbi::AvrNonBlockingInterrupt => from_rustc::ExternAbi::AvrNonBlockingInterrupt,
+            ExternAbi::Msp430Interrupt => from_rustc::ExternAbi::Msp430Interrupt,
+            ExternAbi::RiscvInterruptM => from_rustc::ExternAbi::RiscvInterruptM,
+            ExternAbi::RiscvInterruptS => from_rustc::ExternAbi::RiscvInterruptS,
+            ExternAbi::X86Interrupt => from_rustc::ExternAbi::X86Interrupt,
+            ExternAbi::Cdecl { unwind } => from_rustc::ExternAbi::Cdecl { unwind: *(unwind) },
+            ExternAbi::Stdcall { unwind } => from_rustc::ExternAbi::Stdcall { unwind: *(unwind) },
+            ExternAbi::Fastcall { unwind } => from_rustc::ExternAbi::Fastcall { unwind: *(unwind) },
+            ExternAbi::Thiscall { unwind } => from_rustc::ExternAbi::Thiscall { unwind: *(unwind) },
             ExternAbi::Vectorcall { unwind } => {
-                Ok(from_rustc::ExternAbi::Vectorcall { unwind: *(unwind) })
+                from_rustc::ExternAbi::Vectorcall { unwind: *(unwind) }
             }
-            ExternAbi::SysV64 { unwind } => Ok(from_rustc::ExternAbi::SysV64 { unwind: *(unwind) }),
-            ExternAbi::Win64 { unwind } => Ok(from_rustc::ExternAbi::Win64 { unwind: *(unwind) }),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            ExternAbi::SysV64 { unwind } => from_rustc::ExternAbi::SysV64 { unwind: *(unwind) },
+            ExternAbi::Win64 { unwind } => from_rustc::ExternAbi::Win64 { unwind: *(unwind) },
+            _ => panic!("`ExternAbi` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
-    fn translate_deprecation_from_rustc(
-        &mut self,
-        value: &Deprecation,
-    ) -> Result<from_rustc::Deprecation, FromRustcError> {
-        Ok(from_rustc::Deprecation {
-            since: self.translate_deprecated_since_from_rustc(&value.since)?,
+    fn translate_deprecation_from_rustc(&mut self, value: &Deprecation) -> from_rustc::Deprecation {
+        from_rustc::Deprecation {
+            since: self.translate_deprecated_since_from_rustc(&value.since),
             note: (&value.note)
                 .as_ref()
-                .map(|value| Ok(self.translate_ident_from_rustc(value)?))
-                .transpose()?,
+                .map(|value| self.translate_ident_from_rustc(value)),
             suggestion: (&value.suggestion)
                 .as_ref()
-                .map(|value| Ok((value).to_string().into()))
-                .transpose()?,
-        })
-    }
-
-    fn translate_inline_attr_from_rustc(
-        &mut self,
-        value: &InlineAttr,
-    ) -> Result<from_rustc::InlineAttr, FromRustcError> {
-        match value {
-            InlineAttr::None => Ok(from_rustc::InlineAttr::None),
-            InlineAttr::Hint => Ok(from_rustc::InlineAttr::Hint),
-            InlineAttr::Always => Ok(from_rustc::InlineAttr::Always),
-            InlineAttr::Never => Ok(from_rustc::InlineAttr::Never),
-            InlineAttr::Force { attr_span, reason } => Ok(from_rustc::InlineAttr::Force {
-                attr_span: self.translate_span(attr_span),
-                reason: (reason)
-                    .as_ref()
-                    .map(|value| Ok((value).to_string().into()))
-                    .transpose()?,
-            }),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+                .map(|value| (value).to_string().into()),
         }
     }
 
-    fn translate_linkage_from_rustc(
-        &mut self,
-        value: &Linkage,
-    ) -> Result<from_rustc::Linkage, FromRustcError> {
+    fn translate_inline_attr_from_rustc(&mut self, value: &InlineAttr) -> from_rustc::InlineAttr {
         match value {
-            Linkage::AvailableExternally => Ok(from_rustc::Linkage::AvailableExternally),
-            Linkage::ExternalWeak => Ok(from_rustc::Linkage::ExternalWeak),
-            Linkage::External => Ok(from_rustc::Linkage::External),
-            Linkage::Internal => Ok(from_rustc::Linkage::Internal),
-            Linkage::LinkOnceAny => Ok(from_rustc::Linkage::LinkOnceAny),
-            Linkage::LinkOnceODR => Ok(from_rustc::Linkage::LinkOnceODR),
-            Linkage::WeakAny => Ok(from_rustc::Linkage::WeakAny),
-            Linkage::WeakODR => Ok(from_rustc::Linkage::WeakODR),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            InlineAttr::None => from_rustc::InlineAttr::None,
+            InlineAttr::Hint => from_rustc::InlineAttr::Hint,
+            InlineAttr::Always => from_rustc::InlineAttr::Always,
+            InlineAttr::Never => from_rustc::InlineAttr::Never,
+            InlineAttr::Force { attr_span, reason } => from_rustc::InlineAttr::Force {
+                attr_span: self.translate_span(attr_span),
+                reason: (reason).as_ref().map(|value| (value).to_string().into()),
+            },
+            _ => panic!("`InlineAttr` has new variants, rerun `cargo run --bin generate-asts`"),
+        }
+    }
+
+    fn translate_linkage_from_rustc(&mut self, value: &Linkage) -> from_rustc::Linkage {
+        match value {
+            Linkage::AvailableExternally => from_rustc::Linkage::AvailableExternally,
+            Linkage::ExternalWeak => from_rustc::Linkage::ExternalWeak,
+            Linkage::External => from_rustc::Linkage::External,
+            Linkage::Internal => from_rustc::Linkage::Internal,
+            Linkage::LinkOnceAny => from_rustc::Linkage::LinkOnceAny,
+            Linkage::LinkOnceODR => from_rustc::Linkage::LinkOnceODR,
+            Linkage::WeakAny => from_rustc::Linkage::WeakAny,
+            Linkage::WeakODR => from_rustc::Linkage::WeakODR,
+            _ => panic!("`Linkage` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
     fn translate_optimize_attr_from_rustc(
         &mut self,
         value: &OptimizeAttr,
-    ) -> Result<from_rustc::OptimizeAttr, FromRustcError> {
+    ) -> from_rustc::OptimizeAttr {
         match value {
-            OptimizeAttr::Default => Ok(from_rustc::OptimizeAttr::Default),
-            OptimizeAttr::DoNotOptimize => Ok(from_rustc::OptimizeAttr::DoNotOptimize),
-            OptimizeAttr::Speed => Ok(from_rustc::OptimizeAttr::Speed),
-            OptimizeAttr::Size => Ok(from_rustc::OptimizeAttr::Size),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            OptimizeAttr::Default => from_rustc::OptimizeAttr::Default,
+            OptimizeAttr::DoNotOptimize => from_rustc::OptimizeAttr::DoNotOptimize,
+            OptimizeAttr::Speed => from_rustc::OptimizeAttr::Speed,
+            OptimizeAttr::Size => from_rustc::OptimizeAttr::Size,
+            _ => panic!("`OptimizeAttr` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 
     fn translate_deprecated_since_from_rustc(
         &mut self,
         value: &DeprecatedSince,
-    ) -> Result<from_rustc::DeprecatedSince, FromRustcError> {
+    ) -> from_rustc::DeprecatedSince {
         match value {
-            DeprecatedSince::RustcVersion(_0) => Ok(from_rustc::DeprecatedSince::RustcVersion(
-                self.translate_rustc_version_from_rustc(_0)?,
-            )),
-            DeprecatedSince::Future => Ok(from_rustc::DeprecatedSince::Future),
-            DeprecatedSince::NonStandard(_0) => Ok(from_rustc::DeprecatedSince::NonStandard(
-                (_0).to_string().into(),
-            )),
-            DeprecatedSince::Unspecified => Ok(from_rustc::DeprecatedSince::Unspecified),
-            DeprecatedSince::Err => Ok(from_rustc::DeprecatedSince::Err),
-            // If the below is reached, the code is not up-to-date with the rustc version
-            _ => Err(FromRustcError),
+            DeprecatedSince::RustcVersion(_0) => from_rustc::DeprecatedSince::RustcVersion(
+                self.translate_rustc_version_from_rustc(_0),
+            ),
+            DeprecatedSince::Future => from_rustc::DeprecatedSince::Future,
+            DeprecatedSince::NonStandard(_0) => {
+                from_rustc::DeprecatedSince::NonStandard((_0).to_string().into())
+            }
+            DeprecatedSince::Unspecified => from_rustc::DeprecatedSince::Unspecified,
+            DeprecatedSince::Err => from_rustc::DeprecatedSince::Err,
+            _ => {
+                panic!("`DeprecatedSince` has new variants, rerun `cargo run --bin generate-asts`")
+            }
         }
     }
 
-    fn translate_ident_from_rustc(
-        &mut self,
-        value: &Ident,
-    ) -> Result<from_rustc::Ident, FromRustcError> {
-        Ok(from_rustc::Ident {
+    fn translate_ident_from_rustc(&mut self, value: &Ident) -> from_rustc::Ident {
+        from_rustc::Ident {
             name: (&value.name).to_string().into(),
             span: self.translate_span(&value.span),
-        })
+        }
     }
 
     fn translate_rustc_version_from_rustc(
         &mut self,
         value: &RustcVersion,
-    ) -> Result<from_rustc::RustcVersion, FromRustcError> {
-        Ok(from_rustc::RustcVersion {
+    ) -> from_rustc::RustcVersion {
+        from_rustc::RustcVersion {
             major: *(&value.major),
             minor: *(&value.minor),
             patch: *(&value.patch),
-        })
+        }
     }
 }

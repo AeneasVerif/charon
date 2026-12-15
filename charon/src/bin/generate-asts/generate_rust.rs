@@ -139,8 +139,8 @@ impl RustcDatatypes {
                 fmt_translation: |generator, f, generics, value| {
                     let ty = generics.types.iter().next().unwrap();
                     write!(f, "({value}).as_ref().map(|value| ")?;
-                    generator.fmt_result_translation_expr(f, ty, "value")?;
-                    write!(f, ").transpose()?")
+                    generator.fmt_translation_expr(f, ty, "value")?;
+                    write!(f, ")")
                 },
             },
         );
@@ -154,8 +154,8 @@ impl RustcDatatypes {
                 fmt_translation: |generator, f, generics, value| {
                     let ty = generics.types.iter().next().unwrap();
                     write!(f, "({value}).iter().map(|value| ")?;
-                    generator.fmt_result_translation_expr(f, ty, "value")?;
-                    write!(f, ").collect::<Result<Vec<_>, FromRustcError>>()?")
+                    generator.fmt_translation_expr(f, ty, "value")?;
+                    write!(f, ").collect::<Vec<_>>()")
                 },
             },
         );
