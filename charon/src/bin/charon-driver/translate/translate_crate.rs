@@ -756,26 +756,14 @@ impl<'tcx> TranslateCtx<'tcx> {
 
         let target = &self.tcx.sess.target;
         let info = TargetInfo {
-            arch: self
-                .translate_rustc_arch(&target.arch)
-                .expect("all rustc Arch variants should be translated"),
+            arch: self.translate_rustc_arch(&target.arch),
             vendor: target.vendor_symbol().to_string(),
-            os: self
-                .translate_rustc_os(&target.os)
-                .expect("all rustc Os variants should be translated"),
-            env: self
-                .translate_rustc_env(&target.env)
-                .expect("all rustc Env variants should be translated"),
-            cfg_abi: self
-                .translate_rustc_cfg_abi(&target.cfg_abi)
-                .expect("all rustc CfgAbi variants should be translated"),
+            os: self.translate_rustc_os(&target.os),
+            env: self.translate_rustc_env(&target.env),
+            cfg_abi: self.translate_rustc_cfg_abi(&target.cfg_abi),
             families: target.families.iter().map(|f| f.to_string()).collect(),
-            binary_format: self
-                .translate_rustc_binary_format(&target.binary_format)
-                .expect("all rustc BinaryFormat variants should be translated"),
-            panic_strategy: self
-                .translate_rustc_panic_strategy(&self.tcx.sess.panic_strategy())
-                .expect("all rustc PanicStrategy variants should be translated"),
+            binary_format: self.translate_rustc_binary_format(&target.binary_format),
+            panic_strategy: self.translate_rustc_panic_strategy(&self.tcx.sess.panic_strategy()),
             target_pointer_size: target_data.pointer_size().bytes(),
             allocation_size_bound: target_data.obj_size_bound(),
             is_little_endian: matches!(target_data.endian, rustc_abi::Endian::Little),

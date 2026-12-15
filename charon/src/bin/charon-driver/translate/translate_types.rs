@@ -433,10 +433,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let output = self.translate_ty(span, &sig.output)?;
         Ok(FunSig {
             is_unsafe: sig.safety == front::Safety::Unsafe,
-            abi: self
-                .t_ctx
-                .translate_rustc_extern_abi(&sig.abi)
-                .expect("all rustc ExternAbi variants should be translated"),
+            abi: self.t_ctx.translate_rustc_extern_abi(&sig.abi),
             is_variadic: sig.c_variadic,
             inputs,
             output,
