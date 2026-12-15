@@ -229,6 +229,14 @@ impl TraitRef {
         })))
     }
 
+    /// The proof this one was projected from through `ParentClause`s.
+    pub fn strip_parent_clauses(&self) -> &TraitRef {
+        match &self.kind {
+            TraitRefKind::ParentClause(parent, ..) => parent.strip_parent_clauses(),
+            _ => self,
+        }
+    }
+
     pub fn vtable_ref<'a>(&'a self, krate: &'a TranslatedCrate) -> Option<&'a GlobalDeclRef> {
         match &self.kind {
             TraitRefKind::TraitImpl(impl_ref) => krate

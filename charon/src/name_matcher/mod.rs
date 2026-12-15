@@ -22,7 +22,8 @@ pub enum PatElem {
         /// For pretty-printing only: whether this is the name of a trait.
         is_trait: bool,
     },
-    /// An inherent or trait implementation block. For traits, the implemented type is the first
+    /// An inherent or trait implementation block. For inherent impls, the pattern matches the
+    /// implemented type. For traits, it matches the trait and the implemented type is the first
     /// element of the pattern generics.
     Impl(Box<Pattern>),
     /// A `*` or `_`.
@@ -35,6 +36,8 @@ pub enum PatTy {
     Pat(Pattern),
     /// `&T`, `&mut T`
     Ref(RefKind, Box<Self>),
+    /// `(A, B, ..)`
+    Tuple(Vec<Self>),
 }
 
 impl Pattern {
@@ -276,9 +279,8 @@ impl PatElem {
                     && pat_ident == builtin.ident()
                     && PatTy::matches_generics(ctx, generics, args)
             }
-            (PatElem::Impl(_pat), PathElem::Impl(ImplElem::Ty(..))) => {
-                // TODO
-                false
+            (PatElem::Impl(pat), PathElem::Impl(ImplElem::Ty(impl_ty))) => {
+                pat.matches_ty(ctx, &impl_ty.skip_binder)
             }
             (PatElem::Impl(pat), PathElem::Impl(ImplElem::Trait { impl_trait, .. })) => {
                 let impl_trait = &impl_trait.skip_binder;
@@ -328,6 +330,14 @@ impl PatTy {
             (PatTy::Ref(pat_mtbl, p_ty), TyKind::Ref(_, ty, ty_mtbl)) => {
                 pat_mtbl == ty_mtbl && p_ty.matches_ty(ctx, ty)
             }
+            (PatTy::Tuple(pats), TyKind::Adt(tref)) if tref.is_tuple() => {
+                let fields = ty.as_tuple_fields(ctx);
+                pats.len() == fields.len()
+                    && pats
+                        .iter()
+                        .zip(&fields)
+                        .all(|(pat, ty)| pat.matches_ty(ctx, ty))
+            }
             _ => false,
         }
     }
@@ -335,7 +345,7 @@ impl PatTy {
     pub fn matches_const(&self, ctx: &TranslatedCrate, c: &ConstantExpr) -> bool {
         match self {
             PatTy::Pat(p) => p.matches_const(ctx, c),
-            PatTy::Ref(..) => false,
+            PatTy::Ref(..) | PatTy::Tuple(..) => false,
         }
     }
 }

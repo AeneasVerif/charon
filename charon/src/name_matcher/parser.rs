@@ -3,11 +3,11 @@ use std::{fmt, str::FromStr};
 use itertools::Itertools;
 use nom::{
     Finish, Parser,
-    bytes::complete::{tag, take_while},
+    bytes::complete::{tag, take_while1},
     character::complete::{multispace0, multispace1},
     combinator::{all_consuming, cut, map_res, opt, success},
     error::{Error, ParseError},
-    multi::separated_list0,
+    multi::{separated_list0, separated_list1},
     sequence::{delimited, preceded, terminated},
 };
 
@@ -69,7 +69,7 @@ fn parse_pattern_complete(i: &str) -> Result<Pattern, Error<String>> {
 }
 
 fn parse_pattern(i: &str) -> ParseResult<'_, Pattern> {
-    separated_list0(tag("::").followed_by(multispace0), parse_pat_elem)
+    separated_list1(tag("::").followed_by(multispace0), parse_pat_elem)
         .map(|elems| Pattern { elems })
         .parse(i)
 }
@@ -95,7 +95,7 @@ fn parse_pat_elem(i: &str) -> ParseResult<'_, PatElem> {
 }
 
 fn parse_simple_elem(i: &str) -> ParseResult<'_, PatElem> {
-    let ident = take_while(|c: char| c.is_alphanumeric() || c == '_');
+    let ident = take_while1(|c: char| c.is_alphanumeric() || c == '_');
     let (i, ident) = ident.followed_by(multispace0).parse(i)?;
     if ident == "_" {
         success(PatElem::Glob).parse(i)
@@ -192,10 +192,19 @@ fn parse_pat_ty(i: &str) -> ParseResult<'_, PatTy> {
             RefKind::Shared
         }
     });
+    let tuple = delimited(
+        tag("(").followed_by(multispace0),
+        separated_list0(
+            tag(",").followed_by(multispace0),
+            parse_pat_ty.followed_by(multispace0),
+        ),
+        tag(")"),
+    );
     tag("&")
         .followed_by(multispace0)
         .precedes(mutability.and(parse_pat_ty))
         .map(|(mtbl, ty)| PatTy::Ref(mtbl, ty.into()))
+        .or(tuple.map(PatTy::Tuple))
         .or(parse_pattern.map(PatTy::Pat))
         .parse(i)
 }
@@ -206,6 +215,7 @@ impl fmt::Display for PatTy {
             PatTy::Pat(p) => write!(f, "{p}"),
             PatTy::Ref(RefKind::Shared, ty) => write!(f, "&{ty}"),
             PatTy::Ref(RefKind::Mut, ty) => write!(f, "&mut {ty}"),
+            PatTy::Tuple(tys) => write!(f, "({})", tys.iter().format(", ")),
         }
     }
 }
@@ -225,13 +235,19 @@ fn test_roundtrip() {
         "foo::{impl PartialEq<_> for Type<_, _>}",
         "foo::{impl PartialEq<usize> for Box<u8>}",
         "foo::{impl foo::Trait<core::option::Option<_>> for alloc::boxed::Box<_>}::method",
+        "foo::{impl Clone for ()}",
+        "foo::{impl Clone for (usize)}",
+        "foo::{impl PartialEq<(_, &u8)> for (usize, _)}",
+        "foo::{impl foo::Type<_>}::method",
     ];
+    #[rustfmt::skip]
     let other_test_strings = [
         ("blah::*", "blah::_"),
         ("crate  ::  foo  ::bar ", "crate::foo::bar"),
         ("a::b::Type < _  ,  _ >", "a::b::Type<_, _>"),
         ("{ impl  Clone  for  usize }", "{impl Clone for usize}"),
         ("{Clone for usize}", "{impl Clone for usize}"),
+        ("{impl Clone for ( usize , _ )}", "{impl Clone for (usize, _)}"),
     ];
     let failures = [
         "{implClone for usize}",
@@ -239,6 +255,8 @@ fn test_roundtrip() {
         "foo::{impl  for alloc::boxed::Box<_>}::method",
         "foo::{impl foo::_ for alloc::boxed::Box<_>}::method",
         "foo::{impl &Clone for usize}",
+        "foo::{impl Clone for (usize}",
+        "foo::{impl Clone for (usize,)}",
     ];
 
     let test_strings = idempotent_test_strings

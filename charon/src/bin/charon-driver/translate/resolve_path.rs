@@ -7,6 +7,7 @@ use anyhow::bail;
 use charon_lib::name_matcher::NamePattern;
 use itertools::Itertools;
 
+use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CrateNum, DefId, LOCAL_CRATE};
 use rustc_middle::ty::{
     self, FloatTy, IntTy, Mutability, TyCtxt, UintTy, fast_reject::SimplifiedType,
@@ -143,7 +144,16 @@ pub fn def_path_def_ids<'a, 'tcx>(
                         PatElem::Ident {
                             is_trait: false, ..
                         },
-                    ] => bail!("`--start-from` does not support inherent impls"),
+                    ] => {
+                        items = def_path_def_ids(s, impl_pat, strict)?
+                            .into_iter()
+                            .flat_map(|def_id| match tcx.def_kind(def_id) {
+                                DefKind::Trait => tcx.all_impls(def_id).collect_vec(),
+                                DefKind::Impl { .. } => vec![def_id],
+                                _ => tcx.inherent_impls(def_id).to_vec(),
+                            })
+                            .collect();
+                    }
                     _ => bail!("`--start-from` does not support this impl pattern"),
                 },
             }

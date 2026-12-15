@@ -77,10 +77,10 @@ Patterns use a name-matcher syntax (`charon/src/name_matcher/`). Examples:
 - `core::convert::{impl core::convert::Into<_> for _}` — a specific trait impl
 - `_` or `*` — glob, matches any single path segment
 - `{impl core::convert::Into<_> for _}` works without the core::convert prefix, in this case we do a global search for impls.
+- `crate::module::{impl crate::module::Type<_>}::method` — a method of an inherent impl, matched by the implemented type
+- `{impl core::clone::Clone for ()}` — tuple types are written `()`, `(A)`, `(A, B)`, etc.
 
 Patterns are **prefix matches**: `crate::foo` matches `crate::foo`, `crate::foo::bar`, `crate::foo::bar::baz`, etc.[^4]
-
-Currently matching on inherent impl blocks isn't supported, writing `crate::module::_::method` is the standard workaround.
 
 ### Precedence
 

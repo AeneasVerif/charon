@@ -201,6 +201,11 @@ where
 // Full name: test_crate::{Generic<T>[TraitClause0]}::new
 #[pattern::pass("test_crate::_::new")]
 #[pattern::pass("_::_::new")]
+#[pattern::pass("test_crate::{impl test_crate::Generic<_>}::new")]
+#[pattern::pass("{impl test_crate::Generic<_>}::new")]
+#[pattern::pass("{impl test_crate::Generic}::new")]
+#[pattern::fail("{impl test_crate::Generic<usize>}::new")]
+#[pattern::fail("{impl test_crate::Trait<_> for test_crate::Generic<_>}::new")]
 fn new<T>(value: T) -> Generic<T>[TraitClause0]
 where
     TraitClause0: (T: Sized),
