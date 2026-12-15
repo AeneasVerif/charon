@@ -56,6 +56,12 @@ type rustc_arch =
           (e.g. architecture or OS) that rustc currently doesn't know about.
           This variant exists as an escape hatch for such cases. *)
 
+(** ABIs defined for 32-bit Arm *)
+and rustc_arm_call =
+  | RustcArmCallAapcs
+  | RustcArmCallCCmseNonSecureCall
+  | RustcArmCallCCmseNonSecureEntry
+
 and assoc_item_names = {
   types : trait_item_name list;
   methods : trait_item_name list;
@@ -132,6 +138,38 @@ and body =
           charon. *)
   | ErrorBody of error
       (** We encountered an error while translating this body. *)
+
+(** Calling convention to determine codegen
+
+    CanonAbi erases certain distinctions ExternAbi preserves, but remains
+    target-dependent. There are still both target-specific variants and aliasing
+    variants, though much fewer. The reason for this step is the frontend may
+    wish to show an ExternAbi but implement that ABI using a different ABI than
+    the string per se, or describe irrelevant differences, e.g.
+    - extern "system"
+    - extern "cdecl"
+    - extern "C-unwind" In that sense, this erases mere syntactic distinctions
+      to create a canonical *directive*, rather than picking the "actual" ABI.
+*)
+and rustc_canon_abi =
+  | RustcCanonAbiC
+  | RustcCanonAbiRust
+  | RustcCanonAbiRustCold
+  | RustcCanonAbiRustPreserveNone
+  | RustcCanonAbiRustTail
+  | RustcCanonAbiCustom
+      (** An ABI that rustc does not know how to call or define. *)
+  | RustcCanonAbiSwift
+      (** Swift calling convention, exposed via LLVM's [swiftcc]. Cross-platform
+          and not tied to a specific target architecture. *)
+  | RustcCanonAbiArm of rustc_arm_call
+      (** ABIs relevant to 32-bit Arm targets *)
+  | RustcCanonAbiGpuKernel
+      (** ABI relevant to GPUs: the entry point for a GPU kernel *)
+  | RustcCanonAbiInterrupt of rustc_interrupt_kind
+      (** ABIs relevant to bare-metal interrupt targets *)
+  | RustcCanonAbiX86 of rustc_x_86_call
+      (** ABIs relevant to Windows or x86 targets *)
 
 (** An enum representing possible values for [cfg(target_abi)]. This field is
     not forwarded to LLVM so it does not by itself affect codegen. See the
@@ -227,6 +265,20 @@ and fun_decl = {
 and 'a0 g_declaration_group =
   | NonRecGroup of 'a0  (** A non-recursive declaration *)
   | RecGroup of 'a0 list  (** A (group of mutually) recursive declaration(s) *)
+
+(** Callee codegen for interrupts
+
+    This is named differently from the "Call" enums because it is different:
+    these "ABI" differences are not relevant to callers, since there is "no
+    caller". These only affect callee codegen. making their categorization as
+    distinct ABIs a bit peculiar. *)
+and rustc_interrupt_kind =
+  | RustcInterruptKindAvr
+  | RustcInterruptKindAvrNonBlocking
+  | RustcInterruptKindMsp430
+  | RustcInterruptKindRiscvMachine
+  | RustcInterruptKindRiscvSupervisor
+  | RustcInterruptKindX86
 
 (** The function that the linker binds an extern function's symbol to. *)
 and linked_extern =
@@ -379,6 +431,9 @@ and target_info = {
       (** The minimum size of a [[repr(C)]] enum. *)
   primitive_alignments : (scalar_type * int) list;
       (** Alignments for primitive types. *)
+  canon_abis : (rustc_extern_abi * rustc_canon_abi) list;
+      (** The calling convention that rustc uses on this target for each ABI.
+          The ABIs that are not valid for this target are not in the map. *)
 }
 
 (** The complete data of a Rust crate.
@@ -455,4 +510,16 @@ and translated_crate = {
 
           [Some] after translation unless [--no-reorder-decls] is passed. *)
 }
+
+(** ABIs defined for x86-{32,64}
+
+    One of SysV64 or Win64 may alias the C ABI, and arguably Win64 is cross-platform now?
+ *)
+and rustc_x_86_call =
+  | RustcX86CallFastcall  (** "fastcall" has both GNU and Windows variants *)
+  | RustcX86CallStdcall  (** "stdcall" has both GNU and Windows variants *)
+  | RustcX86CallSysV64
+  | RustcX86CallThiscall
+  | RustcX86CallVectorcall
+  | RustcX86CallWin64
 [@@deriving show]

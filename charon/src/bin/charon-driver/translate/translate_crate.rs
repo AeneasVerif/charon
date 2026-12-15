@@ -769,6 +769,18 @@ impl<'tcx> TranslateCtx<'tcx> {
             is_little_endian: matches!(target_data.endian, rustc_abi::Endian::Little),
             c_enum_smallest_repr_ty,
             primitive_alignments,
+            canon_abis: rustc_abi::ExternAbi::ALL_VARIANTS
+                .iter()
+                .filter_map(|abi| {
+                    let canon_abi = rustc_target::spec::AbiMap::from_target(target)
+                        .canonize_abi(*abi, false)
+                        .into_option()?;
+                    Some((
+                        self.translate_rustc_extern_abi(abi),
+                        self.translate_rustc_canon_abi(&canon_abi),
+                    ))
+                })
+                .collect(),
         };
         self.translated.target_information.insert(triple, info);
     }

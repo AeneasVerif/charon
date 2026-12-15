@@ -546,6 +546,11 @@ pub struct TargetInfo {
     /// Alignments for primitive types.
     #[serde(with = "SeqHashMapToArray::<ScalarTy, ByteCount>")]
     pub primitive_alignments: SeqHashMap<ScalarTy, ByteCount>,
+    /// The calling convention that rustc uses on this target for each ABI. The ABIs that are not
+    /// valid for this target are not in the map.
+    #[serde_state(stateless)]
+    #[serde(with = "SeqHashMapToArray::<from_rustc::ExternAbi, from_rustc::CanonAbi>")]
+    pub canon_abis: SeqHashMap<from_rustc::ExternAbi, from_rustc::CanonAbi>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

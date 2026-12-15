@@ -1921,6 +1921,16 @@ and rustc_arch_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          Ok (RustcArchOther _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
+and rustc_arm_call_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (rustc_arm_call, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok RustcArmCallAapcs
+     | 1 -> Ok RustcArmCallCCmseNonSecureCall
+     | 2 -> Ok RustcArmCallCCmseNonSecureEntry
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
 and assoc_item_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (assoc_item_id, string) result =
   combine_error_msgs st __FUNCTION__
@@ -2145,6 +2155,30 @@ and builtin_path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 10 -> Ok PeVTableMethod
      | 11 -> Ok PeVTableDropShim
      | 12 -> Ok PeIntrinsicFallback
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and rustc_canon_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (rustc_canon_abi, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok RustcCanonAbiC
+     | 1 -> Ok RustcCanonAbiRust
+     | 2 -> Ok RustcCanonAbiRustCold
+     | 3 -> Ok RustcCanonAbiRustPreserveNone
+     | 4 -> Ok RustcCanonAbiRustTail
+     | 5 -> Ok RustcCanonAbiCustom
+     | 6 -> Ok RustcCanonAbiSwift
+     | 7 ->
+         let* _0 = rustc_arm_call_of_postcard ctx st in
+         Ok (RustcCanonAbiArm _0)
+     | 8 -> Ok RustcCanonAbiGpuKernel
+     | 9 ->
+         let* _0 = rustc_interrupt_kind_of_postcard ctx st in
+         Ok (RustcCanonAbiInterrupt _0)
+     | 10 ->
+         let* _0 = rustc_x_86_call_of_postcard ctx st in
+         Ok (RustcCanonAbiX86 _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and rustc_cfg_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2636,6 +2670,19 @@ and integer_range_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (let* range_start = integer_value_of_postcard ctx st in
      let* range_end = integer_value_of_postcard ctx st in
      Ok ({ range_start; range_end } : integer_range))
+
+and rustc_interrupt_kind_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (rustc_interrupt_kind, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok RustcInterruptKindAvr
+     | 1 -> Ok RustcInterruptKindAvrNonBlocking
+     | 2 -> Ok RustcInterruptKindMsp430
+     | 3 -> Ok RustcInterruptKindRiscvMachine
+     | 4 -> Ok RustcInterruptKindRiscvSupervisor
+     | 5 -> Ok RustcInterruptKindX86
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and item_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (item_id, string) result =
@@ -3365,6 +3412,12 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          (key_value_pair_of_postcard scalar_type_of_postcard u64_of_postcard)
          ctx st
      in
+     let* canon_abis =
+       list_of_postcard
+         (key_value_pair_of_postcard rustc_extern_abi_of_postcard
+            rustc_canon_abi_of_postcard)
+         ctx st
+     in
      Ok
        ({
           arch;
@@ -3380,6 +3433,7 @@ and target_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           is_little_endian;
           c_enum_smallest_repr_ty;
           primitive_alignments;
+          canon_abis;
         }
          : target_info))
 
@@ -3753,6 +3807,19 @@ and variant_layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      Ok ({ field_offsets; inhabited; tagger } : variant_layout))
+
+and rustc_x_86_call_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (rustc_x_86_call, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok RustcX86CallFastcall
+     | 1 -> Ok RustcX86CallStdcall
+     | 2 -> Ok RustcX86CallSysV64
+     | 3 -> Ok RustcX86CallThiscall
+     | 4 -> Ok RustcX86CallVectorcall
+     | 5 -> Ok RustcX86CallWin64
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 (* Names are hash-consed one path element at a time; we turn them back into lists. *)
 and name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

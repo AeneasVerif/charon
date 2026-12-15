@@ -572,6 +572,7 @@ mod tests {
                 is_little_endian: true,
                 c_enum_smallest_repr_ty: IntTy::I32,
                 primitive_alignments: SeqHashMap::default(),
+                canon_abis: SeqHashMap::default(),
             },
         );
         (krate, target)
@@ -862,6 +863,7 @@ mod tests {
                     is_little_endian: true,
                     c_enum_smallest_repr_ty: IntTy::I32,
                     primitive_alignments,
+                    canon_abis: SeqHashMap::default(),
                 },
             );
         }

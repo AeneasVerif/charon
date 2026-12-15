@@ -66,6 +66,10 @@ impl<'tcx> TranslateCtx<'tcx> {
         self.translate_extern_abi_from_rustc(value)
     }
 
+    pub(crate) fn translate_rustc_canon_abi(&mut self, value: &CanonAbi) -> from_rustc::CanonAbi {
+        self.translate_canon_abi_from_rustc(value)
+    }
+
     fn translate_attribute_kind_from_rustc(
         &mut self,
         value: &AttributeKind,
@@ -654,6 +658,25 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
     }
 
+    fn translate_canon_abi_from_rustc(&mut self, value: &CanonAbi) -> from_rustc::CanonAbi {
+        match value {
+            CanonAbi::C => from_rustc::CanonAbi::C,
+            CanonAbi::Rust => from_rustc::CanonAbi::Rust,
+            CanonAbi::RustCold => from_rustc::CanonAbi::RustCold,
+            CanonAbi::RustPreserveNone => from_rustc::CanonAbi::RustPreserveNone,
+            CanonAbi::RustTail => from_rustc::CanonAbi::RustTail,
+            CanonAbi::Custom => from_rustc::CanonAbi::Custom,
+            CanonAbi::Swift => from_rustc::CanonAbi::Swift,
+            CanonAbi::Arm(_0) => from_rustc::CanonAbi::Arm(self.translate_arm_call_from_rustc(_0)),
+            CanonAbi::GpuKernel => from_rustc::CanonAbi::GpuKernel,
+            CanonAbi::Interrupt(_0) => {
+                from_rustc::CanonAbi::Interrupt(self.translate_interrupt_kind_from_rustc(_0))
+            }
+            CanonAbi::X86(_0) => from_rustc::CanonAbi::X86(self.translate_x_86_call_from_rustc(_0)),
+            _ => panic!("`CanonAbi` has new variants, rerun `cargo run --bin generate-asts`"),
+        }
+    }
+
     fn translate_deprecation_from_rustc(&mut self, value: &Deprecation) -> from_rustc::Deprecation {
         from_rustc::Deprecation {
             since: self.translate_deprecated_since_from_rustc(&value.since),
@@ -704,6 +727,42 @@ impl<'tcx> TranslateCtx<'tcx> {
             OptimizeAttr::Speed => from_rustc::OptimizeAttr::Speed,
             OptimizeAttr::Size => from_rustc::OptimizeAttr::Size,
             _ => panic!("`OptimizeAttr` has new variants, rerun `cargo run --bin generate-asts`"),
+        }
+    }
+
+    fn translate_arm_call_from_rustc(&mut self, value: &ArmCall) -> from_rustc::ArmCall {
+        match value {
+            ArmCall::Aapcs => from_rustc::ArmCall::Aapcs,
+            ArmCall::CCmseNonSecureCall => from_rustc::ArmCall::CCmseNonSecureCall,
+            ArmCall::CCmseNonSecureEntry => from_rustc::ArmCall::CCmseNonSecureEntry,
+            _ => panic!("`ArmCall` has new variants, rerun `cargo run --bin generate-asts`"),
+        }
+    }
+
+    fn translate_interrupt_kind_from_rustc(
+        &mut self,
+        value: &InterruptKind,
+    ) -> from_rustc::InterruptKind {
+        match value {
+            InterruptKind::Avr => from_rustc::InterruptKind::Avr,
+            InterruptKind::AvrNonBlocking => from_rustc::InterruptKind::AvrNonBlocking,
+            InterruptKind::Msp430 => from_rustc::InterruptKind::Msp430,
+            InterruptKind::RiscvMachine => from_rustc::InterruptKind::RiscvMachine,
+            InterruptKind::RiscvSupervisor => from_rustc::InterruptKind::RiscvSupervisor,
+            InterruptKind::X86 => from_rustc::InterruptKind::X86,
+            _ => panic!("`InterruptKind` has new variants, rerun `cargo run --bin generate-asts`"),
+        }
+    }
+
+    fn translate_x_86_call_from_rustc(&mut self, value: &X86Call) -> from_rustc::X86Call {
+        match value {
+            X86Call::Fastcall => from_rustc::X86Call::Fastcall,
+            X86Call::Stdcall => from_rustc::X86Call::Stdcall,
+            X86Call::SysV64 => from_rustc::X86Call::SysV64,
+            X86Call::Thiscall => from_rustc::X86Call::Thiscall,
+            X86Call::Vectorcall => from_rustc::X86Call::Vectorcall,
+            X86Call::Win64 => from_rustc::X86Call::Win64,
+            _ => panic!("`X86Call` has new variants, rerun `cargo run --bin generate-asts`"),
         }
     }
 

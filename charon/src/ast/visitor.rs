@@ -83,6 +83,7 @@ use derive_generic_visitor::*;
         bool,
         char,
         crate::options::Preset,
+        from_rustc::CanonAbi,
         from_rustc::ExternAbi,
         from_rustc::Linkage,
         i128,
