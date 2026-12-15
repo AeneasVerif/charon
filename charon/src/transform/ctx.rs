@@ -151,7 +151,7 @@ impl TransformCtx {
     /// Warning: we replace each body with `Err(Opaque)` while inspecting it so we can keep access
     /// to the rest of the crate.
     pub(crate) fn for_each_body(&mut self, mut f: impl FnMut(&mut Self, &mut Body)) {
-        let fn_ids = self.translated.fun_decls.all_indices();
+        let fn_ids = self.translated.fun_decls.indices();
         for id in fn_ids {
             if let Some(decl) = self.translated.fun_decls.get_mut(id)
                 && decl.body.has_contents()
@@ -172,7 +172,7 @@ impl TransformCtx {
     /// Warning: each inspected function declaration becomes inaccessible from `ctx` during the
     /// course of this function.
     pub(crate) fn for_each_fun_decl(&mut self, mut f: impl FnMut(&mut Self, &mut FunDecl)) {
-        let fn_ids = self.translated.fun_decls.all_indices();
+        let fn_ids = self.translated.fun_decls.indices();
         for id in fn_ids {
             use {NotTranslatedReason::*, RemovedCause::*};
             if let Some(mut decl) = self.translated.fun_decls.remove(id, Removed(BeingModified)) {
@@ -190,7 +190,7 @@ impl TransformCtx {
     /// Warning: each inspected type declaration becomes inaccessible from `ctx` during the course
     /// of this function.
     pub(crate) fn for_each_type_decl(&mut self, mut f: impl FnMut(&mut Self, &mut TypeDecl)) {
-        let type_ids = self.translated.type_decls.all_indices();
+        let type_ids = self.translated.type_decls.indices();
         for id in type_ids {
             use {NotTranslatedReason::*, RemovedCause::*};
             if let Some(mut decl) = self

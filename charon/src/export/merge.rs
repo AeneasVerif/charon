@@ -237,11 +237,11 @@ impl CrateMerger {
             RemapIdsVisitor {
                 name_suffix,
                 file_id_map,
-                type_offset: self.merged.translated.type_decls.slot_count(),
-                fun_offset: self.merged.translated.fun_decls.slot_count(),
-                global_offset: self.merged.translated.global_decls.slot_count(),
-                trait_decl_offset: self.merged.translated.trait_decls.slot_count(),
-                trait_impl_offset: self.merged.translated.trait_impls.slot_count(),
+                type_offset: self.merged.translated.type_decls.len(),
+                fun_offset: self.merged.translated.fun_decls.len(),
+                global_offset: self.merged.translated.global_decls.len(),
+                trait_decl_offset: self.merged.translated.trait_decls.len(),
+                trait_impl_offset: self.merged.translated.trait_impls.len(),
             }
         });
 
@@ -279,7 +279,7 @@ impl CrateMerger {
         let merged = &mut self.merged.translated;
         merged
             .assoc_item_names
-            .reserve_slots(merged.trait_decls.slot_count() - merged.assoc_item_names.slot_count());
+            .reserve_slots(merged.trait_decls.len() - merged.assoc_item_names.slot_count());
         merged.assoc_item_names.extend_from_other(assoc_item_names);
         self.merged
             .translated

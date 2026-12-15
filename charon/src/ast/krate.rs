@@ -377,7 +377,7 @@ macro_rules! mk_index_impls_and_fns {
             }
 
             pub fn all_ids(&self) -> impl Iterator<Item = ItemId> + use<> {
-                std::iter::empty()$(.chain(self.$field.all_indices().map(ItemId::$variant)))*
+                std::iter::empty()$(.chain(self.$field.indices().map(ItemId::$variant)))*
             }
             pub fn all_items(&self) -> impl Iterator<Item = ItemRef<'_>> {
                 std::iter::empty()$(.chain(self.$field.iter().map(ItemRef::$variant)))*

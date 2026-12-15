@@ -435,10 +435,9 @@ impl<'a> ItemDeduplicator<'a> {
                     canonical_id
                 }
                 MergeDecision::Facade => {
-                    let facade_id = self.krate.fun_decls.reserve_slot();
+                    let facade_id = self.krate.fun_decls.next_idx();
                     let facade_decl = group.build_facade_decl(facade_id, self.krate);
-                    self.krate
-                        .put_item_back(ItemId::Fun(facade_id), ItemByVal::Fun(facade_decl));
+                    self.krate.fun_decls.push_with(|_| facade_decl);
                     // Mark per-target functions as target-dependent.
                     for &id in group.ids.values() {
                         let fun_id = *id.as_fun().unwrap();

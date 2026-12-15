@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_state::{DeserializeState, SerializeState};
 
 use crate::ast::*;
-use crate::ids::IndexMap;
+use crate::ids::{IndexMap, IndexVec};
 
 /// Why an item that we registered wasn't translated.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,7 +52,7 @@ pub struct NotTranslated {
 /// A map from item ids to the items themselves, or an error if the item was not translated.
 #[derive(Clone)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
-pub struct ItemMap<I: Idx, T>(IndexMap<I, Result<T, NotTranslated>>);
+pub struct ItemMap<I: Idx, T>(IndexVec<I, Result<T, NotTranslated>>);
 
 /// Trait implemented by all our item kinds, for use in the methods of [`ItemMap`].
 pub trait HasItemMeta {
@@ -92,7 +92,7 @@ impl<T: HasItemMeta> ItemSlot for Result<T, NotTranslated> {
 
 impl<I: Idx, T> Default for ItemMap<I, T> {
     fn default() -> Self {
-        Self(IndexMap::default())
+        Self(IndexVec::default())
     }
 }
 
@@ -120,30 +120,31 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     }
     pub fn iter_indexed(&self) -> impl Iterator<Item = (I, &T)> {
         self.0
-            .iter_indexed()
+            .iter_enumerated()
             .filter_map(|(id, x)| Some((id, x.as_ref().ok()?)))
     }
     pub fn iter_mut_indexed(&mut self) -> impl Iterator<Item = (I, &mut T)> {
         self.0
-            .iter_mut_indexed()
+            .iter_mut_enumerated()
             .filter_map(|(id, x)| Some((id, x.as_mut().ok()?)))
     }
     /// Iterate over all the entries, regardless of it the item was translated.
     pub fn iter_mut_slots_indexed(
         &mut self,
     ) -> impl Iterator<Item = (I, Result<&mut T, &mut NotTranslated>)> {
-        self.0.iter_mut_indexed().map(|(id, x)| (id, x.as_mut()))
+        self.0.iter_mut_enumerated().map(|(id, x)| (id, x.as_mut()))
     }
-    pub fn reserve_slot(&mut self) -> I {
-        self.0.reserve_slot()
+    /// Add an entry for an item that isn't translated (yet).
+    pub fn push_not_translated(&mut self, name: Name, reason: NotTranslatedReason) -> I {
+        self.0.push(Err(NotTranslated { name, reason }))
     }
     /// Fill this slot with a translated item.
     pub fn set_slot(&mut self, id: I, item: T) {
-        self.0.insert(id, Ok(item));
+        self.0[id] = Ok(item);
     }
     /// Record that the item with this id wasn't translated.
     pub fn set_not_translated(&mut self, id: I, name: Name, reason: NotTranslatedReason) {
-        self.0.insert(id, Err(NotTranslated { name, reason }));
+        self.0[id] = Err(NotTranslated { name, reason });
     }
     /// If the item with this id wasn't translated, record why.
     pub fn set_not_translated_reason(&mut self, id: I, reason: NotTranslatedReason) {
@@ -164,31 +165,36 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
         reason: NotTranslatedReason,
         mut f: impl FnMut(I, &mut T) -> bool,
     ) -> impl Iterator<Item = (I, T)> {
-        self.0.iter_mut_indexed().filter_map(move |(id, slot)| {
+        self.0.iter_mut_enumerated().filter_map(move |(id, slot)| {
             let item = slot.as_mut().ok()?;
             f(id, item).then(|| (id, slot.remove(reason.clone()).unwrap()))
         })
     }
     pub fn extend_from_other(&mut self, other: Self) {
-        self.0.extend_from_other(other.0)
+        self.0.extend(other.0)
     }
 
     /// Map each translated item to a new value, keeping the same ids.
     pub fn map_ref<'a, U>(&'a self, mut f: impl FnMut(&'a T) -> U) -> IndexMap<I, U> {
-        self.0.map_ref_opt(|x| Some(f(x?.as_ref().ok()?)))
+        let mut map = IndexMap::with_capacity(self.0.len());
+        map.reserve_slots(self.0.len());
+        for (id, item) in self.iter_indexed() {
+            map.set_slot(id, f(item));
+        }
+        map
     }
 
     /// Iterate over the names of all the items, whether they were translated or not.
     pub fn iter_names(&self) -> impl Iterator<Item = (I, &Name)> {
         self.0
-            .iter_indexed()
+            .iter_enumerated()
             .map(|(id, slot)| (id, slot.item_name()))
     }
 }
 
 /// Gives access to all the slots, including empty ones and items that weren't translated.
 impl<I: Idx, T> std::ops::Deref for ItemMap<I, T> {
-    type Target = IndexMap<I, Result<T, NotTranslated>>;
+    type Target = IndexVec<I, Result<T, NotTranslated>>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -212,11 +218,7 @@ impl<'a, I: Idx, T: HasItemMeta> IntoIterator for &'a mut ItemMap<I, T> {
 impl<I, R, T> std::ops::Index<R> for ItemMap<I, T>
 where
     I: Idx,
-    R: IdxSliceIndex<
-            I,
-            Option<Result<T, NotTranslated>>,
-            Output = Option<Result<T, NotTranslated>>,
-        >,
+    R: IdxSliceIndex<I, Result<T, NotTranslated>, Output = Result<T, NotTranslated>>,
 {
     type Output = T;
     #[track_caller]
@@ -227,11 +229,7 @@ where
 impl<I, R, T> std::ops::IndexMut<R> for ItemMap<I, T>
 where
     I: Idx,
-    R: IdxSliceIndex<
-            I,
-            Option<Result<T, NotTranslated>>,
-            Output = Option<Result<T, NotTranslated>>,
-        >,
+    R: IdxSliceIndex<I, Result<T, NotTranslated>, Output = Result<T, NotTranslated>>,
 {
     #[track_caller]
     fn index_mut(&mut self, index: R) -> &mut T {

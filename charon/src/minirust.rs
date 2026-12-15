@@ -230,7 +230,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
             .context(Span::dummy())?
             .id;
         let main_span = self.krate.fun_decls[main].item_meta.span;
-        let start = self.fn_name(self.krate.fun_decls.next_id());
+        let start = self.fn_name(self.krate.fun_decls.next_idx());
         functions.insert(start, self.make_start_function(main_span, main)?);
 
         Ok(mini::Program {
