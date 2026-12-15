@@ -250,12 +250,18 @@ and not_translated = { name : name; reason : not_translated_reason }
 
 (** Why an item that we registered wasn't translated. *)
 and not_translated_reason =
-  | NotUsed  (** Nothing needed the contents of this item. *)
+  | NotUsed
+      (** For items that we only translate when used like methods and vtables,
+          this indicates that the item was not used anywhere and thus not
+          translated. *)
   | Excluded
       (** The item was excluded in the command-line options (see [--exclude]).
       *)
   | Error of error  (** Translating the item failed. *)
-  | Removed of removed_cause  (** A transformation pass removed the item. *)
+  | Removed
+      (** A transformation pass removed the item. This can happen for a few
+          reasons, like an anon const or a function being inlined, or for
+          unreachable items. *)
 
 and rustc_os =
   | RustcOsAix
@@ -342,24 +348,6 @@ and preset =
   | Soteria
   | Tests
 
-(** Why a transformation pass removed an item. *)
-and removed_cause =
-  | Inlined
-      (** The function was inlined into its callers (see
-          [inline_selected_functions]). *)
-  | ReplacedByInitializer
-      (** The anonymous constant was replaced by calls to its initializer
-          function (see [anon_const_to_call]). *)
-  | Duplicate
-      (** When merging several crates or targets into one, this item turned out
-          to be a copy of another one, which we kept instead. *)
-  | Unreachable
-      (** After merging several crates or targets into one, nothing used this
-          method anymore (see [remove_unmentioned_methods]). *)
-  | BeingModified
-      (** The item is temporarily taken out of the crate while a pass modifies
-          it. It will be put back once the pass is done with it. *)
-
 and runtime_checks = {
   ub_checks : bool;
   overflow_checks : bool;
@@ -428,19 +416,19 @@ and translated_crate = {
           name, even if the corresponding item wasn't translated. *)
   short_names : (item_id * name) list;
       (** Short names, for items whose last PathElem is unique. *)
-  type_decls : (type_decl, not_translated) result type_decl_id_map;
+  type_decls : (type_decl, not_translated) result list;
       (** The type definitions (structs, enums, ...). *)
-  fun_decls : (fun_decl, not_translated) result fun_decl_id_map;
+  fun_decls : (fun_decl, not_translated) result list;
       (** The function definitions.
 
           Each item with a body becomes a function: actual functions, methods,
           and unevaluated consts/statics. *)
-  global_decls : (global_decl, not_translated) result global_decl_id_map;
+  global_decls : (global_decl, not_translated) result list;
       (** The global definitions, which are constants, statics, and thread
           locals. *)
-  trait_decls : (trait_decl, not_translated) result trait_decl_id_map;
+  trait_decls : (trait_decl, not_translated) result list;
       (** The trait declarations. *)
-  trait_impls : (trait_impl, not_translated) result trait_impl_id_map;
+  trait_impls : (trait_impl, not_translated) result list;
       (** The trait implementations. *)
   entry_point : fun_decl_ref option;
       (** For binary crates only, the function that runs when the program

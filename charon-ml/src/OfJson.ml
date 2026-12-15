@@ -44,11 +44,21 @@ let crate_of_json (js : json) : (crate, string) result =
             assoc_item_names = crate.assoc_item_names;
             short_names = Meta.AnyDeclIdHashMap.of_list crate.short_names;
             declarations = crate.ordered_decls;
-            type_decls = crate.type_decls;
-            fun_decls = crate.fun_decls;
-            global_decls = crate.global_decls;
-            trait_decls = crate.trait_decls;
-            trait_impls = crate.trait_impls;
+            type_decls =
+              TypeDeclId.map_of_indexed_list
+                (List.map Option.some crate.type_decls);
+            fun_decls =
+              FunDeclId.map_of_indexed_list
+                (List.map Option.some crate.fun_decls);
+            global_decls =
+              GlobalDeclId.map_of_indexed_list
+                (List.map Option.some crate.global_decls);
+            trait_decls =
+              TraitDeclId.map_of_indexed_list
+                (List.map Option.some crate.trait_decls);
+            trait_impls =
+              TraitImplId.map_of_indexed_list
+                (List.map Option.some crate.trait_impls);
             entry_point = crate.entry_point;
           }
   | _ -> combine_error_msgs js __FUNCTION__ (Error "")

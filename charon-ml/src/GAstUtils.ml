@@ -2,6 +2,63 @@ open Types
 open TypesUtils
 open GAst
 
+(** Accessors for the item maps of a [crate], which also have entries for the
+    items that we registered but didn't translate. The functions below behave
+    like the [Map] functions of the same name, but ignoring errored items. *)
+module MakeItemMap (M : Collections.HashMap) = struct
+  type 'a t = ('a, not_translated) result M.t [@@deriving show]
+
+  let find_opt (id : M.key) (m : 'a t) : 'a option =
+    Option.bind (M.find_opt id m) Result.to_option
+
+  (** Raises [Not_found] if the item is missing or wasn't translated. *)
+  let find (id : M.key) (m : 'a t) : 'a =
+    match M.find id m with
+    | Ok item -> item
+    | Error _ -> raise Not_found
+
+  let iter (f : M.key -> 'a -> unit) (m : 'a t) : unit =
+    M.iter
+      (fun id -> function
+        | Ok item -> f id item
+        | Error _ -> ())
+      m
+
+  let fold (f : M.key -> 'a -> 'b -> 'b) (m : 'a t) (acc : 'b) : 'b =
+    M.fold
+      (fun id slot acc ->
+        match slot with
+        | Ok item -> f id item acc
+        | Error _ -> acc)
+      m acc
+
+  let values (m : 'a t) : 'a list =
+    List.filter_map Result.to_option (M.values m)
+
+  let cardinal (m : 'a t) : int = fold (fun _ _ n -> n + 1) m 0
+  let map (f : 'a -> 'b) (m : 'a t) : 'b t = M.map (Result.map f) m
+
+  let filter (f : M.key -> 'a -> bool) (m : 'a t) : 'a t =
+    M.filter
+      (fun id -> function
+        | Ok item -> f id item
+        | Error _ -> true)
+      m
+
+  let filter_map (f : M.key -> 'a -> 'b option) (m : 'a t) : 'b t =
+    M.filter_map
+      (fun id -> function
+        | Ok item -> Option.map Result.ok (f id item)
+        | Error e -> Some (Error e))
+      m
+end
+
+module TypeDecls = MakeItemMap (TypeDeclId.Map)
+module FunDecls = MakeItemMap (FunDeclId.Map)
+module GlobalDecls = MakeItemMap (GlobalDeclId.Map)
+module TraitDecls = MakeItemMap (TraitDeclId.Map)
+module TraitImpls = MakeItemMap (TraitImplId.Map)
+
 (** Get the name of this item, if we could compute it. *)
 let crate_get_item_name (crate : crate) (id : item_id) : name option =
   let name item_meta = function

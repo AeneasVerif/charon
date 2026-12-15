@@ -3612,9 +3612,7 @@ and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("Error", _0) ] ->
         let* _0 = error_of_json ctx _0 in
         Ok (Error _0)
-    | `Assoc [ ("Removed", _0) ] ->
-        let* _0 = removed_cause_of_json ctx _0 in
-        Ok (Removed _0)
+    | `String "Removed" -> Ok Removed
     | _ -> Error "")
 
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
@@ -3786,17 +3784,6 @@ and raw_attribute_of_json (ctx : of_json_ctx) (js : json) :
         let* path = string_of_json ctx path in
         let* args = option_of_json string_of_json ctx args in
         Ok ({ path; args } : raw_attribute)
-    | _ -> Error "")
-
-and removed_cause_of_json (ctx : of_json_ctx) (js : json) :
-    (removed_cause, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | `String "Inlined" -> Ok Inlined
-    | `String "ReplacedByInitializer" -> Ok ReplacedByInitializer
-    | `String "Duplicate" -> Ok Duplicate
-    | `String "Unreachable" -> Ok Unreachable
-    | `String "BeingModified" -> Ok BeingModified
     | _ -> Error "")
 
 and repr_algorithm_of_json (ctx : of_json_ctx) (js : json) :
@@ -4249,43 +4236,28 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
             ctx short_names
         in
         let* type_decls =
-          (fun ctx js ->
-            Result.map TypeDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json type_decl_id_of_json
-                 (result_of_json type_decl_of_json not_translated_of_json)
-                 ctx js))
+          list_of_json
+            (result_of_json type_decl_of_json not_translated_of_json)
             ctx type_decls
         in
         let* fun_decls =
-          (fun ctx js ->
-            Result.map FunDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json fun_decl_id_of_json
-                 (result_of_json fun_decl_of_json not_translated_of_json)
-                 ctx js))
+          list_of_json
+            (result_of_json fun_decl_of_json not_translated_of_json)
             ctx fun_decls
         in
         let* global_decls =
-          (fun ctx js ->
-            Result.map GlobalDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json global_decl_id_of_json
-                 (result_of_json global_decl_of_json not_translated_of_json)
-                 ctx js))
+          list_of_json
+            (result_of_json global_decl_of_json not_translated_of_json)
             ctx global_decls
         in
         let* trait_decls =
-          (fun ctx js ->
-            Result.map TraitDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_decl_id_of_json
-                 (result_of_json trait_decl_of_json not_translated_of_json)
-                 ctx js))
+          list_of_json
+            (result_of_json trait_decl_of_json not_translated_of_json)
             ctx trait_decls
         in
         let* trait_impls =
-          (fun ctx js ->
-            Result.map TraitImplId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_impl_id_of_json
-                 (result_of_json trait_impl_of_json not_translated_of_json)
-                 ctx js))
+          list_of_json
+            (result_of_json trait_impl_of_json not_translated_of_json)
             ctx trait_impls
         in
         let* entry_point =

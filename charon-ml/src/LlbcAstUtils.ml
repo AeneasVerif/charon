@@ -8,8 +8,7 @@ open LlbcAst
 
 (** Returns a list of all the translated functions in a crate *)
 let fun_decl_list_from_crate (crate : crate) : fun_decl list =
-  List.filter_map Result.to_option
-    (snd (List.split (FunDeclId.Map.bindings crate.fun_decls)))
+  FunDecls.values crate.fun_decls
 
 (** Returns a list option of all arguments of a functions If a function does not
     have a body, it cannot access the locals field where the arguments are so it
@@ -49,31 +48,23 @@ let crate_get_item_meta (m : crate) (id : item_id) : Types.item_meta option =
   | IdType id ->
       Option.map
         (fun (d : Types.type_decl) -> d.item_meta)
-        (Option.bind
-           (Types.TypeDeclId.Map.find_opt id m.type_decls)
-           Result.to_option)
+        (TypeDecls.find_opt id m.type_decls)
   | IdFun id ->
       Option.map
         (fun (d : fun_decl) -> d.item_meta)
-        (Option.bind (FunDeclId.Map.find_opt id m.fun_decls) Result.to_option)
+        (FunDecls.find_opt id m.fun_decls)
   | IdGlobal id ->
       Option.map
         (fun (d : global_decl) -> d.item_meta)
-        (Option.bind
-           (GlobalDeclId.Map.find_opt id m.global_decls)
-           Result.to_option)
+        (GlobalDecls.find_opt id m.global_decls)
   | IdTraitDecl id ->
       Option.map
         (fun (d : trait_decl) -> d.item_meta)
-        (Option.bind
-           (TraitDeclId.Map.find_opt id m.trait_decls)
-           Result.to_option)
+        (TraitDecls.find_opt id m.trait_decls)
   | IdTraitImpl id ->
       Option.map
         (fun (d : trait_impl) -> d.item_meta)
-        (Option.bind
-           (TraitImplId.Map.find_opt id m.trait_impls)
-           Result.to_option)
+        (TraitImpls.find_opt id m.trait_impls)
 
 class ['self] map_crate =
   object (self : 'self)
@@ -193,22 +184,16 @@ class ['self] map_crate =
       let declarations =
         Option.map (List.map (self#visit_declaration_group env)) declarations
       in
-      let type_decls =
-        TypeDeclId.Map.map (Result.map (self#visit_type_decl env)) type_decls
-      in
-      let fun_decls =
-        FunDeclId.Map.map (Result.map (self#visit_fun_decl env)) fun_decls
-      in
+      let type_decls = TypeDecls.map (self#visit_type_decl env) type_decls in
+      let fun_decls = FunDecls.map (self#visit_fun_decl env) fun_decls in
       let global_decls =
-        GlobalDeclId.Map.map
-          (Result.map (self#visit_global_decl env))
-          global_decls
+        GlobalDecls.map (self#visit_global_decl env) global_decls
       in
       let trait_decls =
-        TraitDeclId.Map.map (Result.map (self#visit_trait_decl env)) trait_decls
+        TraitDecls.map (self#visit_trait_decl env) trait_decls
       in
       let trait_impls =
-        TraitImplId.Map.map (Result.map (self#visit_trait_impl env)) trait_impls
+        TraitImpls.map (self#visit_trait_impl env) trait_impls
       in
       let entry_point = Option.map (self#visit_fun_decl_ref env) entry_point in
       {

@@ -528,9 +528,7 @@ let instantiate_name_generics (binder : Types.generic_args Types.binder)
 let type_decl_ref_generics
     (type_decls : (type_decl, not_translated) result TypeDeclId.Map.t)
     (tref : type_decl_ref) : generic_args =
-  match
-    Option.bind (TypeDeclId.Map.find_opt tref.id type_decls) Result.to_option
-  with
+  match TypeDecls.find_opt tref.id type_decls with
   | Some decl -> (
       match List.rev decl.item_meta.name with
       | PeInstantiated binder :: _ ->
@@ -659,11 +657,7 @@ let lookup_and_subst_trait_impl_method (timpl : trait_impl)
 *)
 let lookup_method_sig (crate : crate) (trait_id : trait_decl_id)
     (id : trait_method_id) : fun_sig binder item_binder option =
-  let* tdecl =
-    Option.bind
-      (TraitDeclId.Map.find_opt trait_id crate.trait_decls)
-      Result.to_option
-  in
+  let* tdecl = TraitDecls.find_opt trait_id crate.trait_decls in
   let* {
          item_binder_params : generic_params = trait_params;
          item_binder_value : trait_method binder =
@@ -691,11 +685,7 @@ let lookup_fndef_sig (crate : crate) (fn_ptr : fn_ptr region_binder) :
     fun_sig region_binder option =
   match fn_ptr.binder_value.kind with
   | Fun fun_decl_id ->
-      let* fun_decl =
-        Option.bind
-          (LlbcAst.FunDeclId.Map.find_opt fun_decl_id crate.fun_decls)
-          Result.to_option
-      in
+      let* fun_decl = FunDecls.find_opt fun_decl_id crate.fun_decls in
       (* Substitute the signature to be valid under the binder. *)
       let fn_sig =
         st_substitute_visitor#visit_fun_sig
