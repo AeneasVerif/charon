@@ -2255,6 +2255,15 @@ and rustc_arch_of_json (ctx : of_json_ctx) (js : json) :
         Ok (RustcArchOther _0)
     | _ -> Error "")
 
+and rustc_arm_call_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_arm_call, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Aapcs" -> Ok RustcArmCallAapcs
+    | `String "CCmseNonSecureCall" -> Ok RustcArmCallCCmseNonSecureCall
+    | `String "CCmseNonSecureEntry" -> Ok RustcArmCallCCmseNonSecureEntry
+    | _ -> Error "")
+
 and assoc_item_id_of_json (ctx : of_json_ctx) (js : json) :
     (assoc_item_id, string) result =
   combine_error_msgs js __FUNCTION__
@@ -2519,6 +2528,29 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "VTableMethod" -> Ok PeVTableMethod
     | `String "VTableDropShim" -> Ok PeVTableDropShim
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
+    | _ -> Error "")
+
+and rustc_canon_abi_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_canon_abi, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "C" -> Ok RustcCanonAbiC
+    | `String "Rust" -> Ok RustcCanonAbiRust
+    | `String "RustCold" -> Ok RustcCanonAbiRustCold
+    | `String "RustPreserveNone" -> Ok RustcCanonAbiRustPreserveNone
+    | `String "RustTail" -> Ok RustcCanonAbiRustTail
+    | `String "Custom" -> Ok RustcCanonAbiCustom
+    | `String "Swift" -> Ok RustcCanonAbiSwift
+    | `Assoc [ ("Arm", _0) ] ->
+        let* _0 = rustc_arm_call_of_json ctx _0 in
+        Ok (RustcCanonAbiArm _0)
+    | `String "GpuKernel" -> Ok RustcCanonAbiGpuKernel
+    | `Assoc [ ("Interrupt", _0) ] ->
+        let* _0 = rustc_interrupt_kind_of_json ctx _0 in
+        Ok (RustcCanonAbiInterrupt _0)
+    | `Assoc [ ("X86", _0) ] ->
+        let* _0 = rustc_x_86_call_of_json ctx _0 in
+        Ok (RustcCanonAbiX86 _0)
     | _ -> Error "")
 
 and rustc_cfg_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -3123,6 +3155,18 @@ and integer_range_of_json (ctx : of_json_ctx) (js : json) :
         let* range_start = integer_value_of_json ctx start in
         let* range_end = integer_value_of_json ctx end_ in
         Ok ({ range_start; range_end } : integer_range)
+    | _ -> Error "")
+
+and rustc_interrupt_kind_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_interrupt_kind, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Avr" -> Ok RustcInterruptKindAvr
+    | `String "AvrNonBlocking" -> Ok RustcInterruptKindAvrNonBlocking
+    | `String "Msp430" -> Ok RustcInterruptKindMsp430
+    | `String "RiscvMachine" -> Ok RustcInterruptKindRiscvMachine
+    | `String "RiscvSupervisor" -> Ok RustcInterruptKindRiscvSupervisor
+    | `String "X86" -> Ok RustcInterruptKindX86
     | _ -> Error "")
 
 and item_id_of_json (ctx : of_json_ctx) (js : json) : (item_id, string) result =
@@ -3932,6 +3976,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
           ("is_little_endian", is_little_endian);
           ("c_enum_smallest_repr_ty", c_enum_smallest_repr_ty);
           ("primitive_alignments", primitive_alignments);
+          ("canon_abis", canon_abis);
         ] ->
         let* arch = rustc_arch_of_json ctx arch in
         let* vendor = string_of_json ctx vendor in
@@ -3952,6 +3997,12 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
             (key_value_pair_of_json scalar_type_of_json int_of_json)
             ctx primitive_alignments
         in
+        let* canon_abis =
+          list_of_json
+            (key_value_pair_of_json rustc_extern_abi_of_json
+               rustc_canon_abi_of_json)
+            ctx canon_abis
+        in
         Ok
           ({
              arch;
@@ -3967,6 +4018,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
              is_little_endian;
              c_enum_smallest_repr_ty;
              primitive_alignments;
+             canon_abis;
            }
             : target_info)
     | _ -> Error "")
@@ -4465,6 +4517,18 @@ and variant_layout_of_json (ctx : of_json_ctx) (js : json) :
             ctx tagger
         in
         Ok ({ field_offsets; inhabited; tagger } : variant_layout)
+    | _ -> Error "")
+
+and rustc_x_86_call_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_x_86_call, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Fastcall" -> Ok RustcX86CallFastcall
+    | `String "Stdcall" -> Ok RustcX86CallStdcall
+    | `String "SysV64" -> Ok RustcX86CallSysV64
+    | `String "Thiscall" -> Ok RustcX86CallThiscall
+    | `String "Vectorcall" -> Ok RustcX86CallVectorcall
+    | `String "Win64" -> Ok RustcX86CallWin64
     | _ -> Error "")
 
 (* Names are hash-consed one path element at a time; we turn them back into lists. *)
