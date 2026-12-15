@@ -339,10 +339,9 @@ impl Ty {
         // retrieve the fields from the generics, since substitutions won't work
         // in case `--unbind-item-vars` is set.
         let is_instantiated = translated
-            .item_names
-            .get(&ItemId::Type(tref.id))
-            .map(|name| name.elems_rev().any(|elem| elem.is_instantiated()))
-            .unwrap_or(false);
+            .item_name(tref.id)
+            .elems_rev()
+            .any(|elem| elem.is_instantiated());
         if !is_instantiated {
             return tref.generics.types.as_vec().clone();
         }

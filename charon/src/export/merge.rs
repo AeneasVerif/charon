@@ -237,11 +237,11 @@ impl CrateMerger {
             RemapIdsVisitor {
                 name_suffix,
                 file_id_map,
-                type_offset: self.merged.translated.type_decls.slot_count(),
-                fun_offset: self.merged.translated.fun_decls.slot_count(),
-                global_offset: self.merged.translated.global_decls.slot_count(),
-                trait_decl_offset: self.merged.translated.trait_decls.slot_count(),
-                trait_impl_offset: self.merged.translated.trait_impls.slot_count(),
+                type_offset: self.merged.translated.type_decls.len(),
+                fun_offset: self.merged.translated.fun_decls.len(),
+                global_offset: self.merged.translated.global_decls.len(),
+                trait_decl_offset: self.merged.translated.trait_decls.len(),
+                trait_impl_offset: self.merged.translated.trait_impls.len(),
             }
         });
 
@@ -250,7 +250,6 @@ impl CrateMerger {
             preset: _, // The preset is shared by all crates
             target_information,
             runtime_checks,
-            item_names,
             assoc_item_names,
             short_names: _, // Recomputed on the merged crate
             files: _,       // Done above
@@ -276,14 +275,11 @@ impl CrateMerger {
             .target_information
             .extend(target_information);
         self.entry_points.extend(entry_point);
-        self.item_sources
-            .extend(item_names.keys().map(|&id| (id, index)));
-        self.merged.translated.item_names.extend(item_names);
         // add some padding to align assoc IDs with trait IDs
         let merged = &mut self.merged.translated;
         merged
             .assoc_item_names
-            .reserve_slots(merged.trait_decls.slot_count() - merged.assoc_item_names.slot_count());
+            .reserve_slots(merged.trait_decls.len() - merged.assoc_item_names.slot_count());
         merged.assoc_item_names.extend_from_other(assoc_item_names);
         self.merged
             .translated
@@ -305,6 +301,10 @@ impl CrateMerger {
             .translated
             .trait_impls
             .extend_from_other(trait_impls);
+        // Record which crate the new items come from.
+        for (id, _) in self.merged.translated.all_item_names() {
+            self.item_sources.entry(id).or_insert(index);
+        }
     }
 }
 
@@ -321,7 +321,10 @@ fn discover_groups<K: Clone + Eq + Hash>(
 ) -> Vec<SeqHashMap<K, ItemId>> {
     let mut groups_map: SeqHashMap<(Name, std::mem::Discriminant<ItemId>), SeqHashMap<K, ItemId>> =
         SeqHashMap::default();
-    for (&item_id, name) in &krate.item_names {
+    for (item_id, name) in krate.all_item_names() {
+        if krate.not_translated_reason(item_id) == Some(&NotTranslatedReason::Removed) {
+            continue;
+        }
         if let Some((base_name, key)) = item_key(item_id, name) {
             let group_key = (base_name, std::mem::discriminant(&item_id));
             let group = groups_map.entry(group_key).or_default();

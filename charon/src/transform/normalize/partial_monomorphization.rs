@@ -381,16 +381,26 @@ impl<'a> PartialMonomorphizer<'a> {
             .partial_mono_shapes
             .entry(key.clone())
             .or_insert_with(|| {
+                use NotTranslatedReason::*;
+                let krate = &mut self.ctx.translated;
+                let name = krate.item_name(id).clone();
+                let name = name.instantiate(key.1.clone());
                 let new_id = match id {
                     ItemId::Type(_) => {
-                        let new_id = self.ctx.translated.type_decls.reserve_slot();
+                        let new_id = krate.type_decls.push_not_translated(name, Removed);
                         self.infected_types.insert(new_id);
                         new_id.into()
                     }
-                    ItemId::Fun(_) => self.ctx.translated.fun_decls.reserve_slot().into(),
-                    ItemId::Global(_) => self.ctx.translated.global_decls.reserve_slot().into(),
-                    ItemId::TraitDecl(_) => self.ctx.translated.trait_decls.reserve_slot().into(),
-                    ItemId::TraitImpl(_) => self.ctx.translated.trait_impls.reserve_slot().into(),
+                    ItemId::Fun(_) => krate.fun_decls.push_not_translated(name, Removed).into(),
+                    ItemId::Global(_) => {
+                        krate.global_decls.push_not_translated(name, Removed).into()
+                    }
+                    ItemId::TraitDecl(_) => {
+                        krate.trait_decls.push_not_translated(name, Removed).into()
+                    }
+                    ItemId::TraitImpl(_) => {
+                        krate.trait_impls.push_not_translated(name, Removed).into()
+                    }
                 };
                 self.generic_params.insert(new_id, new_params);
                 self.reverse_shape_map.insert(new_id, key);
@@ -438,8 +448,7 @@ impl<'a> PartialMonomorphizer<'a> {
         decl_mut.set_id(new_id);
         *decl_mut.generic_params() = shape.params.clone();
 
-        let name_ref = &mut decl_mut.item_meta().name;
-        *name_ref = mem::take::<crate::ast::Name>(name_ref).instantiate(shape.clone());
+        decl_mut.item_meta().name = self.ctx.translated.item_name(new_id).clone();
         if let (ItemId::TraitDecl(orig_trait_id), ItemId::TraitDecl(new_trait_id)) =
             (*orig_id, new_id)
         {
@@ -525,7 +534,7 @@ impl TransformPass for Transform {
             } else {
                 // Take the item out so we can modify it. Warning: don't look up other items in the
                 // meantime as this would break in recursive cases.
-                match visitor.ctx.translated.remove_item_temporarily(id) {
+                match visitor.ctx.translated.remove_item(id) {
                     Some(decl) => decl,
                     None => continue,
                 }
@@ -534,7 +543,7 @@ impl TransformPass for Transform {
             // partially-monomorphized types.
             visitor.process_item(&mut decl.as_mut());
             // Put the item back.
-            visitor.ctx.translated.set_new_item_slot(id, decl);
+            visitor.ctx.translated.put_item_back(id, decl);
         }
     }
 }

@@ -33,15 +33,23 @@ let crate_of_postcard_file (file : string) : (GAst.crate, string) result =
          preset = crate.preset;
          target_information = crate.target_information;
          runtime_checks = crate.runtime_checks;
-         item_names = Meta.AnyDeclIdHashMap.of_list crate.item_names;
          assoc_item_names = crate.assoc_item_names;
          short_names = Meta.AnyDeclIdHashMap.of_list crate.short_names;
          declarations = crate.ordered_decls;
-         type_decls = crate.type_decls;
-         fun_decls = crate.fun_decls;
-         global_decls = crate.global_decls;
-         trait_decls = crate.trait_decls;
-         trait_impls = crate.trait_impls;
+         type_decls =
+           TypeDeclId.map_of_indexed_list
+             (List.map Option.some crate.type_decls);
+         fun_decls =
+           FunDeclId.map_of_indexed_list (List.map Option.some crate.fun_decls);
+         global_decls =
+           GlobalDeclId.map_of_indexed_list
+             (List.map Option.some crate.global_decls);
+         trait_decls =
+           TraitDeclId.map_of_indexed_list
+             (List.map Option.some crate.trait_decls);
+         trait_impls =
+           TraitImplId.map_of_indexed_list
+             (List.map Option.some crate.trait_impls);
          entry_point = crate.entry_point;
        }
         : GAst.crate)

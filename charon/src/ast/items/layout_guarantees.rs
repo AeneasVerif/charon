@@ -956,25 +956,22 @@ mod tests {
                 repr: Default::default(),
             },
         );
-        krate.type_decls.insert(
-            id,
-            TypeDecl {
-                def_id: id,
-                item_meta: ItemMeta::dummy_public(
-                    Span::default(),
-                    Name::from_path(&["T"]),
-                    true,
-                    ItemOpacity::Transparent,
-                ),
-                generics,
-                src: TypeSource::Normal,
-                kind: TypeDeclKind::Opaque,
-                layout: TargetLayouts(layouts),
-                monomorphic_layouts: Default::default(),
-                ptr_metadata: PtrMetadata::None,
-                marker_traits: None,
-            },
-        );
+        krate.type_decls.push_with(|id| TypeDecl {
+            def_id: id,
+            item_meta: ItemMeta::dummy_public(
+                Span::default(),
+                Name::from_path(&["T"]),
+                true,
+                ItemOpacity::Transparent,
+            ),
+            generics,
+            src: TypeSource::Normal,
+            kind: TypeDeclKind::Opaque,
+            layout: TargetLayouts(layouts),
+            monomorphic_layouts: Default::default(),
+            ptr_metadata: PtrMetadata::None,
+            marker_traits: None,
+        });
         let ty = TyKind::Adt(TypeDeclRef::new(
             id,
             GenericArgs::new_types(

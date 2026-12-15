@@ -502,7 +502,8 @@ pub fn EMPTY() -> &'static [u8]
 // Full name: test_crate::EMPTY
 pub static EMPTY: &'static [u8] = EMPTY()
 
-pub const test_crate::inline_const::{promoted_const}: Outer<[u16]>[{built_in impl MetaSized for [u16]}] = Outer { x: 1u32, w: Wrap { a: 2u8, b: [3u16, 4u16] } } with_metadata(2usize)
+// Full name: test_crate::inline_const::{promoted_const}
+pub const {promoted_const}: Outer<[u16]>[{built_in impl MetaSized for [u16]}] = Outer { x: 1u32, w: Wrap { a: 2u8, b: [3u16, 4u16] } } with_metadata(2usize)
 
 // Full name: test_crate::inline_const
 pub fn inline_const()
@@ -513,7 +514,7 @@ pub fn inline_const()
 
     storage_live(_0)
     storage_live(_1)
-    _1 = &test_crate::inline_const::{promoted_const} with_metadata(const 2usize)
+    _1 = &{promoted_const} with_metadata(const 2usize)
     storage_dead(_1)
     _0 = ()
     return

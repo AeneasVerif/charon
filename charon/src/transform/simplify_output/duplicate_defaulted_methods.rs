@@ -103,11 +103,10 @@ impl TransformPass for Transform {
                 continue;
             }
             for (method_id, mut fun_decl, generics) in duplicates {
-                let new_id = ctx.translated.fun_decls.reserve_slot();
-                fun_decl.def_id = new_id;
-                // Takes care of adding to the names map as well.
-                ctx.translated
-                    .set_new_item_slot(ItemId::Fun(new_id), ItemByVal::Fun(fun_decl));
+                let new_id = ctx.translated.fun_decls.push_with(|new_id| {
+                    fun_decl.def_id = new_id;
+                    fun_decl
+                });
 
                 let method = generics.map(|generics| FunDeclRef {
                     id: new_id,

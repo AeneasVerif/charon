@@ -38,11 +38,10 @@ impl TransformPass for Transform {
             .collect_vec();
         let types: HashSet<TypeDeclId> = ctx
             .translated
-            .item_names
-            .iter()
+            .type_decls
+            .iter_names()
             .filter(|(_, name)| types.iter().any(|p| p.matches(&ctx.translated, name)))
-            .filter_map(|(id, _)| id.as_type())
-            .copied()
+            .map(|(id, _)| id)
             .collect();
 
         for &id in &types {
@@ -52,9 +51,6 @@ impl TransformPass for Transform {
                     tdecl.item_meta.name.with_last_mut(|mono| {
                         mono.as_monomorphized_mut().unwrap().types.pop().unwrap()
                     });
-                    ctx.translated
-                        .item_names
-                        .insert(id.into(), tdecl.item_meta.name.clone());
                 } else {
                     struct SubstWithErrorVisitor(TypeVarId);
                     impl VarsVisitor for SubstWithErrorVisitor {

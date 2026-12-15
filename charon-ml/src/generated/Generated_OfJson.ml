@@ -3593,6 +3593,28 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     | `String "SliceLength" -> Ok LayoutValueSliceLength
     | _ -> Error "")
 
+and not_translated_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("name", name); ("reason", reason) ] ->
+        let* name = name_of_json ctx name in
+        let* reason = not_translated_reason_of_json ctx reason in
+        Ok ({ name; reason } : not_translated)
+    | _ -> Error "")
+
+and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated_reason, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "NotUsed" -> Ok NotUsed
+    | `String "Excluded" -> Ok Excluded
+    | `Assoc [ ("Error", _0) ] ->
+        let* _0 = error_of_json ctx _0 in
+        Ok (Error _0)
+    | `String "Removed" -> Ok Removed
+    | _ -> Error "")
+
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
     (offset_expr, string) result =
   combine_error_msgs js __FUNCTION__
@@ -4182,7 +4204,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("target_information", target_information);
           ("runtime_checks", runtime_checks);
           ("files", files);
-          ("item_names", item_names);
           ("assoc_item_names", assoc_item_names);
           ("short_names", short_names);
           ("type_decls", type_decls);
@@ -4202,11 +4223,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
         let* files = list_of_json file_of_json ctx files in
-        let* item_names =
-          list_of_json
-            (key_value_pair_of_json item_id_of_json name_of_json)
-            ctx item_names
-        in
         let* assoc_item_names =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
@@ -4220,38 +4236,28 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
             ctx short_names
         in
         let* type_decls =
-          (fun ctx js ->
-            Result.map TypeDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json type_decl_id_of_json type_decl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json type_decl_of_json not_translated_of_json)
             ctx type_decls
         in
         let* fun_decls =
-          (fun ctx js ->
-            Result.map FunDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json fun_decl_id_of_json fun_decl_of_json ctx
-                 js))
+          list_of_json
+            (result_of_json fun_decl_of_json not_translated_of_json)
             ctx fun_decls
         in
         let* global_decls =
-          (fun ctx js ->
-            Result.map GlobalDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json global_decl_id_of_json
-                 global_decl_of_json ctx js))
+          list_of_json
+            (result_of_json global_decl_of_json not_translated_of_json)
             ctx global_decls
         in
         let* trait_decls =
-          (fun ctx js ->
-            Result.map TraitDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_decl_id_of_json trait_decl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json trait_decl_of_json not_translated_of_json)
             ctx trait_decls
         in
         let* trait_impls =
-          (fun ctx js ->
-            Result.map TraitImplId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_impl_id_of_json trait_impl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json trait_impl_of_json not_translated_of_json)
             ctx trait_impls
         in
         let* entry_point =
@@ -4269,7 +4275,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              target_information;
              runtime_checks;
              files;
-             item_names;
              assoc_item_names;
              short_names;
              type_decls;

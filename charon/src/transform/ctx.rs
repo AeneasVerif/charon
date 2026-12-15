@@ -151,7 +151,7 @@ impl TransformCtx {
     /// Warning: we replace each body with `Err(Opaque)` while inspecting it so we can keep access
     /// to the rest of the crate.
     pub(crate) fn for_each_body(&mut self, mut f: impl FnMut(&mut Self, &mut Body)) {
-        let fn_ids = self.translated.fun_decls.all_indices();
+        let fn_ids = self.translated.fun_decls.indices();
         for id in fn_ids {
             if let Some(decl) = self.translated.fun_decls.get_mut(id)
                 && decl.body.has_contents()
@@ -172,7 +172,7 @@ impl TransformCtx {
     /// Warning: each inspected function declaration becomes inaccessible from `ctx` during the
     /// course of this function.
     pub(crate) fn for_each_fun_decl(&mut self, mut f: impl FnMut(&mut Self, &mut FunDecl)) {
-        let fn_ids = self.translated.fun_decls.all_indices();
+        let fn_ids = self.translated.fun_decls.indices();
         for id in fn_ids {
             if let Some(mut decl) = self.translated.fun_decls.remove(id) {
                 let fun_decl_id = decl.def_id;
@@ -189,7 +189,7 @@ impl TransformCtx {
     /// Warning: each inspected type declaration becomes inaccessible from `ctx` during the course
     /// of this function.
     pub(crate) fn for_each_type_decl(&mut self, mut f: impl FnMut(&mut Self, &mut TypeDecl)) {
-        let type_ids = self.translated.type_decls.all_indices();
+        let type_ids = self.translated.type_decls.indices();
         for id in type_ids {
             if let Some(mut decl) = self.translated.type_decls.remove(id) {
                 let type_decl_id = decl.def_id;
@@ -204,18 +204,13 @@ impl TransformCtx {
 
     /// Iterate mutably over all items, keeping access to `self`. To make this work, we move out
     /// each item before iterating over it. Items added during traversal will not be iterated over.
-    /// This keeps `item_names` up to date with changes to the item names.
     pub fn for_each_item_mut(&mut self, mut f: impl for<'a> FnMut(&'a mut Self, ItemRefMut<'a>)) {
         for id in self.translated.all_ids() {
-            if let Some(mut decl) = self.translated.remove_item_temporarily(id) {
+            if let Some(mut decl) = self.translated.remove_item(id) {
                 let is_local = decl.as_ref().item_meta().is_local;
                 let span = decl.as_ref().item_meta().span;
                 self.with_def_id(id, is_local, span, |ctx| f(ctx, decl.as_mut()));
                 decl.as_mut().item_meta().has_errors |= self.errors.borrow().item_has_errors(id);
-                let name = &decl.as_ref().item_meta().name;
-                if self.translated.item_names.get(&id) != Some(name) {
-                    self.translated.item_names.insert(id, name.clone());
-                }
                 self.translated.put_item_back(id, decl);
             }
         }

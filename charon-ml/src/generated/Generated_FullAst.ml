@@ -245,6 +245,24 @@ and linked_extern =
       (** No function of the crate or its dependencies is exported under this
           symbol. *)
 
+(** An item that we registered but didn't translate. *)
+and not_translated = { name : name; reason : not_translated_reason }
+
+(** Why an item that we registered wasn't translated. *)
+and not_translated_reason =
+  | NotUsed
+      (** For items that we only translate when used like methods and vtables,
+          this indicates that the item was not used anywhere and thus not
+          translated. *)
+  | Excluded
+      (** The item was excluded in the command-line options (see [--exclude]).
+      *)
+  | Error of error  (** Translating the item failed. *)
+  | Removed
+      (** A transformation pass removed the item. This can happen for a few
+          reasons, like an anon const or a function being inlined, or for
+          unreachable items. *)
+
 and rustc_os =
   | RustcOsAix
   | RustcOsAmdHsa
@@ -391,11 +409,6 @@ and translated_crate = {
   files : file list;
       (** The source files composing the crate and its dependencies. Each
           [[Span]] refers to a byte range within one of these files. *)
-  item_names : (item_id * name) list;
-      (** The names of all registered items. Available so we can know the names
-          even of items that failed to translate. Invariant: after translation,
-          any existing [ItemId] must have an associated name, even if the
-          corresponding item wasn't translated. *)
   assoc_item_names : assoc_item_names trait_decl_id_map;
       (** The names of all the registered associated items. Available so we can
           know the names even of items that failed to translate. Invariant:
@@ -403,18 +416,20 @@ and translated_crate = {
           name, even if the corresponding item wasn't translated. *)
   short_names : (item_id * name) list;
       (** Short names, for items whose last PathElem is unique. *)
-  type_decls : type_decl type_decl_id_map;
+  type_decls : (type_decl, not_translated) result list;
       (** The type definitions (structs, enums, ...). *)
-  fun_decls : fun_decl fun_decl_id_map;
+  fun_decls : (fun_decl, not_translated) result list;
       (** The function definitions.
 
           Each item with a body becomes a function: actual functions, methods,
           and unevaluated consts/statics. *)
-  global_decls : global_decl global_decl_id_map;
+  global_decls : (global_decl, not_translated) result list;
       (** The global definitions, which are constants, statics, and thread
           locals. *)
-  trait_decls : trait_decl trait_decl_id_map;  (** The trait declarations. *)
-  trait_impls : trait_impl trait_impl_id_map;  (** The trait implementations. *)
+  trait_decls : (trait_decl, not_translated) result list;
+      (** The trait declarations. *)
+  trait_impls : (trait_impl, not_translated) result list;
+      (** The trait implementations. *)
   entry_point : fun_decl_ref option;
       (** For binary crates only, the function that runs when the program
           starts. *)

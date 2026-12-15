@@ -270,11 +270,10 @@ impl Transform {
         let pat = NamePattern::parse(names::BOX_WRITE_PATTERN).unwrap();
         let box_write = ctx
             .translated
-            .item_names
-            .iter()
+            .fun_decls
+            .iter_names()
             .filter(|(_, name)| pat.matches(&ctx.translated, name))
-            .filter_map(|(id, _)| id.as_fun())
-            .copied()
+            .map(|(id, _)| id)
             .exactly_one()
             .ok();
         CowBox::Owned(Box::new(Transform { box_new, box_write }))

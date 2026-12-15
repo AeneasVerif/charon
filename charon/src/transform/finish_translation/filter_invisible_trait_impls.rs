@@ -22,6 +22,9 @@ impl TransformPass for Transform {
 
         for id in exclude {
             ctx.translated.trait_impls.remove(id);
+            ctx.translated
+                .trait_impls
+                .set_not_translated_reason(id, NotTranslatedReason::Excluded);
         }
     }
 }

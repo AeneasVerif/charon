@@ -29,7 +29,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             return;
         }
         self.translate_stack.push(trans_id);
-        self.with_def_id(def_id, &trans_id, |mut ctx| {
+        let error = self.with_def_id(def_id, &trans_id, |mut ctx| {
             let span = ctx.def_span(def_id);
             // Catch cycles
             let res = {
@@ -38,24 +38,32 @@ impl<'tcx> TranslateCtx<'tcx> {
                 std::panic::catch_unwind(move || ctx.translate_item_aux(item_src, trans_id))
             };
             match res {
-                Ok(Ok(())) => return,
+                Ok(Ok(())) => None,
                 // Translation error
-                Ok(Err(_)) => {
-                    register_error!(ctx, span, "Item `{def_id:?}` caused errors; ignoring.")
+                Ok(Err(err)) => {
+                    register_error!(ctx, span, "Item `{def_id:?}` caused errors; ignoring.");
+                    Some(err)
                 }
                 // Panic
-                Err(_) => register_error!(
+                Err(_) => Some(register_error!(
                     ctx,
                     span,
                     "Thread panicked when extracting item `{def_id:?}`."
-                ),
-            };
+                )),
+            }
         });
         if let Some(trans_id) = trans_id.as_item()
             && self.errors.borrow().item_has_errors(trans_id)
-            && let Some(mut item) = self.translated.get_item_mut(trans_id)
         {
-            item.item_meta().has_errors = true;
+            match self.translated.get_item_mut(trans_id) {
+                Some(mut item) => item.item_meta().has_errors = true,
+                None => {
+                    if let Some(error) = error {
+                        self.translated
+                            .set_not_translated_reason(trans_id, NotTranslatedReason::Error(error))
+                    }
+                }
+            }
         }
         // We must be careful not to early-return from this function to not unbalance the stack.
         self.translate_stack.pop();
@@ -68,18 +76,26 @@ impl<'tcx> TranslateCtx<'tcx> {
     ) -> Result<(), Error> {
         let name = match trans_id.as_item() {
             // Items get their name when they're registered.
-            Some(id) => self.translated.item_names[&id].clone(),
+            Some(id) => self.translated.item_name(id).clone(),
             None => self.translate_name(item_src),
         };
         let opacity = self.opacity_for_name(&name);
         // We always translate at least a skeleton of impls, so that names render.
         if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             // Don't even start translating the item. In particular don't call `frontend_def` on it.
+            if let Some(id) = trans_id.as_item() {
+                self.translated
+                    .set_not_translated_reason(id, NotTranslatedReason::Excluded);
+            }
             return Ok(());
         }
         let def = self.frontend_def_for_item(item_src)?;
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
+            if let Some(id) = trans_id.as_item() {
+                self.translated
+                    .set_not_translated_reason(id, NotTranslatedReason::Excluded);
+            }
             return Ok(());
         }
 

@@ -722,7 +722,7 @@ impl<'a> ComputeItemModifications<'a> {
             impl_assoc_tys: ctx
                 .translated
                 .trait_impls
-                .map_ref_opt(|_| Some(CycleDetector::Unprocessed)),
+                .map_ref(|_| CycleDetector::Unprocessed),
         };
 
         // Lifting the assoc types of a trait requires lifting its clauses and the values of its
@@ -1010,7 +1010,7 @@ impl<'a> ComputeItemModifications<'a> {
     /// set will not be exhaustive.
     #[tracing::instrument(skip(self))]
     fn compute_assoc_tys_for_impl(&mut self, id: TraitImplId) -> Option<&TypeConstraintSet> {
-        if let CycleDetector::Unprocessed = self.impl_assoc_tys[id]
+        if let Some(CycleDetector::Unprocessed) = self.impl_assoc_tys.get(id)
             && let Some(timpl) = self.ctx.translated.trait_impls.get(id)
         {
             // Put the sentinel value to detect loops.
@@ -1048,7 +1048,7 @@ impl<'a> ComputeItemModifications<'a> {
 
             self.impl_assoc_tys[id] = CycleDetector::Processed(set);
         }
-        self.impl_assoc_tys[id].as_processed()
+        self.impl_assoc_tys.get(id)?.as_processed()
     }
 }
 

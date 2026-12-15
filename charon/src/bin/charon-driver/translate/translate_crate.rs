@@ -502,12 +502,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             None => {
                 use ItemKind::*;
                 use ItemOrModuleKind::*;
+                let (name, reason) = (Name::default(), NotTranslatedReason::NotUsed);
+                let krate = &mut self.translated;
                 let trans_id: ItemId = match src.kind() {
-                    Item(Type) => self.translated.type_decls.reserve_slot().into(),
-                    Item(TraitDecl) => self.translated.trait_decls.reserve_slot().into(),
-                    Item(TraitImpl) => self.translated.trait_impls.reserve_slot().into(),
-                    Item(Global) => self.translated.global_decls.reserve_slot().into(),
-                    Item(Fun) => self.translated.fun_decls.reserve_slot().into(),
+                    Item(Type) => krate.type_decls.push_not_translated(name, reason).into(),
+                    Item(TraitDecl) => krate.trait_decls.push_not_translated(name, reason).into(),
+                    Item(TraitImpl) => krate.trait_impls.push_not_translated(name, reason).into(),
+                    Item(Global) => krate.global_decls.push_not_translated(name, reason).into(),
+                    Item(Fun) => krate.fun_decls.push_not_translated(name, reason).into(),
                     Module => return ItemOrModuleId::Module(src.def_id().real_rust_def_id()),
                 };
                 // Add the id to the queue of declarations to translate
@@ -515,7 +517,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 self.reverse_id_map.insert(trans_id, src.clone());
                 // Store the name early so the name matcher can identify paths.
                 let name = self.translate_name(src);
-                self.translated.item_names.insert(trans_id, name);
+                *self.translated.item_name_mut(trans_id) = name;
                 trans_id
             }
         };

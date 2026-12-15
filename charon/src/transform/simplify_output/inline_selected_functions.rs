@@ -18,7 +18,7 @@ impl Transform {
         let to_inline = ctx
             .translated
             .fun_decls
-            .extract(|_, decl| {
+            .extract_if(|_, decl| {
                 decl.body.as_unstructured().is_some_and(|_| {
                     // The `anon_consts_to_call` pass transformed references to anon consts into
                     // calls to their initializers, so we only have to inline these. Keep those

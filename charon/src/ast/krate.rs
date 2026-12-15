@@ -59,12 +59,6 @@ pub struct TranslatedCrate {
     #[serde_state(stateless)]
     pub files: IndexVec<FileId, File>,
 
-    /// The names of all registered items. Available so we can know the names even of items that
-    /// failed to translate.
-    /// Invariant: after translation, any existing `ItemId` must have an associated name, even
-    /// if the corresponding item wasn't translated.
-    #[serde(with = "SeqHashMapToArray::<ItemId, Name>")]
-    pub item_names: SeqHashMap<ItemId, Name>,
     /// The names of all the registered associated items. Available so we can know the names even
     /// of items that failed to translate.
     /// Invariant: after translation, any existing `AssocItemId` must have an associated name, even
@@ -75,18 +69,18 @@ pub struct TranslatedCrate {
     pub short_names: SeqHashMap<ItemId, Name>,
 
     /// The type definitions (structs, enums, ...).
-    pub type_decls: IndexMap<TypeDeclId, TypeDecl>,
+    pub type_decls: ItemMap<TypeDeclId, TypeDecl>,
     /// The function definitions.
     ///
     /// Each item with a body becomes a function: actual functions, methods, and unevaluated
     /// consts/statics.
-    pub fun_decls: IndexMap<FunDeclId, FunDecl>,
+    pub fun_decls: ItemMap<FunDeclId, FunDecl>,
     /// The global definitions, which are constants, statics, and thread locals.
-    pub global_decls: IndexMap<GlobalDeclId, GlobalDecl>,
+    pub global_decls: ItemMap<GlobalDeclId, GlobalDecl>,
     /// The trait declarations.
-    pub trait_decls: IndexMap<TraitDeclId, TraitDecl>,
+    pub trait_decls: ItemMap<TraitDeclId, TraitDecl>,
     /// The trait implementations.
-    pub trait_impls: IndexMap<TraitImplId, TraitImpl>,
+    pub trait_impls: ItemMap<TraitImplId, TraitImpl>,
 
     /// For binary crates only, the function that runs when the program starts.
     pub entry_point: Option<FunDeclRef>,
@@ -154,11 +148,6 @@ pub struct AssocItemNames {
 }
 
 impl TranslatedCrate {
-    pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
-        // `unwrap` is ok because we ensure to translate the item name as soon as we create a new
-        // item id.
-        self.item_names.get(&id.into()).unwrap()
-    }
     pub fn assoc_item_name(
         &self,
         trait_id: TraitDeclId,
@@ -179,98 +168,6 @@ impl TranslatedCrate {
             .unwrap_or_else(|| self.item_name(id))
     }
 
-    pub fn get_item(&self, trans_id: impl Into<ItemId>) -> Option<ItemRef<'_>> {
-        match trans_id.into() {
-            ItemId::Type(id) => self.type_decls.get(id).map(ItemRef::Type),
-            ItemId::Fun(id) => self.fun_decls.get(id).map(ItemRef::Fun),
-            ItemId::Global(id) => self.global_decls.get(id).map(ItemRef::Global),
-            ItemId::TraitDecl(id) => self.trait_decls.get(id).map(ItemRef::TraitDecl),
-            ItemId::TraitImpl(id) => self.trait_impls.get(id).map(ItemRef::TraitImpl),
-        }
-    }
-    pub fn get_item_mut(&mut self, trans_id: ItemId) -> Option<ItemRefMut<'_>> {
-        match trans_id {
-            ItemId::Type(id) => self.type_decls.get_mut(id).map(ItemRefMut::Type),
-            ItemId::Fun(id) => self.fun_decls.get_mut(id).map(ItemRefMut::Fun),
-            ItemId::Global(id) => self.global_decls.get_mut(id).map(ItemRefMut::Global),
-            ItemId::TraitDecl(id) => self.trait_decls.get_mut(id).map(ItemRefMut::TraitDecl),
-            ItemId::TraitImpl(id) => self.trait_impls.get_mut(id).map(ItemRefMut::TraitImpl),
-        }
-    }
-
-    /// Remove this item from the crate, including the name information about it.
-    ///
-    /// See also [`TranslatedCrate::remove_item_temporarily`].
-    pub fn remove_item(&mut self, trans_id: ItemId) -> Option<ItemByVal> {
-        self.short_names.swap_remove(&trans_id);
-        self.item_names.swap_remove(&trans_id);
-        self.remove_item_temporarily(trans_id)
-    }
-    /// Insert a new item into a slot, and record its name in the name map.
-    pub fn set_new_item_slot(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
-        let item = item.into();
-        self.item_names
-            .insert(id, item.as_ref().item_meta().name.clone());
-        self.put_item_back(id, item);
-    }
-    /// Remove this item from the crate without touching the name maps.
-    /// Useful for modifying items whilst being able to access the rest of the crate.
-    /// Put the item back using [`TranslatedCrate::put_item_back`].
-    ///
-    /// See also [`TranslatedCrate::remove_item`].
-    pub fn remove_item_temporarily(&mut self, trans_id: ItemId) -> Option<ItemByVal> {
-        match trans_id {
-            ItemId::Type(id) => self.type_decls.remove(id).map(ItemByVal::Type),
-            ItemId::Fun(id) => self.fun_decls.remove(id).map(ItemByVal::Fun),
-            ItemId::Global(id) => self.global_decls.remove(id).map(ItemByVal::Global),
-            ItemId::TraitDecl(id) => self.trait_decls.remove(id).map(ItemByVal::TraitDecl),
-            ItemId::TraitImpl(id) => self.trait_impls.remove(id).map(ItemByVal::TraitImpl),
-        }
-    }
-    /// Insert the item into the corresponding slot without recording its name in the name map.
-    /// Only use if the item already has its name registered, e.g. if you got it using
-    /// [`TranslatedCrate::remove_item_temporarily`].
-    pub fn put_item_back(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
-        match item.into() {
-            ItemByVal::Type(decl) => self.type_decls.set_slot(*id.as_type().unwrap(), decl),
-            ItemByVal::Fun(decl) => self.fun_decls.set_slot(*id.as_fun().unwrap(), decl),
-            ItemByVal::Global(decl) => self.global_decls.set_slot(*id.as_global().unwrap(), decl),
-            ItemByVal::TraitDecl(decl) => self
-                .trait_decls
-                .set_slot(*id.as_trait_decl().unwrap(), decl),
-            ItemByVal::TraitImpl(decl) => self
-                .trait_impls
-                .set_slot(*id.as_trait_impl().unwrap(), decl),
-        }
-    }
-
-    pub fn all_ids(&self) -> impl Iterator<Item = ItemId> + use<> {
-        self.type_decls
-            .all_indices()
-            .map(ItemId::Type)
-            .chain(self.trait_decls.all_indices().map(ItemId::TraitDecl))
-            .chain(self.trait_impls.all_indices().map(ItemId::TraitImpl))
-            .chain(self.global_decls.all_indices().map(ItemId::Global))
-            .chain(self.fun_decls.all_indices().map(ItemId::Fun))
-    }
-    pub fn all_items(&self) -> impl Iterator<Item = ItemRef<'_>> {
-        self.type_decls
-            .iter()
-            .map(ItemRef::Type)
-            .chain(self.trait_decls.iter().map(ItemRef::TraitDecl))
-            .chain(self.trait_impls.iter().map(ItemRef::TraitImpl))
-            .chain(self.global_decls.iter().map(ItemRef::Global))
-            .chain(self.fun_decls.iter().map(ItemRef::Fun))
-    }
-    pub fn all_items_mut(&mut self) -> impl Iterator<Item = ItemRefMut<'_>> {
-        self.type_decls
-            .iter_mut()
-            .map(ItemRefMut::Type)
-            .chain(self.trait_impls.iter_mut().map(ItemRefMut::TraitImpl))
-            .chain(self.trait_decls.iter_mut().map(ItemRefMut::TraitDecl))
-            .chain(self.fun_decls.iter_mut().map(ItemRefMut::Fun))
-            .chain(self.global_decls.iter_mut().map(ItemRefMut::Global))
-    }
     pub fn all_items_with_ids(&self) -> impl Iterator<Item = (ItemId, ItemRef<'_>)> {
         self.all_items().map(|item| (item.id(), item))
     }
@@ -350,36 +247,128 @@ impl<'a> IntoFormatter for &'a TranslatedCrate {
 }
 
 pub trait HasIdxMapOf<Id: Idx>: std::ops::Index<Id, Output: Sized> {
-    fn get_idx_map(&self) -> &IndexMap<Id, Self::Output>;
-    fn get_idx_map_mut(&mut self) -> &mut IndexMap<Id, Self::Output>;
+    fn get_idx_map(&self) -> &ItemMap<Id, Self::Output>;
+    fn get_idx_map_mut(&mut self) -> &mut ItemMap<Id, Self::Output>;
 }
 
 /// Delegate `Index` implementations to subfields.
-macro_rules! mk_index_impls {
-    ($ty:ident.$field:ident[$idx:ty]: $output:ty) => {
-        impl std::ops::Index<$idx> for $ty {
-            type Output = $output;
-            fn index(&self, index: $idx) -> &Self::Output {
-                &self.$field[index]
+/// Also defines the methods on `TranslatedCrate` that dispatch on the kind of an item.
+macro_rules! mk_index_impls_and_fns {
+    ($($ty:ident.$field:ident[$idx:ty]: $output:ty, $variant:ident),* $(,)?) => {
+        $(
+            impl std::ops::Index<$idx> for $ty {
+                type Output = $output;
+                fn index(&self, index: $idx) -> &Self::Output {
+                    &self.$field[index]
+                }
             }
-        }
-        impl std::ops::IndexMut<$idx> for $ty {
-            fn index_mut(&mut self, index: $idx) -> &mut Self::Output {
-                &mut self.$field[index]
+            impl std::ops::IndexMut<$idx> for $ty {
+                fn index_mut(&mut self, index: $idx) -> &mut Self::Output {
+                    &mut self.$field[index]
+                }
             }
-        }
-        impl HasIdxMapOf<$idx> for $ty {
-            fn get_idx_map(&self) -> &IndexMap<$idx, Self::Output> {
-                &self.$field
+            impl HasIdxMapOf<$idx> for $ty {
+                fn get_idx_map(&self) -> &ItemMap<$idx, Self::Output> {
+                    &self.$field
+                }
+                fn get_idx_map_mut(&mut self) -> &mut ItemMap<$idx, Self::Output> {
+                    &mut self.$field
+                }
             }
-            fn get_idx_map_mut(&mut self) -> &mut IndexMap<$idx, Self::Output> {
-                &mut self.$field
+            impl HasItemMeta for $output {
+                fn item_meta(&self) -> &ItemMeta {
+                    &self.item_meta
+                }
+                fn item_meta_mut(&mut self) -> &mut ItemMeta {
+                    &mut self.item_meta
+                }
+            }
+        )*
+
+        impl TranslatedCrate {
+            /// Get the name of this item.
+            pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
+                match id.into() {
+                    $(ItemId::$variant(id) => self.$field.get_slot(id).item_name(),)*
+                }
+            }
+            pub fn item_name_mut(&mut self, id: ItemId) -> &mut Name {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.get_slot_mut(id).item_name_mut(),)*
+                }
+            }
+            /// Iterate over the names of all the items, whether they were translated or not.
+            pub fn all_item_names(&self) -> impl Iterator<Item = (ItemId, &Name)> {
+                std::iter::empty()
+                    $(.chain(self.$field.iter_names().map(|(id, name)| (ItemId::$variant(id), name))))*
+            }
+
+            pub fn get_item(&self, id: impl Into<ItemId>) -> Option<ItemRef<'_>> {
+                match id.into() {
+                    $(ItemId::$variant(id) => self.$field.get(id).map(ItemRef::$variant),)*
+                }
+            }
+            pub fn get_item_mut(&mut self, id: ItemId) -> Option<ItemRefMut<'_>> {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.get_mut(id).map(ItemRefMut::$variant),)*
+                }
+            }
+
+            /// Remove this item from the crate. This can also be used to modify an item whilst
+            /// being able to access the rest of the crate: put the item back using
+            /// [`TranslatedCrate::put_item_back`].
+            pub fn remove_item(&mut self, id: ItemId) -> Option<ItemByVal> {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.remove(id).map(ItemByVal::$variant),)*
+                }
+            }
+            /// If the item with this id wasn't translated, get why.
+            pub fn not_translated_reason(&self, id: ItemId) -> Option<&NotTranslatedReason> {
+                match id {
+                    $(ItemId::$variant(id) => Some(&self.$field.get_slot(id).as_ref().err()?.reason),)*
+                }
+            }
+            /// If the item with this id wasn't translated, record why.
+            pub fn set_not_translated_reason(&mut self, id: ItemId, reason: NotTranslatedReason) {
+                match id {
+                    $(ItemId::$variant(id) => self.$field.set_not_translated_reason(id, reason),)*
+                }
+            }
+            /// Insert the item into the corresponding slot, e.g. after getting it with
+            /// [`TranslatedCrate::remove_item`].
+            pub fn put_item_back(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
+                match (id, item.into()) {
+                    $((ItemId::$variant(id), ItemByVal::$variant(decl)) => self.$field.set_slot(id, decl),)*
+                    _ => panic!("the item doesn't have the kind of its id"),
+                }
+            }
+
+            pub fn all_ids(&self) -> impl Iterator<Item = ItemId> + use<> {
+                std::iter::empty()$(.chain(self.$field.indices().map(ItemId::$variant)))*
+            }
+            pub fn all_items(&self) -> impl Iterator<Item = ItemRef<'_>> {
+                std::iter::empty()$(.chain(self.$field.iter().map(ItemRef::$variant)))*
+            }
+            pub fn all_items_mut(&mut self) -> impl Iterator<Item = ItemRefMut<'_>> {
+                std::iter::empty()$(.chain(self.$field.iter_mut().map(ItemRefMut::$variant)))*
+            }
+            /// Iterate over all the entries, whether the item was translated or not.
+            pub fn all_slots_mut(
+                &mut self,
+            ) -> impl Iterator<Item = (ItemId, Result<ItemRefMut<'_>, &mut NotTranslated>)> {
+                std::iter::empty()$(.chain(
+                    self.$field
+                        .iter_mut_slots_indexed()
+                        .map(|(id, slot)| (ItemId::$variant(id), slot.map(ItemRefMut::$variant)))
+                ))*
             }
         }
     };
 }
-mk_index_impls!(TranslatedCrate.type_decls[TypeDeclId]: TypeDecl);
-mk_index_impls!(TranslatedCrate.fun_decls[FunDeclId]: FunDecl);
-mk_index_impls!(TranslatedCrate.global_decls[GlobalDeclId]: GlobalDecl);
-mk_index_impls!(TranslatedCrate.trait_decls[TraitDeclId]: TraitDecl);
-mk_index_impls!(TranslatedCrate.trait_impls[TraitImplId]: TraitImpl);
+mk_index_impls_and_fns!(
+    TranslatedCrate.type_decls[TypeDeclId]: TypeDecl, Type,
+    TranslatedCrate.trait_decls[TraitDeclId]: TraitDecl, TraitDecl,
+    TranslatedCrate.trait_impls[TraitImplId]: TraitImpl, TraitImpl,
+    TranslatedCrate.global_decls[GlobalDeclId]: GlobalDecl, Global,
+    TranslatedCrate.fun_decls[FunDeclId]: FunDecl, Fun,
+);
