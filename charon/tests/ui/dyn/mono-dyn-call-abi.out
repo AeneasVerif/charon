@@ -96,7 +96,7 @@ fn main()
     let mut _5: &'12 (dyn Foo + '13); // anonymous local
     let mut _6: &'14 (); // anonymous local
     let mut _7: *const (); // anonymous local
-    let mut _8: fn(&'12 (dyn Foo + '13)); // anonymous local
+    let mut _8: extern "C" fn(&'12 (dyn Foo + '13)); // anonymous local
     let mut _9: &'15 (); // anonymous local
     let mut _10: &'28 (); // anonymous local
     let mut _11: (); // anonymous local
@@ -127,7 +127,7 @@ fn main()
     storage_live(_7)
     _7 = vtable_lookup<method_f>(read _5.metadata)
     storage_live(_8)
-    _8 = cast<fn(&'12 (dyn Foo + '13))>(move _7)
+    _8 = cast<extern "C" fn(&'12 (dyn Foo + '13))>(move _7)
     _4 = (read _8)(move _5)
     ↳⚡ storage_dead(_6)
         storage_dead(_11)

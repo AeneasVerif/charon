@@ -172,7 +172,11 @@ pub enum VTableField {
     Size,
     Align,
     Drop,
-    Method(TraitMethodId, #[serde_state(stateless)] MetadataPath),
+    Method(
+        TraitMethodId,
+        #[serde_state(stateless)] MetadataPath,
+        #[serde_state(stateless)] from_rustc::ExternAbi,
+    ),
     SuperTrait(TraitClauseId),
 }
 

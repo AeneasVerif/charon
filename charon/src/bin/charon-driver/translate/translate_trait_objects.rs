@@ -476,7 +476,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Size => VTableField::Size,
                 TrVTableField::Align => VTableField::Align,
                 TrVTableField::Drop => VTableField::Drop,
-                TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
+                // Maybe we want a full `sig`, rather than just the ABI?
+                TrVTableField::Method(id, sig, path) => VTableField::Method(
+                    *id,
+                    path.clone(),
+                    self.t_ctx.translate_rustc_extern_abi(&sig.value.abi),
+                ),
                 TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
             });
             let layout = TargetMap::from_iter([(self.get_target_triple(), l)]);

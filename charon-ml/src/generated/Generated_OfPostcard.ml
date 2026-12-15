@@ -1578,7 +1578,8 @@ and v_table_field_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 3 ->
          let* _0 = trait_method_id_of_postcard ctx st in
          let* _1 = list_of_postcard field_id_of_postcard ctx st in
-         Ok (VTableMethod (_0, _1))
+         let* _2 = rustc_extern_abi_of_postcard ctx st in
+         Ok (VTableMethod (_0, _1, _2))
      | 4 ->
          let* _0 = trait_clause_id_of_postcard ctx st in
          Ok (VTableSuperTrait _0)

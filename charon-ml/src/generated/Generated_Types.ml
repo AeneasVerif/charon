@@ -1832,7 +1832,7 @@ and v_table_field =
   | VTableSize
   | VTableAlign
   | VTableDrop
-  | VTableMethod of trait_method_id * field_id list
+  | VTableMethod of trait_method_id * field_id list * rustc_extern_abi
   | VTableSuperTrait of trait_clause_id
 
 and variant = {

@@ -1795,10 +1795,11 @@ and v_table_field_of_json (ctx : of_json_ctx) (js : json) :
     | `String "Size" -> Ok VTableSize
     | `String "Align" -> Ok VTableAlign
     | `String "Drop" -> Ok VTableDrop
-    | `Assoc [ ("Method", `List [ _0; _1 ]) ] ->
+    | `Assoc [ ("Method", `List [ _0; _1; _2 ]) ] ->
         let* _0 = trait_method_id_of_json ctx _0 in
         let* _1 = list_of_json field_id_of_json ctx _1 in
-        Ok (VTableMethod (_0, _1))
+        let* _2 = rustc_extern_abi_of_json ctx _2 in
+        Ok (VTableMethod (_0, _1, _2))
     | `Assoc [ ("SuperTrait", _0) ] ->
         let* _0 = trait_clause_id_of_json ctx _0 in
         Ok (VTableSuperTrait _0)
