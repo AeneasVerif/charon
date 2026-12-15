@@ -46,7 +46,7 @@ impl TransformPass for Transform {
         let mut new_short_names = SeqHashMap::default();
         let mut short_names: HashMap<PathElem, FoundName> = Default::default();
         for (id, name) in krate.all_item_names() {
-            if krate.was_removed(id) {
+            if krate.not_translated_reason(id) == Some(&NotTranslatedReason::Removed) {
                 continue;
             }
             let mut long = name.clone();
@@ -132,7 +132,7 @@ fn trait_impl_short_name(
     }
 
     fn item_to_ident(krate: &TranslatedCrate, id: ItemId) -> Option<String> {
-        Some(krate.get_item_name(id)?.short_str()?.to_owned())
+        Some(krate.item_name(id).short_str()?.to_owned())
     }
 
     let (self_ty, partial_trait_ref) = impl_trait.split_self();

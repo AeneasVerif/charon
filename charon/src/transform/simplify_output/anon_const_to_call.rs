@@ -117,8 +117,7 @@ impl UllbcPass for Transform {
         let repeated_globals = globals_in_constant_repeats(&ctx.translated);
         for gid in self.anon_consts.keys() {
             if !repeated_globals.contains(gid) {
-                let reason = NotTranslatedReason::Removed(RemovedCause::ReplacedByInitializer);
-                ctx.translated.global_decls.remove(*gid, reason);
+                ctx.translated.global_decls.remove(*gid);
             }
         }
     }

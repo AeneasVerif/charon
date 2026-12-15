@@ -10,34 +10,16 @@ use crate::ids::{IndexMap, IndexVec};
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
 pub enum NotTranslatedReason {
-    /// Nothing needed the contents of this item.
+    /// For items that we only translate when used like methods and vtables, this indicates
+    /// that the item was not used anywhere and thus not translated.
     NotUsed,
     /// The item was excluded in the command-line options (see `--exclude`).
     Excluded,
     /// Translating the item failed.
     Error(Error),
-    /// A transformation pass removed the item.
-    Removed(RemovedCause),
-}
-
-/// Why a transformation pass removed an item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
-pub enum RemovedCause {
-    /// The function was inlined into its callers (see `inline_selected_functions`).
-    Inlined,
-    /// The anonymous constant was replaced by calls to its initializer function (see
-    /// `anon_const_to_call`).
-    ReplacedByInitializer,
-    /// When merging several crates or targets into one, this item turned out to be a copy of
-    /// another one, which we kept instead.
-    Duplicate,
-    /// After merging several crates or targets into one, nothing used this method anymore (see
-    /// `remove_unmentioned_methods`).
-    Unreachable,
-    /// The item is temporarily taken out of the crate while a pass modifies it. It will be put
-    /// back once the pass is done with it.
-    BeingModified,
+    /// A transformation pass removed the item. This can happen for a few reasons, like an anon
+    /// const or a function being inlined, or for unreachable items.
+    Removed,
 }
 
 /// An item that we registered but didn't translate.
@@ -67,7 +49,7 @@ pub trait ItemSlot {
     fn item_name(&self) -> &Name;
     fn item_name_mut(&mut self) -> &mut Name;
     /// Remove this item if it was translated.
-    fn remove(&mut self, reason: NotTranslatedReason) -> Option<Self::Item>;
+    fn remove(&mut self) -> Option<Self::Item>;
 }
 
 impl<T: HasItemMeta> ItemSlot for Result<T, NotTranslated> {
@@ -84,8 +66,9 @@ impl<T: HasItemMeta> ItemSlot for Result<T, NotTranslated> {
             Err(not_translated) => &mut not_translated.name,
         }
     }
-    fn remove(&mut self, reason: NotTranslatedReason) -> Option<T> {
+    fn remove(&mut self) -> Option<T> {
         let name = self.as_ref().ok()?.item_meta().name.clone();
+        let reason = NotTranslatedReason::Removed;
         std::mem::replace(self, Err(NotTranslated { name, reason })).ok()
     }
 }
@@ -104,11 +87,11 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     pub fn get_mut(&mut self, id: I) -> Option<&mut T> {
         self.0.get_mut(id)?.as_mut().ok()
     }
-    pub fn get_slot(&self, id: I) -> Option<&Result<T, NotTranslated>> {
-        self.0.get(id)
+    pub fn get_slot(&self, id: I) -> &Result<T, NotTranslated> {
+        &self.0[id]
     }
-    pub fn get_slot_mut(&mut self, id: I) -> Option<&mut Result<T, NotTranslated>> {
-        self.0.get_mut(id)
+    pub fn get_slot_mut(&mut self, id: I) -> &mut Result<T, NotTranslated> {
+        &mut self.0[id]
     }
 
     /// Iterate over the translated items.
@@ -142,13 +125,9 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     pub fn set_slot(&mut self, id: I, item: T) {
         self.0[id] = Ok(item);
     }
-    /// Record that the item with this id wasn't translated.
-    pub fn set_not_translated(&mut self, id: I, name: Name, reason: NotTranslatedReason) {
-        self.0[id] = Err(NotTranslated { name, reason });
-    }
     /// If the item with this id wasn't translated, record why.
     pub fn set_not_translated_reason(&mut self, id: I, reason: NotTranslatedReason) {
-        if let Some(Err(not_translated)) = self.0.get_mut(id) {
+        if let Err(not_translated) = &mut self.0[id] {
             not_translated.reason = reason;
         }
     }
@@ -156,18 +135,17 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
         self.0.push_with(|id| Ok(f(id)))
     }
     /// Remove this item if it was translated.
-    pub fn remove(&mut self, id: I, reason: NotTranslatedReason) -> Option<T> {
-        self.0.get_mut(id)?.remove(reason)
+    pub fn remove(&mut self, id: I) -> Option<T> {
+        self.0[id].remove()
     }
     /// Remove the translated items that match the predicate.
     pub fn extract_if(
         &mut self,
-        reason: NotTranslatedReason,
         mut f: impl FnMut(I, &mut T) -> bool,
     ) -> impl Iterator<Item = (I, T)> {
         self.0.iter_mut_enumerated().filter_map(move |(id, slot)| {
             let item = slot.as_mut().ok()?;
-            f(id, item).then(|| (id, slot.remove(reason.clone()).unwrap()))
+            f(id, item).then(|| (id, slot.remove().unwrap()))
         })
     }
     pub fn extend_from_other(&mut self, other: Self) {
@@ -192,7 +170,7 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
     }
 }
 
-/// Gives access to all the slots, including empty ones and items that weren't translated.
+/// Gives access to all the slots, including items that weren't translated.
 impl<I: Idx, T> std::ops::Deref for ItemMap<I, T> {
     type Target = IndexVec<I, Result<T, NotTranslated>>;
     fn deref(&self) -> &Self::Target {

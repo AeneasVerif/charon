@@ -64,7 +64,7 @@ impl merge::MergeStrategy for MultiCrate {
             }
         }
         for (&id, _) in &remap {
-            krate.remove_item(id, RemovedCause::Duplicate);
+            krate.remove_item(id);
         }
         remap
     }

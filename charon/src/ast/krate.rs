@@ -148,10 +148,6 @@ pub struct AssocItemNames {
 }
 
 impl TranslatedCrate {
-    pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
-        // `unwrap` is ok because we record the item name as soon as we create a new item id.
-        self.get_item_name(id).unwrap()
-    }
     pub fn assoc_item_name(
         &self,
         trait_id: TraitDeclId,
@@ -163,14 +159,6 @@ impl TranslatedCrate {
             AssocItemId::Method(id) => names.methods[id],
             AssocItemId::Const(id) => names.consts[id],
         }
-    }
-
-    /// Whether a transformation pass removed this item.
-    pub fn was_removed(&self, id: ItemId) -> bool {
-        matches!(
-            self.not_translated_reason(id),
-            Some(NotTranslatedReason::Removed(_))
-        )
     }
 
     pub fn item_short_name(&self, id: impl Into<ItemId>) -> &Name {
@@ -299,14 +287,14 @@ macro_rules! mk_index_impls_and_fns {
 
         impl TranslatedCrate {
             /// Get the name of this item.
-            pub fn get_item_name(&self, id: impl Into<ItemId>) -> Option<&Name> {
+            pub fn item_name(&self, id: impl Into<ItemId>) -> &Name {
                 match id.into() {
-                    $(ItemId::$variant(id) => Some(self.$field.get_slot(id)?.item_name()),)*
+                    $(ItemId::$variant(id) => self.$field.get_slot(id).item_name(),)*
                 }
             }
-            pub fn item_name_mut(&mut self, id: ItemId) -> Option<&mut Name> {
+            pub fn item_name_mut(&mut self, id: ItemId) -> &mut Name {
                 match id {
-                    $(ItemId::$variant(id) => Some(self.$field.get_slot_mut(id)?.item_name_mut()),)*
+                    $(ItemId::$variant(id) => self.$field.get_slot_mut(id).item_name_mut(),)*
                 }
             }
             /// Iterate over the names of all the items, whether they were translated or not.
@@ -326,26 +314,18 @@ macro_rules! mk_index_impls_and_fns {
                 }
             }
 
-            /// Remove this item from the crate.
-            ///
-            /// See also [`TranslatedCrate::remove_item_temporarily`].
-            pub fn remove_item(&mut self, id: ItemId, cause: RemovedCause) -> Option<ItemByVal> {
-                self.short_names.swap_remove(&id);
-                let reason = NotTranslatedReason::Removed(cause);
+            /// Remove this item from the crate. This can also be used to modify an item whilst
+            /// being able to access the rest of the crate: put the item back using
+            /// [`TranslatedCrate::put_item_back`].
+            pub fn remove_item(&mut self, id: ItemId) -> Option<ItemByVal> {
                 match id {
-                    $(ItemId::$variant(id) => self.$field.remove(id, reason).map(ItemByVal::$variant),)*
+                    $(ItemId::$variant(id) => self.$field.remove(id).map(ItemByVal::$variant),)*
                 }
             }
             /// If the item with this id wasn't translated, get why.
             pub fn not_translated_reason(&self, id: ItemId) -> Option<&NotTranslatedReason> {
                 match id {
-                    $(ItemId::$variant(id) => Some(&self.$field.get_slot(id)?.as_ref().err()?.reason),)*
-                }
-            }
-            /// Record that the item with this id wasn't translated.
-            pub fn set_not_translated(&mut self, id: ItemId, name: Name, reason: NotTranslatedReason) {
-                match id {
-                    $(ItemId::$variant(id) => self.$field.set_not_translated(id, name, reason),)*
+                    $(ItemId::$variant(id) => Some(&self.$field.get_slot(id).as_ref().err()?.reason),)*
                 }
             }
             /// If the item with this id wasn't translated, record why.
@@ -354,21 +334,8 @@ macro_rules! mk_index_impls_and_fns {
                     $(ItemId::$variant(id) => self.$field.set_not_translated_reason(id, reason),)*
                 }
             }
-            /// Remove this item from the crate, keeping its name.
-            /// Useful for modifying items whilst being able to access the rest of the crate.
-            /// Put the item back using [`TranslatedCrate::put_item_back`].
-            ///
-            /// See also [`TranslatedCrate::remove_item`].
-            pub fn remove_item_temporarily(&mut self, id: ItemId) -> Option<ItemByVal> {
-                match id {
-                    $(ItemId::$variant(id) => self
-                        .$field
-                        .remove(id, NotTranslatedReason::Removed(RemovedCause::BeingModified))
-                        .map(ItemByVal::$variant),)*
-                }
-            }
             /// Insert the item into the corresponding slot, e.g. after getting it with
-            /// [`TranslatedCrate::remove_item_temporarily`].
+            /// [`TranslatedCrate::remove_item`].
             pub fn put_item_back(&mut self, id: ItemId, item: impl Into<ItemByVal>) {
                 match (id, item.into()) {
                     $((ItemId::$variant(id), ItemByVal::$variant(decl)) => self.$field.set_slot(id, decl),)*

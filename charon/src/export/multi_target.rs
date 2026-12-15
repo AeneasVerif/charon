@@ -467,7 +467,7 @@ impl<'a> ItemDeduplicator<'a> {
         let canonical = group.canonical_id();
 
         // Remove the target suffix (and do a little sanity check).
-        let name = self.krate.item_name_mut(canonical).unwrap();
+        let name = self.krate.item_name_mut(canonical);
         name.pop().unwrap().as_target().unwrap();
 
         // Merge per-target layouts into the canonical type.
@@ -491,7 +491,7 @@ impl<'a> ItemDeduplicator<'a> {
         // Remove non-canonical copies.
         for &id in group.ids.values() {
             if id != canonical {
-                self.krate.remove_item(id, RemovedCause::Duplicate);
+                self.krate.remove_item(id);
             }
         }
     }

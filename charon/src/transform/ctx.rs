@@ -174,8 +174,7 @@ impl TransformCtx {
     pub(crate) fn for_each_fun_decl(&mut self, mut f: impl FnMut(&mut Self, &mut FunDecl)) {
         let fn_ids = self.translated.fun_decls.indices();
         for id in fn_ids {
-            use {NotTranslatedReason::*, RemovedCause::*};
-            if let Some(mut decl) = self.translated.fun_decls.remove(id, Removed(BeingModified)) {
+            if let Some(mut decl) = self.translated.fun_decls.remove(id) {
                 let fun_decl_id = decl.def_id;
                 let is_local = decl.item_meta.is_local;
                 let span = decl.item_meta.span;
@@ -192,12 +191,7 @@ impl TransformCtx {
     pub(crate) fn for_each_type_decl(&mut self, mut f: impl FnMut(&mut Self, &mut TypeDecl)) {
         let type_ids = self.translated.type_decls.indices();
         for id in type_ids {
-            use {NotTranslatedReason::*, RemovedCause::*};
-            if let Some(mut decl) = self
-                .translated
-                .type_decls
-                .remove(id, Removed(BeingModified))
-            {
+            if let Some(mut decl) = self.translated.type_decls.remove(id) {
                 let type_decl_id = decl.def_id;
                 let is_local = decl.item_meta.is_local;
                 let span = decl.item_meta.span;
@@ -212,7 +206,7 @@ impl TransformCtx {
     /// each item before iterating over it. Items added during traversal will not be iterated over.
     pub fn for_each_item_mut(&mut self, mut f: impl for<'a> FnMut(&'a mut Self, ItemRefMut<'a>)) {
         for id in self.translated.all_ids() {
-            if let Some(mut decl) = self.translated.remove_item_temporarily(id) {
+            if let Some(mut decl) = self.translated.remove_item(id) {
                 let is_local = decl.as_ref().item_meta().is_local;
                 let span = decl.as_ref().item_meta().span;
                 self.with_def_id(id, is_local, span, |ctx| f(ctx, decl.as_mut()));

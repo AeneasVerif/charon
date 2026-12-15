@@ -358,7 +358,7 @@ impl TransformPass for Transform {
             })
             .collect_vec();
         for (id, name) in names {
-            *ctx.translated.item_name_mut(id).unwrap() = name;
+            *ctx.translated.item_name_mut(id) = name;
         }
     }
 }
