@@ -2157,6 +2157,23 @@ and builtin_path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 12 -> Ok PeIntrinsicFallback
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
+and byte_chunk_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (byte_chunk, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 ->
+         let* offset = u64_of_postcard ctx st in
+         let* size = u64_of_postcard ctx st in
+         Ok (ChunkRange (offset, size))
+     | 1 ->
+         let* offset = u64_of_postcard ctx st in
+         let* stride = u64_of_postcard ctx st in
+         let* count = u64_of_postcard ctx st in
+         let* chunks = list_of_postcard byte_chunk_of_postcard ctx st in
+         Ok (ChunkRepeat (offset, stride, count, chunks))
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
 and rustc_canon_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (rustc_canon_abi, string) result =
   combine_error_msgs st __FUNCTION__
@@ -3004,9 +3021,7 @@ and layout_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
        list_of_postcard (option_of_postcard variant_layout_of_postcard) ctx st
      in
      let* union_chunks =
-       option_of_postcard
-         (list_of_postcard (pair_of_postcard u64_of_postcard u64_of_postcard))
-         ctx st
+       option_of_postcard (list_of_postcard byte_chunk_of_postcard) ctx st
      in
      let* repr = repr_options_of_postcard ctx st in
      Ok

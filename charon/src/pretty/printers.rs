@@ -1243,9 +1243,7 @@ impl Pretty for Layout {
                 },
             }, nl, "],",
             if let Some(chunks) = &self.union_chunks {
-                nl, "union chunks: [",
-                for (offset, size) in chunks join with ", " { offset, "..", *offset + *size },
-                "],",
+                nl, "union chunks: [", chunks join with ", ", "],",
             },
             nl, self.repr, ",",
         }
@@ -1819,6 +1817,23 @@ impl Pretty for ConstantExpr {
                 pretty! { "RawMemory(", bytes join with ", ", ")" }
             }
             ConstantExprKind::Opaque(cause) => pretty! { "Opaque(", cause, ")" },
+        }
+    }
+}
+
+impl Pretty for ByteChunk {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
+        match self {
+            ByteChunk::Range { offset, size } => pretty! { offset, "..", *offset + *size },
+            ByteChunk::Repeat {
+                offset,
+                stride,
+                count,
+                chunks,
+            } => pretty! {
+                if *offset != 0 { offset, " + " },
+                "[", chunks join with ", ", "] * ", count, " by ", stride,
+            },
         }
     }
 }

@@ -1,2 +1,141 @@
-memory allocation of 140737488355327 bytes failed
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::cell::Cell
+#[diagnostic_item("Cell")]
+pub opaque type Cell<T>
+where
+    TraitClause0: (T: MetaSized),
+// layout: none
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
+//     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
+//     discriminator: none,
+//     inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
+//             offset of _1: ? (guaranteed: aligned(align_of::<B>())),
+//             inhabited: (if_inhabited(A) && if_inhabited(B)),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::Huge
+struct Huge {
+    _0: [u8; 140737488355327usize],
+}
+// layout:
+//     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(Huge._0) + size_of::<[u8; 140737488355327usize]>()), align_of::<[u8; 140737488355327usize]>()))),
+//     align: 1usize (guaranteed: at_least(align_of::<[u8; 140737488355327usize]>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<[u8; 140737488355327usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::HugeCells
+struct HugeCells {
+    _0: [Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize],
+}
+// layout:
+//     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(HugeCells._0) + size_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>()), align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>()))),
+//     align: 1usize (guaranteed: at_least(align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::HugeUnion
+union HugeUnion {
+    a: [u8; 140737488355327usize],
+}
+// layout:
+//     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(HugeUnion.a) + size_of::<[u8; 140737488355327usize]>()), align_of::<[u8; 140737488355327usize]>()))),
+//     align: 1usize (guaranteed: at_least(align_of::<[u8; 140737488355327usize]>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of a: 0 (guaranteed: aligned(align_of::<[u8; 140737488355327usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     union chunks: [0..140737488355327],
+//     repr(Rust),
+
+// Full name: test_crate::HugeMixed
+struct HugeMixed {
+    _0: [(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize],
+}
+// layout:
+//     size: 140737488355326usize (guaranteed: at_least(align_to((offset_of(HugeMixed._0) + size_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>()), align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>()))),
+//     align: 1usize (guaranteed: at_least(align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>())),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::HugePadded
+union HugePadded {
+    a: [(u8, u16); 35184372088831usize],
+    b: u32,
+}
+// layout:
+//     size: 140737488355324usize (guaranteed: at_least(align_to(max((offset_of(HugePadded.a) + size_of::<[(u8, u16); 35184372088831usize]>()), (offset_of(HugePadded.b) + size_of::<u32>())), max(align_of::<[(u8, u16); 35184372088831usize]>(), align_of::<u32>())))),
+//     align: 4usize (guaranteed: at_least(max(align_of::<[(u8, u16); 35184372088831usize]>(), align_of::<u32>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of a: 0 (guaranteed: aligned(align_of::<[(u8, u16); 35184372088831usize]>())),
+//             offset of b: 0 (guaranteed: aligned(align_of::<u32>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     union chunks: [[0..1, 2..4] * 35184372088831 by 4, 0..4],
+//     repr(Rust),
+
+
+

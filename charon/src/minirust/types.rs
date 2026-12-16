@@ -120,9 +120,10 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
                     .union_chunks
                     .as_ref()
                     .ok_or("missing chunks in union layout")
-                    .context(span)?
-                    .iter()
-                    .map(|(offset, size)| (mini_size(*offset), mini_size(*size)))
+                    .context(span)?;
+                let chunks = ByteChunk::flatten(chunks)
+                    .into_iter()
+                    .map(|(offset, size)| (mini_size(offset), mini_size(size)))
                     .collect();
                 let size = mini_size(self.size(span, &layout.size)?);
                 let align = mini_align(span, self.size(span, &layout.align)?)?;

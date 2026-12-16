@@ -57,6 +57,7 @@ use derive_generic_visitor::*;
         AssertMode,
         BranchId,
         BuiltinImplData,
+        ByteChunk,
         BuiltinPathElem,
         CallSafety,
         DeprecatedSince,
