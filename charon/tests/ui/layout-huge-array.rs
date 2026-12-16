@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--print-layouts
 use std::cell::Cell;
 
