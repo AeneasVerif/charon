@@ -158,6 +158,7 @@ impl Pretty for Assert {
         pretty! {
             "assert(", self.cond, " == ", self.expected, ")",
             if let Some(kind) = &self.check_kind { " (", kind, ")" },
+            if self.mode == AssertMode::IfOverflowChecks { " if overflow_checks" },
         }
     }
 }
@@ -279,7 +280,7 @@ impl Pretty for ast::Body {
                 Body::Error(error) => pretty! { "= error(\"", error.msg, "\")" },
                 Body::TargetDispatch(targets) => pretty! {
                     "= target_dispatch {",
-                    indent { for (target, fun) in targets { nl, target, " => ", fun, "," } },
+                    indent { for (target, fun) in targets.iter() { nl, target, " => ", fun, "," } },
                     nl, "}",
                 },
             },
@@ -1241,6 +1242,10 @@ impl Pretty for Layout {
                     }, ",",
                 },
             }, nl, "],",
+            if let Some(cells) = &self.unsafe_cells && !cells.is_empty() {
+                nl, "unsafe cells: [",
+                for (offset, size) in cells join with ", " { offset, "..", *offset + *size }, "],",
+            },
             if let Some(chunks) = &self.union_chunks {
                 nl, "union chunks: [",
                 for (offset, size) in chunks join with ", " { offset, "..", *offset + *size },
@@ -2806,7 +2811,7 @@ impl Pretty for VTableField {
             VTableField::Size => pretty! { "size" },
             VTableField::Align => pretty! { "align" },
             VTableField::Drop => pretty! { "drop" },
-            VTableField::Method(id, _) => pretty! { "method_", id },
+            VTableField::Method(id, ..) => pretty! { "method_", id },
             VTableField::SuperTrait(id) => pretty! { "super_trait_", id },
         }
     }

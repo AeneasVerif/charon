@@ -104,7 +104,7 @@ fn transform_dyn_trait_call(
     let Some((method_field_id, target_field)) =
         field_map.iter_enumerated().find(|(_, field)| match field {
             VTableField::Drop => is_drop_glue,
-            VTableField::Method(id, _) => !is_drop_glue && id == method_id,
+            VTableField::Method(id, ..) => !is_drop_glue && id == method_id,
             _ => false,
         })
     else {
@@ -119,7 +119,7 @@ fn transform_dyn_trait_call(
     };
 
     let receiver_path = match target_field {
-        VTableField::Method(_, path) => path.clone(),
+        VTableField::Method(_, path, ..) => path.clone(),
         _ => MetadataPath::new(),
     };
     let target_field = target_field.clone();
@@ -239,7 +239,7 @@ fn transform_dyn_trait_call(
                 .as_adt()
                 .expect("vtable place should have an ADT type")
                 .clone(),
-            target_field,
+            target_field.clone(),
         ),
         vtable_ptr,
     );
@@ -253,9 +253,13 @@ fn transform_dyn_trait_call(
         } else {
             CallSafety::Inherit
         };
+        let abi = match &target_field {
+            VTableField::Method(_, _, abi) => abi.clone(),
+            _ => from_rustc::ExternAbi::rust(),
+        };
         let real_sig_ty = TyKind::FnPtr(RegionBinder::empty(FunSig {
             is_unsafe,
-            abi: from_rustc::ExternAbi::rust(),
+            abi,
             is_variadic: false,
             inputs: call.args.iter().map(|op| op.ty().clone()).collect(),
             output: dest.ty.clone(),

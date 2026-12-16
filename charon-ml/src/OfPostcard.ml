@@ -51,5 +51,6 @@ let crate_of_postcard_file (file : string) : (GAst.crate, string) result =
            TraitImplId.map_of_indexed_list
              (List.map Option.some crate.trait_impls);
          entry_point = crate.entry_point;
+         global_ctors = crate.global_ctors;
        }
         : GAst.crate)

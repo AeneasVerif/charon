@@ -206,7 +206,7 @@ fn add(x: i32, y: i32) -> i32
     }
 
     bb1: {
-        assert assert(move _5._1 == false) (overflow) -> bb2 (unwind: bb3);
+        assert assert(move _5._1 == false) (overflow) if overflow_checks -> bb2 (unwind: bb3);
     }
 
     bb2: {
@@ -246,7 +246,7 @@ fn sub(x: i32, y: i32) -> i32
     }
 
     bb1: {
-        assert assert(move _5._1 == false) (overflow) -> bb2 (unwind: bb3);
+        assert assert(move _5._1 == false) (overflow) if overflow_checks -> bb2 (unwind: bb3);
     }
 
     bb2: {
@@ -286,7 +286,7 @@ fn mul(x: i32, y: i32) -> i32
     }
 
     bb1: {
-        assert assert(move _5._1 == false) (overflow) -> bb2 (unwind: bb3);
+        assert assert(move _5._1 == false) (overflow) if overflow_checks -> bb2 (unwind: bb3);
     }
 
     bb2: {
@@ -423,7 +423,7 @@ fn shl(x: i32, y: u32) -> i32
         storage_live(_4);
         _4 = copy y;
         _5 = copy _4 < const 32u32;
-        assert assert(move _5 == true) (overflow) -> bb1 (unwind: bb2);
+        assert assert(move _5 == true) (overflow) if overflow_checks -> bb1 (unwind: bb2);
     }
 
     bb1: {
@@ -456,7 +456,7 @@ fn shr(x: i32, y: u32) -> i32
         storage_live(_4);
         _4 = copy y;
         _5 = copy _4 < const 32u32;
-        assert assert(move _5 == true) (overflow) -> bb1 (unwind: bb2);
+        assert assert(move _5 == true) (overflow) if overflow_checks -> bb1 (unwind: bb2);
     }
 
     bb1: {
@@ -485,7 +485,7 @@ fn neg(x: i32) -> i32
         storage_live(_2);
         _2 = copy x;
         _3 = copy _2 == const -2147483648i32;
-        assert assert(move _3 == false) (overflow_neg) -> bb1 (unwind: bb2);
+        assert assert(move _3 == false) (overflow_neg) if overflow_checks -> bb1 (unwind: bb2);
     }
 
     bb1: {

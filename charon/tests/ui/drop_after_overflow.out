@@ -205,7 +205,7 @@ fn main()
     }
 
     bb1: {
-        assert assert(move _3._1 == false) (overflow) -> bb2 (unwind: bb4);
+        assert assert(move _3._1 == false) (overflow) if overflow_checks -> bb2 (unwind: bb4);
     }
 
     bb2: {

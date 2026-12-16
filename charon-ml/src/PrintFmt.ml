@@ -1846,7 +1846,10 @@ let pp_assertion (env : fmt_env) (fmt : Format.formatter) (a : assertion) : unit
         | ResumedAfterDrop -> "resumed_after_drop"
       in
       Format.fprintf fmt " (%s)" kind)
-    a.check_kind
+    a.check_kind;
+  match a.mode with
+  | AssertAlways -> ()
+  | AssertIfOverflowChecks -> Format.fprintf fmt " if overflow_checks"
 
 let pp_place_type_constraint (env : fmt_env) (fmt : Format.formatter)
     (constraint_ : place_type_constraint) : unit =
@@ -2816,6 +2819,16 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
           Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
             entry_point))
     m.entry_point;
+  List.iter
+    (fun (target, ctors) ->
+      if ctors <> [] then
+        emit (fun fmt ->
+            Format.fprintf fmt "// Global ctors for %s: %a" target
+              (Format.pp_print_list
+                 ~pp_sep:(fun fmt () -> Format.pp_print_string fmt ", ")
+                 (pp_global_decl_id env))
+              ctors))
+    m.global_ctors;
   (match m.declarations with
   | None ->
       List.iter

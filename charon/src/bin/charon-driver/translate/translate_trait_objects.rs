@@ -461,7 +461,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .map(|_| None)
                 .collect();
         let (mut kind, layout) = if item_meta.opacity.with_private_contents().is_opaque() {
-            (TypeDeclKind::Opaque, TargetLayouts::default())
+            (TypeDeclKind::Opaque, TargetMap::default())
         } else {
             // First construct fields that use the real method signatures (which may use the `Self`
             // type). We fixup the types and generics below.
@@ -476,10 +476,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Size => VTableField::Size,
                 TrVTableField::Align => VTableField::Align,
                 TrVTableField::Drop => VTableField::Drop,
-                TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
+                // Maybe we want a full `sig`, rather than just the ABI?
+                TrVTableField::Method(id, sig, path) => VTableField::Method(
+                    *id,
+                    path.clone(),
+                    self.t_ctx.translate_rustc_extern_abi(&sig.value.abi),
+                ),
                 TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
             });
-            let layout = TargetLayouts(SeqHashMap::from_iter([(self.get_target_triple(), l)]));
+            let layout = TargetMap::from_iter([(self.get_target_triple(), l)]);
             (kind, layout)
         };
 

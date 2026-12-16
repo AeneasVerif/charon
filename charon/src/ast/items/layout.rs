@@ -36,27 +36,14 @@ pub struct Layout {
     /// the layout isn't known.
     #[serde_state(stateless)]
     pub union_chunks: Option<Vec<(ByteCount, ByteCount)>>,
+    /// The `(offset, size)` ranges of bytes that are inside an `UnsafeCell` in at least one
+    /// variant. These affect aliasing rules like in Tree Borrows. `None` for unsized types and
+    /// when the layout isn't known.
+    #[serde_state(stateless)]
+    pub unsafe_cells: Option<Vec<(ByteCount, ByteCount)>>,
     /// The representation options of this type declaration as annotated by the user.
     #[serde_state(stateless)]
     pub repr: ReprOptions,
-}
-
-/// The layouts of a type, for each target.
-#[derive(Debug, Default, Clone)]
-#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
-#[serde_state(state_implements = DedupSerializerState)]
-pub struct TargetLayouts(#[serde(with = "SeqHashMapToArray")] pub SeqHashMap<TargetTriple, Layout>);
-
-impl std::ops::Deref for TargetLayouts {
-    type Target = SeqHashMap<TargetTriple, Layout>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl std::ops::DerefMut for TargetLayouts {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
 }
 
 /// Simplified layout of a single variant.
@@ -161,6 +148,7 @@ impl Layout {
             inhabited,
             variant_layouts,
             union_chunks: None,
+            unsafe_cells: None,
             repr,
         })
     }
@@ -555,6 +543,8 @@ pub struct TargetInfo {
     pub panic_strategy: from_rustc::PanicStrategy,
     /// The pointer size of the target in bytes.
     pub target_pointer_size: ByteCount,
+    /// The exclusive bound on the size of a type or an allocation, in bytes.
+    pub allocation_size_bound: ByteCount,
     /// Whether the target platform uses little endian byte order.
     pub is_little_endian: bool,
     /// The minimum size of a [`repr(C)`] enum.
@@ -562,6 +552,11 @@ pub struct TargetInfo {
     /// Alignments for primitive types.
     #[serde(with = "SeqHashMapToArray::<ScalarTy, ByteCount>")]
     pub primitive_alignments: SeqHashMap<ScalarTy, ByteCount>,
+    /// The calling convention that rustc uses on this target for each ABI. The ABIs that are not
+    /// valid for this target are not in the map.
+    #[serde_state(stateless)]
+    #[serde(with = "SeqHashMapToArray::<from_rustc::ExternAbi, from_rustc::CanonAbi>")]
+    pub canon_abis: SeqHashMap<from_rustc::ExternAbi, from_rustc::CanonAbi>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

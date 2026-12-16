@@ -1570,6 +1570,10 @@ and layout = {
           i.e. that are data in at least one field. The other bytes are lost on
           a typed copy. [None] for non-unions and when the layout isn't known.
       *)
+  unsafe_cells : (int * int) list option;
+      (** The [(offset, size)] ranges of bytes that are inside an [UnsafeCell]
+          in at least one variant. These affect aliasing rules like in Tree
+          Borrows. [None] for unsized types and when the layout isn't known. *)
   repr : repr_options;
       (** The representation options of this type declaration as annotated by
           the user. *)
@@ -1744,8 +1748,9 @@ and size_expr_kind =
           - [then_size]
           - [else_size] *)
 
-(** The layouts of a type, for each target. *)
-and target_layouts = (string * layout) list
+(** Target-dependent data, for each target we translated for (see [--targets]).
+*)
+and 'a0 target_map = (string * 'a0) list
 
 (** The implemented trait, bound by the impl generics. Every item in a trait
     impl has it in its name, so we hash-cons it. *)
@@ -1772,11 +1777,11 @@ and type_decl = {
       (** The context of the type: distinguishes top-level items from
           closure-related items etc. *)
   kind : type_decl_kind;  (** The type kind: enum, struct, or opaque. *)
-  layout : target_layouts;
+  layout : layout target_map;
       (** The layout of the type for each target. Information may be partial
           because of generics or dynamically-sized types. If we cannot compute a
           layout, the target has no entry. *)
-  monomorphic_layouts : (generic_args * target_layouts) list;
+  monomorphic_layouts : (generic_args * layout target_map) list;
       (** The layouts of the monomorphic instances of this type that were
           reached while translating. This is empty in monomorphic mode, or when
           the type is already monomorphic; just use [layout] instead. *)
@@ -1831,7 +1836,7 @@ and v_table_field =
   | VTableSize
   | VTableAlign
   | VTableDrop
-  | VTableMethod of trait_method_id * field_id list
+  | VTableMethod of trait_method_id * field_id list * rustc_extern_abi
   | VTableSuperTrait of trait_clause_id
 
 and variant = {

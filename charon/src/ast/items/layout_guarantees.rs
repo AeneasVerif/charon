@@ -568,9 +568,11 @@ mod tests {
                 binary_format: from_rustc::BinaryFormat::Elf,
                 panic_strategy: from_rustc::PanicStrategy::Unwind,
                 target_pointer_size: 8,
+                allocation_size_bound: 1 << 61,
                 is_little_endian: true,
                 c_enum_smallest_repr_ty: IntTy::I32,
                 primitive_alignments: SeqHashMap::default(),
+                canon_abis: SeqHashMap::default(),
             },
         );
         (krate, target)
@@ -857,9 +859,11 @@ mod tests {
                     binary_format: from_rustc::BinaryFormat::Elf,
                     panic_strategy: from_rustc::PanicStrategy::Unwind,
                     target_pointer_size: pointer_size,
+                    allocation_size_bound: if pointer_size == 4 { 1 << 31 } else { 1 << 61 },
                     is_little_endian: true,
                     c_enum_smallest_repr_ty: IntTy::I32,
                     primitive_alignments,
+                    canon_abis: SeqHashMap::default(),
                 },
             );
         }
@@ -953,6 +957,7 @@ mod tests {
                 inhabited: InhabitedPredicate::mk_true(),
                 variant_layouts: Default::default(),
                 union_chunks: None,
+                unsafe_cells: None,
                 repr: Default::default(),
             },
         );
@@ -967,7 +972,7 @@ mod tests {
             generics,
             src: TypeSource::Normal,
             kind: TypeDeclKind::Opaque,
-            layout: TargetLayouts(layouts),
+            layout: TargetMap(layouts),
             monomorphic_layouts: Default::default(),
             ptr_metadata: PtrMetadata::None,
             marker_traits: None,
