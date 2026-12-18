@@ -1,0 +1,182 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::clone::impls::{impl Clone for u64}::clone
+pub fn impl_Clone_for_u64::clone<'_0>(_1: &'_0 u64) -> u64
+= <opaque>
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::alloc::{impl Clone for Global}::clone
+pub fn impl_Clone_for_Global::clone<'_0>(_1: &'_0 Global) -> Global
+= <opaque>
+
+// Full name: alloc::alloc::{impl Clone for Global}
+impl "impl_Clone_for_Global" Clone for Global {
+    proof ImpliedClause0: (Global: Sized) = {built_in impl Sized for Global}
+    fn clone<'_0_1> = impl_Clone_for_Global::clone<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: alloc::boxed::Box
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box<T>
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (type_error("removed allocator parameter"): Sized),
+
+struct () {}
+
+// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
+unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (A: Sized),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+// Full name: alloc::boxed::{impl Clone for Box<T>[TraitClause0::ImpliedClause0, TraitClause1]}::clone
+pub fn impl_Clone_for_Box::clone<'_0, T, A>(_1: &'_0 Box<T>[TraitClause0::ImpliedClause0, TraitClause1]) -> Box<T>[TraitClause0::ImpliedClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (T: Clone),
+    TraitClause3: (A: Clone),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+// Full name: test_crate::Term
+pub enum Term {
+    Name { _0: u64 },
+    Pair { _0: Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}], _1: Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}] },
+}
+
+// Full name: test_crate::{impl Clone for Term}::clone
+#[inline(hint)]
+pub fn impl_Clone_for_Term::clone<'_0>(self: &'_0 Term) -> Term
+{
+    let mut _0: Term; // return
+    let self: &'1 Term; // arg #1
+    let __self_0_2: &'3 u64; // local
+    let mut _3: u64; // anonymous local
+    let mut _4: &'4 u64; // anonymous local
+    let __self_0_5: &'6 Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // local
+    let __self_1: &'7 Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // local
+    let mut _7: Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _8: &'8 Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _9: Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _10: &'9 Box<Term>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]; // anonymous local
+
+    storage_live(_0)
+    match (*self) {
+        Term::Name => {
+        },
+        Term::Pair => {
+            storage_live(__self_0_5)
+            __self_0_5 = &((*self) as variant Term::Pair)._0
+            storage_live(__self_1)
+            __self_1 = &((*self) as variant Term::Pair)._1
+            storage_live(_7)
+            storage_live(_8)
+            _8 = &(*__self_0_5)
+            _7 = impl_Clone_for_Box::clone<'13, Term, Global>[{built_in impl Sized for Term}, {built_in impl Sized for Global}, impl_Clone_for_Term, impl_Clone_for_Global](move _8)
+            ↳⚡ storage_dead(self)
+                unwind_continue
+            storage_dead(_8)
+            storage_live(_9)
+            storage_live(_10)
+            _10 = &(*__self_1)
+            _9 = impl_Clone_for_Box::clone<'20, Term, Global>[{built_in impl Sized for Term}, {built_in impl Sized for Global}, impl_Clone_for_Term, impl_Clone_for_Global](move _10)
+            ↳⚡ conditional_drop[drop_glue<'21, Term, Global>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]] _7
+                ↳⚡ storage_dead(self)
+                    unwind_terminate(in_cleanup)
+                storage_dead(self)
+                unwind_continue
+            storage_dead(_10)
+            _0 = Term::Pair { _0: move _7, _1: move _9 }
+            conditional_drop[drop_glue<'22, Term, Global>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]] _9
+            ↳⚡ conditional_drop[drop_glue<'21, Term, Global>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]] _7
+                ↳⚡ storage_dead(self)
+                    unwind_terminate(in_cleanup)
+                storage_dead(self)
+                unwind_continue
+            storage_dead(_9)
+            conditional_drop[drop_glue<'23, Term, Global>[{built_in impl MetaSized for Term}, {built_in impl Sized for Global}]] _7
+            ↳⚡ storage_dead(self)
+                unwind_continue
+            storage_dead(_7)
+            storage_dead(__self_1)
+            storage_dead(__self_0_5)
+            storage_dead(self)
+            return
+        },
+    }
+    storage_live(__self_0_2)
+    __self_0_2 = &((*self) as variant Term::Name)._0
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*__self_0_2)
+    _3 = impl_Clone_for_u64::clone<'17>(move _4)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_4)
+    _0 = Term::Name { _0: move _3 }
+    storage_dead(_3)
+    storage_dead(__self_0_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::dup
+pub fn dup<'_0>(t: &'_0 Term) -> Term
+{
+    let mut _0: Term; // return
+    let t: &'1 Term; // arg #1
+    let mut _2: &'2 Term; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*t)
+    _0 = impl_Clone_for_Term::clone<'6>(move _2)
+    ↳⚡ storage_dead(t)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(t)
+    return
+}
+
+
+
