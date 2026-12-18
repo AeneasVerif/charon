@@ -324,15 +324,16 @@ impl<'tcx> GlobalCache<'tcx> {
             SyntheticItem::FnPtr(shape) => {
                 use rustc_trait_selection::infer::TyCtxtInferExt;
                 struct Params {
-                    kinds: Vec<Option<ty::GenericParamDefKind>>,
+                    params: Vec<Option<(Symbol, ty::GenericParamDefKind)>>,
                 }
 
                 impl Params {
-                    fn insert(&mut self, index: usize, kind: ty::GenericParamDefKind) {
-                        if self.kinds.len() <= index {
-                            self.kinds.resize(index + 1, None);
+                    fn insert(&mut self, index: u32, name: Symbol, kind: ty::GenericParamDefKind) {
+                        let index = index as usize;
+                        if self.params.len() <= index {
+                            self.params.resize(index + 1, None);
                         }
-                        self.kinds[index] = Some(kind);
+                        self.params[index] = Some((name, kind));
                     }
                 }
 
@@ -342,7 +343,8 @@ impl<'tcx> GlobalCache<'tcx> {
                     fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
                         if let ty::TyKind::Param(param) = ty.kind() {
                             self.insert(
-                                param.index as usize,
+                                param.index,
+                                param.name,
                                 ty::GenericParamDefKind::Type {
                                     has_default: false,
                                     synthetic: false,
@@ -354,7 +356,7 @@ impl<'tcx> GlobalCache<'tcx> {
 
                     fn visit_region(&mut self, region: ty::Region<'tcx>) -> Self::Result {
                         if let ty::ReEarlyParam(param) = region.kind() {
-                            self.insert(param.index as usize, ty::GenericParamDefKind::Lifetime);
+                            self.insert(param.index, param.name, ty::GenericParamDefKind::Lifetime);
                         }
                         std::ops::ControlFlow::Continue(())
                     }
@@ -362,7 +364,8 @@ impl<'tcx> GlobalCache<'tcx> {
                     fn visit_const(&mut self, ct: ty::Const<'tcx>) -> Self::Result {
                         if let ty::ConstKind::Param(param) = ct.kind() {
                             self.insert(
-                                param.index as usize,
+                                param.index,
+                                param.name,
                                 ty::GenericParamDefKind::Const {
                                     has_default: false,
                                     arg_pos: None,
@@ -374,26 +377,12 @@ impl<'tcx> GlobalCache<'tcx> {
                 }
 
                 let sig = shape.sig(s);
-                let mut params = Params { kinds: vec![] };
+                let mut params = Params { params: vec![] };
                 sig.visit_with(&mut params);
-                let mut next_lifetime = 0;
-                let mut next_ty = 0;
-                for (index, kind) in params.kinds.into_iter().enumerate() {
-                    let kind = kind.expect("missing generic parameter in fn pointer shape");
-                    let name = match kind {
-                        ty::GenericParamDefKind::Lifetime => {
-                            let name = lifetime_param_name(next_lifetime);
-                            next_lifetime += 1;
-                            name
-                        }
-                        ty::GenericParamDefKind::Type { .. } => {
-                            let name = type_param_name(next_ty);
-                            next_ty += 1;
-                            name
-                        }
-                        ty::GenericParamDefKind::Const { .. } => format!("C{index}"),
-                    };
-                    mk_param(&name, kind);
+                for param in params.params {
+                    let (name, kind) =
+                        param.expect("missing generic parameter in fn pointer shape");
+                    mk_param(name.as_str(), kind);
                 }
 
                 clauses.extend(sig.skip_binder().inputs_and_output.iter().map(
