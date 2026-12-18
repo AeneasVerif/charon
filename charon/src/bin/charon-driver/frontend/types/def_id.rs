@@ -720,8 +720,7 @@ impl DefId {
                     }
                 } else if let Some(ty) = self.as_identity_assoc_ty(s) {
                     // Add a `Destruct` bound to the associated type itself.
-                    let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
-                    let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, destruct_trait, [ty]));
+                    let tref = ty::Binder::dummy(destruct_tref(tcx, ty));
                     predicates.add_synthetic_predicates(self.clone(), [tref.upcast(tcx)]);
                 }
             }
