@@ -644,6 +644,14 @@ impl Transform {
             let Some(self_ty) = trait_ref.self_ty(&ctx.translated) else {
                 continue;
             };
+            // `core` implements `Index` and `IndexMut` for arrays and slices for every index type.
+            // Other crates may implement them for arrays and slices too, but only for index types
+            // of their own: skip those implementations, so that the one of `core` stays unique.
+            if let Some(index_ty) = trait_ref.generics.types.get(TypeVarId::new(1))
+                && !index_ty.kind().is_type_var()
+            {
+                continue;
+            }
             let item = match (&trait_decl.item_meta.lang_item, self_ty.kind()) {
                 (Some(crate::ast::from_rustc::LangItem::Index), TyKind::Array(..)) => ArrayIndex,
                 (Some(crate::ast::from_rustc::LangItem::IndexMut), TyKind::Array(..)) => {
