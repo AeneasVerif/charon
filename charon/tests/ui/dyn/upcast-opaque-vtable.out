@@ -1,0 +1,13 @@
+
+thread 'rustc' panicked at src/bin/charon-driver/translate/translate_bodies.rs:360:67:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: Thread panicked when extracting body.
+  --> tests/ui/dyn/upcast-opaque-vtable.rs:10:1
+   |
+10 | / fn upcast(x: &dyn opaque::Sub) -> &dyn Super {
+11 | |     x
+12 | | }
+   | |_^
+
+ERROR Charon failed to translate this code (1 errors)

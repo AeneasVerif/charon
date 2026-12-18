@@ -1,0 +1,11 @@
+
+thread 'rustc' panicked at src/ast/type_level/substitute.rs:275:14:
+called `Result::unwrap()` on an `Err` value: GenericsMismatch
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: Thread panicked when extracting item `test_crate::{impl#1}::VTableImpl`.
+  --> tests/ui/dyn/dyn-merged-supertraits.rs:12:1
+   |
+12 | impl Foo<u8, u8> for () {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (1 errors)
