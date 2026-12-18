@@ -1,0 +1,210 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::ops::index::Index
+#[lang_item(Index)]
+pub trait Index<Self, Idx>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Idx: MetaSized)
+    proof ImpliedClause2: (Self::Output: MetaSized)
+    type Output
+    #[track_caller]
+    fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
+    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+}
+
+// Full name: core::ops::index::IndexMut
+#[lang_item(IndexMut)]
+pub trait IndexMut<Self, Idx>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Index<Idx>)
+    proof ImpliedClause2: (Idx: MetaSized)
+    #[track_caller]
+    fn index_mut<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::ImpliedClause1::Output: '_0_1)>;
+    vtable: core::ops::index::IndexMut::{vtable}<Idx, Self::ImpliedClause1::Output>
+}
+
+struct () {}
+
+// Full name: test_crate::Second
+pub struct Second {}
+
+// Full name: test_crate::{impl Index<Second> for [T; 2usize]}::index
+pub fn impl_Index_Second_for_array::index<'_0, T>(self: &'_0 [T; 2usize], _2: Second) -> &'_0 T
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: &'1 T; // return
+    let self: &'3 [T; 2usize]; // arg #1
+    let mut _2: Second; // arg #2
+    let _3: &'4 T; // anonymous local
+    let _4: usize; // anonymous local
+    let mut _5: &'_ [T; 2usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = const 1usize
+    fake_read((*self))
+    storage_live(_5)
+    _5 = &(*self)
+    _3 = &(*self)[copy _4]
+    _0 = &(*_3)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(self)
+    storage_dead(_5)
+    return
+}
+
+// Full name: test_crate::{impl Index<Second> for [T; 2usize]}
+impl<T> "impl_Index_Second_for_array" Index<Second> for [T; 2usize]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: ([T; 2usize]: MetaSized) = {built_in impl MetaSized for [T; 2usize]}
+    proof ImpliedClause1: (Second: MetaSized) = {built_in impl MetaSized for Second}
+    proof ImpliedClause2: (T: MetaSized) = TraitClause0::ImpliedClause0
+    type Output = T
+    fn index<'_0_1> = impl_Index_Second_for_array::index<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl IndexMut<Second> for [T; 2usize]}::index_mut
+pub fn impl_IndexMut_Second_for_array::index_mut<'_0, T>(self: &'_0 mut [T; 2usize], _2: Second) -> &'_0 mut T
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: &'1 mut T; // return
+    let self: &'3 mut [T; 2usize]; // arg #1
+    let mut _2: Second; // arg #2
+    let mut _3: &'4 mut T; // anonymous local
+    let mut _4: &'5 mut T; // anonymous local
+    let _5: usize; // anonymous local
+    let mut _6: &'_ mut [T; 2usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = const 1usize
+    fake_read((*self))
+    storage_live(_6)
+    _6 = &mut (*self)
+    _4 = &mut (*self)[copy _5]
+    _3 = &mut (*_4)
+    _0 = &mut (*_3)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(self)
+    storage_dead(_6)
+    return
+}
+
+// Full name: test_crate::{impl IndexMut<Second> for [T; 2usize]}
+impl<T> "impl_IndexMut_Second_for_array" IndexMut<Second> for [T; 2usize]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: ([T; 2usize]: MetaSized) = {built_in impl MetaSized for [T; 2usize]}
+    proof ImpliedClause1: ([T; 2usize]: Index<Second>) = impl_Index_Second_for_array<T>[TraitClause0]
+    proof ImpliedClause2: (Second: MetaSized) = {built_in impl MetaSized for Second}
+    fn index_mut<'_0_1> = impl_IndexMut_Second_for_array::index_mut<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::read
+pub fn read<'_0>(a: &'_0 [u8; 4usize], i: usize) -> u8
+{
+    let mut _0: u8; // return
+    let a: &'1 [u8; 4usize]; // arg #1
+    let i: usize; // arg #2
+    let _3: usize; // anonymous local
+    let mut _4: &'_ [u8; 4usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = copy i
+    fake_read((*a))
+    storage_live(_4)
+    _4 = &(*a)
+    _0 = copy (*a)[copy _3]
+    storage_dead(_3)
+    storage_dead(i)
+    storage_dead(a)
+    storage_dead(_4)
+    return
+}
+
+// Full name: test_crate::write
+pub fn write<'_0>(a: &'_0 mut [u8; 4usize], i: usize)
+{
+    let mut _0: (); // return
+    let a: &'1 mut [u8; 4usize]; // arg #1
+    let i: usize; // arg #2
+    let _3: usize; // anonymous local
+    let mut _4: &'_ mut [u8; 4usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = copy i
+    fake_read((*a))
+    storage_live(_4)
+    _4 = &mut (*a)
+    (*a)[copy _3] = const 0u8
+    storage_dead(_3)
+    _0 = ()
+    storage_dead(i)
+    storage_dead(a)
+    storage_dead(_4)
+    return
+}
+
+// Full name: test_crate::read_second
+pub fn read_second<'_0>(a: &'_0 [u8; 2usize]) -> u8
+{
+    let mut _0: u8; // return
+    let a: &'1 [u8; 2usize]; // arg #1
+    let mut _2: &'3 u8; // anonymous local
+    let mut _3: &'4 [u8; 2usize]; // anonymous local
+    let mut _4: Second; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*a)
+    storage_live(_4)
+    _4 = Second {  }
+    _2 = impl_Index_Second_for_array::index<'8, u8>[{built_in impl Sized for u8}](move _3, move _4)
+    ↳⚡ storage_dead(a)
+        unwind_continue
+    _0 = copy (*_2)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(a)
+    return
+}
+
+
+
