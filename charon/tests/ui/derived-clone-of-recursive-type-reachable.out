@@ -160,6 +160,13 @@ pub fn impl_Clone_for_Term::clone<'_0>(self: &'_0 Term) -> Term
     return
 }
 
+// Full name: test_crate::{impl Clone for Term}
+impl "impl_Clone_for_Term" Clone for Term {
+    proof ImpliedClause0: (Term: Sized) = {built_in impl Sized for Term}
+    fn clone<'_0_1> = impl_Clone_for_Term::clone<'_0_1>
+    non-dyn-compatible
+}
+
 // Full name: test_crate::dup
 pub fn dup<'_0>(t: &'_0 Term) -> Term
 {

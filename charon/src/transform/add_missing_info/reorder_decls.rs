@@ -296,6 +296,11 @@ impl VisitAst for DepsForItem<'_> {
         // associated types...
         if self.parent_trait_impl != Some(*id) {
             self.insert_edge(*id);
+        } else {
+            // Still count the impl as reachable: a method may be the only item that mentions its
+            // impl, for instance a derived `Clone` of a recursive type, whose `clone` clones a
+            // `Box<Self>` with the impl.
+            self.insert_node(*id);
         }
     }
 
