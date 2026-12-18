@@ -271,11 +271,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // consts (whose value rustc stores directly instead of encoding MIR for it).
             let c = self.translate_constant_expr(span, &value)?;
             let mut bb = BodyBuilder::new(span, 0);
-            let ret = bb.new_var(None, c.ty().clone());
-            bb.push_statement(StatementKind::Assign(
-                ret,
-                Rvalue::Use(Operand::Const(c), WithRetag::No),
-            ));
+            let ty = c.ty().clone();
+            bb.assign_new_var(None, ty, Rvalue::Use(Operand::Const(c), WithRetag::No));
             Ok(Body::Unstructured(bb.build()))
         } else {
             Ok(Body::Missing)
@@ -534,13 +531,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     );
                     self.translate_fn_ptr(span, &assume_init_item)?
                 };
-                Call {
-                    func: FnOperand::Regular(assume_init_fn),
-                    args: vec![Operand::Move(input)],
-                    safety: CallSafety::Inherit,
-                }
+                FnOperand::Regular(assume_init_fn)
             };
-            builder.call(initialized_box.clone(), call);
+            builder.call(initialized_box.clone(), call, [input]);
 
             builder.push_statement({
                 let (path, meta) = front::compute_unsizing_metadata(
@@ -552,8 +545,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let path = self.translate_metadata_path(&path);
                 StatementKind::Assign(
                     box_slice.clone(),
-                    Rvalue::UnaryOp(
-                        UnOp::Cast(CastKind::Unsize(box_slice_ty, meta, path)),
+                    Rvalue::cast(
+                        CastKind::Unsize(box_slice_ty, meta, path),
                         Operand::Move(initialized_box),
                     ),
                 )
@@ -571,13 +564,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     );
                     self.translate_fn_ptr(span, &into_vec_item)?
                 };
-                Call {
-                    func: FnOperand::Regular(into_vec_fn),
-                    args: vec![Operand::Move(box_slice)],
-                    safety: CallSafety::Inherit,
-                }
+                FnOperand::Regular(into_vec_fn)
             };
-            builder.call(return_place, call);
+            builder.call(return_place, call, [box_slice]);
             builder.build()
         };
 
@@ -594,15 +583,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let type_id_ty = generics.types[0].clone();
 
         let mut builder = BodyBuilder::new(span, signature.inputs.len());
-        let return_place = builder.new_var(Some("ret".to_string()), signature.output.clone());
         let type_id = ConstantExpr::new(
             ConstantExprKind::TypeId(type_id_ty),
             signature.output.clone(),
         );
-        builder.push_statement(StatementKind::Assign(
-            return_place,
+        builder.assign_new_var(
+            Some("ret".to_string()),
+            signature.output.clone(),
             Rvalue::Use(Operand::Const(type_id), WithRetag::No),
-        ));
+        );
         Ok(Body::Unstructured(builder.build()))
     }
 
@@ -625,8 +614,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let fn_ptr = self.translate_drop_glue_method_call(span, pointee_ty)?;
 
         let mut builder = BodyBuilder::new(span, signature.inputs.len());
-        let return_place = builder.new_var(Some("ret".to_string()), signature.output.clone());
-        builder.push_statement(StatementKind::Assign(return_place, Rvalue::unit_value()));
+        builder.assign_new_var(
+            Some("ret".to_string()),
+            signature.output.clone(),
+            Rvalue::unit_value(),
+        );
         let input = builder.new_var(None, signature.inputs[0].clone());
         builder.insert_drop(input.deref(), fn_ptr);
         Ok(Body::Unstructured(builder.build()))
@@ -806,13 +798,6 @@ impl BodyTransformCtx for BlockTransCtx<'_, '_, '_, '_> {
 }
 
 impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
-    fn missing_ptr_metadata() -> Operand {
-        Operand::Const(ConstantExpr::new(
-            ConstantExprKind::Opaque("Missing metadata".to_string()),
-            Ty::mk_unit(),
-        ))
-    }
-
     fn translate_thread_local_ref(
         &mut self,
         span: Span,
@@ -837,7 +822,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             ty::TyKind::RawPtr(_, mutability) => {
@@ -850,7 +835,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             _ => raise_error!(
@@ -1229,7 +1214,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind: borrow_kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             mir::Rvalue::RawPtr(mtbl, place) => {
@@ -1243,7 +1228,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind: mtbl,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             mir::Rvalue::Cast(cast_kind, mir_operand, rust_tgt_ty) => {

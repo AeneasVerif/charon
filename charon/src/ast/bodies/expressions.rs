@@ -351,11 +351,23 @@ impl Rvalue {
             Vec::new(),
         )
     }
+
+    pub fn cast(kind: CastKind, operand: Operand) -> Self {
+        Rvalue::UnaryOp(UnOp::Cast(kind), operand)
+    }
 }
 
 impl Operand {
     pub fn mk_const_unit() -> Self {
         Operand::Const(ConstantExpr::mk_unit())
+    }
+
+    /// Placeholder for the metadata of a raw pointer, filled in by the `insert_ptr_metadata` pass.
+    pub fn missing_ptr_metadata() -> Self {
+        Operand::Const(ConstantExpr::new(
+            ConstantExprKind::Opaque("Missing metadata".to_string()),
+            Ty::mk_unit(),
+        ))
     }
 
     pub fn ty(&self) -> &Ty {

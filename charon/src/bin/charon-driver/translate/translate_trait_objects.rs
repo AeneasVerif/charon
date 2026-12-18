@@ -1,7 +1,6 @@
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
 use rustc_span::kw;
-use std::mem;
 
 use super::{
     translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
@@ -994,50 +993,33 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.outermost_binder().params.identity_args(),
         );
 
-        let mut builder = BodyBuilder::new(span, signature.inputs.len());
-
-        let ret_place = builder.new_var(None, signature.output.clone());
-        let mut method_args = signature
-            .inputs
-            .iter()
-            .map(|ty| builder.new_var(None, ty.clone()))
-            .collect_vec();
+        let (mut builder, ret_place, mut method_args) = BodyBuilder::new_with_sig(span, signature);
 
         let cast_target_ty = if receiver_is_by_value {
             TyKind::RawPtr(target_receiver.clone(), RefKind::Mut).into_ty()
         } else {
             target_receiver.clone()
         };
-        let target_self = builder.new_var(None, cast_target_ty);
-
-        // Replace the `dyn Trait` receiver with the concrete one.
-        let receiver_arg = if receiver_is_by_value {
-            target_self.clone().deref()
-        } else {
-            target_self.clone()
-        };
-        let shim_self = mem::replace(&mut method_args[0], receiver_arg);
-
         // Perform the core concretization cast.
         // FIXME: need to unpack & re-pack the structure for cases like `Rc`, `Arc`, `Pin` and
         // (when --raw-boxes is on) `Box`
-        let rval = Rvalue::UnaryOp(
-            UnOp::Cast(CastKind::Concretize(
-                target_self.ty().clone(),
-                receiver_path,
-            )),
-            Operand::Move(shim_self.clone()),
+        let target_self = builder.assign_new_var(
+            None,
+            cast_target_ty.clone(),
+            Rvalue::cast(
+                CastKind::Concretize(cast_target_ty, receiver_path),
+                Operand::Move(method_args[0].clone()),
+            ),
         );
-        builder.push_statement(StatementKind::Assign(target_self.clone(), rval));
 
-        builder.call(
-            ret_place,
-            Call {
-                func: FnOperand::Regular(target_fn),
-                args: method_args.into_iter().map(Operand::Move).collect(),
-                safety: CallSafety::Inherit,
-            },
-        );
+        // Replace the `dyn Trait` receiver with the concrete one.
+        method_args[0] = if receiver_is_by_value {
+            target_self.deref()
+        } else {
+            target_self
+        };
+
+        builder.call(ret_place, FnOperand::Regular(target_fn), method_args);
 
         Ok(Body::Unstructured(builder.build()))
     }
@@ -1079,20 +1061,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let mut builder = BodyBuilder::new(span, 1);
 
-        let ret = builder.new_var(Some("ret".into()), Ty::mk_unit());
-        builder.push_statement(StatementKind::Assign(ret, Rvalue::unit_value()));
+        builder.assign_new_var(Some("ret".into()), Ty::mk_unit(), Rvalue::unit_value());
         let dyn_self = builder.new_var(Some("dyn_self".into()), signature.inputs[0].clone());
-        let target_self = builder.new_var(Some("target_self".into()), target_self_ref);
-
         // Perform the core concretization cast.
-        let rval = Rvalue::UnaryOp(
-            UnOp::Cast(CastKind::Concretize(
-                target_self.ty().clone(),
-                MetadataPath::new(),
-            )),
-            Operand::Move(dyn_self.clone()),
+        let target_self = builder.assign_new_var(
+            Some("target_self".into()),
+            target_self_ref.clone(),
+            Rvalue::cast(
+                CastKind::Concretize(target_self_ref, MetadataPath::new()),
+                Operand::Move(dyn_self),
+            ),
         );
-        builder.push_statement(StatementKind::Assign(target_self.clone(), rval));
 
         let rustc_trait_args = trait_pred
             .trait_ref

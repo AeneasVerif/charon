@@ -499,26 +499,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     RefKind::Shared,
                 )
                 .into_ty();
-                let reborrow = builder.new_var(None, reborrow_ty);
-
-                builder.push_statement(StatementKind::Assign(
-                    reborrow.clone(),
+                let reborrow = builder.assign_new_var(
+                    None,
+                    reborrow_ty,
                     Rvalue::Ref {
                         place: deref_state,
                         kind: BorrowKind::Shared,
                         // The state must be Sized, hence `()` as ptr-metadata
                         ptr_metadata: Operand::mk_const_unit(),
                     },
-                ));
-
-                builder.call(
-                    output,
-                    Call {
-                        func: fn_op,
-                        args: vec![Operand::Move(reborrow), Operand::Move(args)],
-                        safety: CallSafety::Inherit,
-                    },
                 );
+
+                builder.call(output, fn_op, [reborrow, args]);
 
                 Body::Unstructured(builder.build())
             }
@@ -598,14 +590,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Rvalue::Aggregate(AggregateKind::Adt(state_ty_adt.clone(), None, None), vec![]),
         ));
 
-        builder.call(
-            output,
-            Call {
-                func: fn_op,
-                args: vec![Operand::Move(state), Operand::Move(args_tupled)],
-                safety: CallSafety::Inherit,
-            },
-        );
+        builder.call(output, fn_op, [state, args_tupled]);
 
         Ok(Body::Unstructured(builder.build()))
     }
