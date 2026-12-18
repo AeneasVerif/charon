@@ -662,7 +662,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let tref = match predicates.principal() {
                     Some(principal) => principal.with_self_ty(tcx, rustc_dyn_ty),
                     // `dyn` types without principal (e.g. `dyn Send`) use the root vtable.
-                    None => ty::Binder::dummy(self.destruct_tref(rustc_dyn_ty)),
+                    None => ty::Binder::dummy(front::destruct_tref(tcx, rustc_dyn_ty)),
                 };
                 let tref = self.catch_sinto(span, &tref)?;
                 let vtable = self.translate_region_binder(span, &tref, |ctx, tref| {

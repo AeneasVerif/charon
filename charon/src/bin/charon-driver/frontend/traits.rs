@@ -426,8 +426,6 @@ pub fn solve_copy<'tcx, S: UnderOwnerState<'tcx>>(
 
 /// Solve the `T: Destruct` predicate.
 pub fn solve_destruct<'tcx, S: UnderOwnerState<'tcx>>(s: &S, ty: ty::Ty<'tcx>) -> TraitProof<'tcx> {
-    let tcx = s.base().tcx;
-    let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
-    let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, destruct_trait, [ty]));
+    let tref = ty::Binder::dummy(destruct_tref(s.base().tcx, ty));
     solve_trait(s, tref)
 }

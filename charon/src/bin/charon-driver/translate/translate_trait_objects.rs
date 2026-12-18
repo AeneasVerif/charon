@@ -1,7 +1,7 @@
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
 use rustc_middle::ty;
-use rustc_span::{DUMMY_SP, kw};
+use rustc_span::kw;
 use std::mem;
 
 use super::{translate_ctx::*, translate_generics::BindingLevel};
@@ -200,12 +200,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 .is_some_and(|id| front::trait_has_vtable(self.tcx, id))
     }
 
-    /// `<self_ty as Destruct>`
-    pub fn destruct_tref(&self, self_ty: ty::Ty<'tcx>) -> ty::TraitRef<'tcx> {
-        let destruct = self.tcx.require_lang_item(LangItem::Destruct, DUMMY_SP);
-        ty::TraitRef::new(self.tcx, destruct, [self_ty])
-    }
-
     /// Check whether this trait ref is of the form `Self: Trait<...>`.
     fn pred_is_for_self(&self, tref: &front::TraitRef<'tcx>) -> bool {
         let first_ty = tref
@@ -260,13 +254,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(None);
         }
         // Auto traits use the root vtable, i.e. the vtable of `Destruct`.
-        let destruct_tref;
         let tref = if tref.def_id.is_auto_trait(self.tcx) {
             let self_ty = tref.rustc_args(self.frontend_state()).type_at(0);
-            destruct_tref = self.catch_sinto(span, &self.destruct_tref(self_ty))?;
-            &destruct_tref
+            self.catch_sinto(span, &front::destruct_tref(self.tcx, self_ty))?
         } else {
-            tref
+            tref.clone()
         };
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
@@ -413,7 +405,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     (name, ty)
                 }
                 TrVTableField::Root => {
-                    let tref = self.catch_sinto(span, &self.destruct_tref(self_ty))?;
+                    let tref = self.catch_sinto(span, &front::destruct_tref(self.tcx, self_ty))?;
                     let vtbl_struct = self.translate_vtable_struct_ref(span, &tref)?;
                     let ty = Ty::new(TyKind::Ref(
                         Region::Static,

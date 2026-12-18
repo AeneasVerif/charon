@@ -841,6 +841,13 @@ pub fn trait_has_vtable(tcx: ty::TyCtxt<'_>, def_id: RDefId) -> bool {
     tcx.is_dyn_compatible(def_id) || tcx.is_lang_item(def_id, rustc_attr_ir::LangItem::Destruct)
 }
 
+/// Builds the `ty: Destruct` trait ref.
+pub fn destruct_tref<'tcx>(tcx: ty::TyCtxt<'tcx>, ty: ty::Ty<'tcx>) -> ty::TraitRef<'tcx> {
+    let destruct_trait =
+        tcx.require_lang_item(rustc_attr_ir::LangItem::Destruct, rustc_span::DUMMY_SP);
+    ty::TraitRef::new(tcx, destruct_trait, [ty])
+}
+
 /// Generates a `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` type for the given trait ref.
 pub fn dyn_self_ty<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
