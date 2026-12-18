@@ -61,6 +61,15 @@ struct RemoveAdtClausesVisitor<'a> {
     translated: &'a TranslatedCrate,
     untouchable_adts: &'a HashSet<TypeDeclId>,
     binder_stack: BindingStack<GenericParams>,
+    memo: &'a mut HashConsMemo<()>,
+}
+
+// We only consult the binder stack for clause variables, so the rewrite of closed values doesn't
+// depend on it. We choose not to key the cache on the binder stack.
+impl VisitorWithClosedMemo for RemoveAdtClausesVisitor<'_> {
+    fn closed_memo(&mut self) -> &mut HashConsMemo<()> {
+        self.memo
+    }
 }
 
 impl VisitorWithBinderStack for RemoveAdtClausesVisitor<'_> {
@@ -73,6 +82,13 @@ impl VisitAstMut for RemoveAdtClausesVisitor<'_> {
     fn visit<T: AstVisitable>(&mut self, x: &mut T) -> ::std::ops::ControlFlow<Self::Break> {
         VisitWithBinderStack::new(self).visit(x)?;
         ::std::ops::ControlFlow::Continue(())
+    }
+
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        self.visit_closed_memoized(x)
     }
 
     fn enter_type_decl(&mut self, decl: &mut TypeDecl) {
@@ -156,11 +172,13 @@ impl TransformPass for Transform {
             return;
         }
         let untouchable = untouchable_adts(&ctx.translated);
+        let mut memo = HashConsMemo::default();
         ctx.for_each_item_mut(|ctx, mut item| {
             let _ = item.drive_mut(&mut RemoveAdtClausesVisitor {
                 translated: &ctx.translated,
                 untouchable_adts: &untouchable,
                 binder_stack: BindingStack::empty(),
+                memo: &mut memo,
             });
         });
     }

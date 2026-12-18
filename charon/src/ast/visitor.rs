@@ -22,6 +22,7 @@ use crate::ast::from_rustc::{
 };
 use crate::ast::*;
 use crate::ids::{Idx, IndexVec};
+use crate::utils::type_map::{Mappable, Mapper, TypeMap};
 use derive_generic_visitor::*;
 
 /// An overrideable visitor trait that can be used to conveniently traverse the whole contents of
@@ -1403,5 +1404,155 @@ mod wrappers {
         fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
             self.0.binder_depth_mut()
         }
+    }
+}
+
+/// A cache for rewrites of hash-consed values.
+pub struct HashConsMemo<K> {
+    map: TypeMap<MemoMapper<K>>,
+}
+
+struct MemoMapper<K>(std::marker::PhantomData<K>);
+impl<K: Hash + Eq + Mappable> Mapper for MemoMapper<K> {
+    type Value<T: Mappable> = rustc_hash::FxHashMap<(HashConsed<T>, K), HashConsed<T>>;
+}
+
+impl<K> Default for HashConsMemo<K> {
+    fn default() -> Self {
+        Self {
+            map: Default::default(),
+        }
+    }
+}
+
+impl<K: Hash + Eq + Mappable> HashConsMemo<K> {
+    fn get<T: HashConsable>(&mut self, x: HashConsed<T>, key: K) -> Option<HashConsed<T>> {
+        self.map.or_default::<T>().get(&(x, key)).cloned()
+    }
+    fn insert<T: HashConsable>(&mut self, x: HashConsed<T>, key: K, new: HashConsed<T>) {
+        self.map.or_default::<T>().insert((x, key), new);
+    }
+}
+
+/// A visitor that memoizes its rewrites of hash-consed values. It has two pieces of state: `imm`,
+/// which is immutable and shared across the visit (exposed via `Deref`), and `state`, which is
+/// mutable. The memo is cached by the value, and `state`; this means `state` can't have side
+/// effects, as those won't occur on visits that get replayed from the cache!
+///
+/// Additionally, closed values ([`TypeInfo::is_closed`]) are memoized ignoring `state`. This means
+/// we implicitly expect `state` to only be used to model the environment of an item.
+///
+/// To use it, implement `VisitAstMut` for `MemoizedVisitor<YourImm, YourState>` and make it visit
+/// hash-consed values with `visit_memoized` (see `remove_unused_clauses` for an example):
+/// ```ignore,rs
+/// impl VisitAstMut for MemoizedVisitor<MyImm, MyState> {
+///     fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+///         &mut self,
+///         x: &mut HashConsed<WithCachedTypeInfo<T>>,
+///     ) -> ControlFlow<Self::Break> {
+///         self.visit_memoized(x)
+///     }
+///     ...
+/// }
+/// ```
+pub struct MemoizedVisitor<I, S> {
+    imm: I,
+    pub state: S,
+    memo: HashConsMemo<Option<S>>,
+}
+
+impl<I, S> MemoizedVisitor<I, S> {
+    pub fn new(imm: I, state: S) -> Self {
+        Self {
+            imm,
+            state,
+            memo: Default::default(),
+        }
+    }
+}
+
+// Hide `imm` behind `Deref` so that it can't be mutated.
+impl<I, S> std::ops::Deref for MemoizedVisitor<I, S> {
+    type Target = I;
+    fn deref(&self) -> &I {
+        &self.imm
+    }
+}
+
+// We don't support breaking, so that it is explicit in intent and clients don't have to guess what
+// we do on breaks. Some passes may use it for error propagation, which shouldn't be cached anyways.
+impl<I, S> Visitor for MemoizedVisitor<I, S> {
+    type Break = Infallible;
+}
+
+impl<I, S: Clone + Hash + Eq + Mappable> MemoizedVisitor<I, S>
+where
+    Self: VisitAstMut,
+{
+    /// Visit `x`, or reuse the result of a previous visit of the same value in the same state.
+    pub fn visit_memoized<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<<Self as Visitor>::Break> {
+        let key = (!x.type_info().is_closed()).then(|| self.state.clone());
+        if let Some(new) = self.memo.get(x.clone(), key.clone()) {
+            *x = new;
+            return Continue(());
+        }
+        let old = x.clone();
+        // We don't memoize breaks, as some passes use it for error propagation.
+        // Namely, `StackDepthLimitExceeded` in `expand_associated_types`.
+        self.visit_inner(x)?;
+        self.memo.insert(old, key, x.clone());
+        Continue(())
+    }
+}
+
+/// A visitor that only memoizes rewrites of closed hash-consed values ([`TypeInfo::is_closed`]),
+/// unlike [`MemoizedVisitor`] which also supports non-closed values. **It carries arbitrary mutable
+/// state, but rewrites of closed values cannot depend on it!**
+///
+/// This is meant to be a simpler and easier to use interface for these cases, to avoid having to
+/// do an interior-mutability dance + checking whether values are closed + copying memos around.
+///
+/// To use it, the visitor should store a `HashConsMemo<()>` to memoize values, and visit
+/// hash-consed values with `visit_closed_memoized` (see `remove_adt_clauses` for an example):
+/// ```ignore,rs
+/// impl VisitorWithClosedMemo for MyVisitor<'_> {
+///     fn closed_memo(&mut self) -> &mut HashConsMemo<()> {
+///         self.memo
+///     }
+/// }
+/// impl VisitAstMut for MyVisitor<'_> {
+///     fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+///         &mut self,
+///         x: &mut HashConsed<WithCachedTypeInfo<T>>,
+///     ) -> ControlFlow<Self::Break> {
+///         self.visit_closed_memoized(x)
+///     }
+/// }
+/// ```
+pub trait VisitorWithClosedMemo: VisitAstMut {
+    /// Give access to the stored memoization map.
+    fn closed_memo(&mut self) -> &mut HashConsMemo<()>;
+
+    /// Visit `x`, or reuse the result of a previous visit of the same value if it is closed.
+    fn visit_closed_memoized<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        if !x.type_info().is_closed() {
+            return self.visit_inner(x);
+        }
+        if let Some(new) = self.closed_memo().get(x.clone(), ()) {
+            *x = new;
+            return Continue(());
+        }
+        let old = x.clone();
+        // We don't memoize breaks, as some passes use it for error propagation.
+        // Namely, `StackDepthLimitExceeded` in `expand_associated_types`.
+        self.visit_inner(x)?;
+        self.closed_memo().insert(old, (), x.clone());
+        Continue(())
     }
 }
