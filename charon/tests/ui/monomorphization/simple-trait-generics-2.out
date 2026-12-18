@@ -24,12 +24,21 @@ vtable impl_MetaSized_for_i32::{vtable}::<i32>: core::marker::MetaSized::{vtable
 // Full name: core::marker::MetaSized::{impl MetaSized for u32}::{vtable}::<u32>
 vtable impl_MetaSized_for_u32::{vtable}::<u32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for i32}::{vtable}::<i32>
+vtable impl_Destruct_for_i32::{vtable}::<i32>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Destruct::{impl Destruct for u32}::{vtable}::<u32>
+vtable impl_Destruct_for_u32::{vtable}::<u32>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     method_comsume: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Trait
@@ -88,7 +97,7 @@ unsafe fn impl_Trait_bool_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (d
 }
 
 // Full name: test_crate::{impl Trait<bool> for i32}::{vtable}
-vtable impl_Trait_bool_for_i32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr(impl_Trait_bool_for_i32::{vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr(impl_Trait_bool_for_i32::comsume::{vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_i32::{vtable}::<i32> }
+vtable impl_Trait_bool_for_i32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: cast<*const ()>(fnptr(impl_Trait_bool_for_i32::{vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr(impl_Trait_bool_for_i32::comsume::{vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_i32::{vtable}::<i32>, root: &impl_Destruct_for_i32::{vtable}::<i32> }
 
 // Full name: test_crate::{impl Trait<bool> for i32}
 impl "impl_Trait_bool_for_i32" Trait<bool> for i32 {
@@ -145,7 +154,7 @@ unsafe fn impl_Trait_usize_for_u32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (
 }
 
 // Full name: test_crate::{impl Trait<usize> for u32}::{vtable}
-vtable impl_Trait_usize_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: cast<*const ()>(fnptr(impl_Trait_usize_for_u32::{vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr(impl_Trait_usize_for_u32::comsume::{vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_u32::{vtable}::<u32> }
+vtable impl_Trait_usize_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: cast<*const ()>(fnptr(impl_Trait_usize_for_u32::{vtable_drop_shim}<'_>)), method_comsume: cast<*const ()>(fnptr(impl_Trait_usize_for_u32::comsume::{vtable_method}<'_>)), super_trait_0: &impl_MetaSized_for_u32::{vtable}::<u32>, root: &impl_Destruct_for_u32::{vtable}::<u32> }
 
 // Full name: test_crate::{impl Trait<usize> for u32}
 impl "impl_Trait_usize_for_u32" Trait<usize> for u32 {

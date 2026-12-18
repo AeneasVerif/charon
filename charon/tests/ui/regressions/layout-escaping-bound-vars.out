@@ -17,6 +17,9 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+opaque type core::marker::Destruct::{vtable}
+// layout: none
+
 struct () {}
 // layout:
 //     size: 0usize (guaranteed: at_least(0usize)),
@@ -90,10 +93,11 @@ struct test_crate::MyError::{vtable} {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError)),
     method_source: fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}],
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 // layout:
-//     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::MyError::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>()), (offset_of(test_crate::MyError::{vtable}.method_source) + size_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>()), (offset_of(test_crate::MyError::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>())))),
-//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>()))),
+//     size: 48usize (guaranteed: at_least(align_to(max((offset_of(test_crate::MyError::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>()), (offset_of(test_crate::MyError::{vtable}.method_source) + size_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>()), (offset_of(test_crate::MyError::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>()), (offset_of(test_crate::MyError::{vtable}.root) + size_of::<&'static core::marker::Destruct::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>(), align_of::<&'static core::marker::Destruct::{vtable}>())))),
+//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>(), align_of::<&'static core::marker::Destruct::{vtable}>()))),
 //     discriminator: none,
 //     inhabited: true,
 //     variants: [
@@ -103,6 +107,7 @@ struct test_crate::MyError::{vtable} {
 //             offset of drop: 16 (guaranteed: aligned(align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>())),
 //             offset of method_source: 24 (guaranteed: aligned(align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>())),
 //             offset of super_trait_0: 32 (guaranteed: aligned(align_of::<&'static core::marker::MetaSized::{vtable}>())),
+//             offset of root: 40 (guaranteed: aligned(align_of::<&'static core::marker::Destruct::{vtable}>())),
 //             inhabited: true,
 //             tagger: [],
 //         },

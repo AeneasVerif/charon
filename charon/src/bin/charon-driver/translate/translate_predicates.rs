@@ -389,17 +389,20 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             }
                             type_map
                         };
-                        let vtable = self.translate_region_binder(span, tref, |ctx, tref| {
-                            ctx.translate_vtable_instance_ref_no_enqueue(
-                                span,
-                                tref,
-                                &tref.make_derived(
-                                    ctx.frontend_state_with_id(),
-                                    front::DerivedItemKind::MarkerImpl,
-                                ),
-                            )
-                        })?;
-                        let vtable = self.erase_region_binder(vtable);
+                        let vtable = match impl_source.vtable_impl() {
+                            Some(vtable_item) => {
+                                let vtable =
+                                    self.translate_region_binder(span, tref, |ctx, tref| {
+                                        ctx.translate_vtable_instance_ref_no_enqueue(
+                                            span,
+                                            tref,
+                                            &vtable_item,
+                                        )
+                                    })?;
+                                self.erase_region_binder(vtable)
+                            }
+                            None => None,
+                        };
                         TraitRefKind::BuiltinOrAuto {
                             builtin_data,
                             parent_trait_refs,

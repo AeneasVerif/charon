@@ -25,9 +25,6 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
     /// The generics of this item.
     fn generics_of<'tcx>(&self, state: &Self::State<'tcx>) -> GenericParams<'tcx, Self>;
 
-    /// The clauses that can be assumed when inside this item.
-    fn param_env<'tcx>(&self, state: &Self::State<'tcx>) -> ty::ParamEnv<'tcx>;
-
     /// The predicates defined directly on this item.
     fn predicates_defined_on<'tcx>(
         &self,
@@ -79,10 +76,6 @@ impl ItemId for DefId {
 
     fn generics_of<'tcx>(&self, tcx: &Self::State<'tcx>) -> GenericParams<'tcx, Self> {
         GenericParams::from_rustc(tcx, tcx.generics_of(*self))
-    }
-
-    fn param_env<'tcx>(&self, tcx: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
-        tcx.param_env(*self)
     }
 
     fn predicates_defined_on<'tcx>(

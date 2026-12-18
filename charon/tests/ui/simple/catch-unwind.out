@@ -77,7 +77,7 @@ where
 struct () {}
 
 // Full name: core::result::Result::{impl Destruct for Result<T, E>[TraitClause0, TraitClause1]}::drop_glue
-unsafe fn drop_glue<'_0, T, E>(_1: &'_0 mut Result<T, E>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_Result::drop_glue<'_0, T, E>(_1: &'_0 mut Result<T, E>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
     TraitClause1: (E: Sized),
@@ -149,7 +149,7 @@ fn main()
     _1 = catch_unwind<{closure}, ()>[{built_in impl Sized for {closure}}, {built_in impl Sized for ()}, impl_FnOnce_unit_for_closure, {built_in impl UnwindSafe for {closure}}](move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'126, (), Box<(dyn Any + Send + '96)>[{built_in impl MetaSized for (dyn Any + Send + '98)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '96)>[{built_in impl MetaSized for (dyn Any + Send + '98)}, {built_in impl Sized for Global}]}]] _1
+    conditional_drop[impl_Destruct_for_Result::drop_glue<'126, (), Box<(dyn Any + Send + '96)>[{built_in impl MetaSized for (dyn Any + Send + '98)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '96)>[{built_in impl MetaSized for (dyn Any + Send + '98)}, {built_in impl Sized for Global}]}]] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()

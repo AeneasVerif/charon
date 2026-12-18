@@ -99,24 +99,32 @@ pub struct PredicateSearcher<'tcx, Id: ItemId = DefId> {
     /// Whether resolutions of concrete (parameter-free) values in this context can be shared
     /// with other owners, i.e. `!self.has_concrete_clauses()`.
     pub(crate) has_no_concrete_clauses: bool,
+    /// Whether the `Destruct` bounds added by `add_destruct_bounds` are available in this context.
+    has_destruct_bounds: bool,
 }
 
 impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
-    /// Initialize the elaborator with the predicates accessible within this item.
+    /// Initialize the elaborator for the given item. `typing_env` and `predicates` describe the
+    /// clauses accessible within this item; `has_destruct_bounds` says whether `predicates`
+    /// includes the `Destruct` bounds added by `add_destruct_bounds`.
     pub fn new_for_owner(
         elab_ctx: ElaborationCtx<'tcx, Id>,
         state: &Id::State<'tcx>,
-        owner_id: Id,
+        owner_id: &Id,
+        typing_env: TypingEnv<'tcx>,
+        predicates: ItemPredicates<'tcx, Id>,
+        has_destruct_bounds: bool,
     ) -> Self {
-        let initial_self_pred = initial_self_pred(state, &owner_id);
+        let initial_self_pred = initial_self_pred(state, owner_id);
         let mut out = Self {
             elab_ctx,
-            typing_env: TypingEnv::new(owner_id.param_env(state), TypingMode::PostAnalysis),
+            typing_env,
             candidates: Default::default(),
             implicit_self_clause: initial_self_pred.is_some(),
             item_refs_cache: Default::default(),
             trait_proofs_cache: Default::default(),
             has_no_concrete_clauses: false,
+            has_destruct_bounds,
         };
         out.has_no_concrete_clauses = !out.has_concrete_clauses();
         out.insert_predicates(
@@ -126,10 +134,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                 clause,
             }),
         );
-        out.insert_bound_predicates(
-            state,
-            ItemPredicates::required_recursively(elab_ctx, state, owner_id).predicates,
-        );
+        out.insert_bound_predicates(state, predicates.predicates);
         out
     }
 
@@ -561,7 +566,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                             );
                         }
                         ty::Param(..) | ty::Alias(..) | ty::Bound(..) => {
-                            if self.elab_ctx.bounds_options().add_destruct_bounds {
+                            if self.has_destruct_bounds {
                                 // We've added `Destruct` impls on everything, we should be able to resolve
                                 // it.
                                 match self.resolve_local(state, erased_tref.upcast(tcx)) {

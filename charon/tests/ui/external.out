@@ -78,7 +78,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 #[diagnostic_item("mem_swap")]
@@ -181,7 +181,7 @@ where
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
 // Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
-unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
     TraitClause1: (A: Sized),
@@ -275,13 +275,13 @@ pub fn test_vec_push()
     storage_live(_3)
     _3 = &two-phase-mut v
     _2 = push<'5, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}, {built_in impl Destruct for Global}](move _3, const 0u32)
-    ↳⚡ conditional_drop[drop_glue<'6, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] v
+    ↳⚡ conditional_drop[impl_Destruct_for_Vec::drop_glue<'6, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] v
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_3)
     storage_dead(_2)
     _0 = ()
-    conditional_drop[drop_glue<'7, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] v
+    conditional_drop[impl_Destruct_for_Vec::drop_glue<'7, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] v
     ↳⚡ unwind_continue
     storage_dead(v)
     return

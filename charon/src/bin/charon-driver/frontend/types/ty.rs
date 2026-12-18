@@ -513,6 +513,9 @@ pub enum UnsizingMetadata<'tcx> {
     DirectVTable(TraitProof<'tcx>),
     /// Unsize a dyn-type to another dyn-type, (optionally) indexing within the current vtable.
     NestedVTable(DynBinder<'tcx, TraitProof<'tcx>>),
+    /// Unsize a dyn-type to a dyn-type without principal trait, which uses the root vtable.
+    /// Contains the principal trait of the source type, if any.
+    RootVTable(Option<Binder<TraitRef<'tcx>>>),
     /// Generic case: proof of `Unsize` between the pointees.
     UnsizeClause(TraitProof<'tcx>),
     /// Generic case: proof of `CoerceUnsized` between the struct fields.
@@ -575,32 +578,25 @@ pub fn compute_unsizing_metadata<'tcx, S: UnderOwnerState<'tcx>>(
             UnsizingMetadata::Length(len)
         }
         (ty::Dynamic(from_preds, _), ty::Dynamic(to_preds, ..)) => {
-            let trait_proof = resolve_for_dyn(s, from_preds, |searcher, fresh_ty| {
-                let to_pred = if let Some(to_principal) = to_preds.principal() {
-                    to_principal.with_self_ty(tcx, fresh_ty)
-                } else {
-                    let def_id = to_preds
-                        .iter()
-                        .find_map(|pred| match pred.skip_binder() {
-                            ty::ExistentialPredicate::AutoTrait(def_id) => Some(def_id),
-                            _ => None,
-                        })
-                        .expect("expected a trait predicate in dyn upcast target");
-                    ty::Binder::dummy(ty::TraitRef::new(tcx, def_id, [fresh_ty]))
-                };
-                searcher.resolve(&s.base_state(), &to_pred)
-            });
-            UnsizingMetadata::NestedVTable(trait_proof)
+            if let Some(to_principal) = to_preds.principal() {
+                let trait_proof = resolve_for_dyn(s, from_preds, |searcher, fresh_ty| {
+                    let to_pred = to_principal.with_self_ty(tcx, fresh_ty);
+                    searcher.resolve(&s.base_state(), &to_pred)
+                });
+                UnsizingMetadata::NestedVTable(trait_proof)
+            } else {
+                let from_principal = from_preds
+                    .principal()
+                    .map(|principal| principal.with_self_ty(tcx, src_ty));
+                UnsizingMetadata::RootVTable(from_principal.sinto(s))
+            }
         }
         (_, ty::Dynamic(preds, ..)) => {
-            let pred = preds[0].with_self_ty(tcx, src_ty);
-            let clause = pred.as_trait_clause().expect(
-                "the first `ExistentialPredicate` of `TyKind::Dynamic` \\
-                                        should be a trait clause",
-            );
-            let tref = clause.rebind(clause.skip_binder().trait_ref);
-            let trait_proof = solve_trait(s, tref);
-
+            let trait_proof = match preds.principal() {
+                Some(principal) => solve_trait(s, principal.with_self_ty(tcx, src_ty)),
+                // `dyn` types without principal use the root vtable, which is owned by `Destruct`.
+                None => solve_destruct(s, src_ty),
+            };
             UnsizingMetadata::DirectVTable(trait_proof)
         }
         _ => {
