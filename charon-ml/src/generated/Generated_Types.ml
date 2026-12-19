@@ -13,6 +13,8 @@ open Generated_Values
 module TypeVarId = OrdIdGen ()
 module VariantId = OrdIdGen ()
 module FieldId = OrdIdGen ()
+module CoroutineSavedLocalId = OrdIdGen ()
+module CoroutineUpvarId = OrdIdGen ()
 module ConstGenericVarId = OrdIdGen ()
 module TraitClauseId = OrdIdGen ()
 module TraitTypeConstraintId = OrdIdGen ()
@@ -1089,10 +1091,25 @@ and closure_info = {
 
 and closure_kind = Fn | FnMut | FnOnce
 
+(** What a field of a coroutine enum variant stores. *)
+and coroutine_field =
+  | Upvar of coroutine_upvar_id
+      (** A captured variable. Every variant stores all the captured variables.
+      *)
+  | SavedLocal of coroutine_saved_local_id
+      (** A saved local of the coroutine body. *)
+
 (** Additional information for coroutines. *)
 and coroutine_info = {
   kind : coroutine_kind;
   movability : movability;
+  variant_fields : coroutine_field list list;
+      (** For each variant of the coroutine enum, what each of its fields
+          stores. *)
+  storage_conflicts : coroutine_saved_local_id list list;
+      (** For each saved local, the saved locals whose storage is live at the
+          same time as its own. This means they can't share memory and must be
+          disjoint in the layout! Note this is a symmetric relation. *)
   resume : fun_decl_ref;
       (** The method that resumes the coroutine, i.e. its [Coroutine::resume],
           [Future::poll], [Iterator::next] or [AsyncIterator::poll_next] method
@@ -1110,6 +1127,8 @@ and coroutine_kind =
   | AsyncGen
       (** An [async gen] block or function; implements [AsyncIterator]. *)
 
+and coroutine_saved_local_id = (CoroutineSavedLocalId.id[@visitors.opaque])
+and coroutine_upvar_id = (CoroutineUpvarId.id[@visitors.opaque])
 and disambiguator = (Disambiguator.id[@visitors.opaque])
 
 (** Decision tree used to determine the active variant by reading memory.

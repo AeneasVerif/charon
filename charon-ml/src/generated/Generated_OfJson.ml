@@ -2588,6 +2588,18 @@ and closure_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `String "FnOnce" -> Ok FnOnce
     | _ -> Error "")
 
+and coroutine_field_of_json (ctx : of_json_ctx) (js : json) :
+    (coroutine_field, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("Upvar", _0) ] ->
+        let* _0 = coroutine_upvar_id_of_json ctx _0 in
+        Ok (Upvar _0)
+    | `Assoc [ ("SavedLocal", _0) ] ->
+        let* _0 = coroutine_saved_local_id_of_json ctx _0 in
+        Ok (SavedLocal _0)
+    | _ -> Error "")
+
 and coroutine_info_of_json (ctx : of_json_ctx) (js : json) :
     (coroutine_info, string) result =
   combine_error_msgs js __FUNCTION__
@@ -2596,14 +2608,33 @@ and coroutine_info_of_json (ctx : of_json_ctx) (js : json) :
         [
           ("kind", kind);
           ("movability", movability);
+          ("variant_fields", variant_fields);
+          ("storage_conflicts", storage_conflicts);
           ("resume", resume);
           ("trait_impl", trait_impl);
         ] ->
         let* kind = coroutine_kind_of_json ctx kind in
         let* movability = movability_of_json ctx movability in
+        let* variant_fields =
+          list_of_json (list_of_json coroutine_field_of_json) ctx variant_fields
+        in
+        let* storage_conflicts =
+          list_of_json
+            (list_of_json coroutine_saved_local_id_of_json)
+            ctx storage_conflicts
+        in
         let* resume = fun_decl_ref_of_json ctx resume in
         let* trait_impl = trait_impl_ref_of_json ctx trait_impl in
-        Ok ({ kind; movability; resume; trait_impl } : coroutine_info)
+        Ok
+          ({
+             kind;
+             movability;
+             variant_fields;
+             storage_conflicts;
+             resume;
+             trait_impl;
+           }
+            : coroutine_info)
     | _ -> Error "")
 
 and coroutine_kind_of_json (ctx : of_json_ctx) (js : json) :
@@ -2615,6 +2646,14 @@ and coroutine_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `String "Gen" -> Ok Gen
     | `String "AsyncGen" -> Ok AsyncGen
     | _ -> Error "")
+
+and coroutine_saved_local_id_of_json (ctx : of_json_ctx) (js : json) :
+    (coroutine_saved_local_id, string) result =
+  combine_error_msgs js __FUNCTION__ (CoroutineSavedLocalId.id_of_json ctx js)
+
+and coroutine_upvar_id_of_json (ctx : of_json_ctx) (js : json) :
+    (coroutine_upvar_id, string) result =
+  combine_error_msgs js __FUNCTION__ (CoroutineUpvarId.id_of_json ctx js)
 
 and declaration_group_of_json (ctx : of_json_ctx) (js : json) :
     (declaration_group, string) result =

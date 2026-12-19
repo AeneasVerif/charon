@@ -2206,14 +2206,44 @@ and closure_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 2 -> Ok FnOnce
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
+and coroutine_field_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (coroutine_field, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 ->
+         let* _0 = coroutine_upvar_id_of_postcard ctx st in
+         Ok (Upvar _0)
+     | 1 ->
+         let* _0 = coroutine_saved_local_id_of_postcard ctx st in
+         Ok (SavedLocal _0)
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
 and coroutine_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (coroutine_info, string) result =
   combine_error_msgs st __FUNCTION__
     (let* kind = coroutine_kind_of_postcard ctx st in
      let* movability = movability_of_postcard ctx st in
+     let* variant_fields =
+       list_of_postcard (list_of_postcard coroutine_field_of_postcard) ctx st
+     in
+     let* storage_conflicts =
+       list_of_postcard
+         (list_of_postcard coroutine_saved_local_id_of_postcard)
+         ctx st
+     in
      let* resume = fun_decl_ref_of_postcard ctx st in
      let* trait_impl = trait_impl_ref_of_postcard ctx st in
-     Ok ({ kind; movability; resume; trait_impl } : coroutine_info))
+     Ok
+       ({
+          kind;
+          movability;
+          variant_fields;
+          storage_conflicts;
+          resume;
+          trait_impl;
+        }
+         : coroutine_info))
 
 and coroutine_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (coroutine_kind, string) result =
@@ -2225,6 +2255,15 @@ and coroutine_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 2 -> Ok Gen
      | 3 -> Ok AsyncGen
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and coroutine_saved_local_id_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (coroutine_saved_local_id, string) result =
+  combine_error_msgs st __FUNCTION__
+    (CoroutineSavedLocalId.id_of_postcard ctx st)
+
+and coroutine_upvar_id_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
+    : (coroutine_upvar_id, string) result =
+  combine_error_msgs st __FUNCTION__ (CoroutineUpvarId.id_of_postcard ctx st)
 
 and declaration_group_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (declaration_group, string) result =

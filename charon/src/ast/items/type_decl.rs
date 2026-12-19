@@ -202,6 +202,13 @@ pub enum ClosureKind {
     FnOnce,
 }
 
+// A local of a coroutine body that is live across a suspension point; it's therefore stored in the
+// coroutine enum, in at least one variant.
+generate_index_type!(CoroutineSavedLocalId, "SavedLocal");
+// A variable captured by a coroutine. It is accessible in all states of the coroutine's state
+// machine, so it is at the same offset in all variants of it.
+generate_index_type!(CoroutineUpvarId, "Upvar");
+
 /// Additional information for coroutines.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
@@ -210,12 +217,30 @@ pub struct CoroutineInfo {
     pub kind: CoroutineKind,
     #[serde_state(stateless)]
     pub movability: Movability,
+    /// For each variant of the coroutine enum, what each of its fields stores.
+    #[serde_state(stateless)]
+    pub variant_fields: IndexVec<VariantId, IndexVec<FieldId, CoroutineField>>,
+    /// For each saved local, the saved locals whose storage is live at the same time as its own.
+    /// This means they can't share memory and must be disjoint in the layout! Note this is a
+    /// symmetric relation.
+    #[serde_state(stateless)]
+    pub storage_conflicts: IndexVec<CoroutineSavedLocalId, Vec<CoroutineSavedLocalId>>,
     /// The method that resumes the coroutine, i.e. its `Coroutine::resume`, `Future::poll`,
     /// `Iterator::next` or `AsyncIterator::poll_next` method depending on `kind`.
     pub resume: FunDeclRef,
     /// The implementation of `Coroutine`, `Future`, `Iterator` or `AsyncIterator` (depending on
     /// `kind`) for this coroutine.
     pub trait_impl: TraitImplRef,
+}
+
+/// What a field of a coroutine enum variant stores.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
+pub enum CoroutineField {
+    /// A captured variable. Every variant stores all the captured variables.
+    Upvar(CoroutineUpvarId),
+    /// A saved local of the coroutine body.
+    SavedLocal(CoroutineSavedLocalId),
 }
 
 /// What a coroutine was written as.

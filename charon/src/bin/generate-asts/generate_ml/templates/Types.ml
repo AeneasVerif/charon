@@ -16,6 +16,8 @@ open Generated_Values
 module TypeVarId = OrdIdGen ()
 module VariantId = OrdIdGen ()
 module FieldId = OrdIdGen ()
+module CoroutineSavedLocalId = OrdIdGen ()
+module CoroutineUpvarId = OrdIdGen ()
 module ConstGenericVarId = OrdIdGen ()
 module TraitClauseId = OrdIdGen ()
 module TraitTypeConstraintId = OrdIdGen ()

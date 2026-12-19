@@ -142,12 +142,45 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_impl = def
             .this()
             .make_derived(s, front::DerivedItemKind::CoroutineImpl);
+
+        let Some(rustc_variant_saved_locals) = coroutine.variant_saved_locals(s) else {
+            raise_error!(self, span, "Could not compute the states of this coroutine")
+        };
+        let upvar_count = coroutine.upvar_tys().len();
+        let variant_fields = rustc_variant_saved_locals
+            .iter()
+            .map(|saved_locals| {
+                let upvars =
+                    (0..upvar_count).map(|i| CoroutineField::Upvar(CoroutineUpvarId::new(i)));
+                let saved_locals = saved_locals.iter().map(|local| {
+                    CoroutineField::SavedLocal(CoroutineSavedLocalId::new(local.as_usize()))
+                });
+                upvars.chain(saved_locals).collect()
+            })
+            .collect();
+        let Some(rustc_storage_conflicts) = coroutine.storage_conflicts(s) else {
+            raise_error!(self, span, "Could not compute the states of this coroutine")
+        };
+        let storage_conflicts = rustc_storage_conflicts
+            .rows()
+            .map(|local| {
+                // rustc counts each saved local as conflicting with itself; we drop that.
+                rustc_storage_conflicts
+                    .iter(local)
+                    .filter(|&other| other != local)
+                    .map(|other| CoroutineSavedLocalId::new(other.as_usize()))
+                    .collect()
+            })
+            .collect();
+
         Ok(CoroutineInfo {
             kind: translate_coroutine_kind(coroutine.kind(s)),
             movability: match coroutine.movability(s) {
                 hir::Movability::Static => Movability::Static,
                 hir::Movability::Movable => Movability::Movable,
             },
+            variant_fields,
+            storage_conflicts,
             resume: self.translate_item(span, &resume)?,
             trait_impl: self.translate_item(span, &trait_impl)?,
         })

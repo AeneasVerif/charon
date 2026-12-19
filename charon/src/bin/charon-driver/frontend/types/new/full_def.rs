@@ -4,6 +4,7 @@ use enum_as_inner::EnumAsInner;
 use rustc_attr_ir::LangItem;
 use rustc_hir as hir;
 use rustc_hir::def::DefKind as RDefKind;
+use rustc_index::bit_set::BitMatrix;
 use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_middle::ty::Interner;
@@ -2076,6 +2077,30 @@ impl<'tcx> Coroutine<'tcx> {
             unreachable!()
         };
         s.base().tcx.coroutine_movability(def_id)
+    }
+    /// For each state of the coroutine, the saved locals that this state stores, in field order.
+    /// `None` if rustc couldn't compute the states.
+    pub fn variant_saved_locals(
+        &self,
+        s: &impl BaseState<'tcx>,
+    ) -> Option<&'tcx IndexVec<VariantIdx, IndexVec<FieldIdx, mir::CoroutineSavedLocal>>> {
+        let ty::Coroutine(def_id, args) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        let layout = s.base().tcx.coroutine_layout(def_id, args).ok()?;
+        Some(&layout.variant_fields)
+    }
+    /// For each saved local, the saved locals whose storage is live at the same time as its own.
+    /// `None` if rustc couldn't compute the states.
+    pub fn storage_conflicts(
+        &self,
+        s: &impl BaseState<'tcx>,
+    ) -> Option<&BitMatrix<mir::CoroutineSavedLocal, mir::CoroutineSavedLocal>> {
+        let ty::Coroutine(def_id, args) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        let layout = s.base().tcx.coroutine_layout(def_id, args).ok()?;
+        Some(&layout.storage_conflicts)
     }
     /// The type of the values passed to `Coroutine::resume`.
     pub fn resume_ty(&self) -> ty::Ty<'tcx> {
