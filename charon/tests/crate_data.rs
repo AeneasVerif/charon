@@ -302,6 +302,73 @@ fn generic_parameter_variance() -> anyhow::Result<()> {
 }
 
 #[test]
+fn unknown_lifetime_mutability() -> anyhow::Result<()> {
+    // The pretty-printer only shows the mutable lifetimes: here we check that we don't confuse
+    // "shared" and "unknown". See also `ui/lifetime-mutability.rs`.
+    let crate_data = translate(
+        r#"
+        trait Tr<'a> {}
+        trait Proj<'a> { type Out; }
+        impl<'a> Proj<'a> for u8 { type Out = &'a u32; }
+        struct DynLt<'a, 'b>(Box<dyn Tr<'static> + 'a>, &'b u32);
+        struct DynArg<'a, 'b>(Box<dyn Tr<'a> + 'b>);
+        struct DynStatic<'a>(Box<dyn Tr<'a>>, &'a u32);
+        struct DynMut<'a>(&'a mut (dyn Tr<'a> + 'a));
+        struct ProjKnown<'a>(<u8 as Proj<'a>>::Out);
+        struct ProjUnknown<'a, 'b, T: Proj<'a>>(T::Out, &'b u32);
+        struct Outer<'x, 'y, 'z>(&'x u32, DynLt<'y, 'z>);
+        struct Recursive<'a, 'b>(DynLt<'a, 'b>, Option<Box<Recursive<'a, 'b>>>);
+        struct Growing<'a, T>(T, &'a u32, Option<Box<Growing<'a, (T, &'a u32)>>>);
+        struct Grow1<'a, T>(&'a u32, T, Option<Box<Grow2<'a, (T, u8)>>>, Option<Box<Grow3<'a, (T, u16)>>>);
+        struct Grow2<'a, T>(&'a u32, T, Option<Box<Grow1<'a, (T, u32)>>>, Option<Box<Grow3<'a, (T, u64)>>>);
+        struct Grow3<'a, T>(&'a u32, T, Option<Box<Grow1<'a, (T, i8)>>>, Option<Box<Grow2<'a, (T, i16)>>>);
+        trait Assoc { type Out; type Other; }
+        struct Inst<T: Assoc>(T::Out);
+        struct InstOther<T: Assoc>(T::Other);
+        trait Super<'a>: Assoc<Out = &'a mut u32> {}
+        struct ClauseInner<'a, 'b, T: Assoc<Out = &'a mut u32>>(Inst<T>, &'b u32);
+        struct ClausePeekable<'a, I: Iterator<Item = &'a mut u32>>(std::iter::Peekable<I>);
+        struct ClauseSuper<'a, T: Super<'a>>(Inst<T>, std::marker::PhantomData<&'a ()>);
+        struct ClauseShared<'a, T: Assoc<Out = &'a u32>>(Inst<T>);
+        struct ClauseDyn<'a, 'b, T: Assoc<Out = Box<dyn Tr<'static> + 'a>>>(Inst<T>, &'b u32);
+        struct ClauseOther<'a, 'b, T: Assoc<Out = &'a u32>>(InstOther<T>, &'b u32);
+        struct ClauseGrowing<'a, T: Assoc<Out = &'a u32>>(GrowingNoLt<T>);
+        struct GrowingNoLt<T>(T, Option<Box<GrowingNoLt<(T, T)>>>);
+        "#,
+    )?;
+    let mutabilities: HashMap<&str, Vec<_>> = user_type_decls(&crate_data)
+        .into_iter()
+        .filter_map(|ty| {
+            let name = ty.item_meta.name.short_str()?;
+            let regions = ty.generics.regions.iter();
+            Some((name, regions.map(|r| r.mutability).collect()))
+        })
+        .collect();
+
+    use LifetimeMutability::*;
+    assert_eq!(mutabilities["DynLt"], [Shared, Shared]);
+    assert_eq!(mutabilities["DynArg"], [Shared, Shared]);
+    assert_eq!(mutabilities["DynStatic"], [Shared]);
+    assert_eq!(mutabilities["DynMut"], [Mutable]);
+    assert_eq!(mutabilities["ProjKnown"], [Shared]);
+    assert_eq!(mutabilities["ProjUnknown"], [Shared, Shared]);
+    assert_eq!(mutabilities["Outer"], [Shared, Shared, Shared]);
+    assert_eq!(mutabilities["Recursive"], [Shared, Shared]);
+    assert_eq!(mutabilities["Growing"], [Shared]);
+    assert_eq!(mutabilities["Grow1"], [Shared]);
+    assert_eq!(mutabilities["Grow2"], [Shared]);
+    assert_eq!(mutabilities["Grow3"], [Shared]);
+    assert_eq!(mutabilities["ClauseInner"], [Shared, Shared]);
+    assert_eq!(mutabilities["ClausePeekable"], [Shared]);
+    assert_eq!(mutabilities["ClauseSuper"], [Shared]);
+    assert_eq!(mutabilities["ClauseShared"], [Shared]);
+    assert_eq!(mutabilities["ClauseDyn"], [Shared, Shared]);
+    assert_eq!(mutabilities["ClauseOther"], [Shared, Shared]);
+    assert_eq!(mutabilities["ClauseGrowing"], [Shared]);
+    Ok(())
+}
+
+#[test]
 fn file_name() -> anyhow::Result<()> {
     let crate_data = translate(
         "
