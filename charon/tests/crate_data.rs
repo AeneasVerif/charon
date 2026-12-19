@@ -346,25 +346,25 @@ fn unknown_lifetime_mutability() -> anyhow::Result<()> {
         .collect();
 
     use LifetimeMutability::*;
-    assert_eq!(mutabilities["DynLt"], [Shared, Shared]);
-    assert_eq!(mutabilities["DynArg"], [Shared, Shared]);
+    assert_eq!(mutabilities["DynLt"], [Unknown, Shared]);
+    assert_eq!(mutabilities["DynArg"], [Unknown, Unknown]);
     assert_eq!(mutabilities["DynStatic"], [Shared]);
     assert_eq!(mutabilities["DynMut"], [Mutable]);
     assert_eq!(mutabilities["ProjKnown"], [Shared]);
-    assert_eq!(mutabilities["ProjUnknown"], [Shared, Shared]);
-    assert_eq!(mutabilities["Outer"], [Shared, Shared, Shared]);
-    assert_eq!(mutabilities["Recursive"], [Shared, Shared]);
-    assert_eq!(mutabilities["Growing"], [Shared]);
-    assert_eq!(mutabilities["Grow1"], [Shared]);
-    assert_eq!(mutabilities["Grow2"], [Shared]);
-    assert_eq!(mutabilities["Grow3"], [Shared]);
-    assert_eq!(mutabilities["ClauseInner"], [Shared, Shared]);
-    assert_eq!(mutabilities["ClausePeekable"], [Shared]);
-    assert_eq!(mutabilities["ClauseSuper"], [Shared]);
+    assert_eq!(mutabilities["ProjUnknown"], [Unknown, Shared]);
+    assert_eq!(mutabilities["Outer"], [Shared, Unknown, Shared]);
+    assert_eq!(mutabilities["Recursive"], [Unknown, Shared]);
+    assert_eq!(mutabilities["Growing"], [Unknown]);
+    assert_eq!(mutabilities["Grow1"], [Unknown]);
+    assert_eq!(mutabilities["Grow2"], [Unknown]);
+    assert_eq!(mutabilities["Grow3"], [Unknown]);
+    assert_eq!(mutabilities["ClauseInner"], [Mutable, Shared]);
+    assert_eq!(mutabilities["ClausePeekable"], [Mutable]);
+    assert_eq!(mutabilities["ClauseSuper"], [Mutable]);
     assert_eq!(mutabilities["ClauseShared"], [Shared]);
-    assert_eq!(mutabilities["ClauseDyn"], [Shared, Shared]);
-    assert_eq!(mutabilities["ClauseOther"], [Shared, Shared]);
-    assert_eq!(mutabilities["ClauseGrowing"], [Shared]);
+    assert_eq!(mutabilities["ClauseDyn"], [Unknown, Shared]);
+    assert_eq!(mutabilities["ClauseOther"], [Unknown, Shared]);
+    assert_eq!(mutabilities["ClauseGrowing"], [Unknown]);
     Ok(())
 }
 

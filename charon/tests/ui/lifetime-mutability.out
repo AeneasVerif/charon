@@ -96,7 +96,7 @@ struct Inner<mut 'a> {
 }
 
 // Full name: test_crate::Outer
-struct Outer<'x, 'y> {
+struct Outer<'x, mut 'y> {
     _0: &'x u32,
     _1: Inner<'y>,
 }
@@ -108,7 +108,7 @@ struct A2<mut 'a, 'b> {
 }
 
 // Full name: test_crate::Swapped
-struct Swapped<mut 'x, 'y> {
+struct Swapped<'x, mut 'y> {
     _0: A2<'y, 'x>,
 }
 
@@ -123,7 +123,7 @@ where
 }
 
 // Full name: test_crate::AfterType
-struct AfterType<'a, 'b, T>
+struct AfterType<'a, mut 'b, T>
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -134,7 +134,7 @@ where
 }
 
 // Full name: test_crate::Node
-struct Node<'a, 'b> {
+struct Node<'a, mut 'b> {
     _0: &'a u32,
     _1: Option<Box<Node<'a, 'b>>[{built_in impl MetaSized for Node<'a, 'b>}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<Node<'a, 'b>>[{built_in impl MetaSized for Node<'a, 'b>}, {built_in impl Sized for Global}]}],
     _2: Wrap<'b>,
@@ -154,7 +154,7 @@ struct SharedList<'a> {
 }
 
 // Full name: test_crate::Alternate
-struct Alternate<mut 'a, 'b> {
+struct Alternate<mut 'a, mut 'b> {
     _0: &'a mut u32,
     _1: &'b u32,
     _2: Option<Box<Alternate<'b, 'a>>[{built_in impl MetaSized for Alternate<'b, 'a>}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<Alternate<'b, 'a>>[{built_in impl MetaSized for Alternate<'b, 'a>}, {built_in impl Sized for Global}]}],
@@ -286,7 +286,7 @@ impl "impl_Gat_for_u8" Gat for u8 {
 }
 
 // Full name: test_crate::ProjMut
-struct ProjMut<'a> {
+struct ProjMut<mut 'a> {
     _0: &'a mut u32,
 }
 
@@ -296,12 +296,12 @@ struct ProjNone<'a> {
 }
 
 // Full name: test_crate::ProjTraitArg
-struct ProjTraitArg<'a> {
+struct ProjTraitArg<mut 'a> {
     _0: &'a mut u32,
 }
 
 // Full name: test_crate::ProjGat
-struct ProjGat<'a> {
+struct ProjGat<mut 'a> {
     _0: &'a mut u32,
 }
 
@@ -335,7 +335,7 @@ where
 }
 
 // Full name: test_crate::ProjInner
-struct ProjInner<'a> {
+struct ProjInner<mut 'a> {
     _0: Inst<&'a u32>[{built_in impl Sized for &'a u32}, {impl Proj for &'a u32}<'_>],
 }
 
@@ -366,7 +366,7 @@ struct FnPtr<mut 'a, 'b> {
 }
 
 // Full name: test_crate::ClauseDirect
-struct ClauseDirect<'a, T>
+struct ClauseDirect<mut 'a, T>
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Proj),
@@ -376,7 +376,7 @@ where
 }
 
 // Full name: test_crate::ClauseInner
-struct ClauseInner<'a, T>
+struct ClauseInner<mut 'a, T>
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Proj),
@@ -386,7 +386,7 @@ where
 }
 
 // Full name: test_crate::ClausePeekable
-struct ClausePeekable<'a, I>
+struct ClausePeekable<mut 'a, I>
 where
     TraitClause0: (I: Sized),
     TraitClause1: (I: Iterator),
@@ -406,7 +406,7 @@ where
 }
 
 // Full name: test_crate::ClauseSuper
-struct ClauseSuper<'a, T>
+struct ClauseSuper<mut 'a, T>
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Super<'a>),

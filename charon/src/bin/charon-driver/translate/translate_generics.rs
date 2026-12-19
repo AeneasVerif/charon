@@ -8,7 +8,6 @@ use rustc_middle::ty;
 
 use super::translate_ctx::ItemTransCtx;
 use charon_lib::ast::*;
-use charon_lib::utils::CycleDetector;
 
 /// A level of binding for type-level variables. Each item has a top-level binding level
 /// corresponding to the parameters and clauses to the items. We may then encounter inner binding
@@ -728,117 +727,211 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
 /// Struct to compute the "mutability" of each lifetime.
 #[derive(Default)]
 pub struct LifetimeMutabilityComputer {
-    lt_mutability: HashMap<front::DefId, CycleDetector<HashSet<u32>>>,
+    lt_mutability: HashMap<front::DefId, LifetimeMutabilities>,
+}
+
+/// The "mutability" of the lifetime parameters of an ADT, by index of the parameter. The lifetimes
+/// which are in neither set are known to be shared.
+#[derive(Default)]
+struct LifetimeMutabilities {
+    /// The lifetimes used in a `&'a mut T`.
+    mutable: HashSet<u32>,
+    /// The lifetimes used in a type we can't see through.
+    unknown: HashSet<u32>,
+    /// We lost track of some lifetimes: those which aren't in `mutable` are unknown.
+    all_unknown: bool,
 }
 
 impl LifetimeMutabilityComputer {
-    /// Compute the mutability of one lifetime.
+    /// How many times we enter the definition of an ADT from inside itself with different
+    /// arguments. The types in e.g. `struct S<T>(Option<Box<S<(T, T)>>>)` are unbounded.
+    const MAX_NESTED_INSTANCES: usize = 8;
+    /// How many types we explore for one item. The limit above isn't enough to bound the work: the
+    /// number of types is exponential in it if several types grow together.
+    const MAX_VISITED_TYPES: usize = 10_000;
+
+    /// Compute the mutability of one lifetime, i.e. whether this lifetime is used in a `&'a mut T`
+    /// type or not.
     pub(crate) fn compute_lifetime_mutability<'tcx>(
         &mut self,
         s: &impl BaseState<'tcx>,
         item: &front::DefId,
         index: u32,
     ) -> LifetimeMutability {
-        match self.compute_lifetime_mutabilities(s, item) {
-            Some(set) => {
-                if set.contains(&index) {
-                    LifetimeMutability::Mutable
-                } else {
-                    LifetimeMutability::Shared
-                }
-            }
-            None => LifetimeMutability::Unknown,
-        }
-    }
-
-    /// Compute the "mutability" of each lifetime, i.e. whether this lifetime is used in a `&'a mut
-    /// T` type or not. Returns a set of the known-mutable lifetimes for this ADT.
-    fn compute_lifetime_mutabilities<'tcx>(
-        &mut self,
-        s: &impl BaseState<'tcx>,
-        item: &front::DefId,
-    ) -> Option<&HashSet<u32>> {
         if !matches!(
             item.kind,
             front::DefKind::Adt(_) | front::DefKind::Ty(front::TyDefKind::FnPtr)
         ) {
-            return None;
+            return LifetimeMutability::Unknown;
         }
         // Derived items don't have a definition we can inspect.
         if item.as_derived().is_some() {
-            return None;
+            return LifetimeMutability::Unknown;
         }
-        if self
+        let lts = self
             .lt_mutability
             .entry(item.clone())
-            .or_default()
-            .start_processing()
-        {
-            use crate::frontend::SInto;
-            use ty::{TypeSuperVisitable, TypeVisitable};
-
-            struct LtMutabilityVisitor<'a, S> {
-                s: &'a S,
-                computer: &'a mut LifetimeMutabilityComputer,
-                set: HashSet<u32>,
-            }
-            impl<'tcx, S: BaseState<'tcx>> ty::TypeVisitor<ty::TyCtxt<'tcx>> for LtMutabilityVisitor<'_, S> {
-                fn visit_ty(&mut self, ty: ty::Ty<'tcx>) {
-                    match ty.kind() {
-                        ty::Ref(r, _, ty::Mutability::Mut)
-                            if let ty::RegionKind::ReEarlyParam(r) = r.kind() =>
-                        {
-                            self.set.insert(r.index);
-                        }
-                        ty::Adt(adt, args) => {
-                            let item = adt.did().sinto(self.s);
-                            if let Some(mutabilities) =
-                                self.computer.compute_lifetime_mutabilities(self.s, &item)
-                            {
-                                for arg in args.iter() {
-                                    if let Some(r) = arg.as_region()
-                                        && let ty::RegionKind::ReEarlyParam(r) = r.kind()
-                                        && mutabilities.contains(&r.index)
-                                    {
-                                        self.set.insert(r.index);
-                                    }
-                                }
-                            }
-                        }
-                        _ => {}
-                    }
-                    ty.super_visit_with(self)
-                }
-            }
-            let mut visitor = LtMutabilityVisitor {
-                s,
-                computer: self,
-                set: HashSet::default(),
-            };
-
-            let tcx = s.base().tcx;
-            if matches!(item.as_synthetic(s), Some(front::SyntheticItem::FnPtr(_))) {
-                item.type_of(s)
-                    .instantiate_identity()
-                    .skip_normalization()
-                    .visit_with(&mut visitor);
-            } else {
-                let def_id = item.real_rust_def_id();
-                let adt_def = tcx.adt_def(def_id);
-                let generics = item.identity_args(s);
-                for variant in adt_def.variants() {
-                    for field in &variant.fields {
-                        field.ty(tcx, generics).visit_with(&mut visitor);
-                    }
-                }
-            }
-            let set = visitor.set;
-
-            self.lt_mutability
-                .get_mut(item)
-                .unwrap()
-                .done_processing(set);
+            .or_insert_with(|| Self::compute_lifetime_mutabilities(s, item));
+        if lts.mutable.contains(&index) {
+            LifetimeMutability::Mutable
+        } else if lts.all_unknown || lts.unknown.contains(&index) {
+            LifetimeMutability::Unknown
+        } else {
+            LifetimeMutability::Shared
         }
-        self.lt_mutability.get(item)?.as_processed()
+    }
+
+    /// Compute the "mutability" of each lifetime of this ADT. We explore the types of its fields,
+    /// then the fields of the ADTs found there, etc. We instantiate the fields with the arguments
+    /// of each ADT we enter, so that the lifetimes we see are always those of `item`, and so that
+    /// we can normalize the associated types: `Peekable<Chars<'a>>` has a field of type
+    /// `Option<Option<<Chars<'a> as Iterator>::Item>>`, which doesn't use `'a`.
+    ///
+    /// A type which doesn't mention a lifetime may still use it because of the where-clauses of
+    /// `item`: in `struct S<'a, I: Iterator<Item = &'a mut u32>>(Peekable<I>)`, `I::Item` normalizes
+    /// to `&'a mut u32`.
+    fn compute_lifetime_mutabilities<'tcx>(
+        s: &impl BaseState<'tcx>,
+        item: &front::DefId,
+    ) -> LifetimeMutabilities {
+        use ty::{CallerBoundsIterator, TypeSuperVisitable, TypeVisitable, TypeVisitableExt};
+
+        struct LtMutabilityVisitor<'tcx> {
+            tcx: ty::TyCtxt<'tcx>,
+            typing_env: ty::TypingEnv<'tcx>,
+            lts: LifetimeMutabilities,
+            /// The lifetimes that normalization may introduce: those on the right-hand side of the
+            /// `<T as Trait>::Assoc = ..` clauses in scope.
+            clause_lts: HashSet<u32>,
+            /// The types we already explored. This is also what stops us on recursive types.
+            visited: HashSet<ty::Ty<'tcx>>,
+            /// The ADTs whose fields we're exploring.
+            stack: Vec<ty::AdtDef<'tcx>>,
+        }
+        impl<'tcx> LtMutabilityVisitor<'tcx> {
+            fn visit_fields(&mut self, adt: ty::AdtDef<'tcx>, args: ty::GenericArgs<'tcx>) {
+                self.stack.push(adt);
+                for field in adt.all_fields() {
+                    let ty = field.ty(self.tcx, args);
+                    // Inside a binder we don't normalize: the remaining aliases are unknown.
+                    let ty = if args.has_escaping_bound_vars() {
+                        ty.skip_normalization()
+                    } else {
+                        front::normalize(self.tcx, self.typing_env, ty)
+                    };
+                    ty.visit_with(self);
+                }
+                self.stack.pop();
+            }
+
+            /// We don't know what is in this type: it may use the lifetimes that it mentions, and
+            /// those that we would get by normalizing.
+            fn mark_unknown(&mut self, ty: ty::Ty<'tcx>) {
+                // `walk` visits each type once, even if it appears many times.
+                for arg in ty.walk() {
+                    if let Some(r) = arg.as_region()
+                        && let ty::RegionKind::ReEarlyParam(r) = r.kind()
+                    {
+                        self.lts.unknown.insert(r.index);
+                    }
+                }
+                self.lts.unknown.extend(&self.clause_lts);
+            }
+        }
+        impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for LtMutabilityVisitor<'tcx> {
+            fn visit_region(&mut self, r: ty::Region<'tcx>) {
+                match r.kind() {
+                    ty::RegionKind::ReEarlyParam(_)
+                    | ty::RegionKind::ReStatic
+                    | ty::RegionKind::ReBound(..) => {}
+                    // Normalization may replace a lifetime with an inference variable and a
+                    // constraint, which we don't have access to.
+                    _ => self.lts.all_unknown = true,
+                }
+            }
+
+            fn visit_ty(&mut self, ty: ty::Ty<'tcx>) {
+                // Without lifetimes in the type nor in the clauses, there is nothing to find.
+                if !(ty.has_free_regions()
+                    || ty.has_erased_regions()
+                    || !self.clause_lts.is_empty())
+                {
+                    return;
+                }
+                if self.visited.len() >= LifetimeMutabilityComputer::MAX_VISITED_TYPES {
+                    self.lts.all_unknown = true;
+                    return;
+                }
+                if !self.visited.insert(ty) {
+                    return;
+                }
+                match *ty.kind() {
+                    ty::Ref(r, _, ty::Mutability::Mut)
+                        if let ty::RegionKind::ReEarlyParam(r) = r.kind() =>
+                    {
+                        self.lts.mutable.insert(r.index);
+                    }
+                    ty::Adt(adt, args) => {
+                        if self.stack.iter().filter(|a| **a == adt).count()
+                            < LifetimeMutabilityComputer::MAX_NESTED_INSTANCES
+                        {
+                            self.visit_fields(adt, args);
+                        } else {
+                            self.mark_unknown(ty);
+                        }
+                    }
+                    // The hidden type outlives `'static`: it can't use any of our lifetimes.
+                    ty::Dynamic(_, r) if r.is_static() => {}
+                    // The hidden type can use the lifetime of the object and those in the
+                    // arguments of the trait, e.g. `&'a mut u32` can be hidden in `dyn Trait + 'a`.
+                    ty::Dynamic(..)
+                    // An associated type that depends on our parameters.
+                    | ty::Alias(..)
+                    | ty::Coroutine(..)
+                    | ty::CoroutineClosure(..)
+                    | ty::CoroutineWitness(..) => self.mark_unknown(ty),
+                    _ => {}
+                }
+                // This also explores the arguments of ADTs: `PhantomData<T>` has no field.
+                ty.super_visit_with(self)
+            }
+        }
+
+        let tcx = s.base().tcx;
+        let typing_env = item.typing_env(s);
+        // The clauses in scope include those implied by the supertraits.
+        let mut clause_lts = HashSet::default();
+        for clause in typing_env
+            .param_env
+            .caller_bounds()
+            .all_clauses_interned(tcx)
+            .iter()
+        {
+            if let Some(proj) = clause.as_projection_clause() {
+                tcx.for_each_free_region(&proj.skip_binder().term, |r| {
+                    if let ty::RegionKind::ReEarlyParam(r) = r.kind() {
+                        clause_lts.insert(r.index);
+                    }
+                });
+            }
+        }
+        let mut visitor = LtMutabilityVisitor {
+            tcx,
+            typing_env,
+            lts: LifetimeMutabilities::default(),
+            clause_lts,
+            visited: HashSet::default(),
+            stack: vec![],
+        };
+        if matches!(item.as_synthetic(s), Some(front::SyntheticItem::FnPtr(_))) {
+            item.type_of(s)
+                .instantiate_identity()
+                .skip_normalization()
+                .visit_with(&mut visitor);
+        } else {
+            let adt_def = tcx.adt_def(item.real_rust_def_id());
+            visitor.visit_fields(adt_def, item.identity_args(s));
+        }
+        visitor.lts
     }
 }
