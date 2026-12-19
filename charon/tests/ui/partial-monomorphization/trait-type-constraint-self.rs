@@ -1,4 +1,3 @@
-//@ known-panic
 //@ charon-arg=--monomorphize-mut
 //! The trait type constraints of `Tr` mention `Self`.
 trait Base {

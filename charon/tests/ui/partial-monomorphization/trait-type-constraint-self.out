@@ -1,5 +1,118 @@
+# Final LLBC before serialization:
 
-thread 'main' panicked at src/ast/type_level/substitute.rs:142:37:
-used `substitute` on an item coming from a trait; use `substitute_with_self` or `substitute_inner_binder` instead.
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-ERROR Compilation panicked
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+    None,
+    Some { _0: T },
+}
+
+// Full name: core::iter::traits::iterator::Iterator
+#[lang_item(Iterator)]
+#[diagnostic_item("Iterator")]
+pub trait Iterator<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Item: Sized)
+    type Item
+    fn next<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+}
+
+// Full name: core::marker::MetaSized::<&_ mut _>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<&_ mut _><'_0, T0>
+
+// Full name: core::marker::Sized::<&_ mut _>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<&_ mut _><'_0, T0>
+{
+    proof ImpliedClause0: (T0: MetaSized::<&_ mut _><'_0>)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::Base
+trait Base<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::A: Sized)
+    type A
+    vtable: test_crate::Base::{vtable}<Self::A>
+}
+
+// Full name: test_crate::Tr
+trait Tr<Self, T>
+where
+    TypeConstraint0: Self::ImpliedClause1::A = T,
+    TypeConstraint1: Self::ImpliedClause2::Item = T,
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Base)
+    proof ImpliedClause2: (Self: Iterator)
+    proof ImpliedClause3: (T: Sized)
+    vtable: test_crate::Tr::{vtable}<T, T, T>
+}
+
+// Full name: test_crate::Tr::<_, &_ mut _>
+trait Tr::<_, &_ mut _><'_0, T0, T1>
+where
+    TypeConstraint0: Self::ImpliedClause1::A = &'_0 mut T1,
+    TypeConstraint1: Self::ImpliedClause2::Item = &'_0 mut T1,
+{
+    proof ImpliedClause0: (T0: MetaSized)
+    proof ImpliedClause1: (T0: Base)
+    proof ImpliedClause2: (T0: Iterator)
+    proof ImpliedClause3: (T1: Sized::<&_ mut _><'_0>)
+    vtable: test_crate::Tr::{vtable}<&'_0 mut T1, &'_0 mut T1, &'_0 mut T1>
+}
+
+// Full name: test_crate::uses_tr
+fn uses_tr<'a, X>(_x: X)
+where
+    TraitClause0: (X: Sized),
+    TraitClause1: (X: Tr::<_, &_ mut _><'a, u8>),
+{
+    let mut _0: (); // return
+    let _x: X; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    conditional_drop[{built_in impl Destruct for X}::drop_glue<'0>] _x
+    ↳⚡ storage_dead(_x)
+        unwind_continue
+    storage_dead(_x)
+    return
+}
+
+
+
