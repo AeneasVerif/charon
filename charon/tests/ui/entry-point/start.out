@@ -1,0 +1,28 @@
+# Final LLBC before serialization:
+
+// Entry point: main
+
+// Full name: std::process::ExitCode
+pub opaque type ExitCode
+
+struct () {}
+
+// Full name: std::process::{ExitCode}::SUCCESS
+pub fn SUCCESS() -> ExitCode
+= <opaque>
+
+// Full name: std::process::{ExitCode}::SUCCESS
+pub const SUCCESS: ExitCode = SUCCESS()
+
+// Full name: test_crate::main
+fn main() -> ExitCode
+{
+    let mut _0: ExitCode; // return
+
+    storage_live(_0)
+    _0 = read SUCCESS
+    return
+}
+
+
+
