@@ -153,10 +153,16 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub start_from_global_ctors: bool,
-    /// Use the entry point of the program (usually `main`) as a starting point for translation.
-    #[clap(long)]
+    /// Use the entry point of the program as a starting point for translation.
+    #[clap(
+        long,
+        value_name("ENTRY_POINT"),
+        num_args(0..=1),
+        require_equals(true),
+        default_missing_value("main")
+    )]
     #[serde(default)]
-    pub start_from_entry_point: bool,
+    pub start_from_entry_point: Option<EntryPointStart>,
 
     /// Whitelist of items to translate. These use the name-matcher syntax.
     #[clap(
@@ -440,6 +446,16 @@ pub struct CliOpts {
     #[clap(long)]
     #[arg(value_enum)]
     pub preset: Option<Preset>,
+}
+
+/// Which function `--start-from-entry-point` starts translation from.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(ValueEnum)]
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntryPointStart {
+    /// The user's `main` function.
+    Main,
 }
 
 /// The MIR stage to use. This is only relevant for the current crate: for dependencies, only mir
@@ -820,7 +836,7 @@ pub enum StartFrom {
     /// The global constructors of the target.
     GlobalCtors,
     /// The entry point of the program.
-    EntryPoint,
+    EntryPoint(EntryPointStart),
 }
 
 /// The options that control translation and transformation.
@@ -963,8 +979,8 @@ impl TranslateOptions {
         if options.start_from_global_ctors {
             start_from.push(StartFrom::GlobalCtors);
         }
-        if options.start_from_entry_point {
-            start_from.push(StartFrom::EntryPoint);
+        if let Some(entry_point) = options.start_from_entry_point {
+            start_from.push(StartFrom::EntryPoint(entry_point));
         }
         if start_from.is_empty() {
             start_from.push(StartFrom::Pattern {

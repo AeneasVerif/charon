@@ -2694,6 +2694,15 @@ and discriminator_of_json (ctx : of_json_ctx) (js : json) :
         Ok (Branch (offset, int_ty, children, fallback))
     | _ -> Error "")
 
+and entry_point_of_json (ctx : of_json_ctx) (js : json) :
+    (entry_point, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("main", main) ] ->
+        let* main = fun_decl_ref_of_json ctx main in
+        Ok ({ main } : entry_point)
+    | _ -> Error "")
+
 and rustc_env_of_json (ctx : of_json_ctx) (js : json) :
     (rustc_env, string) result =
   combine_error_msgs js __FUNCTION__
@@ -4260,9 +4269,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
             (result_of_json trait_impl_of_json not_translated_of_json)
             ctx trait_impls
         in
-        let* entry_point =
-          option_of_json fun_decl_ref_of_json ctx entry_point
-        in
+        let* entry_point = option_of_json entry_point_of_json ctx entry_point in
         let* ordered_decls =
           option_of_json
             (list_of_json declaration_group_of_json)

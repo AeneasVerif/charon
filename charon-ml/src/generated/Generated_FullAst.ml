@@ -180,6 +180,9 @@ and declaration_group =
   | MixedGroup of item_id g_declaration_group
       (** Anything that doesn't fit into these categories. *)
 
+(** How a binary crate starts. *)
+and entry_point = { main : fun_decl_ref  (** The user's [main] function. *) }
+
 and rustc_env =
   | RustcEnvGnu
   | RustcEnvMacAbi
@@ -430,9 +433,8 @@ and translated_crate = {
       (** The trait declarations. *)
   trait_impls : (trait_impl, not_translated) result list;
       (** The trait implementations. *)
-  entry_point : fun_decl_ref option;
-      (** For binary crates only, the function that runs when the program
-          starts. *)
+  entry_point : entry_point option;
+      (** For binary crates only, how the program starts. *)
   ordered_decls : declaration_group list option;
       (** This contains a list of all the reachable items in the crate in a
           stable, logical order based on crate and file order, then further

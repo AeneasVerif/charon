@@ -195,7 +195,11 @@ class ['self] map_crate =
       let trait_impls =
         TraitImpls.map (self#visit_trait_impl env) trait_impls
       in
-      let entry_point = Option.map (self#visit_fun_decl_ref env) entry_point in
+      let entry_point =
+        Option.map
+          (fun { main } -> { main = self#visit_fun_decl_ref env main })
+          entry_point
+      in
       {
         name;
         preset;
@@ -333,7 +337,7 @@ class ['self] iter_crate =
       TraitImplId.Map.iter
         (fun _ -> Result.iter (self#visit_trait_impl env))
         trait_impls;
-      Option.iter (self#visit_fun_decl_ref env) entry_point
+      Option.iter (fun { main } -> self#visit_fun_decl_ref env main) entry_point
   end
 
 (** This visitor keeps track of the last (most precise) span it found, together
