@@ -2513,6 +2513,7 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "VTableMethod" -> Ok PeVTableMethod
     | `String "VTableDropShim" -> Ok PeVTableDropShim
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
+    | `String "Start" -> Ok PeStart
     | _ -> Error "")
 
 and rustc_cfg_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -2698,9 +2699,10 @@ and entry_point_of_json (ctx : of_json_ctx) (js : json) :
     (entry_point, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
-    | `Assoc [ ("main", main) ] ->
+    | `Assoc [ ("main", main); ("start", start) ] ->
         let* main = fun_decl_ref_of_json ctx main in
-        Ok ({ main } : entry_point)
+        let* start = fun_decl_ref_of_json ctx start in
+        Ok ({ main; start } : entry_point)
     | _ -> Error "")
 
 and rustc_env_of_json (ctx : of_json_ctx) (js : json) :

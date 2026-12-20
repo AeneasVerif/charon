@@ -310,6 +310,24 @@ impl<'tcx> FullDef<'tcx> {
                             sig: closure.sig.clone(),
                         })
                     }
+                    DerivedItemKind::Start => {
+                        // The signature of a C-style `main`: `(isize, **isize) -> isize`.
+                        let argv_ty =
+                            ty::Ty::new_imm_ptr(tcx, ty::Ty::new_imm_ptr(tcx, tcx.types.u8));
+                        let rustc_sig = ty::Binder::dummy(tcx.mk_fn_sig(
+                            [tcx.types.isize, argv_ty],
+                            tcx.types.isize,
+                            ty::FnSigKind::dummy(),
+                        ));
+                        FullDefKind::Fn(Fn {
+                            def_id: def_id.clone(),
+                            name: None,
+                            param_env: base_def.param_env().unwrap().clone(),
+                            container: None,
+                            rustc_sig,
+                            sig: rustc_sig.sinto(s),
+                        })
+                    }
                     DerivedItemKind::VTableMethodShim => {
                         let method = base_def.kind().as_fn().unwrap();
                         let (sig_state, rustc_sig) = method

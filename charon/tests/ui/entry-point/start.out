@@ -1,6 +1,21 @@
 # Final LLBC before serialization:
 
 // Entry point: main
+// Start function: {start}
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
 // Full name: std::process::ExitCode
 pub opaque type ExitCode
@@ -14,6 +29,35 @@ pub fn SUCCESS() -> ExitCode
 // Full name: std::process::{ExitCode}::SUCCESS
 pub const SUCCESS: ExitCode = SUCCESS()
 
+// Full name: std::process::Termination
+#[lang_item(Termination)]
+pub trait Termination<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn report;
+    vtable: std::process::Termination::{vtable}
+}
+
+// Full name: std::process::{impl Termination for ExitCode}::report
+pub fn report(_1: ExitCode) -> ExitCode
+= <opaque>
+
+// Full name: std::process::{impl Termination for ExitCode}
+impl "impl_Termination_for_ExitCode" Termination for ExitCode {
+    proof ImpliedClause0: (ExitCode: MetaSized) = {built_in impl MetaSized for ExitCode}
+    fn report = report
+    vtable: lazy
+}
+
+// Full name: std::rt::lang_start
+#[lang_item(Start)]
+fn lang_start<T>(_1: fn() -> T, _2: isize, _3: *const *const u8, _4: u8) -> isize
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Termination),
+    Outlives0: (T: 'static),
+= <opaque>
+
 // Full name: test_crate::main
 fn main() -> ExitCode
 {
@@ -21,6 +65,28 @@ fn main() -> ExitCode
 
     storage_live(_0)
     _0 = read SUCCESS
+    return
+}
+
+// Full name: test_crate::main::{start}
+fn {start}(argc: isize, argv: *const *const u8) -> isize
+{
+    let mut _0: isize; // return
+    let mut argc: isize; // arg #1
+    let mut argv: *const *const u8; // arg #2
+    let mut _3: fn() -> ExitCode; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = fn_def_to_fn_ptr(const main)
+    _0 = lang_start<ExitCode>[{built_in impl Sized for ExitCode}, impl_Termination_for_ExitCode](move _3, move argc, move argv, const 3u8)
+    ↳⚡ storage_dead(argv)
+        storage_dead(argc)
+        storage_dead(_3)
+        unwind_continue
+    storage_dead(argv)
+    storage_dead(argc)
+    storage_dead(_3)
     return
 }
 

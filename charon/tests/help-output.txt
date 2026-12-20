@@ -78,7 +78,8 @@ Options:
           Use the entry point of the program as a starting point for translation
 
           Possible values:
-          - main: The user's `main` function
+          - main:       The user's `main` function
+          - lang_start: The function that receives `argc` and `argv` à la C, and then calls the `start` lang item (e.g. `std::rt::lang_start` in `std`), which sets up the runtime then calls `main`
 
       --include <INCLUDE>
           Whitelist of items to translate. These use the name-matcher syntax (note: this differs

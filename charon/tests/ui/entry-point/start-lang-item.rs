@@ -1,4 +1,4 @@
-//@ charon-args=--start-from-entry-point
+//@ charon-args=--start-from-entry-point=lang_start
 //@ rustc-args=--crate-type=bin -Cpanic=abort
 #![feature(lang_items)]
 #![no_std]

@@ -1,8 +1,44 @@
 # Final LLBC before serialization:
 
 // Entry point: main
+// Start function: {start}
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
 struct () {}
+
+// Full name: test_crate::start
+#[lang_item(Start)]
+fn start<T>(_main: fn() -> T, _argc: isize, _argv: *const *const u8, _sigpipe: u8) -> isize
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: isize; // return
+    let _main: fn() -> T; // arg #1
+    let _argc: isize; // arg #2
+    let _argv: *const *const u8; // arg #3
+    let _sigpipe: u8; // arg #4
+
+    storage_live(_0)
+    _0 = const 0isize
+    storage_dead(_sigpipe)
+    storage_dead(_argv)
+    storage_dead(_argc)
+    storage_dead(_main)
+    return
+}
 
 // Full name: test_crate::main
 fn main()
@@ -11,6 +47,28 @@ fn main()
 
     storage_live(_0)
     _0 = ()
+    return
+}
+
+// Full name: test_crate::main::{start}
+fn {start}(argc: isize, argv: *const *const u8) -> isize
+{
+    let mut _0: isize; // return
+    let mut argc: isize; // arg #1
+    let mut argv: *const *const u8; // arg #2
+    let mut _3: fn(); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = fn_def_to_fn_ptr(const main)
+    _0 = start<()>[{built_in impl Sized for ()}](move _3, move argc, move argv, const 0u8)
+    ↳⚡ storage_dead(argv)
+        storage_dead(argc)
+        storage_dead(_3)
+        unwind_continue
+    storage_dead(argv)
+    storage_dead(argc)
+    storage_dead(_3)
     return
 }
 

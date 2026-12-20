@@ -106,6 +106,13 @@ pub struct TranslatedCrate {
 pub struct EntryPoint {
     /// The user's `main` function.
     pub main: FunDeclRef,
+    /// The function that actually starts the program. This is a C-style
+    /// `(argc: isize, argv: *const *const u8) -> isize` function, which will then call the `start`
+    /// lang item (e.g. `std::rt::lang_start` in `std`), which ultimately calls `main`. This is
+    /// relevant for tools that want all the initialisation code to be run.
+    ///
+    /// This is only translated with `--start-from-entry-point=lang_start`.
+    pub start: FunDeclRef,
 }
 
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -215,7 +222,8 @@ impl Pretty for TranslatedCrate {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
             if let Some(entry_point) = &self.entry_point {
-                "// Entry point: ", entry_point.main, "\n\n",
+                "// Entry point: ", entry_point.main, "\n",
+                "// Start function: ", entry_point.start, "\n\n",
             },
         }
         match &self.ordered_decls {

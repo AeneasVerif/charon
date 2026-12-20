@@ -181,7 +181,17 @@ and declaration_group =
       (** Anything that doesn't fit into these categories. *)
 
 (** How a binary crate starts. *)
-and entry_point = { main : fun_decl_ref  (** The user's [main] function. *) }
+and entry_point = {
+  main : fun_decl_ref;  (** The user's [main] function. *)
+  start : fun_decl_ref;
+      (** The function that actually starts the program. This is a C-style
+          [(argc: isize, argv: *const *const u8) -> isize] function, which will
+          then call the [start] lang item (e.g. [std::rt::lang_start] in [std]),
+          which ultimately calls [main]. This is relevant for tools that want
+          all the initialisation code to be run.
+
+          This is only translated with [--start-from-entry-point=lang_start]. *)
+}
 
 and rustc_env =
   | RustcEnvGnu

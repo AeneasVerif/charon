@@ -456,6 +456,12 @@ pub struct CliOpts {
 pub enum EntryPointStart {
     /// The user's `main` function.
     Main,
+    /// The function that receives `argc` and `argv` à la C, and then calls the `start` lang item
+    /// (e.g. `std::rt::lang_start` in `std`), which sets up the runtime then calls `main`.
+    ///
+    /// Note that with `--extract-opaque-bodies`, this pulls in a lot of the std's runtime!
+    #[value(name = "lang_start")]
+    LangStart,
 }
 
 /// The MIR stage to use. This is only relevant for the current crate: for dependencies, only mir
