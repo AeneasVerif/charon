@@ -1,0 +1,84 @@
+# Final LLBC before serialization:
+
+// Full name: core::panic::location::Location
+#[lang_item(PanicLocation)]
+pub opaque type Location<'a>
+
+// Full name: core::intrinsics::caller_location
+#[rustc_intrinsic]
+pub fn caller_location() -> &'static Location<'static>
+= <intrinsic:caller_location>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+// Full name: test_crate::Loc
+type Loc = &'static Location<'static>
+
+// Full name: test_crate::tracked_inlined
+#[track_caller]
+#[inline(always)]
+fn tracked_inlined() -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ undefined_behavior
+    return
+}
+
+// Full name: test_crate::untracked_inlined
+#[inline(always)]
+fn untracked_inlined() -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ undefined_behavior
+    return
+}
+
+// Full name: test_crate::tracked
+#[track_caller]
+fn tracked() -> (&'static Location<'static>, &'static Location<'static>)
+{
+    let mut _0: (&'22 Location<'23>, &'24 Location<'25>); // return
+    let mut _1: &'32 Location<'33>; // anonymous local
+    let mut _2: &'34 Location<'35>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = caller_location()
+    ↳⚡ undefined_behavior
+    storage_live(_2)
+    _2 = caller_location()
+    ↳⚡ undefined_behavior
+    _0 = (move _1, move _2)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+
+

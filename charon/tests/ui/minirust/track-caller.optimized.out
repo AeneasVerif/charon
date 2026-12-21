@@ -1,0 +1,4 @@
+error: unable to translate caller_location to MiniRust
+ --> /rustc/library/core/src/intrinsics/mod.rs:801:1
+
+ERROR Could not compile the program to MiniRust

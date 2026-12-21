@@ -9,4 +9,5 @@ fn main() {
     let _ = &BYTE;
     let _ = &OOB;
     let _ = &FN_RAW;
+    let _ = &VIRTUAL;
 }

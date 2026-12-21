@@ -1,0 +1,555 @@
+# Final LLBC before serialization:
+
+// Full name: core::panic::location::Location
+#[lang_item(PanicLocation)]
+pub opaque type Location<'a>
+
+// Full name: core::intrinsics::caller_location
+#[rustc_intrinsic]
+pub fn caller_location() -> &'static Location<'static>
+= <intrinsic:caller_location>
+
+opaque type core::marker::MetaSized::{vtable}
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::Tuple
+#[fundamental]
+#[lang_item(Tuple)]
+pub trait Tuple<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::ops::function::FnOnce
+#[fundamental]
+#[lang_item(FnOnce)]
+pub trait FnOnce<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Args: Sized)
+    proof ImpliedClause2: (Args: Tuple)
+    proof ImpliedClause3: (Self::Output: Sized)
+    type Output
+    fn call_once;
+    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+}
+
+// Full name: core::ops::function::FnMut
+#[fundamental]
+#[lang_item(FnMut)]
+pub trait FnMut<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnOnce<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+}
+
+opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
+
+// Full name: core::ops::function::Fn
+#[fundamental]
+#[lang_item(Fn)]
+pub trait Fn<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnMut<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    fn call<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+}
+
+// Full name: test_crate::Loc
+type Loc = &'static Location<'static>
+
+// Full name: test_crate::tracked
+#[track_caller]
+fn tracked() -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ unwind_continue
+    return
+}
+
+// Full name: test_crate::tracked_nested
+#[track_caller]
+fn tracked_nested() -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+
+    storage_live(_0)
+    _0 = tracked()
+    ↳⚡ unwind_continue
+    return
+}
+
+// Full name: test_crate::tracked_extern
+#[track_caller]
+extern fn tracked_extern() -> &'static Location<'static>
+= <extern:tracked_extern>
+
+// Full name: test_crate::fn_ptrs
+fn fn_ptrs() -> [fn() -> &'static Location<'static>; 2usize]
+{
+    let mut _0: [fn() -> &'28 Location<'29>; 2usize]; // return
+    let mut _1: fn() -> &'36 Location<'37>; // anonymous local
+    let mut _2: fn() -> &'38 Location<'39>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = fn_def_to_fn_ptr(const tracked)
+    storage_live(_2)
+    _2 = fn_def_to_fn_ptr(const tracked_extern)
+    _0 = [move _1, move _2]
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    #[track_caller]
+    fn tracked_decl<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn tracked_impl<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Trait::{vtable}
+}
+
+struct test_crate::Trait::{vtable} {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    method_tracked_decl: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>,
+    method_tracked_impl: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_impl
+#[track_caller]
+fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 ()) -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+    let self: &'6 (); // arg #1
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_decl
+fn impl_Trait_for_unit::tracked_decl<'_0>(self: &'_0 ()) -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+    let self: &'6 (); // arg #1
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_impl::{vtable_method}
+fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'_0 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 ()>(move _1)
+    _0 = impl_Trait_for_unit::tracked_impl<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_decl::{vtable_method}
+fn impl_Trait_for_unit::tracked_decl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'_0 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 ()>(move _1)
+    _0 = impl_Trait_for_unit::tracked_decl<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::{vtable_drop_shim}
+unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Trait + '0); // arg #1
+    let mut target_self: &'_0 mut (); // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut ()>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::{vtable}
+vtable impl_Trait_for_unit::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_>), method_tracked_decl: fnptr(impl_Trait_for_unit::tracked_decl::{vtable_method}<'_>), method_tracked_impl: fnptr(impl_Trait_for_unit::tracked_impl::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()> }
+
+// Full name: test_crate::{impl Trait for ()}
+impl "impl_Trait_for_unit" Trait for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    fn tracked_decl<'_0_1> = impl_Trait_for_unit::tracked_decl<'_0_1>
+    fn tracked_impl<'_0_1> = impl_Trait_for_unit::tracked_impl<'_0_1>
+    vtable: impl_Trait_for_unit::{vtable}
+}
+
+// Full name: test_crate::generic
+fn generic<'_0, T>(x: &'_0 T)
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Trait),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let x: &'1 T; // arg #1
+    let _2: &'5 Location<'6>; // anonymous local
+    let mut _3: &'7 T; // anonymous local
+    let _4: &'8 Location<'9>; // anonymous local
+    let mut _5: &'10 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x)
+    _2 = TraitClause1::tracked_decl<'14>(move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x)
+    _4 = TraitClause1::tracked_impl<'18>(move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    _0 = const ()
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::dynamic
+fn dynamic()
+{
+    let mut _0: (); // return
+    let x: &'7 (dyn Trait + '8); // local
+        where x :< &'0 (dyn Trait + '1);
+        where x := &'2 (dyn Trait + '3);
+    let mut _2: &'10 (); // anonymous local
+    let _3: &'11 (); // anonymous local
+    let _4: &'15 Location<'16>; // anonymous local
+    let mut _5: &'17 (dyn Trait + '18); // anonymous local
+    let _6: &'19 Location<'20>; // anonymous local
+    let mut _7: &'21 (dyn Trait + '22); // anonymous local
+    let mut _8: &'23 (); // anonymous local
+    let mut _9: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>; // anonymous local
+    let mut _10: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>; // anonymous local
+    let mut _11: &'24 (); // anonymous local
+    let mut _12: &'47 (); // anonymous local
+    let mut _13: (); // anonymous local
+
+    storage_live(_11)
+    storage_live(_12)
+    storage_live(_13)
+    _13 = ()
+    _12 = &_13
+    _11 = move _12
+    storage_live(_0)
+    storage_live(_8)
+    set '1: '0
+    set '3: '2
+    storage_live(x)
+    storage_live(_2)
+    storage_live(_3)
+    _8 = move _11
+    _3 = &(*_8)
+    _2 = &(*_3)
+    x = unsize_cast<&'25 (dyn Trait + '26), &impl_Trait_for_unit::{vtable}>(move _2)
+    storage_dead(_2)
+    fake_read(x)
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    storage_live(_9)
+    _9 = vtable_lookup<method_tracked_decl>(read _5.metadata)
+    _4 = (read _9)<'36>(move _5)
+    ↳⚡ storage_dead(_8)
+        storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = &(*x) with_metadata(read x.metadata)
+    storage_live(_10)
+    _10 = vtable_lookup<method_tracked_impl>(read _7.metadata)
+    _6 = (read _10)<'46>(move _7)
+    ↳⚡ storage_dead(_8)
+        storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = const ()
+    storage_dead(x)
+    storage_dead(_8)
+    storage_dead(_13)
+    storage_dead(_12)
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    return
+}
+
+// Full name: test_crate::closure::{closure}
+#[track_caller]
+struct {closure}<'_0, '_1> {}
+
+// Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}::call
+#[track_caller]
+extern "rust-call" fn call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+    Outlives2: ('_1: '_0),
+{
+    let mut _0: &'3 Location<'4>; // return
+    let mut _1: &'8 {closure}<'_0, '_1>; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = caller_location()
+    ↳⚡ storage_dead(tupled_args)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::closure::{impl FnMut<()> for {closure}<'_0, '_1>}::call_mut
+#[track_caller]
+extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+    Outlives2: ('_1: '_0),
+{
+    let mut _0: &'_0 Location<'_1>; // return
+    let mut state: &'_2 mut {closure}<'_0, '_1>; // arg #1
+    let mut args: (); // arg #2
+    let mut _3: &'0 {closure}<'_0, '_1>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = call<'_0, '_1, '2>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::closure::{impl FnOnce<()> for {closure}<'_0, '_1>}::call_once
+#[track_caller]
+extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_1: '_0),
+{
+    let mut _0: &'3 Location<'4>; // return
+    let mut _1: {closure}<'_0, '_1>; // arg #1
+    let _2: (); // arg #2
+    let _3: &'8 mut {closure}<'_0, '_1>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &mut _1
+    _0 = call_mut<'_0, '_1, '16>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::closure::{closure}::{as_fn}
+fn {as_fn}<'_0, '_1>() -> &'_0 Location<'_1>
+where
+    Outlives0: ('_1: '_0),
+{
+    let mut _0: &'_0 Location<'_1>; // return
+    let mut args: (); // local
+    let mut state: {closure}<'_0, '_1>; // local
+
+    storage_live(_0)
+    storage_live(args)
+    storage_live(state)
+    args = ()
+    state = {closure} {  }
+    _0 = call_once<'_0, '_1>(move state, move args)
+    ↳⚡ storage_dead(state)
+        storage_dead(args)
+        unwind_continue
+    storage_dead(state)
+    storage_dead(args)
+    return
+}
+
+// Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}::{vtable}
+vtable impl_Fn_unit_for_closure::{vtable}<'_0, '_1>: core::ops::function::Fn::{vtable}<(), &'_ Location<'_>> = Opaque(VTable was chosen to be opaque)
+
+// Full name: test_crate::closure::{impl FnOnce<()> for {closure}<'_0, '_1>}
+impl<'_0, '_1> "impl_FnOnce_unit_for_closure" FnOnce<()> for {closure}<'_0, '_1> {
+    proof ImpliedClause0: ({closure}<'_0, '_1>: MetaSized) = {built_in impl MetaSized for {closure}<'_0, '_1>}
+    proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause2: ((): Tuple) = {built_in impl Tuple for ()}
+    proof ImpliedClause3: (&'_0 Location<'_1>: Sized) = {built_in impl Sized for &'_0 Location<'_1>}
+    type Output = &'_0 Location<'_1>
+    fn call_once = call_once<'_0, '_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::closure::{impl FnMut<()> for {closure}<'_0, '_1>}
+impl<'_0, '_1> "impl_FnMut_unit_for_closure" FnMut<()> for {closure}<'_0, '_1> {
+    proof ImpliedClause0: ({closure}<'_0, '_1>: MetaSized) = {built_in impl MetaSized for {closure}<'_0, '_1>}
+    proof ImpliedClause1: ({closure}<'_0, '_1>: FnOnce<()>) = impl_FnOnce_unit_for_closure<'_0, '_1>
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn call_mut<'_0_1> = call_mut<'_0, '_1, '_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}
+impl<'_0, '_1> "impl_Fn_unit_for_closure" Fn<()> for {closure}<'_0, '_1> {
+    proof ImpliedClause0: ({closure}<'_0, '_1>: MetaSized) = {built_in impl MetaSized for {closure}<'_0, '_1>}
+    proof ImpliedClause1: ({closure}<'_0, '_1>: FnMut<()>) = impl_FnMut_unit_for_closure<'_0, '_1>
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn call<'_0_1> = call<'_0, '_1, '_0_1>
+    vtable: impl_Fn_unit_for_closure::{vtable}<'_0, '_1>
+}
+
+// Full name: test_crate::closure
+fn closure()
+{
+    let mut _0: (); // return
+    let c: {closure}<'6, '7>; // local
+    let _2: &'11 Location<'12>; // anonymous local
+    let mut _3: &'16 {closure}<'17, '18>; // anonymous local
+    let mut _4: (); // anonymous local
+    let mut _5: fn() -> &'24 Location<'25>; // anonymous local
+        where _5 :< fn() -> &'static Location<'static>;
+    let mut _6: {closure}<'26, '27>; // anonymous local
+    let mut _7: &'38 (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = &'40 Location<'41>> + '39); // anonymous local
+        where _7 :< &'2 (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = &'static Location<'static>> + '3);
+    let mut _8: &'42 {closure}<'43, '44>; // anonymous local
+    let _9: &'45 {closure}<'46, '47>; // anonymous local
+
+    storage_live(_0)
+    set 'static: 'static
+    set 'static: '1
+    set 'static: '2
+    set '0: '1
+    set '3: '2
+    storage_live(c)
+    c = {closure} {  }
+    fake_read(c)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &c
+    storage_live(_4)
+    _4 = ()
+    _2 = call<'53, '54, '59>(move _3, move _4)
+    ↳⚡ unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = copy c
+    _5 = fn_def_to_fn_ptr(const {as_fn}<'80, '81>)
+    storage_dead(_6)
+    storage_dead(_5)
+    storage_live(_7)
+    storage_live(_8)
+    storage_live(_9)
+    _9 = &c
+    _8 = &(*_9)
+    _7 = unsize_cast<&'86 (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = &'88 Location<'89>> + '87), &impl_Fn_unit_for_closure::{vtable}<'105, '106>>(move _8)
+    storage_dead(_8)
+    storage_dead(_9)
+    storage_dead(_7)
+    _0 = const ()
+    storage_dead(c)
+    return
+}
+
+
+
