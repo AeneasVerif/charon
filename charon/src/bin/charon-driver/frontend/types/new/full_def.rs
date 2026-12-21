@@ -1969,11 +1969,29 @@ impl<'tcx> FullDef<'tcx> {
         let s = &s.with_frontend_owner(self.def_id());
         let tcx = s.tcx();
         let instance = if self.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
-            let def_id = self.def_id().peel_derived().as_real_def_id()?;
+            let target = self.def_id().peel_derived();
+            let args = self.this().rustc_args(s);
+            let (def_id, args) = if let Some(def_id) = target.as_real_def_id() {
+                (def_id, args)
+            } else {
+                // Rustc knows the synthetic `call*` methods of closures by their trait method.
+                let target = target.full_def_maybe_instantiated(s, Some(args));
+                let assoc = target.as_associated_item()?;
+                let AssocItemContainer::TraitImplContainer {
+                    implemented_trait_item,
+                } = assoc.container()
+                else {
+                    return None;
+                };
+                (
+                    implemented_trait_item.def_id.as_real_def_id()?,
+                    implemented_trait_item.rustc_args(s),
+                )
+            };
             let shim = ty::ShimKind::Reify(def_id, None);
             ty::Instance {
                 def: ty::InstanceKind::Shim(shim),
-                args: self.this().rustc_args(s),
+                args,
             }
         } else {
             let assoc = self.kind().as_fn()?.as_associated_item()?;

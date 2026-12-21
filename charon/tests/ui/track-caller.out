@@ -416,7 +416,7 @@ struct {closure}<'_0, '_1> {}
 
 // Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}::call
 #[track_caller]
-extern "rust-call" fn call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: ()) -> &'_0 Location<'_1>
+extern "rust-call" fn call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: (), caller_location: &'static Location<'static>) -> &'_0 Location<'_1>
 where
     Outlives0: ('_0: '_2),
     Outlives1: ('_1: '_2),
@@ -425,9 +425,11 @@ where
     let mut _0: &'3 Location<'4>; // return
     let mut _1: &'8 {closure}<'_0, '_1>; // arg #1
     let mut tupled_args: (); // arg #2
+    let mut caller_location: &'static Location<'static>; // arg #3
 
     storage_live(_0)
-    _0 = noretag const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 57u32, 2: 8u32, 3: PhantomData {  } }
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     storage_dead(tupled_args)
     storage_dead(_1)
     return
@@ -435,7 +437,7 @@ where
 
 // Full name: test_crate::closure::{impl FnMut<()> for {closure}<'_0, '_1>}::call_mut
 #[track_caller]
-extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: ()) -> &'_0 Location<'_1>
+extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: (), caller_location: &'static Location<'static>) -> &'_0 Location<'_1>
 where
     Outlives0: ('_0: '_2),
     Outlives1: ('_1: '_2),
@@ -444,17 +446,20 @@ where
     let mut _0: &'_0 Location<'_1>; // return
     let mut state: &'_2 mut {closure}<'_0, '_1>; // arg #1
     let mut args: (); // arg #2
-    let mut _3: &'0 {closure}<'_0, '_1>; // anonymous local
+    let mut caller_location: &'static Location<'static>; // arg #3
+    let mut _4: &'0 {closure}<'_0, '_1>; // anonymous local
 
     storage_live(_0)
-    storage_live(_3)
-    _3 = &(*state)
-    _0 = call<'_0, '_1, '2>(move _3, move args)
-    ↳⚡ storage_dead(_3)
+    storage_live(_4)
+    _4 = &(*state)
+    _0 = call<'_0, '_1, '2>(move _4, move args, move caller_location)
+    ↳⚡ storage_dead(_4)
+        storage_dead(caller_location)
         storage_dead(args)
         storage_dead(state)
         unwind_continue
-    storage_dead(_3)
+    storage_dead(_4)
+    storage_dead(caller_location)
     storage_dead(args)
     storage_dead(state)
     return
@@ -462,24 +467,27 @@ where
 
 // Full name: test_crate::closure::{impl FnOnce<()> for {closure}<'_0, '_1>}::call_once
 #[track_caller]
-extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: ()) -> &'_0 Location<'_1>
+extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: (), caller_location: &'static Location<'static>) -> &'_0 Location<'_1>
 where
     Outlives0: ('_1: '_0),
 {
     let mut _0: &'3 Location<'4>; // return
     let mut _1: {closure}<'_0, '_1>; // arg #1
     let _2: (); // arg #2
-    let _3: &'8 mut {closure}<'_0, '_1>; // anonymous local
+    let mut caller_location: &'static Location<'static>; // arg #3
+    let _4: &'8 mut {closure}<'_0, '_1>; // anonymous local
 
     storage_live(_0)
-    storage_live(_3)
-    _3 = &mut _1
-    _0 = call_mut<'_0, '_1, '16>(move _3, move _2)
-    ↳⚡ storage_dead(_3)
+    storage_live(_4)
+    _4 = &mut _1
+    _0 = call_mut<'_0, '_1, '16>(move _4, move _2, copy caller_location)
+    ↳⚡ storage_dead(_4)
+        storage_dead(caller_location)
         storage_dead(_2)
         storage_dead(_1)
         unwind_continue
-    storage_dead(_3)
+    storage_dead(_4)
+    storage_dead(caller_location)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -499,7 +507,7 @@ where
     storage_live(state)
     args = ()
     state = {closure} {  }
-    _0 = call_once<'_0, '_1>(move state, move args)
+    _0 = call_once<'_0, '_1>(move state, move args, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 57u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(state)
         storage_dead(args)
         unwind_continue
@@ -511,6 +519,25 @@ where
 // Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}::{vtable}
 vtable impl_Fn_unit_for_closure::{vtable}<'_0, '_1>: core::ops::function::Fn::{vtable}<(), &'_ Location<'_>> = Opaque(VTable was chosen to be opaque)
 
+// Full name: test_crate::closure::{impl FnOnce<()> for {closure}<'_0, '_1>}::call_once::{reify_shim}
+extern "rust-call" fn impl_FnOnce_unit_for_closure::call_once::{reify_shim}<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_1: '_0),
+{
+    let mut _0: &'_0 Location<'_1>; // return
+    let _1: {closure}<'_0, '_1>; // arg #1
+    let _2: (); // arg #2
+
+    storage_live(_0)
+    _0 = call_once<'_0, '_1>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 250u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::closure::{impl FnOnce<()> for {closure}<'_0, '_1>}
 impl<'_0, '_1> "impl_FnOnce_unit_for_closure" FnOnce<()> for {closure}<'_0, '_1> {
     proof ImpliedClause0: ({closure}<'_0, '_1>: MetaSized) = {built_in impl MetaSized for {closure}<'_0, '_1>}
@@ -518,8 +545,29 @@ impl<'_0, '_1> "impl_FnOnce_unit_for_closure" FnOnce<()> for {closure}<'_0, '_1>
     proof ImpliedClause2: ((): Tuple) = {built_in impl Tuple for ()}
     proof ImpliedClause3: (&'_0 Location<'_1>: Sized) = {built_in impl Sized for &'_0 Location<'_1>}
     type Output = &'_0 Location<'_1>
-    fn call_once = call_once<'_0, '_1>
+    fn call_once = impl_FnOnce_unit_for_closure::call_once::{reify_shim}<'_0, '_1>
     vtable: lazy
+}
+
+// Full name: test_crate::closure::{impl FnMut<()> for {closure}<'_0, '_1>}::call_mut::{reify_shim}
+extern "rust-call" fn impl_FnMut_unit_for_closure::call_mut::{reify_shim}<'_0, '_1, '_2>(_1: &'_2 mut {closure}<'_0, '_1>, _2: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+    Outlives2: ('_1: '_0),
+{
+    let mut _0: &'_0 Location<'_1>; // return
+    let _1: &'1 mut {closure}<'_0, '_1>; // arg #1
+    let _2: (); // arg #2
+
+    storage_live(_0)
+    _0 = call_mut<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 166u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::closure::{impl FnMut<()> for {closure}<'_0, '_1>}
@@ -528,8 +576,29 @@ impl<'_0, '_1> "impl_FnMut_unit_for_closure" FnMut<()> for {closure}<'_0, '_1> {
     proof ImpliedClause1: ({closure}<'_0, '_1>: FnOnce<()>) = impl_FnOnce_unit_for_closure<'_0, '_1>
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
-    fn call_mut<'_0_1> = call_mut<'_0, '_1, '_0_1>
+    fn call_mut<'_0_1> = impl_FnMut_unit_for_closure::call_mut::{reify_shim}<'_0, '_1, '_0_1>
     vtable: lazy
+}
+
+// Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}::call::{reify_shim}
+extern "rust-call" fn impl_Fn_unit_for_closure::call::{reify_shim}<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, _2: ()) -> &'_0 Location<'_1>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+    Outlives2: ('_1: '_0),
+{
+    let mut _0: &'_0 Location<'_1>; // return
+    let _1: &'1 {closure}<'_0, '_1>; // arg #1
+    let _2: (); // arg #2
+
+    storage_live(_0)
+    _0 = call<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 79u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1>}
@@ -538,7 +607,7 @@ impl<'_0, '_1> "impl_Fn_unit_for_closure" Fn<()> for {closure}<'_0, '_1> {
     proof ImpliedClause1: ({closure}<'_0, '_1>: FnMut<()>) = impl_FnMut_unit_for_closure<'_0, '_1>
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
     proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
-    fn call<'_0_1> = call<'_0, '_1, '_0_1>
+    fn call<'_0_1> = impl_Fn_unit_for_closure::call::{reify_shim}<'_0, '_1, '_0_1>
     vtable: impl_Fn_unit_for_closure::{vtable}<'_0, '_1>
 }
 
@@ -572,7 +641,7 @@ fn closure()
     _3 = &c
     storage_live(_4)
     _4 = ()
-    _2 = call<'53, '54, '59>(move _3, move _4)
+    _2 = call<'53, '54, '59>(move _3, move _4, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 58u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
@@ -580,7 +649,7 @@ fn closure()
     storage_live(_5)
     storage_live(_6)
     _6 = copy c
-    _5 = fn_def_to_fn_ptr(const {as_fn}<'80, '81>)
+    _5 = fn_def_to_fn_ptr(const {as_fn}<'86, '87>)
     storage_dead(_6)
     storage_dead(_5)
     storage_live(_7)
@@ -588,7 +657,7 @@ fn closure()
     storage_live(_9)
     _9 = &c
     _8 = &(*_9)
-    _7 = unsize_cast<&'86 (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = &'88 Location<'89>> + '87), &impl_Fn_unit_for_closure::{vtable}<'105, '106>>(move _8)
+    _7 = unsize_cast<&'92 (dyn Fn<(), ImpliedClause1::ImpliedClause1::Output = &'94 Location<'95>> + '93), &impl_Fn_unit_for_closure::{vtable}<'111, '112>>(move _8)
     storage_dead(_8)
     storage_dead(_9)
     storage_dead(_7)

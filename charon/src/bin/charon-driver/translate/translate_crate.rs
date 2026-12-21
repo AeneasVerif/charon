@@ -233,6 +233,22 @@ impl<'tcx> TranslateCtx<'tcx> {
             Some(front::DerivedItemKind::IntrinsicFallback) => {
                 self.requires_caller_location(def_id.peel_derived())
             }
+            // `#[track_caller]` closures also take a caller location.
+            Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
+                    && matches!(
+                        def_id.peel_derived().as_derived(),
+                        Some(front::DerivedItemKind::FnImpl(_))
+                    )
+                    && def_id.derived_base().kind == front::DefKind::Closure =>
+            {
+                def_id
+                    .derived_base()
+                    .as_real_def_id()
+                    .is_some_and(|def_id| {
+                        ty::InstanceKind::Item(def_id).requires_caller_location(self.tcx)
+                    })
+            }
             // Vtable entries take a caller location iff the trait declaration of the method does.
             Some(front::DerivedItemKind::VTableMethodShim) => {
                 let method_def = def_id.peel_derived().full_def(&self.frontend_state);
