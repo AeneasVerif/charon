@@ -100,18 +100,21 @@ impl VisitAst for BuildGraphVisitor<'_> {
     }
 }
 
-#[derive(Visitor)]
-struct RemoveClausesVisitor<'a> {
+struct RemoveClauses<'a> {
     /// For each item, a map from old clause ids to new ones. The new ones are in the same order,
     /// just skipping some removed old ones.
     remaps: &'a HashMap<ItemId, IndexVec<TraitClauseId, Option<TraitClauseId>>>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct RemoveClausesState {
     current_item: ItemId,
     binder_depth: DeBruijnId,
 }
+type RemoveClausesVisitor<'a> = MemoizedVisitor<RemoveClauses<'a>, RemoveClausesState>;
 
 impl VisitorWithBinderDepth for RemoveClausesVisitor<'_> {
     fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
-        &mut self.binder_depth
+        &mut self.state.binder_depth
     }
 }
 
@@ -132,10 +135,17 @@ impl VisitAstMut for RemoveClausesVisitor<'_> {
         VisitWithBinderDepth::new(VisitWithItemRef::new(self)).visit(x)
     }
 
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &mut HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        self.visit_memoized(x)
+    }
+
     fn visit_trait_ref_kind(&mut self, x: &mut TraitRefKind) -> ControlFlow<Self::Break> {
         if let TraitRefKind::Clause(var, _) = x
-            && let Some(clause_id) = var.bound_at_depth_mut(self.binder_depth)
-            && let Some(remap) = self.remaps.get(&self.current_item)
+            && let Some(clause_id) = var.bound_at_depth_mut(self.state.binder_depth)
+            && let Some(remap) = self.remaps.get(&self.state.current_item)
         {
             *clause_id = remap[*clause_id].expect("mismatch while trying to remove unused clauses");
         }
@@ -221,12 +231,15 @@ impl TransformPass for Transform {
         };
 
         // Adjust references to clauses.
-        for (item_id, slot) in ctx.translated.all_slots_mut() {
-            let mut visitor = RemoveClausesVisitor {
-                remaps: &remaps,
-                current_item: item_id,
+        let mut visitor = RemoveClausesVisitor::new(
+            RemoveClauses { remaps: &remaps },
+            RemoveClausesState {
+                current_item: ItemId::Type(TypeDeclId::ZERO),
                 binder_depth: DeBruijnId::ZERO,
-            };
+            },
+        );
+        for (item_id, slot) in ctx.translated.all_slots_mut() {
+            visitor.state.current_item = item_id;
             let _ = match slot {
                 Ok(mut item) => item.drive_mut(&mut visitor),
                 Err(not_translated) => visitor.visit(not_translated),
