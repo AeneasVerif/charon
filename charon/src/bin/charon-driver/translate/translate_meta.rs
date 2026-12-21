@@ -889,7 +889,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
             hir_attrs::Attribute::Parsed(attr) => self
                 .translate_rustc_attribute_kind(attr)
-                .ok()
                 .map(Attribute::Builtin),
             hir_attrs::Attribute::Tool { item: attr, .. }
             | hir_attrs::Attribute::DeriveHelper(attr) => {
@@ -1113,10 +1112,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         )
                         .flatten()
                 })
-                .map(|lang_item| {
-                    self.translate_rustc_lang_item(&lang_item)
-                        .expect("all rustc LangItem variants should be translated")
-                });
+                .map(|lang_item| self.translate_rustc_lang_item(&lang_item));
             let diagnostic_item = def
                 .diagnostic_item(&self.frontend_state)
                 .map(|s| s.to_string());

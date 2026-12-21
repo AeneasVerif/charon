@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "charon"
-version = "0.1.343"
+version = "0.1.344"
 dependencies = [
  "annotate-snippets",
  "anstream",
@@ -2137,7 +2137,7 @@ dependencies = [
 [[package]]
 name = "serde_state_perfect_derive"
 version = "1.0.0"
-source = "git+https://github.com/Nadrieril/serde_state#beea3ede3b6c9784f7316d65d358cefff0801afb"
+source = "git+https://github.com/Nadrieril/serde_state#9994898f3e286e9fb31547d775df73d36395cf55"
 dependencies = [
  "serde",
  "serde_state_perfect_derive_derive",
@@ -2146,7 +2146,7 @@ dependencies = [
 [[package]]
 name = "serde_state_perfect_derive_derive"
 version = "1.0.0"
-source = "git+https://github.com/Nadrieril/serde_state#beea3ede3b6c9784f7316d65d358cefff0801afb"
+source = "git+https://github.com/Nadrieril/serde_state#9994898f3e286e9fb31547d775df73d36395cf55"
 dependencies = [
  "proc-macro2",
  "quote",

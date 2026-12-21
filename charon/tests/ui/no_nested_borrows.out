@@ -30,22 +30,27 @@ struct str {
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(_1: &'static str) -> !
 = <opaque>
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
 
 // Full name: core::panicking::panic_default_msg
 #[track_caller]
+#[cold]
 pub fn panic_default_msg() -> !
 = <opaque>
 
 // Full name: core::panicking::unreachable_default_msg
 #[track_caller]
+#[cold]
 pub fn unreachable_default_msg() -> !
 = <opaque>
 

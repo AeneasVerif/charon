@@ -414,12 +414,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Ok(kind) => kind,
             Err(err) => TypeDeclKind::Error(err.msg),
         };
-        let layout = TargetLayouts(
-            self.translate_layout(span, def.this(), Some(&kind))
-                .into_iter()
-                .map(|l| (self.get_target_triple(), l))
-                .collect(),
-        );
+        let layout = self
+            .translate_layout(span, def.this(), Some(&kind))
+            .into_iter()
+            .map(|l| (self.get_target_triple(), l))
+            .collect();
         let ptr_metadata = self.translate_ptr_metadata(span, def.this())?;
         // We compute the marker traits. We can not compute markers when the type
         // is generic (because the answer might depend on the markers of the parameters),

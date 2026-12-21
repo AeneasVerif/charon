@@ -1223,7 +1223,7 @@ fn target_dispatch_source() -> anyhow::Result<()> {
 
     // Each target in the dispatch map should point to a function with
     // `FunSource::TargetDependent` whose `dispatcher` points back to the facade.
-    for (_target, fun_ref) in dispatch_map {
+    for (_target, fun_ref) in dispatch_map.iter() {
         let target_fun = &crate_data.fun_decls[fun_ref.id];
         let FunSource::TargetDependent { dispatcher } = &target_fun.src else {
             panic!("expected TargetDependent source, got {:?}", target_fun.src)
@@ -1268,7 +1268,7 @@ fn issue_1184_target_dispatch_unbound_item_generics() -> anyhow::Result<()> {
         assert!(matches!(ty.kind(), TyKind::TypeVar(DeBruijnVar::Free(_))));
     }
 
-    for (_target, fun_ref) in dispatch_map {
+    for (_target, fun_ref) in dispatch_map.iter() {
         assert_single_free_type_arg(fun_ref.generics.as_ref());
         let target_fun = &crate_data.fun_decls[fun_ref.id];
         let FunSource::TargetDependent { dispatcher } = &target_fun.src else {

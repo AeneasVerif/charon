@@ -39,6 +39,7 @@ where
 
 // Full name: core::panicking::panic_const::panic_const_coroutine_resumed
 #[track_caller]
+#[cold]
 #[lang_item(PanicCoroutineResumed)]
 pub fn panic_const_coroutine_resumed() -> !
 = <opaque>

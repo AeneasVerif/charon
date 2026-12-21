@@ -16,6 +16,8 @@ vtable impl_MetaSized_for_S::{vtable}::<S>: core::marker::MetaSized::{vtable} = 
 vtable {impl MetaSized for *mut u32}::{vtable}::<*mut u32>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>

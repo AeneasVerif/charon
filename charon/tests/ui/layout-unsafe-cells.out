@@ -1,0 +1,186 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::cell::Cell
+#[diagnostic_item("Cell")]
+pub opaque type Cell<T>
+where
+    TraitClause0: (T: MetaSized),
+// layout: none
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::mem::manually_drop::ManuallyDrop
+#[lang_item(ManuallyDrop)]
+pub opaque type ManuallyDrop<T>
+where
+    TraitClause0: (T: MetaSized),
+// layout: none
+
+// Full name: test_crate::Plain
+struct Plain {
+    _0: u32,
+    _1: u64,
+}
+// layout:
+//     size: 16usize (guaranteed: at_least(align_to(max((offset_of(Plain._0) + size_of::<u32>()), (offset_of(Plain._1) + size_of::<u64>())), max(align_of::<u32>(), align_of::<u64>())))),
+//     align: 8usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<u64>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 8 (guaranteed: aligned(align_of::<u32>())),
+//             offset of _1: 0 (guaranteed: aligned(align_of::<u64>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::WithCell
+struct WithCell {
+    _0: u8,
+    _1: Cell<u32>[{built_in impl MetaSized for u32}],
+    _2: u16,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to(max((offset_of(WithCell._0) + size_of::<u8>()), (offset_of(WithCell._1) + size_of::<Cell<u32>[{built_in impl MetaSized for u32}]>()), (offset_of(WithCell._2) + size_of::<u16>())), max(align_of::<u8>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>(), align_of::<u16>())))),
+//     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>(), align_of::<u16>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 6 (guaranteed: aligned(align_of::<u8>())),
+//             offset of _1: 0 (guaranteed: aligned(align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())),
+//             offset of _2: 4 (guaranteed: aligned(align_of::<u16>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     unsafe cells: [0..4],
+//     repr(Rust),
+
+// Full name: test_crate::Nested
+struct Nested {
+    _0: u32,
+    _1: WithCell,
+}
+// layout:
+//     size: 12usize (guaranteed: at_least(align_to(max((offset_of(Nested._0) + size_of::<u32>()), (offset_of(Nested._1) + size_of::<WithCell>())), max(align_of::<u32>(), align_of::<WithCell>())))),
+//     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<WithCell>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 8 (guaranteed: aligned(align_of::<u32>())),
+//             offset of _1: 0 (guaranteed: aligned(align_of::<WithCell>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     unsafe cells: [0..4],
+//     repr(Rust),
+
+// Full name: test_crate::Enum
+enum Enum {
+    A { _0: u8, _1: Cell<u8>[{built_in impl MetaSized for u8}] },
+    B { _0: Cell<u32>[{built_in impl MetaSized for u32}] },
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to(max((offset_of(Enum.A._0) + size_of::<u8>()), (offset_of(Enum.A._1) + size_of::<Cell<u8>[{built_in impl MetaSized for u8}]>()), (offset_of(Enum.B._0) + size_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())), max(align_of::<u8>(), align_of::<Cell<u8>[{built_in impl MetaSized for u8}]>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())))),
+//     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<Cell<u8>[{built_in impl MetaSized for u8}]>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>()))),
+//     discriminator: read at offset 0 { 0u8 => A, 1u8 => B, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         A: {
+//             offset of _0: 1 (guaranteed: aligned(align_of::<u8>())),
+//             offset of _1: 2 (guaranteed: aligned(align_of::<Cell<u8>[{built_in impl MetaSized for u8}]>())),
+//             inhabited: true,
+//             tagger: [0 := 0u8],
+//         },
+//         B: {
+//             offset of _0: 4 (guaranteed: aligned(align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())),
+//             inhabited: true,
+//             tagger: [0 := 1u8],
+//         },
+//     ],
+//     unsafe cells: [0..8],
+//     repr(Rust),
+
+// Full name: test_crate::Array
+struct Array {
+    _0: [Cell<u16>[{built_in impl MetaSized for u16}]; 3usize],
+    _1: u8,
+}
+// layout:
+//     size: 8usize (guaranteed: at_least(align_to(max((offset_of(Array._0) + size_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>()), (offset_of(Array._1) + size_of::<u8>())), max(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>(), align_of::<u8>())))),
+//     align: 2usize (guaranteed: at_least(max(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>(), align_of::<u8>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0 (guaranteed: aligned(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>())),
+//             offset of _1: 6 (guaranteed: aligned(align_of::<u8>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     unsafe cells: [0..6],
+//     repr(Rust),
+
+// Full name: test_crate::Union
+union Union {
+    a: u32,
+    b: ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}],
+}
+// layout:
+//     size: 4usize (guaranteed: at_least(align_to(max((offset_of(Union.a) + size_of::<u32>()), (offset_of(Union.b) + size_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>())), max(align_of::<u32>(), align_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>())))),
+//     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>()))),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of a: 0 (guaranteed: aligned(align_of::<u32>())),
+//             offset of b: 0 (guaranteed: aligned(align_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     unsafe cells: [0..4],
+//     union chunks: [0..4],
+//     repr(Rust),
+
+// Full name: test_crate::Generic
+struct Generic<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: Cell<T>[TraitClause0::ImpliedClause0],
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(Generic<T>[TraitClause0]._0) + size_of::<Cell<T>[TraitClause0::ImpliedClause0]>()), align_of::<Cell<T>[TraitClause0::ImpliedClause0]>()))),
+//     align: ? (guaranteed: at_least(align_of::<Cell<T>[TraitClause0::ImpliedClause0]>())),
+//     discriminator: none,
+//     inhabited: if_inhabited(Cell<T>[TraitClause0::ImpliedClause0]),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<Cell<T>[TraitClause0::ImpliedClause0]>())),
+//             inhabited: if_inhabited(Cell<T>[TraitClause0::ImpliedClause0]),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+
+

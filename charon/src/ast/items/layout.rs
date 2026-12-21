@@ -9,6 +9,81 @@ use serde_state::{DeserializeState, SerializeState};
 
 pub type ByteCount = u64;
 
+/// A set of bytes inside a layout. A list of chunks denotes the union of their bytes; chunks may
+/// overlap, e.g. in the different fields of a union.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Chunk"))]
+pub enum ByteChunk {
+    /// The bytes in `offset..offset + size`.
+    Range { offset: ByteCount, size: ByteCount },
+    /// `count` copies of `chunks`, the `i`-th one shifted by `offset + i * stride`.
+    Repeat {
+        offset: ByteCount,
+        stride: ByteCount,
+        count: u64,
+        chunks: Vec<ByteChunk>,
+    },
+}
+
+impl ByteChunk {
+    pub fn offset(&self) -> ByteCount {
+        match self {
+            ByteChunk::Range { offset, .. } | ByteChunk::Repeat { offset, .. } => *offset,
+        }
+    }
+
+    pub fn shifted(mut self, by: ByteCount) -> Self {
+        match &mut self {
+            ByteChunk::Range { offset, .. } | ByteChunk::Repeat { offset, .. } => *offset += by,
+        }
+        self
+    }
+
+    /// Sorts `(offset, size)` ranges and merges the ones that overlap or are adjacent, dropping
+    /// empty ones.
+    pub fn merge_ranges(mut ranges: Vec<(ByteCount, ByteCount)>) -> Vec<(ByteCount, ByteCount)> {
+        ranges.sort();
+        let mut merged: Vec<(ByteCount, ByteCount)> = vec![];
+        for (offset, size) in ranges {
+            if let Some((last_offset, last_size)) = merged.last_mut()
+                && offset <= *last_offset + *last_size
+            {
+                *last_size = (*last_size).max(offset + size - *last_offset);
+            } else if size != 0 {
+                merged.push((offset, size));
+            }
+        }
+        merged
+    }
+
+    /// Expands `chunks` into sorted and disjoint `(offset, size)` ranges. Avoid using this if
+    /// possible: it forces `ByteChunk::Repeat` to be split into it's elements, which can crash the
+    /// program for large repeats.
+    pub fn flatten(chunks: &[ByteChunk]) -> Vec<(ByteCount, ByteCount)> {
+        fn expand(chunks: &[ByteChunk], base: ByteCount, out: &mut Vec<(ByteCount, ByteCount)>) {
+            for chunk in chunks {
+                match chunk {
+                    ByteChunk::Range { offset, size } => out.push((base + offset, *size)),
+                    ByteChunk::Repeat {
+                        offset,
+                        stride,
+                        count,
+                        chunks,
+                    } => {
+                        for i in 0..*count {
+                            expand(chunks, base + offset + i * stride, out);
+                        }
+                    }
+                }
+            }
+        }
+        let mut ranges = vec![];
+        expand(chunks, 0, &mut ranges);
+        Self::merge_ranges(ranges)
+    }
+}
+
 /// Type layout information.
 ///
 /// Does not include information about niches.
@@ -31,32 +106,19 @@ pub struct Layout {
     /// meaningful layout due to being uninhabited (though an uninhabited variant may have a
     /// layout). Structs and unions are modeled as having exactly one variant.
     pub variant_layouts: IndexVec<VariantId, Option<VariantLayout>>,
-    /// For unions: the `(offset, size)` ranges of bytes that aren't padding, i.e. that are data in
-    /// at least one field. The other bytes are lost on a typed copy. `None` for non-unions and when
-    /// the layout isn't known.
+    /// For unions: the bytes that aren't padding, i.e. that are data in at least one field. The
+    /// other bytes are lost on a typed copy. `None` for non-unions and when the layout isn't known.
     #[serde_state(stateless)]
-    pub union_chunks: Option<Vec<(ByteCount, ByteCount)>>,
+    pub union_chunks: Option<Vec<ByteChunk>>,
+    /// The bytes that are inside an `UnsafeCell`. These affect aliasing
+    /// rules like in Tree Borrows. Non-`Freeze` enums and unions count as `UnsafeCell` in their
+    /// entirety, tag and padding included. `None` for unsized types and when the layout isn't
+    /// known.
+    #[serde_state(stateless)]
+    pub unsafe_cells: Option<Vec<ByteChunk>>,
     /// The representation options of this type declaration as annotated by the user.
     #[serde_state(stateless)]
     pub repr: ReprOptions,
-}
-
-/// The layouts of a type, for each target.
-#[derive(Debug, Default, Clone)]
-#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
-#[serde_state(state_implements = DedupSerializerState)]
-pub struct TargetLayouts(#[serde(with = "SeqHashMapToArray")] pub SeqHashMap<TargetTriple, Layout>);
-
-impl std::ops::Deref for TargetLayouts {
-    type Target = SeqHashMap<TargetTriple, Layout>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl std::ops::DerefMut for TargetLayouts {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
 }
 
 /// Simplified layout of a single variant.
@@ -161,6 +223,7 @@ impl Layout {
             inhabited,
             variant_layouts,
             union_chunks: None,
+            unsafe_cells: None,
             repr,
         })
     }
@@ -555,6 +618,8 @@ pub struct TargetInfo {
     pub panic_strategy: from_rustc::PanicStrategy,
     /// The pointer size of the target in bytes.
     pub target_pointer_size: ByteCount,
+    /// The exclusive bound on the size of a type or an allocation, in bytes.
+    pub allocation_size_bound: ByteCount,
     /// Whether the target platform uses little endian byte order.
     pub is_little_endian: bool,
     /// The minimum size of a [`repr(C)`] enum.
@@ -562,6 +627,11 @@ pub struct TargetInfo {
     /// Alignments for primitive types.
     #[serde(with = "SeqHashMapToArray::<ScalarTy, ByteCount>")]
     pub primitive_alignments: SeqHashMap<ScalarTy, ByteCount>,
+    /// The calling convention that rustc uses on this target for each ABI. The ABIs that are not
+    /// valid for this target are not in the map.
+    #[serde_state(stateless)]
+    #[serde(with = "SeqHashMapToArray::<from_rustc::ExternAbi, from_rustc::CanonAbi>")]
+    pub canon_abis: SeqHashMap<from_rustc::ExternAbi, from_rustc::CanonAbi>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

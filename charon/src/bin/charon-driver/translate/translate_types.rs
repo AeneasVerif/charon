@@ -433,10 +433,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let output = self.translate_ty(span, &sig.output)?;
         Ok(FunSig {
             is_unsafe: sig.safety == front::Safety::Unsafe,
-            abi: self
-                .t_ctx
-                .translate_rustc_extern_abi(&sig.abi)
-                .expect("all rustc ExternAbi variants should be translated"),
+            abi: self.t_ctx.translate_rustc_extern_abi(&sig.abi),
             is_variadic: sig.c_variadic,
             inputs,
             output,
@@ -798,44 +795,86 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
         }
 
-        /// Marks the bytes of `layout` that aren't padding, i.e. that are part of a primitive in
-        /// at least one field of one variant. This mirrors MiniRust's `calc_chunks`:
+        /// What `select_bytes` does with the bytes of a (sub-)layout.
+        enum Select {
+            /// Select all of its bytes.
+            All,
+            /// Select none of its bytes.
+            Nothing,
+            /// Look at its variants and fields to decide.
+            Recurse,
+        }
+
+        /// Returns the bytes of `layout` that `select` picks in at least one variant. The traversal
+        /// mirrors MiniRust's `calc_chunks`:
         /// <https://github.com/minirust/minirust/blob/master/tooling/minimize/src/chunks.rs>.
-        fn mark_data_bytes<'tcx>(
+        fn select_bytes<'tcx>(
             cx: &ty::layout::LayoutCx<'tcx>,
             layout: ty::layout::TyAndLayout<'tcx>,
-            markers: &mut [bool],
-        ) {
-            // The tag of a multi-variant layout is handled as one of its fields below.
-            if let r_abi::Variants::Multiple { variants, .. } = &layout.variants {
-                for id in variants.indices() {
-                    mark_data_bytes(cx, layout.for_variant(cx, id), markers);
-                }
-            }
-            match layout.fields {
-                r_abi::FieldsShape::Primitive => markers[..layout.size.bytes_usize()].fill(true),
-                r_abi::FieldsShape::Array { stride, count } => {
-                    let elem = layout.field(cx, 0);
-                    // Skip ZSTs which may have huge counts ([(); isize::MAX] & co.)
-                    if elem.is_zst() {
-                        return;
+            select: &impl Fn(ty::layout::TyAndLayout<'tcx>) -> Select,
+        ) -> Vec<ByteChunk> {
+            // Note that we use chunks, rather than a bitmap, to avoid large allocations for large
+            // types (see test `layout-huge-array.rs`).
+            let mut chunks = vec![];
+            match select(layout) {
+                Select::All => chunks.push(ByteChunk::Range {
+                    offset: 0,
+                    size: layout.size.bytes(),
+                }),
+                Select::Nothing => {}
+                Select::Recurse => {
+                    // The tag of a multi-variant layout is handled as one of its fields below.
+                    if let r_abi::Variants::Multiple { variants, .. } = &layout.variants {
+                        for id in variants.indices() {
+                            chunks.extend(select_bytes(cx, layout.for_variant(cx, id), select));
+                        }
                     }
-                    let mut elem_markers = vec![false; elem.size.bytes_usize()];
-                    mark_data_bytes(cx, elem, &mut elem_markers);
-                    for i in 0..count {
-                        let offset = (stride * i).bytes_usize();
-                        for (m, e) in markers[offset..].iter_mut().zip(&elem_markers) {
-                            *m |= e;
+                    match layout.fields {
+                        r_abi::FieldsShape::Primitive => {}
+                        r_abi::FieldsShape::Array { stride, count } => {
+                            let stride = stride.bytes();
+                            let elem_chunks = select_bytes(cx, layout.field(cx, 0), select);
+                            // Try simplifying a bit if we can
+                            match elem_chunks.as_slice() {
+                                [] => {}
+                                [ByteChunk::Range { offset: 0, size }] if *size == stride => chunks
+                                    .push(ByteChunk::Range {
+                                        offset: 0,
+                                        size: stride * count,
+                                    }),
+                                _ if count == 1 => chunks.extend(elem_chunks),
+                                _ => chunks.push(ByteChunk::Repeat {
+                                    offset: 0,
+                                    stride,
+                                    count,
+                                    chunks: elem_chunks,
+                                }),
+                            }
+                        }
+                        r_abi::FieldsShape::Union(_) | r_abi::FieldsShape::Arbitrary { .. } => {
+                            for i in 0..layout.fields.count() {
+                                let offset = layout.fields.offset(i).bytes();
+                                let field_chunks = select_bytes(cx, layout.field(cx, i), select);
+                                chunks.extend(field_chunks.into_iter().map(|c| c.shifted(offset)));
+                            }
                         }
                     }
                 }
-                r_abi::FieldsShape::Union(_) | r_abi::FieldsShape::Arbitrary { .. } => {
-                    for i in 0..layout.fields.count() {
-                        let offset = layout.fields.offset(i).bytes_usize();
-                        mark_data_bytes(cx, layout.field(cx, i), &mut markers[offset..]);
-                    }
-                }
             }
+            // Merge the plain ranges. We don't try to merge repeats with anything, as they may
+            // overlap other chunks in complex ways.
+            let mut ranges = vec![];
+            chunks.retain(|chunk| match chunk {
+                ByteChunk::Range { offset, size } => {
+                    ranges.push((*offset, *size));
+                    false
+                }
+                ByteChunk::Repeat { .. } => true,
+            });
+            let ranges = ByteChunk::merge_ranges(ranges).into_iter();
+            chunks.extend(ranges.map(|(offset, size)| ByteChunk::Range { offset, size }));
+            chunks.sort_by_key(ByteChunk::offset);
+            chunks
         }
 
         let tcx = self.t_ctx.tcx;
@@ -1117,18 +1156,29 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             r_abi::Variants::Empty => None,
         };
 
+        // The only non-padding bytes are primitives (i.e. leaves of the layout).
         let union_chunks = ty.is_union().then(|| {
-            let mut markers = vec![false; ty_layout.size.bytes_usize()];
-            mark_data_bytes(&layout_cx, ty_layout, &mut markers);
-            let mut chunks = vec![];
-            let mut offset = 0;
-            for run in markers.chunk_by(|a, b| a == b) {
-                if run[0] {
-                    chunks.push((offset, run.len() as ByteCount));
+            select_bytes(&layout_cx, ty_layout, &|l| match l.fields {
+                r_abi::FieldsShape::Primitive => Select::All,
+                _ => Select::Recurse,
+            })
+        });
+        let unsafe_cells = ty_layout.is_sized().then(|| {
+            select_bytes(&layout_cx, ty_layout, &|l| {
+                if l.ty.is_freeze(tcx, layout_cx.typing_env) {
+                    Select::Nothing
+                } else if l.ty.is_unsafe_cell()
+                    // Like Miri, we don't track which variant is active: a non-`Freeze` enum or
+                    // union is entirely `UnsafeCell`. See
+                    // https://github.com/rust-lang/unsafe-code-guidelines/issues/236.
+                    || matches!(l.fields, r_abi::FieldsShape::Union(_))
+                    || matches!(l.variants, r_abi::Variants::Multiple { .. })
+                {
+                    Select::All
+                } else {
+                    Select::Recurse
                 }
-                offset += run.len() as ByteCount;
-            }
-            chunks
+            })
         });
 
         Some(Layout {
@@ -1138,6 +1188,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             inhabited,
             variant_layouts,
             union_chunks,
+            unsafe_cells,
             repr,
         })
     }
@@ -1175,6 +1226,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         inhabited: InhabitedPredicate::mk_true(),
                     })]),
                     union_chunks: None,
+                    unsafe_cells: None,
                     repr: ReprOptions::default(),
                 })
             }

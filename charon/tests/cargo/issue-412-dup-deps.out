@@ -130,6 +130,7 @@ where
 
 // Full name: core::panicking::panic_const::panic_const_add_overflow
 #[track_caller]
+#[cold]
 #[lang_item(PanicAddOverflow)]
 pub fn panic_const_add_overflow() -> !
 = <opaque>
@@ -143,6 +144,8 @@ pub enum AssertKind {
 
 // Full name: core::panicking::assert_failed
 #[track_caller]
+#[cold]
+#[optimize(size)]
 pub fn assert_failed<'_0, '_1, '_2, T, U>(_1: AssertKind, _2: &'_0 T, _3: &'_1 U, _4: Option<Arguments<'_2>>[{built_in impl Sized for Arguments<'_2>}]) -> !
 where
     TraitClause0: (T: MetaSized),
@@ -235,7 +238,7 @@ fn main()
     _7 = copy b
     _8 = add_with_overflow<u32>[{built_in impl Sized for u32}, impl_Copy_for_u32](copy _6, copy _7)
     ↳⚡ undefined_behavior
-    assert(move _8._1 == false) (overflow) else panic(panic_const_add_overflow())
+    assert(move _8._1 == false) (overflow) if overflow_checks else panic(panic_const_add_overflow())
     ↳⚡ unwind_continue
     _5 = move _8._0
     storage_dead(_7)

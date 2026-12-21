@@ -47,6 +47,7 @@ where
 
 // Full name: core::panicking::panic_fmt
 #[track_caller]
+#[cold]
 #[lang_item(PanicFmt)]
 pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
 {

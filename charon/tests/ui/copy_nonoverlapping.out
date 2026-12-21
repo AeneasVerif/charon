@@ -514,6 +514,7 @@ fn core::panicking::panic_nounwind_fmt::runtime<'_0>(fmt: Arguments<'_0>, force_
 
 // Full name: core::panicking::panic_nounwind_fmt
 #[track_caller]
+#[cold]
 pub fn panic_nounwind_fmt<'_0>(fmt: Arguments<'_0>, force_no_backtrace: bool) -> !
 {
     let mut _0: !; // return
@@ -540,6 +541,7 @@ pub fn panic_nounwind_fmt<'_0>(fmt: Arguments<'_0>, force_no_backtrace: bool) ->
 }
 
 // Full name: core::panicking::panic_nounwind
+#[cold]
 #[lang_item(PanicNounwind)]
 pub fn panic_nounwind(expr: &'static str) -> !
 {
@@ -565,6 +567,8 @@ pub fn panic_nounwind(expr: &'static str) -> !
 }
 
 // Full name: core::panicking::panic_cannot_unwind
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicCannotUnwind)]
 fn panic_cannot_unwind() -> !
 {
@@ -832,6 +836,7 @@ where
 
 // Full name: core::panicking::panic_fmt
 #[track_caller]
+#[cold]
 #[lang_item(PanicFmt)]
 pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
 {
@@ -894,6 +899,7 @@ pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(expr: &'static str) -> !
 {
@@ -919,6 +925,7 @@ pub fn panic(expr: &'static str) -> !
 
 // Full name: core::option::unwrap_failed
 #[track_caller]
+#[cold]
 fn unwrap_failed() -> !
 {
     let mut _0: !; // return
