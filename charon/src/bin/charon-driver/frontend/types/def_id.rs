@@ -198,7 +198,7 @@ pub enum DefIdBase {
     Synthetic(SyntheticItem),
     /// A global standing for an anonymous const-eval allocation (e.g. the `[42]` in `&[42]`), so
     /// that pointers to the same memory stay aliased.
-    Alloc(RAllocId),
+    Alloc(rustc_const_uneval::AnonAllocId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -797,7 +797,10 @@ impl DefId {
     }
 
     /// The global standing for an anonymous allocation.
-    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(s: &S, alloc_id: RAllocId) -> Self {
+    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(
+        s: &S,
+        alloc_id: rustc_const_uneval::AnonAllocId,
+    ) -> Self {
         s.with_global_cache(|cache| cache.anon_allocs.insert(alloc_id));
         let contents = DefIdContents {
             base: DefIdBase::Alloc(alloc_id),
@@ -1214,9 +1217,10 @@ impl DefId {
             DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.type_of(s),
-            DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {
-                ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, *alloc_id))
-            }),
+            DefIdBase::Alloc(id) => {
+                let (_, ty) = s.with_global_cache(|cache| cache.const_reader_state.anon_alloc(*id));
+                ty::EarlyBinder::bind(tcx, ty)
+            }
         }
     }
 }
