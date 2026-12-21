@@ -61,23 +61,23 @@ impl<'tcx> ReaderState<'tcx> {
             }))
         });
         *allocs.globals.entry(key).or_insert_with(|| {
-            if let Some(ty) = ty
-                && ConstReader::ty_covers_alloca(tcx, alloc_id, ty)
-            {
-                return (alloc_id, ty);
-            }
-            let (size, _) = tcx
-                .global_alloc(alloc_id)
-                .size_and_align(tcx, ty::TypingEnv::fully_monomorphized());
-            let bytes = Ty::new_array(tcx, tcx.types.u8, size.bytes());
-            // try avoiding `MaybeUninit<[u8; N]>` if `[u8; N]` suffices
-            if ConstReader::ty_covers_alloca(tcx, alloc_id, bytes) {
-                return (alloc_id, bytes);
-            }
-            let maybe_uninit = tcx.require_lang_item(LangItem::MaybeUninit, rustc_span::DUMMY_SP);
-            let maybe_uninit =
-                Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]));
-            (alloc_id, maybe_uninit)
+            let view_ty = ty
+                .filter(|ty| ConstReader::ty_covers_alloca(tcx, alloc_id, *ty))
+                .unwrap_or_else(|| {
+                    let (size, _) = tcx
+                        .global_alloc(alloc_id)
+                        .size_and_align(tcx, ty::TypingEnv::fully_monomorphized());
+                    let bytes = Ty::new_array(tcx, tcx.types.u8, size.bytes());
+                    // try avoiding `MaybeUninit<[u8; N]>` if `[u8; N]` suffices
+                    if ConstReader::ty_covers_alloca(tcx, alloc_id, bytes) {
+                        bytes
+                    } else {
+                        let maybe_uninit =
+                            tcx.require_lang_item(LangItem::MaybeUninit, rustc_span::DUMMY_SP);
+                        Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]))
+                    }
+                });
+            (alloc_id, view_ty)
         })
     }
 
