@@ -590,8 +590,7 @@ impl Pretty for DynPredicate {
 impl TraitRef {
     /// The clause of a `dyn` predicate that this constraint is about.
     fn dyn_clause_id(&self) -> TraitClauseId {
-        match &self.kind {
-            TraitRefKind::ParentClause(parent_trait_ref, ..) => parent_trait_ref.dyn_clause_id(),
+        match &self.strip_parent_clauses().kind {
             TraitRefKind::Clause(DeBruijnVar::Bound(_, clause_id), _) => *clause_id,
             _ => unreachable!(),
         }

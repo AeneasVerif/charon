@@ -84,6 +84,11 @@ struct Generic<T> {
 impl<T> Generic<T> {
     #[pattern::pass("test_crate::_::new")]
     #[pattern::pass("_::_::new")]
+    #[pattern::pass("test_crate::{impl test_crate::Generic<_>}::new")]
+    #[pattern::pass("{impl test_crate::Generic<_>}::new")]
+    #[pattern::pass("{impl test_crate::Generic}::new")]
+    #[pattern::fail("{impl test_crate::Generic<usize>}::new")]
+    #[pattern::fail("{impl test_crate::Trait<_> for test_crate::Generic<_>}::new")]
     fn new(value: T) -> Self {
         Self { value }
     }
@@ -109,6 +114,9 @@ trait Inner {
     fn inner();
 }
 
+#[pattern::pass("test_crate::{impl test_crate::Outer for ()}")]
+#[pattern::fail("test_crate::{impl test_crate::Outer for (_)}")]
+#[pattern::fail("test_crate::{impl test_crate::Outer for (_, _)}")]
 impl Outer for () {
     fn outer() {
         struct Local;
