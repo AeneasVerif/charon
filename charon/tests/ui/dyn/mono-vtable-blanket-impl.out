@@ -12,12 +12,18 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for ()}::{vtable}::<()>
 vtable impl_MetaSized_for_unit::{vtable}::<()>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
+opaque type core::marker::Destruct::{vtable}
+
+// Full name: core::marker::Destruct::{impl Destruct for ()}::{vtable}::<()>
+vtable impl_Destruct_for_unit::{vtable}::<()>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+
 struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     method_method: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Trait
@@ -75,7 +81,7 @@ unsafe fn {vtable_drop_shim}::<()><'_0>(dyn_self: &'_0 mut (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for ()}::{vtable}::<()>
-vtable impl_Trait_for_unit::{vtable}::<()>: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}::<()><'_>)), method_method: cast<*const ()>(fnptr({vtable_method}::<()><'_>)), super_trait_0: &impl_MetaSized_for_unit::{vtable}::<()> }
+vtable impl_Trait_for_unit::{vtable}::<()>: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}::<()><'_>)), method_method: cast<*const ()>(fnptr({vtable_method}::<()><'_>)), super_trait_0: &impl_MetaSized_for_unit::{vtable}::<()>, root: &impl_Destruct_for_unit::{vtable}::<()> }
 
 // Full name: test_crate::{impl Trait for ()}
 impl "impl_Trait_for_unit" Trait for () {

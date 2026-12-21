@@ -626,6 +626,7 @@ impl CliOpts {
                     self.duplicate_defaulted_methods = true;
                     // Eurydice doesn't support opaque vtables it seems?
                     self.include.push("core::marker::MetaSized".to_owned());
+                    self.include.push("core::marker::Destruct".to_owned());
                 }
                 Preset::Soteria => {
                     self.desugar_drops = true;

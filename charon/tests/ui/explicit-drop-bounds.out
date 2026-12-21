@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -40,7 +40,7 @@ unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 // Full name: alloc::string::String::{impl Destruct for String}
 impl "impl_Destruct_for_String" Destruct for String {
     fn drop_glue<'_0_1> = impl_Destruct_for_String::drop_glue<'_0_1>
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::Trait

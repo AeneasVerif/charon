@@ -396,97 +396,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
         DefId::generics_of(self, s)
     }
 
-    fn param_env<'tcx>(&self, s: &Self::State<'tcx>) -> ty::ParamEnv<'tcx> {
-        DefId::param_env(self, s)
-    }
-
     fn predicates_defined_on<'tcx>(
         &self,
         s: &Self::State<'tcx>,
         direction: PredicateDirection,
     ) -> ItemPredicates<'tcx, Self> {
-        let tcx = s.base().tcx;
-        match &self.base {
-            // We give extra clauses to type aliases so that we can resolve the trait refs they mention.
-            DefIdBase::Real(def_id)
-                if self.kind == DefKind::Ty(TyDefKind::Alias)
-                    && direction == PredicateDirection::Required =>
-            {
-                let predicates: ItemPredicates<'tcx, Self> =
-                    ItemPredicates::defined_on(tcx, s, *def_id, direction);
-                ItemPredicates::new(
-                    self.clone(),
-                    direction,
-                    predicates
-                        .iter()
-                        .map(|pred| (pred.clause, pred.span))
-                        .chain(
-                            self.extra_ty_alias_clauses(s)
-                                .into_iter()
-                                .map(|clause| (clause, tcx.def_span(*def_id))),
-                        ),
-                )
-            }
-            DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
-            DefIdBase::DerivedItem(base, DerivedItemKind::TraitAliasImpl) => {
-                // The blanket impl requires exactly the predicates the alias promises.
-                let predicates = if direction == PredicateDirection::Required {
-                    base.predicates_defined_on(s, PredicateDirection::Implied)
-                } else {
-                    ItemPredicates::default()
-                };
-                ItemPredicates::new(
-                    self.clone(),
-                    direction,
-                    predicates.iter().map(|pred| (pred.clause, pred.span)),
-                )
-            }
-            DefIdBase::DerivedItem(_, kind)
-                if matches!(
-                    kind.def_kind(),
-                    DefKind::Fn(FnKind::Assoc)
-                        | DefKind::Ty(TyDefKind::Assoc)
-                        | DefKind::AdtVariant
-                ) || matches!(
-                    kind,
-                    DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
-                ) =>
-            {
-                ItemPredicates::new(self.clone(), direction, [])
-            }
-            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
-                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
-            {
-                // The built-in `Clone` impl of tuples requires the fields to be `Clone`.
-                let mut predicates = base
-                    .predicates_defined_on(s, direction)
-                    .iter()
-                    .map(|pred| (pred.clause, pred.span))
-                    .collect_vec();
-                if direction == PredicateDirection::Required {
-                    use ty::Upcast;
-                    let clone_trait = tcx.lang_items().clone_trait().unwrap();
-                    predicates.extend(base.identity_args(s).types().map(|ty| {
-                        let ty_is_clone = ty::TraitRef::new(tcx, clone_trait, [ty]);
-                        (ty_is_clone.upcast(tcx), DUMMY_SP)
-                    }));
-                }
-                ItemPredicates::new(self.clone(), direction, predicates)
-            }
-            DefIdBase::DerivedItem(def_id, _) => def_id.predicates_defined_on(s, direction),
-            DefIdBase::ImplAssocItem(id) => {
-                let item_args = id.identity_args_for_item_decl(s);
-                id.item_decl_id
-                    .predicates_defined_on(s, direction)
-                    .instantiate(tcx, item_args)
-            }
-            DefIdBase::Synthetic(synthetic) => {
-                synthetic.predicates_defined_on(s, self.clone(), direction)
-            }
-            DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => {
-                ItemPredicates::new_unmapped(DUMMY_SP, [])
-            }
+        let mut predicates = self.own_predicates_defined_on(s, direction);
+        if s.base().options.add_destruct_bounds {
+            self.add_destruct_bounds(s, direction, &mut predicates);
         }
+        predicates
     }
 
     fn self_pred<'tcx>(&self, s: &Self::State<'tcx>) -> Option<ty::PolyTraitRef<'tcx>> {
@@ -621,19 +540,20 @@ impl rustc_trait_elaboration::ItemId for DefId {
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             match (kind, &self.kind) {
                 (
-                    DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl,
+                    DerivedItemKind::FnImpl(_)
+                    | DerivedItemKind::DestructImpl
+                    | DerivedItemKind::MarkerImpl,
                     DefKind::Fn(FnKind::Assoc),
                 )
                 | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::Ty(TyDefKind::Assoc)) => {
                 }
                 (DerivedItemKind::ShimImpl(shim), DefKind::Fn(FnKind::Assoc))
-                    if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
+                    if self.is_lang_item(tcx, shim.method_lang_item()) => {}
                 (DerivedItemKind::CoroutineImpl, DefKind::Ty(TyDefKind::Assoc)) => {}
                 (DerivedItemKind::CoroutineImpl, DefKind::Fn(FnKind::Assoc))
                     if let Some(kind) =
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
-                        && tcx.lang_items().get(coroutine_lang_items(kind).1)
-                            == self.as_real_def_id() => {}
+                        && self.is_lang_item(tcx, coroutine_lang_items(kind).1) => {}
                 _ => return None,
             };
             let item = trait_impl
@@ -663,6 +583,160 @@ impl rustc_trait_elaboration::ItemId for DefId {
 }
 
 impl DefId {
+    /// The predicates defined on this item, without the `Destruct` bounds added by
+    /// `add_destruct_bounds`.
+    fn own_predicates_defined_on<'tcx>(
+        &self,
+        s: &StateWithBase<'tcx>,
+        direction: PredicateDirection,
+    ) -> ItemPredicates<'tcx, Self> {
+        let tcx = s.base().tcx;
+        match &self.base {
+            // We give extra clauses to type aliases so that we can resolve the trait refs they mention.
+            DefIdBase::Real(def_id)
+                if self.kind == DefKind::Ty(TyDefKind::Alias)
+                    && direction == PredicateDirection::Required =>
+            {
+                let predicates: ItemPredicates<'tcx, Self> =
+                    ItemPredicates::defined_on(tcx, s, *def_id, direction);
+                ItemPredicates::new(
+                    self.clone(),
+                    direction,
+                    predicates
+                        .iter()
+                        .map(|pred| (pred.clause, pred.span))
+                        .chain(
+                            self.extra_ty_alias_clauses(s)
+                                .into_iter()
+                                .map(|clause| (clause, tcx.def_span(*def_id))),
+                        ),
+                )
+            }
+            DefIdBase::Real(def_id) => ItemPredicates::defined_on(tcx, s, *def_id, direction),
+            DefIdBase::DerivedItem(base, DerivedItemKind::TraitAliasImpl) => {
+                // The blanket impl requires exactly the predicates the alias promises.
+                let predicates = if direction == PredicateDirection::Required {
+                    base.own_predicates_defined_on(s, PredicateDirection::Implied)
+                } else {
+                    ItemPredicates::default()
+                };
+                ItemPredicates::new(
+                    self.clone(),
+                    direction,
+                    predicates.iter().map(|pred| (pred.clause, pred.span)),
+                )
+            }
+            DefIdBase::DerivedItem(_, kind)
+                if matches!(
+                    kind.def_kind(),
+                    DefKind::Fn(FnKind::Assoc)
+                        | DefKind::Ty(TyDefKind::Assoc)
+                        | DefKind::AdtVariant
+                ) || matches!(
+                    kind,
+                    DerivedItemKind::VTableDropShim | DerivedItemKind::MarkerImpl
+                ) =>
+            {
+                ItemPredicates::new(self.clone(), direction, [])
+            }
+            DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
+                if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
+            {
+                // The built-in `Clone` impl of tuples requires the fields to be `Clone`.
+                let mut predicates = base
+                    .own_predicates_defined_on(s, direction)
+                    .iter()
+                    .map(|pred| (pred.clause, pred.span))
+                    .collect_vec();
+                if direction == PredicateDirection::Required {
+                    use ty::Upcast;
+                    let clone_trait = tcx.lang_items().clone_trait().unwrap();
+                    predicates.extend(base.identity_args(s).types().map(|ty| {
+                        let ty_is_clone = ty::TraitRef::new(tcx, clone_trait, [ty]);
+                        (ty_is_clone.upcast(tcx), DUMMY_SP)
+                    }));
+                }
+                ItemPredicates::new(self.clone(), direction, predicates)
+            }
+            DefIdBase::DerivedItem(def_id, _) => def_id.own_predicates_defined_on(s, direction),
+            DefIdBase::ImplAssocItem(id) => {
+                let item_args = id.identity_args_for_item_decl(s);
+                id.item_decl_id
+                    .own_predicates_defined_on(s, direction)
+                    .instantiate(tcx, item_args)
+            }
+            DefIdBase::Synthetic(synthetic) => {
+                synthetic.predicates_defined_on(s, self.clone(), direction)
+            }
+            DefIdBase::Promoted(..) | DefIdBase::Alloc(..) => {
+                ItemPredicates::new_unmapped(DUMMY_SP, [])
+            }
+        }
+    }
+
+    /// Add `T: Destruct` bounds (the `add_destruct_bounds` option) to the predicates of this item.
+    fn add_destruct_bounds<'tcx>(
+        &self,
+        s: &StateWithBase<'tcx>,
+        direction: PredicateDirection,
+        predicates: &mut ItemPredicates<'tcx, Self>,
+    ) {
+        use rustc_attr_ir::LangItem;
+        use ty::Upcast;
+        let tcx = s.base().tcx;
+        match direction {
+            // Add a `T: Destruct` bound for every generic. For traits we consider these predicates
+            // implied instead of required.
+            PredicateDirection::Required => {
+                if self.self_pred(s).is_none()
+                    // Closures and inline consts have fictitious weird type parameters in their
+                    // `own_args` that we don't want to add `Destruct` bounds for.
+                    && self.typeck_parent(s).is_none()
+                    // The builtin `impl<T> Destruct for T` is what proves `T: Destruct` so it can't
+                    // require it.
+                    && !self.in_builtin_destruct_impl(s)
+                {
+                    predicates.add_destruct_bounds(tcx, s, self.clone());
+                }
+            }
+            PredicateDirection::Implied => {
+                if let Some(pred) = self.self_pred(s) {
+                    // Add a `T: Destruct` bound for every generic, unless the current trait is
+                    // `Destruct` itself, or a built-in marker trait that we know doesn't need the
+                    // bound.
+                    if !matches!(
+                        tcx.as_lang_item(pred.def_id()),
+                        Some(
+                            LangItem::Destruct
+                                | LangItem::Sized
+                                | LangItem::MetaSized
+                                | LangItem::PointeeSized
+                                | LangItem::DiscriminantKind
+                                | LangItem::PointeeTrait
+                                | LangItem::Tuple
+                        )
+                    ) {
+                        predicates.add_destruct_bounds(tcx, s, self.clone());
+                    }
+                } else if let Some(ty) = self.as_identity_assoc_ty(s) {
+                    // Add a `Destruct` bound to the associated type itself.
+                    let tref = ty::Binder::dummy(destruct_tref(tcx, ty));
+                    predicates.add_synthetic_predicates(self.clone(), [tref.upcast(tcx)]);
+                }
+            }
+        }
+    }
+
+    pub fn in_builtin_destruct_impl<'tcx>(&self, s: &impl BaseState<'tcx>) -> bool {
+        match &self.base {
+            DefIdBase::DerivedItem(base, DerivedItemKind::MarkerImpl) => {
+                base.is_lang_item(s.base().tcx, rustc_attr_ir::LangItem::Destruct)
+            }
+            DefIdBase::DerivedItem(base, _) => base.in_builtin_destruct_impl(s),
+            _ => false,
+        }
+    }
+
     /// The rustc def_id corresponding to this item, if there is one. Promoted constants don't have
     /// a rustc def_id.
     pub fn as_real_def_id(&self) -> Option<RDefId> {
@@ -733,6 +807,14 @@ impl DefId {
             DefIdBase::Real(did) => s.base().tcx.is_typeck_child(did),
             _ => false,
         }
+    }
+    pub fn is_lang_item(&self, tcx: ty::TyCtxt<'_>, item: rustc_attr_ir::LangItem) -> bool {
+        self.as_real_def_id()
+            .is_some_and(|id| tcx.is_lang_item(id, item))
+    }
+    pub fn is_auto_trait(&self, tcx: ty::TyCtxt<'_>) -> bool {
+        self.as_real_def_id()
+            .is_some_and(|id| tcx.trait_is_auto(id))
     }
 
     fn make<'tcx, S: BaseState<'tcx>>(s: &S, def_id: RDefId) -> Self {
@@ -1139,14 +1221,14 @@ impl DefId {
                 DerivedItemKind::TraitAliasImpl | DerivedItemKind::MarkerImpl,
             ) => {
                 let predicates =
-                    self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                    self.own_predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
             }
             DefIdBase::DerivedItem(base, DerivedItemKind::ShimImpl(ShimTrait::Clone))
                 if let DefIdBase::Synthetic(SyntheticItem::Tuple(_)) = base.base =>
             {
                 let predicates =
-                    self.predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                    self.own_predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
             }
             DefIdBase::DerivedItem(def_id, _) => def_id.param_env(s),
@@ -1160,7 +1242,7 @@ impl DefId {
                     .iter();
                 let item_predicates = id
                     .item_decl_id
-                    .predicates_defined_on(&s.base_state(), PredicateDirection::Required)
+                    .own_predicates_defined_on(&s.base_state(), PredicateDirection::Required)
                     .instantiate(tcx, item_args);
                 param_env_from_clauses(
                     tcx,

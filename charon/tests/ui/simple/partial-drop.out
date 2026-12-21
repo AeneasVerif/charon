@@ -7,7 +7,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::mem::drop
@@ -51,7 +51,7 @@ where
     TraitClause1: (A: Destruct),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_Box::drop_glue<'_0_1, T, A>[TraitClause0, TraitClause1]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::Foo

@@ -96,7 +96,7 @@ pub enum ConstantExprKind {
     /// }
     /// ```
     TraitConst(TraitRef, AssocConstId),
-    /// A reference to the vtable `static` item for this trait ref. This can be normalized if we
+    /// A reference to the vtable global item for this trait ref. This can be normalized if we
     /// emitted a vtable item.
     ///
     /// This is eliminated if `--raw-consts` is off.

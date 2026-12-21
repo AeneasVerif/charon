@@ -174,6 +174,9 @@ pub enum VTableField {
     Drop,
     Method(TraitMethodId, #[serde_state(stateless)] MetadataPath),
     SuperTrait(TraitClauseId),
+    /// Every non-root vtable has a "root" vtable, shared by marker traits, which
+    /// is `Destruct`'s vtable (since all `dyn` types have drop glue).
+    Root,
 }
 
 /// Additional information for closures.

@@ -44,6 +44,7 @@ pub enum TraitProofImpliedPredicate<'tcx> {
 /// concrete `impl Trait for Type {}` item, or `LocalBound` for a context-bound `where T: Trait`.
 #[derive(AdtInto)]
 #[args(< S: UnderOwnerState<'tcx> >, from: elaboration::TraitProofKind<'tcx, DefId>, state: S as s)]
+#[append(FROM_TYPE::Builtin { .. } => unreachable!("builtin proofs are handled when translating the `TraitProof`"),)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TraitProofKind<'tcx> {
     /// A concrete `impl Trait for Type {}` item.
@@ -65,6 +66,7 @@ pub enum TraitProofKind<'tcx> {
     /// A built-in trait whose implementation is computed by the compiler, such as `FnMut`. This
     /// morally points to an invisible `impl` block; as such it contains the information we may
     /// need from one.
+    #[disable_mapping]
     Builtin {
         /// Extra data for the given trait.
         trait_data: BuiltinTraitData<'tcx>,
@@ -74,6 +76,8 @@ pub enum TraitProofKind<'tcx> {
         proofs: Vec<TraitProof<'tcx>>,
         /// The values of the associated types for this trait.
         types: Vec<(DefId, Ty<'tcx>, Vec<TraitProof<'tcx>>)>,
+        /// The impl whose vtable global is the vtable for this proof, if any.
+        vtable_impl: Option<ItemRef<'tcx>>,
     },
     /// A predicate implied by `base` by following `path`.
     Derived {
@@ -201,6 +205,17 @@ pub struct TraitProof<'tcx> {
     contents: Interned<'tcx, TraitProofContents<'tcx>>,
 }
 
+impl<'tcx> TraitProof<'tcx> {
+    /// The impl whose vtable global is the vtable for this proof, if any.
+    pub fn vtable_impl(&self) -> Option<ItemRef<'tcx>> {
+        match &self.kind {
+            TraitProofKind::Concrete(impl_item) => Some(impl_item.clone()),
+            TraitProofKind::Builtin { vtable_impl, .. } => vtable_impl.clone(),
+            _ => None,
+        }
+    }
+}
+
 impl<'tcx> Deref for TraitProof<'tcx> {
     type Target = TraitProofContents<'tcx>;
 
@@ -246,10 +261,22 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TraitProof<'tcx>>
                 if let Some(item) = trait_data.generated_impl(s, self.pred) {
                     TraitProofKind::Concrete(item)
                 } else {
+                    let vtable_impl = match trait_data {
+                        // For auto traits, the vtable belongs to the `Destruct` impl of the type.
+                        BuiltinTraitData::Auto => {
+                            let trait_ref = elaboration::erase_binder(s.base().tcx, self.pred);
+                            solve_destruct(s, trait_ref.self_ty()).vtable_impl()
+                        }
+                        _ => {
+                            let trait_ref: Binder<TraitRef> = self.pred.sinto(s);
+                            Some(trait_ref.value.make_derived(s, DerivedItemKind::MarkerImpl))
+                        }
+                    };
                     TraitProofKind::Builtin {
                         trait_data,
                         proofs: proofs.sinto(s),
                         types: types.sinto(s),
+                        vtable_impl,
                     }
                 }
             }
@@ -399,8 +426,6 @@ pub fn solve_copy<'tcx, S: UnderOwnerState<'tcx>>(
 
 /// Solve the `T: Destruct` predicate.
 pub fn solve_destruct<'tcx, S: UnderOwnerState<'tcx>>(s: &S, ty: ty::Ty<'tcx>) -> TraitProof<'tcx> {
-    let tcx = s.base().tcx;
-    let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
-    let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, destruct_trait, [ty]));
+    let tref = ty::Binder::dummy(destruct_tref(s.base().tcx, ty));
     solve_trait(s, tref)
 }

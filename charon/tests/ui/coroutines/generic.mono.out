@@ -112,7 +112,7 @@ fn {impl Coroutine<()> for {coroutine}::<()>}::resume::<()><'_0>(_1: Pin::<&'_ m
 }
 
 // Full name: test_crate::wrap::{coroutine}::{impl Destruct for {coroutine}::<()>}::drop_glue::<()>
-unsafe fn drop_glue::<()><'_0>(_1: &'_0 mut {coroutine}::<()>)
+unsafe fn {impl Destruct for {coroutine}::<()>}::drop_glue::<()><'_0>(_1: &'_0 mut {coroutine}::<()>)
 {
     let mut _0: (); // return
     let mut _1: &'1 mut {coroutine}::<()>; // arg #1
@@ -163,21 +163,21 @@ fn test_crate::resume()
     storage_live(_5)
     _5 = &mut c
     _4 = new::<&'_ mut {coroutine}::<()>>(move _5)
-    ↳⚡ drop[drop_glue::<()><'2>] c
+    ↳⚡ drop[{impl Destruct for {coroutine}::<()>}::drop_glue::<()><'2>] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_5)
     storage_live(_6)
     _6 = ()
     _3 = {impl Coroutine<()> for {coroutine}::<()>}::resume::<()><'6>(move _4, move _6)
-    ↳⚡ drop[drop_glue::<()><'2>] c
+    ↳⚡ drop[{impl Destruct for {coroutine}::<()>}::drop_glue::<()><'2>] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_6)
     storage_dead(_4)
     storage_dead(_3)
     _0 = ()
-    drop[drop_glue::<()><'7>] c
+    drop[{impl Destruct for {coroutine}::<()>}::drop_glue::<()><'7>] c
     ↳⚡ unwind_continue
     storage_dead(c)
     return

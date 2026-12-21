@@ -5,7 +5,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -19,7 +19,7 @@ pub struct State<H> {
 }
 
 // Full name: test_crate::State::{impl Destruct for State<H>}::drop_glue
-unsafe fn drop_glue<'_0, H>(_1: &'_0 mut State<H>)
+unsafe fn impl_Destruct_for_State::drop_glue<'_0, H>(_1: &'_0 mut State<H>)
 where
     Outlives0: (H: '_0),
 {
@@ -49,7 +49,7 @@ pub fn caller<H>(h: H)
     _3 = move h
     _2 = State { _h: move _3 }
     conditional_drop[{built_in impl Destruct for H}::drop_glue<'0>] _3
-    ↳⚡ conditional_drop[drop_glue<'2, H>] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_State::drop_glue<'2, H>] _2
         ↳⚡ storage_dead(h)
             unwind_terminate(in_cleanup)
         conditional_drop[{built_in impl Destruct for H}::drop_glue<'4>] h
@@ -58,7 +58,7 @@ pub fn caller<H>(h: H)
         storage_dead(h)
         unwind_continue
     storage_dead(_3)
-    conditional_drop[drop_glue<'1, H>] _2
+    conditional_drop[impl_Destruct_for_State::drop_glue<'1, H>] _2
     ↳⚡ conditional_drop[{built_in impl Destruct for H}::drop_glue<'4>] h
         ↳⚡ storage_dead(h)
             unwind_terminate(in_cleanup)

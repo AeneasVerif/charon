@@ -320,6 +320,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         meta: &front::UnsizingMetadata<'tcx>,
     ) -> Result<UnsizingMetadata, Error> {
+        // The index of the given field in the given vtable struct.
+        let find_vtable_field =
+            |ctx: &mut Self, vtable_id: TypeDeclId, field: VTableField| -> Result<FieldId, Error> {
+                if let ItemRef::Type(vtable_decl) = ctx.get_or_translate(vtable_id.into())?
+                    && let TypeSource::VTable { field_map, .. } = &vtable_decl.src
+                    && let Some((field_id, _)) =
+                        field_map.iter_enumerated().find(|(_, f)| **f == field)
+                {
+                    Ok(field_id)
+                } else {
+                    raise_error!(ctx, span, "Could not find vtable field {field:?}");
+                }
+            };
         Ok(match meta {
             front::UnsizingMetadata::Length(len) => {
                 let len = self.translate_constant_expr(span, len)?;
@@ -349,21 +362,27 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
                 let mut field_path = thin_vec::ThinVec::new();
                 for &(trait_id, clause_id) in clause_path.iter().rev() {
-                    if let Ok(ItemRef::TraitDecl(tdecl)) = self.get_or_translate(trait_id.into())
-                        && let vtable_decl_id = tdecl.vtable.as_ref().unwrap().id
-                        && let Ok(ItemRef::Type(vtable_decl)) =
-                            self.get_or_translate(vtable_decl_id.into())
-                    {
-                        let TypeSource::VTable { supertrait_map, .. } = &vtable_decl.src else {
-                            unreachable!()
-                        };
-                        field_path.push(supertrait_map[clause_id].unwrap());
-                    } else {
-                        break;
-                    }
+                    let ItemRef::TraitDecl(tdecl) = self.get_or_translate(trait_id.into())? else {
+                        unreachable!()
+                    };
+                    let vtable_id = tdecl.vtable.as_ref().unwrap().id;
+                    let field = VTableField::SuperTrait(clause_id);
+                    field_path.push(find_vtable_field(self, vtable_id, field)?);
                 }
-
-                assert_eq!(field_path.len(), clause_path.len());
+                UnsizingMetadata::VTableUpcast(field_path)
+            }
+            front::UnsizingMetadata::RootVTable(src_principal) => {
+                let mut field_path = thin_vec::ThinVec::new();
+                // If the source has no principal, its vtable is already the root vtable.
+                if let Some(src_principal) = src_principal {
+                    let vtable =
+                        self.translate_region_binder(span, src_principal, |ctx, tref| {
+                            ctx.translate_vtable_struct_ref(span, tref)
+                        })?;
+                    let root_field =
+                        find_vtable_field(self, vtable.skip_binder.id, VTableField::Root)?;
+                    field_path.push(root_field);
+                }
                 UnsizingMetadata::VTableUpcast(field_path)
             }
             front::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
