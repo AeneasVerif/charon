@@ -312,7 +312,7 @@ where
     _7 = const {promoted_const}<'128, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]
     _6 = &(*_7)
     _5 = &(*_6)
-    _4 = unsize_cast<&'151 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'156 T>[{built_in impl Sized for &'159 T}])> + '152), &impl_Fn_tuple_for_closure::{vtable}<'225, '226, '227, '228, '229, '230, '231, '232, T>[TraitClause0]>(move _5)
+    _4 = unsize_cast<&'151 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'156 T>[{built_in impl Sized for &'156 T}])> + '152), &impl_Fn_tuple_for_closure::{vtable}<'225, '226, '227, '228, '229, '230, '231, '232, T>[TraitClause0]>(move _5)
     storage_dead(_5)
     _0 = (move _3, move _4)
     storage_dead(_6)
