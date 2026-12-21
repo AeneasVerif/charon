@@ -7,6 +7,7 @@ use anyhow::bail;
 use charon_lib::name_matcher::NamePattern;
 use itertools::Itertools;
 
+use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CrateNum, DefId, LOCAL_CRATE};
 use rustc_middle::ty::{
     self, FloatTy, IntTy, Mutability, TyCtxt, UintTy, fast_reject::SimplifiedType,
@@ -99,53 +100,57 @@ pub fn def_path_def_ids<'a, 'tcx>(
                         .map(CrateNum::as_def_id)
                         .collect_vec();
                 }
-                PatElem::Impl(impl_pat) => match impl_pat.elems.as_slice() {
-                    [
-                        ..,
-                        PatElem::Ident {
-                            generics,
-                            is_trait: true,
-                            ..
-                        },
-                    ] => match generics.as_slice() {
-                        [] => bail!("malformed trait impl pattern"),
-                        [PatTy::Pat(self_pat)] => {
-                            let impls = def_path_def_ids(s, impl_pat, strict)?
-                                .into_iter()
-                                .flat_map(|trait_def_id| tcx.all_impls(trait_def_id));
-                            match self_pat.elems.as_slice() {
-                                [PatElem::Glob] => {
-                                    items = impls.collect_vec();
+                PatElem::Impl(impl_pat) => {
+                    let [.., PatElem::Ident { generics, .. }] = impl_pat.elems.as_slice() else {
+                        bail!("`--start-from` does not support this impl pattern")
+                    };
+                    // `{impl Trait for Ty}` and its shorthand `{Trait<Ty>}` parse to the same
+                    // pattern, which looks like the inherent impl pattern `{Type<Arg>}`.
+                    // We tell them apart by the kind of item the path resolves to.
+                    for def_id in def_path_def_ids(s, impl_pat, strict)? {
+                        match tcx.def_kind(def_id) {
+                            DefKind::Trait => match generics.as_slice() {
+                                [] => bail!("malformed trait impl pattern"),
+                                [PatTy::Pat(self_pat)] => {
+                                    let impls = tcx.all_impls(def_id);
+                                    match self_pat.elems.as_slice() {
+                                        [PatElem::Glob] => items.extend(impls),
+                                        _ => {
+                                            let self_ty_def_ids =
+                                                def_path_def_ids(s, self_pat, strict)?;
+                                            items.extend(impls.filter(|impl_def_id| {
+                                                let impl_self_ty = tcx
+                                                    .impl_trait_ref(*impl_def_id)
+                                                    .skip_binder()
+                                                    .self_ty();
+                                                if let ty::Adt(adt_def, _) = impl_self_ty.kind() {
+                                                    self_ty_def_ids.contains(&adt_def.did())
+                                                } else {
+                                                    false
+                                                }
+                                            }));
+                                        }
+                                    }
                                 }
-                                _ => {
-                                    let self_ty_def_ids = def_path_def_ids(s, self_pat, strict)?;
-                                    items = impls
-                                        .filter(|impl_def_id| {
-                                            let impl_self_ty = tcx
-                                                .impl_trait_ref(*impl_def_id)
-                                                .skip_binder()
-                                                .self_ty();
-                                            if let ty::Adt(adt_def, _) = impl_self_ty.kind() {
-                                                self_ty_def_ids.contains(&adt_def.did())
-                                            } else {
-                                                false
-                                            }
-                                        })
-                                        .collect_vec();
+                                [_] => bail!(
+                                    "`--start-from` only supports implementations on named types"
+                                ),
+                                [_, _, ..] => {
+                                    bail!("`--start-from` does not support trait generics")
                                 }
+                            },
+                            DefKind::Struct | DefKind::Enum | DefKind::Union => {
+                                items.extend(tcx.inherent_impls(def_id))
                             }
+                            // A primitive type such as `u32` resolves directly to its inherent
+                            // impls (see `find_primitive_impls`).
+                            DefKind::Impl { of_trait: false } => items.push(def_id),
+                            _ => bail!(
+                                "`--start-from` only supports impls of traits and of named types"
+                            ),
                         }
-                        [_] => bail!("`--start-from` only supports implementations on named types"),
-                        [_, _, ..] => bail!("`--start-from` does not support trait generics"),
-                    },
-                    [
-                        ..,
-                        PatElem::Ident {
-                            is_trait: false, ..
-                        },
-                    ] => bail!("`--start-from` does not support inherent impls"),
-                    _ => bail!("`--start-from` does not support this impl pattern"),
-                },
+                    }
+                }
             }
         } else {
             let nameable_children = items.iter().copied().flat_map(|def_id| {
