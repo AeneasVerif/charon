@@ -679,11 +679,10 @@ impl VisitAst for TypeCheckVisitor<'_> {
             }
         }
     }
-    fn visit_rvalue(&mut self, x: &Rvalue) -> ::std::ops::ControlFlow<Self::Break> {
+    fn enter_rvalue(&mut self, x: &Rvalue) {
         if let Rvalue::UnaryOp(UnOp::Cast(CastKind::Concretize(tar, _)), operand) = x {
             self.check_concretization_ty_match(operand.ty(), tar);
         }
-        Continue(())
     }
     fn enter_global_decl_ref(&mut self, x: &GlobalDeclRef) {
         self.assert_matches_item(x.id, &x.generics);

@@ -406,7 +406,7 @@ pub fn associated_items(value: &'static u32)
     storage_live(_0)
     storage_live(x)
     storage_live(_6)
-    _6 = noretag read NONE<&'19 u32>[{built_in impl Sized for &'21 u32}]
+    _6 = noretag read NONE<&'19 u32>[{built_in impl Sized for &'19 u32}]
     set _6 := Option<&'static u32>[{built_in impl Sized for &'static u32}]
     x = move _6
     fake_read(x)
