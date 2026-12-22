@@ -1061,6 +1061,9 @@ and builtin_path_elem =
   | PeUse  (** A [use] declaration. *)
   | PeAnonConst  (** An anonymous constant. *)
   | PePromotedConst  (** A constant that rustc promoted out of a body. *)
+  | PeNestedStatic
+      (** Memory of a static that rustc turned into a static of its own, e.g.
+          the [[1, 2]] in [static mut S: &mut [u8] = &mut [1, 2]]. *)
   | PeClosureAsFn
       (** The function item we generate for a closure that is cast to a function
           pointer. *)

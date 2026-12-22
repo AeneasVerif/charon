@@ -6,6 +6,7 @@ use crate::frontend::prelude::*;
 use charon_lib::ast::HashConsed;
 
 use itertools::Itertools;
+use rustc_const_uneval::AnonAllocId;
 use rustc_hash::FxHashSet as HashSet;
 pub use rustc_middle::mir::Promoted as PromotedId;
 pub use rustc_middle::mir::interpret::AllocId as RAllocId;
@@ -814,7 +815,9 @@ impl DefId {
     fn crate_name_and_disambig<'tcx>(&self, s: &impl BaseState<'tcx>) -> (Symbol, u32) {
         let tcx = s.base().tcx;
         match &self.base {
-            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
+            DefIdBase::Real(def_id)
+            | DefIdBase::Promoted(def_id, ..)
+            | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
                 s.with_global_cache(|cache| cache.crate_name(tcx, def_id.krate))
             }
             DefIdBase::ImplAssocItem(id) => id.trait_impl_id.crate_name_and_disambig(s),
@@ -859,7 +862,7 @@ impl DefId {
     /// The `PathItem` corresponding to this item.
     pub fn path_item<'tcx>(&self, s: &impl BaseState<'tcx>) -> DisambiguatedDefPathItem {
         match &self.base {
-            DefIdBase::Real(def_id) => {
+            DefIdBase::Real(def_id) | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
                 let tcx = s.base().tcx;
                 // Set the def_id so the `CrateRoot` path item can fetch the crate name.
                 let s = &s.with_frontend_owner(self);
@@ -918,7 +921,9 @@ impl DefId {
                     Some(parent)
                 }
             }
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
+            DefIdBase::Real(def_id) | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
+                s.tcx().opt_parent(*def_id).sinto(s)
+            }
             DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
             DefIdBase::DerivedItem(def_id, _) => def_id.parent(s),
             DefIdBase::Promoted(def_id, _) => Some(*def_id).sinto(s),
