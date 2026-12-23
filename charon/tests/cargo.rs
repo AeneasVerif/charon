@@ -196,6 +196,41 @@ fn dest_file_with_manifest_path(crate_dir: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Check that `[package.metadata.charon]` is read from the manifest that cargo finds, rather than
+/// from the directory charon was run from.
+fn toml_config_from_manifest(crate_dir: &Path) -> anyhow::Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let manifest_path = format!("--manifest-path={}", crate_dir.join("Cargo.toml").display());
+    let runs: [(&Path, &[&str]); 2] = [
+        (&crate_dir.join("src"), &[]),
+        (tmp.path(), &[&manifest_path]),
+    ];
+    for (run_dir, cargo_args) in runs {
+        // The crate only compiles with the rustc flags from its `Cargo.toml`.
+        let output = Command::cargo_bin("charon")?
+            .current_dir(run_dir)
+            // A dedicated target dir, so that we don't race the `toml` test.
+            .env("CARGO_TARGET_DIR", tmp.path().join("target"))
+            .args(["cargo", "--print-llbc", "--no-serialize", "--"])
+            .args(cargo_args)
+            .output()?;
+        let stdout = String::from_utf8(output.stdout)?;
+        let stderr = String::from_utf8(output.stderr)?;
+        ensure!(
+            output.status.success(),
+            "charon failed in `{}`:\n{stderr}",
+            run_dir.display()
+        );
+        // `start_from` from the `Cargo.toml` leaves this module out.
+        ensure!(
+            !stdout.contains("::excluded::"),
+            "`start_from` was ignored in `{}`:\n{stdout}",
+            run_dir.display()
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let root: PathBuf = PathBuf::from(TESTS_DIR).canonicalize()?;
     let mktest = |name: &str,
@@ -292,6 +327,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             Failure,
         ),
         mktest("toml", root.join("toml"), &[], &[], Success),
+        {
+            let dir = root.join("toml");
+            Trial::test("toml-config-from-manifest", move || {
+                toml_config_from_manifest(&dir).map_err(|err| err.into())
+            })
+        },
         mktest("unsafe_", root.join("unsafe_"), &[], &[], Success),
         mktest(
             "workspace",

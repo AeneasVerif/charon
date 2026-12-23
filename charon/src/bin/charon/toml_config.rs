@@ -1,6 +1,7 @@
 //! Processing of the contents of `[package.metadata.charon]` in `Cargo.toml`.
-use charon_lib::options::CliOpts;
+use charon_lib::{options::CliOpts, utils::arg_value};
 use serde::Deserialize;
+use std::process::Command;
 
 /// The struct used to define the options available under `[package.metadata.charon]` in
 /// `Cargo.toml`. These all mirror the corresponding cli option.
@@ -62,10 +63,22 @@ impl TomlConfig {
     }
 }
 
-/// Read `[package.metadata.charon]` from `./Cargo.toml` if present.
-pub(crate) fn read_toml() -> Option<TomlConfig> {
+/// Read `[package.metadata.charon]`, if present, from the `Cargo.toml` that `cargo` would use with
+/// these arguments, using `cargo` to run cargo.
+pub(crate) fn read_toml(mut cargo: Command, cargo_args: &[String]) -> Option<TomlConfig> {
     trace!("Reading options from `[package.metadata.charon]` in `Cargo.toml`");
-    let contents = std::fs::read_to_string("./Cargo.toml").ok()?;
+    cargo.args(["locate-project", "--message-format=plain"]);
+    if let Some(manifest_path) = arg_value(cargo_args, "--manifest-path") {
+        cargo.args(["--manifest-path", manifest_path]);
+    }
+    let output = cargo.output().ok()?;
+    if !output.status.success() {
+        // If there's no usable manifest, the actual build will report it. This also happens for
+        // `-Zscript` files, which build fine but have no `Cargo.toml` to read.
+        return None;
+    }
+    let manifest_path = String::from_utf8(output.stdout).ok()?;
+    let contents = std::fs::read_to_string(manifest_path.trim_end_matches(['\r', '\n'])).ok()?;
     let full: toml::Value = toml::from_str(&contents).ok()?;
     let charon_meta = full.get("package")?.get("metadata")?.get("charon")?.clone();
     Some(charon_meta.try_into().unwrap())
