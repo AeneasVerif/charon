@@ -17,7 +17,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: test_crate::{anon_alloc}
-static {anon_alloc}: [u8; 4usize] = [1u8, 0u8, 0u8, 0u8]
+alloc {anon_alloc}: [u8; 4usize] = [1u8, 0u8, 0u8, 0u8]
 
 // Full name: test_crate::U
 union U {

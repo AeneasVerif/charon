@@ -17,7 +17,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: test_crate::{anon_alloc}
-static {anon_alloc}: [u8; 4usize] = RawMemory(0x2a, 0x00, 0x00, 0x00)
+alloc {anon_alloc}: [u8; 4usize] = RawMemory(0x2a, 0x00, 0x00, 0x00)
 
 // Full name: test_crate::REF
 const REF: &'static u32 = RawMemory(&{anon_alloc}[0], &{anon_alloc}[1], &{anon_alloc}[2], &{anon_alloc}[3], &{anon_alloc}[4], &{anon_alloc}[5], &{anon_alloc}[6], &{anon_alloc}[7])

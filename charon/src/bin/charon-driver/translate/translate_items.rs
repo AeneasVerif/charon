@@ -748,6 +748,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             {
                 GlobalKind::VTable
             }
+            front::FullDefKind::Static(_)
+                if matches!(
+                    def.def_id().base,
+                    front::DefIdBase::Alloc(rustc_const_uneval::AnonAllocId::Memory(_))
+                ) =>
+            {
+                GlobalKind::AnonAlloc
+            }
             front::FullDefKind::Static(st) => {
                 let s = self.frontend_state();
                 let is_mut = st.mutability(s) == front::Mutability::Mut;

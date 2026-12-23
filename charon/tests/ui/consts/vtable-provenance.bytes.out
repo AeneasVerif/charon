@@ -27,7 +27,7 @@ vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} =
 pub unsafe auto trait Sync<Self>
 
 // Full name: test_crate::{anon_alloc}
-static {anon_alloc}: [u8; 1usize] = RawMemory(0x00)
+alloc {anon_alloc}: [u8; 1usize] = RawMemory(0x00)
 
 // Full name: test_crate::Trait
 trait Trait<Self>

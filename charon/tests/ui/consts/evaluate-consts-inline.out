@@ -28,19 +28,19 @@ struct str {
     _0: [u8],
 }
 
-static test_crate::{anon_alloc}: i32 = 42i32
+alloc test_crate::{anon_alloc}: i32 = 42i32
 
-static test_crate::{anon_alloc#1}: [i32; 3usize] = [1i32, 2i32, 3i32]
+alloc test_crate::{anon_alloc#1}: [i32; 3usize] = [1i32, 2i32, 3i32]
 
-static test_crate::{anon_alloc#2}: [u8; 5usize] = [104u8, 101u8, 108u8, 108u8, 111u8]
+alloc test_crate::{anon_alloc#2}: [u8; 5usize] = [104u8, 101u8, 108u8, 108u8, 111u8]
 
-static test_crate::{anon_alloc#3}: [u8; 4usize] = [1u8, 2u8, 3u8, 4u8]
+alloc test_crate::{anon_alloc#3}: [u8; 4usize] = [1u8, 2u8, 3u8, 4u8]
 
-static test_crate::{anon_alloc#4}: i32 = 5i32
+alloc test_crate::{anon_alloc#4}: i32 = 5i32
 
-static test_crate::{anon_alloc#5}: [bool; 2usize] = [true, false]
+alloc test_crate::{anon_alloc#5}: [bool; 2usize] = [true, false]
 
-static test_crate::{anon_alloc#6}: [char; 2usize] = ['a', '🦀']
+alloc test_crate::{anon_alloc#6}: [char; 2usize] = ['a', '🦀']
 
 const test_crate::promoted_scalar::{promoted_const}: &'_ i32 = &test_crate::{anon_alloc}
 

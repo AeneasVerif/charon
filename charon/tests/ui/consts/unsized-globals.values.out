@@ -49,17 +49,17 @@ struct str {
     _0: [u8],
 }
 
-static test_crate::{anon_alloc}: MaybeUninit<[u8; 12usize]>[{built_in impl Sized for [u8; 12usize]}] = RawMemory(0x01, 0x00, 0x00, 0x00, 0x02, --, 0x03, 0x00, 0x04, 0x00, --, --)
+alloc test_crate::{anon_alloc}: MaybeUninit<[u8; 12usize]>[{built_in impl Sized for [u8; 12usize]}] = RawMemory(0x01, 0x00, 0x00, 0x00, 0x02, --, 0x03, 0x00, 0x04, 0x00, --, --)
 
-static test_crate::{anon_alloc#1}: [u8; 3usize] = [5u8, 97u8, 98u8]
+alloc test_crate::{anon_alloc#1}: [u8; 3usize] = [5u8, 97u8, 98u8]
 
-static test_crate::{anon_alloc#2}: u8 = 8u8
+alloc test_crate::{anon_alloc#2}: u8 = 8u8
 
-static test_crate::{anon_alloc#3}: i32 = 42i32
+alloc test_crate::{anon_alloc#3}: i32 = 42i32
 
-static test_crate::{anon_alloc#4}: [u8; 2usize] = [9u8, 10u8]
+alloc test_crate::{anon_alloc#4}: [u8; 2usize] = [9u8, 10u8]
 
-static test_crate::{anon_alloc#5}: u8 = 11u8
+alloc test_crate::{anon_alloc#5}: u8 = 11u8
 
 // Full name: test_crate::Wrap
 pub struct Wrap<T>

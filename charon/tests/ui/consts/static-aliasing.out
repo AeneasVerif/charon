@@ -38,9 +38,9 @@ where
     _1: B,
 }
 
-static test_crate::{anon_alloc}: [u8; 8usize] = [1u8, 0u8, 0u8, 0u8, 2u8, 0u8, 0u8, 0u8]
+alloc test_crate::{anon_alloc}: [u8; 8usize] = [1u8, 0u8, 0u8, 0u8, 2u8, 0u8, 0u8, 0u8]
 
-static test_crate::{anon_alloc#1}: [u8; 2usize] = [42u8, 12u8]
+alloc test_crate::{anon_alloc#1}: [u8; 2usize] = [42u8, 12u8]
 
 struct test_crate::Sync<T>
 where

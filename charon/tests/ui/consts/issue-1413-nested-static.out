@@ -6,7 +6,7 @@ struct () {}
 static mut {nested_static}: u32 = 42u32
 
 // Full name: test_crate::{anon_alloc#1}
-static {anon_alloc}: u32 = 42u32
+alloc {anon_alloc}: u32 = 42u32
 
 // Full name: test_crate::FOO
 static mut FOO: &'static mut u32 = cast<&'_ mut u32>(&raw mut {nested_static})

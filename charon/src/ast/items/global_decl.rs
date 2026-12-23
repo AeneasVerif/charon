@@ -67,6 +67,10 @@ pub enum GlobalKind {
     /// code -- it is UB to access them from user code.
     #[cfg_attr(feature = "charon_on_charon", charon::rename("VTableGlobal"))]
     VTable,
+    /// Memory produced by const-evaluation that isn't part of a static, e.g. the target of
+    /// `&[1, 2]` in the value of a const. It behaves like an immutable static, except that it has
+    /// no unique address: rustc may duplicate or merge such allocations.
+    AnonAlloc,
 }
 
 /// Where a given global came from.
@@ -131,7 +135,10 @@ impl GlobalDecl {
                 is_safe,
                 is_thread_local: _,
             } => is_mut || !is_safe,
-            GlobalKind::NamedConst | GlobalKind::AnonConst | GlobalKind::VTable => false,
+            GlobalKind::NamedConst
+            | GlobalKind::AnonConst
+            | GlobalKind::VTable
+            | GlobalKind::AnonAlloc => false,
         }
     }
 

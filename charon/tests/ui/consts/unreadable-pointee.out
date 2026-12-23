@@ -32,7 +32,7 @@ where
 = <opaque>
 
 // Full name: test_crate::{anon_alloc}
-static {anon_alloc}: [u8; 1usize] = [0u8]
+alloc {anon_alloc}: [u8; 1usize] = [0u8]
 
 // Full name: test_crate::Wrapper
 pub struct Wrapper {

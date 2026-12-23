@@ -2185,6 +2185,7 @@ let pp_global_decl (env : fmt_env) (indent : string) (indent_incr : string)
         unsafe_ ^ name ^ mut_
     | NamedConst | AnonConst -> "const"
     | VTableGlobal -> "vtable"
+    | AnonAlloc -> "alloc"
   in
   let intro =
     item_intro_to_string env indent keyword (IdGlobal def.def_id) def.item_meta

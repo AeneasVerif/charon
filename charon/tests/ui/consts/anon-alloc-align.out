@@ -22,19 +22,19 @@ where
 
 struct () {}
 
-static test_crate::{anon_alloc}: u8 = 1u8
+alloc test_crate::{anon_alloc}: u8 = 1u8
 
-static test_crate::{anon_alloc#1}: u16 = 2u16
+alloc test_crate::{anon_alloc#1}: u16 = 2u16
 
-static test_crate::{anon_alloc#2}: u32 = 3u32
+alloc test_crate::{anon_alloc#2}: u32 = 3u32
 
-static test_crate::{anon_alloc#3}: u64 = 4u64
+alloc test_crate::{anon_alloc#3}: u64 = 4u64
 
-static test_crate::{anon_alloc#4}: u128 = 5u128
+alloc test_crate::{anon_alloc#4}: u128 = 5u128
 
-static test_crate::{anon_alloc#5}: [u32; 3usize] = [1u32, 2u32, 3u32]
+alloc test_crate::{anon_alloc#5}: [u32; 3usize] = [1u32, 2u32, 3u32]
 
-static test_crate::{anon_alloc#6}: MaybeUninit<[u8; 16usize]>[{built_in impl Sized for [u8; 16usize]}] = RawMemory(0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, --, --, --, --, --, --, --)
+alloc test_crate::{anon_alloc#6}: MaybeUninit<[u8; 16usize]>[{built_in impl Sized for [u8; 16usize]}] = RawMemory(0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, --, --, --, --, --, --, --)
 
 // Full name: test_crate::S
 struct S {

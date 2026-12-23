@@ -17,7 +17,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: test_crate::{anon_alloc}
-static {anon_alloc}: u32 = 42u32
+alloc {anon_alloc}: u32 = 42u32
 
 // Full name: test_crate::REF
 const REF: &'static u32 = &{anon_alloc}

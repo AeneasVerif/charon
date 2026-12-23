@@ -2946,6 +2946,7 @@ and global_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `String "NamedConst" -> Ok NamedConst
     | `String "AnonConst" -> Ok AnonConst
     | `String "VTable" -> Ok VTableGlobal
+    | `String "AnonAlloc" -> Ok AnonAlloc
     | _ -> Error "")
 
 and global_source_of_json (ctx : of_json_ctx) (js : json) :
