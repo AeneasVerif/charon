@@ -26,8 +26,8 @@ vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} =
 #[diagnostic_item("Sync")]
 pub unsafe auto trait Sync<Self>
 
-// Full name: test_crate::{promoted_const}
-static {promoted_const}: [u8; 1usize] = RawMemory(0x00)
+// Full name: test_crate::{anon_alloc}
+static {anon_alloc}: [u8; 1usize] = RawMemory(0x00)
 
 // Full name: test_crate::Trait
 trait Trait<Self>
@@ -85,10 +85,10 @@ where
 }
 
 // Full name: test_crate::DYN
-const DYN: &'static (dyn Trait + Sync + 'static) = RawMemory(&{promoted_const}[0], &{promoted_const}[1], &{promoted_const}[2], &{promoted_const}[3], &{promoted_const}[4], &{promoted_const}[5], &{promoted_const}[6], &{promoted_const}[7], &impl_Trait_for_u8::{vtable}[0], &impl_Trait_for_u8::{vtable}[1], &impl_Trait_for_u8::{vtable}[2], &impl_Trait_for_u8::{vtable}[3], &impl_Trait_for_u8::{vtable}[4], &impl_Trait_for_u8::{vtable}[5], &impl_Trait_for_u8::{vtable}[6], &impl_Trait_for_u8::{vtable}[7])
+const DYN: &'static (dyn Trait + Sync + 'static) = RawMemory(&{anon_alloc}[0], &{anon_alloc}[1], &{anon_alloc}[2], &{anon_alloc}[3], &{anon_alloc}[4], &{anon_alloc}[5], &{anon_alloc}[6], &{anon_alloc}[7], &impl_Trait_for_u8::{vtable}[0], &impl_Trait_for_u8::{vtable}[1], &impl_Trait_for_u8::{vtable}[2], &impl_Trait_for_u8::{vtable}[3], &impl_Trait_for_u8::{vtable}[4], &impl_Trait_for_u8::{vtable}[5], &impl_Trait_for_u8::{vtable}[6], &impl_Trait_for_u8::{vtable}[7])
 
 // Full name: test_crate::DYN_REF
-static DYN_REF: &'static (dyn Trait + Sync + 'static) = RawMemory(&{promoted_const}[0], &{promoted_const}[1], &{promoted_const}[2], &{promoted_const}[3], &{promoted_const}[4], &{promoted_const}[5], &{promoted_const}[6], &{promoted_const}[7], &impl_Trait_for_u8::{vtable}[0], &impl_Trait_for_u8::{vtable}[1], &impl_Trait_for_u8::{vtable}[2], &impl_Trait_for_u8::{vtable}[3], &impl_Trait_for_u8::{vtable}[4], &impl_Trait_for_u8::{vtable}[5], &impl_Trait_for_u8::{vtable}[6], &impl_Trait_for_u8::{vtable}[7])
+static DYN_REF: &'static (dyn Trait + Sync + 'static) = RawMemory(&{anon_alloc}[0], &{anon_alloc}[1], &{anon_alloc}[2], &{anon_alloc}[3], &{anon_alloc}[4], &{anon_alloc}[5], &{anon_alloc}[6], &{anon_alloc}[7], &impl_Trait_for_u8::{vtable}[0], &impl_Trait_for_u8::{vtable}[1], &impl_Trait_for_u8::{vtable}[2], &impl_Trait_for_u8::{vtable}[3], &impl_Trait_for_u8::{vtable}[4], &impl_Trait_for_u8::{vtable}[5], &impl_Trait_for_u8::{vtable}[6], &impl_Trait_for_u8::{vtable}[7])
 
 // Full name: test_crate::VTABLE
 static VTABLE: Sy<*const u8>[{built_in impl Sized for *const u8}] = RawMemory(&impl_Trait_for_u8::{vtable}[0], &impl_Trait_for_u8::{vtable}[1], &impl_Trait_for_u8::{vtable}[2], &impl_Trait_for_u8::{vtable}[3], &impl_Trait_for_u8::{vtable}[4], &impl_Trait_for_u8::{vtable}[5], &impl_Trait_for_u8::{vtable}[6], &impl_Trait_for_u8::{vtable}[7])

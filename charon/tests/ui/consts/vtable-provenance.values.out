@@ -26,8 +26,8 @@ vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} =
 #[diagnostic_item("Sync")]
 pub unsafe auto trait Sync<Self>
 
-// Full name: test_crate::{promoted_const}
-static {promoted_const}: u8 = 0u8
+// Full name: test_crate::{anon_alloc}
+static {anon_alloc}: u8 = 0u8
 
 // Full name: test_crate::Trait
 trait Trait<Self>
@@ -85,10 +85,10 @@ where
 }
 
 // Full name: test_crate::DYN
-const DYN: &'static (dyn Trait + Sync + 'static) = &{promoted_const} with_metadata(&impl_Trait_for_u8::{vtable})
+const DYN: &'static (dyn Trait + Sync + 'static) = &{anon_alloc} with_metadata(&impl_Trait_for_u8::{vtable})
 
 // Full name: test_crate::DYN_REF
-static DYN_REF: &'static (dyn Trait + Sync + 'static) = &{promoted_const} with_metadata(&impl_Trait_for_u8::{vtable})
+static DYN_REF: &'static (dyn Trait + Sync + 'static) = &{anon_alloc} with_metadata(&impl_Trait_for_u8::{vtable})
 
 // Full name: test_crate::VTABLE
 static VTABLE: Sy<*const u8>[{built_in impl Sized for *const u8}] = Sy { _0: cast<*const u8>(&raw const impl_Trait_for_u8::{vtable}) }

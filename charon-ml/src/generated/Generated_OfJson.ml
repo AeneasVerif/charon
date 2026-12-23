@@ -2508,6 +2508,7 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "AnonConst" -> Ok PeAnonConst
     | `String "PromotedConst" -> Ok PePromotedConst
     | `String "NestedStatic" -> Ok PeNestedStatic
+    | `String "AnonAlloc" -> Ok PeAnonAlloc
     | `String "ClosureAsFn" -> Ok PeClosureAsFn
     | `String "DropGlue" -> Ok PeDropGlue
     | `String "VTable" -> Ok PeVTable

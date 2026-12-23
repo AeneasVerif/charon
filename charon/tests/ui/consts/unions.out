@@ -16,8 +16,8 @@ pub trait Sized<Self>
 
 struct () {}
 
-// Full name: test_crate::{promoted_const}
-static {promoted_const}: [u8; 4usize] = [1u8, 0u8, 0u8, 0u8]
+// Full name: test_crate::{anon_alloc}
+static {anon_alloc}: [u8; 4usize] = [1u8, 0u8, 0u8, 0u8]
 
 // Full name: test_crate::U
 union U {
@@ -43,7 +43,7 @@ static C: U = RawMemory(0x01, --, --, --, --, --, --, --)
 static P1: U = RawMemory(&Z[0], &Z[1], &Z[2], &Z[3], &Z[4], &Z[5], &Z[6], &Z[7])
 
 // Full name: test_crate::P2
-static P2: U = RawMemory(&{promoted_const}[0], &{promoted_const}[1], &{promoted_const}[2], &{promoted_const}[3], &{promoted_const}[4], &{promoted_const}[5], &{promoted_const}[6], &{promoted_const}[7])
+static P2: U = RawMemory(&{anon_alloc}[0], &{anon_alloc}[1], &{anon_alloc}[2], &{anon_alloc}[3], &{anon_alloc}[4], &{anon_alloc}[5], &{anon_alloc}[6], &{anon_alloc}[7])
 
 // Full name: test_crate::Same
 union Same {

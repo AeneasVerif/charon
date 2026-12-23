@@ -45,6 +45,7 @@ let builtin_path_elem_ident (e : builtin_path_elem) : string =
   | PeAnonConst -> "const"
   | PePromotedConst -> "promoted_const"
   | PeNestedStatic -> "nested_static"
+  | PeAnonAlloc -> "anon_alloc"
   | PeClosureAsFn -> "as_fn"
   | PeDropGlue -> "drop_glue"
   | PeVTable -> "vtable"

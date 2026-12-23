@@ -22,19 +22,19 @@ where
 
 struct () {}
 
-static test_crate::{promoted_const}: u8 = 1u8
+static test_crate::{anon_alloc}: u8 = 1u8
 
-static test_crate::{promoted_const#1}: u16 = 2u16
+static test_crate::{anon_alloc#1}: u16 = 2u16
 
-static test_crate::{promoted_const#2}: u32 = 3u32
+static test_crate::{anon_alloc#2}: u32 = 3u32
 
-static test_crate::{promoted_const#3}: u64 = 4u64
+static test_crate::{anon_alloc#3}: u64 = 4u64
 
-static test_crate::{promoted_const#4}: u128 = 5u128
+static test_crate::{anon_alloc#4}: u128 = 5u128
 
-static test_crate::{promoted_const#5}: [u32; 3usize] = [1u32, 2u32, 3u32]
+static test_crate::{anon_alloc#5}: [u32; 3usize] = [1u32, 2u32, 3u32]
 
-static test_crate::{promoted_const#6}: MaybeUninit<[u8; 16usize]>[{built_in impl Sized for [u8; 16usize]}] = RawMemory(0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, --, --, --, --, --, --, --)
+static test_crate::{anon_alloc#6}: MaybeUninit<[u8; 16usize]>[{built_in impl Sized for [u8; 16usize]}] = RawMemory(0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, --, --, --, --, --, --, --)
 
 // Full name: test_crate::S
 struct S {
@@ -43,31 +43,31 @@ struct S {
 }
 
 // Full name: test_crate::U8
-static U8: &'static u8 = &test_crate::{promoted_const}
+static U8: &'static u8 = &test_crate::{anon_alloc}
 
 // Full name: test_crate::U16
-static U16: &'static u16 = &test_crate::{promoted_const#1}
+static U16: &'static u16 = &test_crate::{anon_alloc#1}
 
 // Full name: test_crate::U32
-static U32: &'static u32 = &test_crate::{promoted_const#2}
+static U32: &'static u32 = &test_crate::{anon_alloc#2}
 
 // Full name: test_crate::U64
-static U64: &'static u64 = &test_crate::{promoted_const#3}
+static U64: &'static u64 = &test_crate::{anon_alloc#3}
 
 // Full name: test_crate::U128
-static U128: &'static u128 = &test_crate::{promoted_const#4}
+static U128: &'static u128 = &test_crate::{anon_alloc#4}
 
 // Full name: test_crate::ARR
-static ARR: &'static [u32; 3usize] = &test_crate::{promoted_const#5}
+static ARR: &'static [u32; 3usize] = &test_crate::{anon_alloc#5}
 
 // Full name: test_crate::SLICE
-static SLICE: &'static [u32] = &test_crate::{promoted_const#5} with_metadata(3usize)
+static SLICE: &'static [u32] = &test_crate::{anon_alloc#5} with_metadata(3usize)
 
 // Full name: test_crate::STRUCT
-static STRUCT: &'static S = cast<&'_ S>(&raw const test_crate::{promoted_const#6})
+static STRUCT: &'static S = cast<&'_ S>(&raw const test_crate::{anon_alloc#6})
 
 // Full name: test_crate::INNER
-static INNER: &'static u64 = cast<&'_ u64>(&raw const test_crate::{promoted_const#6})
+static INNER: &'static u64 = cast<&'_ u64>(&raw const test_crate::{anon_alloc#6})
 
 // Full name: test_crate::main
 fn main()

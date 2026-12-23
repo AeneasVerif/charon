@@ -363,6 +363,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                 BuiltinPathElem::NestedStatic,
                 disambiguator,
             )),
+            DefPathItem::AnonAlloc => {
+                Some(PathElem::Builtin(BuiltinPathElem::AnonAlloc, disambiguator))
+            }
             _ => {
                 raise_error!(
                     self,

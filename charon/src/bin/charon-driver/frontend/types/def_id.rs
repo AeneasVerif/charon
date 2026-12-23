@@ -892,7 +892,7 @@ impl DefId {
                 data: DefPathItem::TypeNs(Symbol::intern(&synthetic.name())),
             },
             DefIdBase::Alloc(alloc_id) => DisambiguatedDefPathItem {
-                data: DefPathItem::PromotedConst,
+                data: DefPathItem::AnonAlloc,
                 // Number anonymous allocations in the order we encountered them.
                 disambiguator: s.with_global_cache(|cache| {
                     cache.anon_allocs.get_index_of(alloc_id).unwrap() as u32
@@ -1464,6 +1464,8 @@ pub enum DefPathItem {
     AnonAssocTy(Symbol),
     SyntheticCoroutineBody,
     NestedStatic,
+    #[disable_mapping]
+    AnonAlloc,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -16,11 +16,11 @@ pub trait Sized<Self>
 
 struct () {}
 
-// Full name: test_crate::{promoted_const}
-static {promoted_const}: [u8; 3usize] = [1u8, 2u8, 3u8]
+// Full name: test_crate::{anon_alloc}
+static {anon_alloc}: [u8; 3usize] = [1u8, 2u8, 3u8]
 
 // Full name: test_crate::TABLE
-const TABLE: &'static [u8; 3usize] = &{promoted_const}
+const TABLE: &'static [u8; 3usize] = &{anon_alloc}
 
 // Full name: test_crate::generic::<u8>
 fn generic::<u8>() -> &'static [u8; 3usize]
@@ -28,7 +28,7 @@ fn generic::<u8>() -> &'static [u8; 3usize]
     let mut _0: &'1 [u8; 3usize]; // return
 
     storage_live(_0)
-    _0 = &{promoted_const}
+    _0 = &{anon_alloc}
     return
 }
 
@@ -38,7 +38,7 @@ fn generic::<u32>() -> &'static [u8; 3usize]
     let mut _0: &'1 [u8; 3usize]; // return
 
     storage_live(_0)
-    _0 = &{promoted_const}
+    _0 = &{anon_alloc}
     return
 }
 
