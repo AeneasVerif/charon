@@ -79,8 +79,10 @@ pub fn main() -> Result<()> {
             ExitStatus::default()
         }
         Charon::Cargo(subcmd_cargo) => {
+            ensure_rustup();
             let mut options = subcmd_cargo.opts;
-            if let Some(toml) = toml_config::read_toml() {
+            let cargo = toolchain::in_toolchain("cargo")?;
+            if let Some(toml) = toml_config::read_toml(cargo, &subcmd_cargo.cargo) {
                 options = toml.apply(options);
             }
             options.apply_preset();
@@ -323,7 +325,6 @@ fn translate_with_cargo(
     subcommand: CargoSubcommand,
     mut cargo_args: Vec<String>,
 ) -> anyhow::Result<ExitStatus> {
-    ensure_rustup();
     // Cargo controls the directory where the driver is run, so we resolve these paths relative to
     // the current directory.
     options.dest_dir = Some(std::path::absolute(
