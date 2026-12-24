@@ -1,4 +1,4 @@
-//@ charon-args=--mir optimized --raw-consts
+//@ charon-args=--mir optimized --translate-track-caller --raw-consts
 //@ rustc-args=-Zinline-mir
 #![feature(core_intrinsics)]
 #![allow(internal_features)]

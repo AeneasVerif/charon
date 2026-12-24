@@ -1,4 +1,2 @@
-error: unable to translate caller_location to MiniRust
- --> /rustc/library/core/src/intrinsics/mod.rs:801:1
-
-ERROR Could not compile the program to MiniRust
+MiniRust UB: call ABI violation: number of arguments does not agree
+ERROR MiniRust program encountered UB

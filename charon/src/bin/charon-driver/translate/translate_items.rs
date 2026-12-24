@@ -520,7 +520,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Translate the function signature
         trace!("Translating function signature");
         let signature = match def.kind() {
-            front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
+            front::FullDefKind::Fn(f) => {
+                self.translate_item_fun_sig(span, def.def_id(), &f.sig().value)?
+            }
             _ => panic!("Unexpected definition for function: {def:?}"),
         };
 
@@ -1002,8 +1004,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                     Region::Var(DeBruijnVar::new_at_zero(RegionId::ZERO)),
                                 )
                             } else {
-                                bt_ctx
-                                    .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?
+                                bt_ctx.translate_item_fun_sig(
+                                    span,
+                                    item_def_id,
+                                    f.sig().frontend_skip_binder_ref(),
+                                )?
                             };
                             Ok(TraitMethod {
                                 name: item_name,

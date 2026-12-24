@@ -1,4 +1,4 @@
-//@ charon-args=--raw-consts
+//@ charon-args=--translate-track-caller --raw-consts
 #![feature(core_intrinsics, closure_track_caller, stmt_expr_attributes)]
 #![allow(internal_features)]
 use std::intrinsics::caller_location;

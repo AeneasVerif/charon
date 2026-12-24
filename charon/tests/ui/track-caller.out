@@ -1,14 +1,5 @@
 # Final LLBC before serialization:
 
-// Full name: core::panic::location::Location
-#[lang_item(PanicLocation)]
-pub opaque type Location<'a>
-
-// Full name: core::intrinsics::caller_location
-#[rustc_intrinsic]
-pub fn caller_location() -> &'static Location<'static>
-= <intrinsic:caller_location>
-
 opaque type core::marker::MetaSized::{vtable}
 
 // Full name: core::marker::MetaSized
@@ -29,6 +20,10 @@ struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::PhantomData
+#[lang_item(PhantomData)]
+pub struct PhantomData<T> {}
 
 // Full name: core::marker::Tuple
 #[fundamental]
@@ -81,36 +76,53 @@ pub trait Fn<Self, Args>
     vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
 }
 
+// Full name: core::panic::location::Location
+#[lang_item(PanicLocation)]
+pub opaque type Location<'a>
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+struct str {
+    _0: [u8],
+}
+
 // Full name: test_crate::Loc
 type Loc = &'static Location<'static>
 
 // Full name: test_crate::tracked
 #[track_caller]
-fn tracked() -> &'static Location<'static>
+fn tracked(caller_location: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'3 Location<'4>; // return
+    let mut caller_location: &'static Location<'static>; // arg #1
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ unwind_continue
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     return
 }
 
 // Full name: test_crate::tracked_nested
 #[track_caller]
-fn tracked_nested() -> &'static Location<'static>
+fn tracked_nested(caller_location: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'3 Location<'4>; // return
+    let mut caller_location: &'static Location<'static>; // arg #1
 
     storage_live(_0)
-    _0 = tracked()
-    ↳⚡ unwind_continue
+    _0 = tracked(copy caller_location)
+    ↳⚡ storage_dead(caller_location)
+        unwind_continue
+    storage_dead(caller_location)
     return
 }
 
 // Full name: test_crate::tracked_extern
 #[track_caller]
-extern fn tracked_extern() -> &'static Location<'static>
+extern fn tracked_extern(_1: &'static Location<'static>) -> &'static Location<'static>
 = <extern:tracked_extern>
 
 // Full name: test_crate::fn_ptrs
@@ -145,36 +157,36 @@ struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-    method_tracked_decl: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>,
+    method_tracked_decl: fn<'_0_1>(&'_0_1 (dyn Trait), &'static Location<'static>) -> &'static Location<'static>,
     method_tracked_impl: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>,
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for ()}::tracked_impl
 #[track_caller]
-fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 ()) -> &'static Location<'static>
+fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 (), caller_location: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'3 Location<'4>; // return
     let self: &'6 (); // arg #1
+    let mut caller_location: &'static Location<'static>; // arg #2
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ storage_dead(self)
-        unwind_continue
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     storage_dead(self)
     return
 }
 
 // Full name: test_crate::{impl Trait for ()}::tracked_decl
-fn impl_Trait_for_unit::tracked_decl<'_0>(self: &'_0 ()) -> &'static Location<'static>
+fn impl_Trait_for_unit::tracked_decl<'_0>(self: &'_0 (), caller_location: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'3 Location<'4>; // return
     let self: &'6 (); // arg #1
+    let mut caller_location: &'static Location<'static>; // arg #2
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ storage_dead(self)
-        unwind_continue
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     storage_dead(self)
     return
 }
@@ -199,19 +211,22 @@ fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for ()}::tracked_decl::{vtable_method}
-fn impl_Trait_for_unit::tracked_decl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location<'static>
+fn impl_Trait_for_unit::tracked_decl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait), _2: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'static Location<'static>; // return
     let mut _1: &'_0 (dyn Trait + '0); // arg #1
-    let mut _2: &'_0 (); // anonymous local
+    let mut _2: &'static Location<'static>; // arg #2
+    let mut _3: &'_0 (); // anonymous local
 
     storage_live(_0)
-    storage_live(_2)
-    _2 = concretize<&'_0 ()>(move _1)
-    _0 = impl_Trait_for_unit::tracked_decl<'_0>(move _2)
-    ↳⚡ storage_dead(_2)
+    storage_live(_3)
+    _3 = concretize<&'_0 ()>(move _1)
+    _0 = impl_Trait_for_unit::tracked_decl<'_0>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
         storage_dead(_1)
         unwind_continue
+    storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -262,7 +277,7 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x)
-    _2 = TraitClause1::tracked_decl<'14>(move _3)
+    _2 = TraitClause1::tracked_decl<'14>(move _3, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 45u32, 2: 7u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -270,7 +285,7 @@ where
     storage_live(_4)
     storage_live(_5)
     _5 = &(*x)
-    _4 = TraitClause1::tracked_impl<'18>(move _5)
+    _4 = TraitClause1::tracked_impl<'24>(move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_5)
@@ -294,10 +309,10 @@ fn dynamic()
     let _6: &'19 Location<'20>; // anonymous local
     let mut _7: &'21 (dyn Trait + '22); // anonymous local
     let mut _8: &'23 (); // anonymous local
-    let mut _9: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>; // anonymous local
+    let mut _9: fn<'_0_1>(&'_0_1 (dyn Trait), &'static Location<'static>) -> &'static Location<'static>; // anonymous local
     let mut _10: fn<'_0_1>(&'_0_1 (dyn Trait)) -> &'static Location<'static>; // anonymous local
     let mut _11: &'24 (); // anonymous local
-    let mut _12: &'47 (); // anonymous local
+    let mut _12: &'53 (); // anonymous local
     let mut _13: (); // anonymous local
 
     storage_live(_11)
@@ -325,7 +340,7 @@ fn dynamic()
     _5 = &(*x) with_metadata(read x.metadata)
     storage_live(_9)
     _9 = vtable_lookup<method_tracked_decl>(read _5.metadata)
-    _4 = (read _9)<'36>(move _5)
+    _4 = (read _9)<'36>(move _5, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 51u32, 2: 7u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_8)
         storage_dead(_13)
         storage_dead(_12)
@@ -340,7 +355,7 @@ fn dynamic()
     _7 = &(*x) with_metadata(read x.metadata)
     storage_live(_10)
     _10 = vtable_lookup<method_tracked_impl>(read _7.metadata)
-    _6 = (read _10)<'46>(move _7)
+    _6 = (read _10)<'52>(move _7)
     ↳⚡ storage_dead(_8)
         storage_dead(_13)
         storage_dead(_12)
@@ -378,10 +393,7 @@ where
     let mut tupled_args: (); // arg #2
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ storage_dead(tupled_args)
-        storage_dead(_1)
-        unwind_continue
+    _0 = noretag const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 57u32, 2: 8u32, 3: PhantomData {  } }
     storage_dead(tupled_args)
     storage_dead(_1)
     return

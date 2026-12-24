@@ -214,6 +214,36 @@ impl<'tcx> RustcItem<'tcx> {
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
+    /// Whether this function takes an extra trailing `&'static Location<'static>` argument.
+    pub(crate) fn requires_caller_location(&self, def_id: &front::DefId) -> bool {
+        if !self.options.translate_track_caller {
+            return false;
+        }
+        match def_id.as_derived() {
+            None => {
+                matches!(
+                    def_id.kind,
+                    front::DefKind::Fn(front::FnKind::TopLevel | front::FnKind::Assoc)
+                ) && def_id.as_real_def_id().is_some_and(|def_id| {
+                    ty::InstanceKind::Item(def_id).requires_caller_location(self.tcx)
+                })
+            }
+            // The fallback body has the signature of the intrinsic.
+            Some(front::DerivedItemKind::IntrinsicFallback) => {
+                self.requires_caller_location(def_id.peel_derived())
+            }
+            // Vtable entries take a caller location iff the trait declaration of the method does.
+            Some(front::DerivedItemKind::VTableMethodShim) => {
+                let method_def = def_id.peel_derived().full_def(&self.frontend_state);
+                method_def
+                    .as_associated_item()
+                    .and_then(|assoc| assoc.implemented_trait_item_id())
+                    .is_some_and(|decl_id| self.requires_caller_location(decl_id))
+            }
+            _ => false,
+        }
+    }
+
     /// If this is a trait method declaration, return the `DefId` of its parent trait.
     fn as_trait_method_decl(&self, def_id: &front::DefId) -> Option<front::DefId> {
         if matches!(def_id.kind, front::DefKind::Fn(front::FnKind::Assoc))

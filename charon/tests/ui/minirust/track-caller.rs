@@ -1,5 +1,5 @@
 //@ output=run-with-minirust
-//@ known-failure
+//@ known-ub
 //@ revisions=elaborated,optimized
 //@[optimized] charon-args=--mir optimized
 //@[optimized] rustc-args=-Zinline-mir

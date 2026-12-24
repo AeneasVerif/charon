@@ -1,14 +1,5 @@
 # Final LLBC before serialization:
 
-// Full name: core::panic::location::Location
-#[lang_item(PanicLocation)]
-pub opaque type Location<'a>
-
-// Full name: core::intrinsics::caller_location
-#[rustc_intrinsic]
-pub fn caller_location() -> &'static Location<'static>
-= <intrinsic:caller_location>
-
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
@@ -23,6 +14,19 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
+// Full name: core::marker::PhantomData
+#[lang_item(PhantomData)]
+pub struct PhantomData<T> {}
+
+// Full name: core::panic::location::Location
+#[lang_item(PanicLocation)]
+pub opaque type Location<'a>
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
@@ -31,19 +35,24 @@ where
     _1: B,
 }
 
+struct str {
+    _0: [u8],
+}
+
 // Full name: test_crate::Loc
 type Loc = &'static Location<'static>
 
 // Full name: test_crate::tracked_inlined
 #[track_caller]
 #[inline(always)]
-fn tracked_inlined() -> &'static Location<'static>
+fn tracked_inlined(caller_location: &'static Location<'static>) -> &'static Location<'static>
 {
     let mut _0: &'3 Location<'4>; // return
+    let mut caller_location: &'static Location<'static>; // arg #1
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ undefined_behavior
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     return
 }
 
@@ -54,29 +63,28 @@ fn untracked_inlined() -> &'static Location<'static>
     let mut _0: &'3 Location<'4>; // return
 
     storage_live(_0)
-    _0 = caller_location()
-    ↳⚡ undefined_behavior
+    _0 = noretag const &Location { 0: NonNull { 0: &"tests/ui/track-caller-inlining.rs" with_metadata(33usize) }, 1: 18u32, 2: 5u32, 3: PhantomData {  } }
     return
 }
 
 // Full name: test_crate::tracked
 #[track_caller]
-fn tracked() -> (&'static Location<'static>, &'static Location<'static>)
+fn tracked(caller_location: &'static Location<'static>) -> (&'static Location<'static>, &'static Location<'static>)
 {
     let mut _0: (&'22 Location<'23>, &'24 Location<'25>); // return
-    let mut _1: &'32 Location<'33>; // anonymous local
-    let mut _2: &'34 Location<'35>; // anonymous local
+    let mut caller_location: &'static Location<'static>; // arg #1
+    let mut _2: &'32 Location<'33>; // anonymous local
+    let mut _3: &'34 Location<'35>; // anonymous local
 
     storage_live(_0)
-    storage_live(_1)
-    _1 = caller_location()
-    ↳⚡ undefined_behavior
     storage_live(_2)
-    _2 = caller_location()
-    ↳⚡ undefined_behavior
-    _0 = (move _1, move _2)
+    _2 = noretag copy caller_location
+    storage_live(_3)
+    _3 = noretag const &Location { 0: NonNull { 0: &"tests/ui/track-caller-inlining.rs" with_metadata(33usize) }, 1: 18u32, 2: 5u32, 3: PhantomData {  } }
+    _0 = (move _2, move _3)
+    storage_dead(_3)
     storage_dead(_2)
-    storage_dead(_1)
+    storage_dead(caller_location)
     return
 }
 
