@@ -1,3 +1,4 @@
+//@ no-default-options
 //@ charon-args=--mir optimized
 fn main() {
     let y: &[u8] = const {

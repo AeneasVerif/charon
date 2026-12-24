@@ -89,6 +89,10 @@ struct str {
     _0: [u8],
 }
 
+static test_crate::{promoted_const}: [u8; 25usize] = [116u8, 101u8, 115u8, 116u8, 115u8, 47u8, 117u8, 105u8, 47u8, 116u8, 114u8, 97u8, 99u8, 107u8, 45u8, 99u8, 97u8, 108u8, 108u8, 101u8, 114u8, 46u8, 114u8, 115u8, 0u8]
+
+static test_crate::{promoted_const#1}: [u8; 40usize] = [47u8, 114u8, 117u8, 115u8, 116u8, 99u8, 47u8, 108u8, 105u8, 98u8, 114u8, 97u8, 114u8, 121u8, 47u8, 99u8, 111u8, 114u8, 101u8, 47u8, 115u8, 114u8, 99u8, 47u8, 111u8, 112u8, 115u8, 47u8, 102u8, 117u8, 110u8, 99u8, 116u8, 105u8, 111u8, 110u8, 46u8, 114u8, 115u8, 0u8]
+
 // Full name: test_crate::Loc
 type Loc = &'static Location<'static>
 
@@ -110,7 +114,7 @@ fn test_crate::tracked::{reify_shim}() -> &'static Location<'static>
     let mut _0: &'static Location<'static>; // return
 
     storage_live(_0)
-    _0 = tracked(const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 10u32, 2: 1u32, 3: PhantomData {  } })
+    _0 = tracked(const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 10u32, 2: 1u32, 3: PhantomData {  } })
     ↳⚡ unwind_continue
     return
 }
@@ -140,7 +144,7 @@ fn test_crate::tracked_extern::{reify_shim}() -> &'static Location<'static>
     let mut _0: &'static Location<'static>; // return
 
     storage_live(_0)
-    _0 = tracked_extern(const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 21u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = tracked_extern(const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 21u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ unwind_continue
     return
 }
@@ -204,7 +208,7 @@ fn impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0>(_1: &'_0 ()) -> &'static
     let _1: &'1 (); // arg #1
 
     storage_live(_0)
-    _0 = impl_Trait_for_unit::tracked_impl<'5>(move _1, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 39u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = impl_Trait_for_unit::tracked_impl<'5>(move _1, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 39u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_1)
         unwind_continue
     storage_dead(_1)
@@ -311,7 +315,7 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x)
-    _2 = TraitClause1::tracked_decl<'14>(move _3, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 45u32, 2: 7u32, 3: PhantomData {  } })
+    _2 = TraitClause1::tracked_decl<'14>(move _3, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 45u32, 2: 7u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -374,7 +378,7 @@ fn dynamic()
     _5 = &(*x) with_metadata(read x.metadata)
     storage_live(_9)
     _9 = vtable_lookup<method_tracked_decl>(read _5.metadata)
-    _4 = (read _9)<'36>(move _5, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 51u32, 2: 7u32, 3: PhantomData {  } })
+    _4 = (read _9)<'36>(move _5, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 51u32, 2: 7u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_8)
         storage_dead(_13)
         storage_dead(_12)
@@ -507,7 +511,7 @@ where
     storage_live(state)
     args = ()
     state = {closure} {  }
-    _0 = call_once<'_0, '_1>(move state, move args, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 57u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = call_once<'_0, '_1>(move state, move args, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 57u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(state)
         storage_dead(args)
         unwind_continue
@@ -529,7 +533,7 @@ where
     let _2: (); // arg #2
 
     storage_live(_0)
-    _0 = call_once<'_0, '_1>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 250u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = call_once<'_0, '_1>(move _1, move _2, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 39usize>(&raw const test_crate::{promoted_const#1}) }, 1: 250u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -561,7 +565,7 @@ where
     let _2: (); // arg #2
 
     storage_live(_0)
-    _0 = call_mut<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 166u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = call_mut<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 39usize>(&raw const test_crate::{promoted_const#1}) }, 1: 166u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -592,7 +596,7 @@ where
     let _2: (); // arg #2
 
     storage_live(_0)
-    _0 = call<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 79u32, 2: 5u32, 3: PhantomData {  } })
+    _0 = call<'_0, '_1, '9>(move _1, move _2, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 39usize>(&raw const test_crate::{promoted_const#1}) }, 1: 79u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -641,7 +645,7 @@ fn closure()
     _3 = &c
     storage_live(_4)
     _4 = ()
-    _2 = call<'53, '54, '59>(move _3, move _4, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 58u32, 2: 5u32, 3: PhantomData {  } })
+    _2 = call<'53, '54, '59>(move _3, move _4, const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 24usize>(&raw const test_crate::{promoted_const}) }, 1: 58u32, 2: 5u32, 3: PhantomData {  } })
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
