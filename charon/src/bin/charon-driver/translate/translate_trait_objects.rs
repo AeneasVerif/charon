@@ -991,7 +991,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             signature.inputs[0].with_ctx(&self.into_fmt())
         );
 
-        let fun_id = self.register_item(span, &method_ref);
+        let trait_method = f
+            .as_associated_item()
+            .and_then(|assoc| assoc.implemented_trait_item_id())
+            .unwrap();
+        let target_ref = self.item_for_trait_callers(&method_ref, trait_method);
+        let fun_id = self.register_item(span, &target_ref);
         let target_fn = FnPtr::new(
             FnPtrKind::Fun(fun_id),
             self.outermost_binder().params.identity_args(),

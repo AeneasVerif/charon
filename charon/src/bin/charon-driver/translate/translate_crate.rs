@@ -1036,6 +1036,26 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         })
     }
 
+    /// Returns the function to use for the `method`, impl of `trait_method`, when called through
+    /// the trait, without information on the implementor (e.g. in a `f<T: Tr>`). If `method` is
+    /// `#[track_caller]` while `trait_method` isn't, we need a shim to fill the location argument.
+    pub(crate) fn item_for_trait_callers(
+        &self,
+        method: &front::ItemRef<'tcx>,
+        trait_method: &front::DefId,
+    ) -> front::ItemRef<'tcx> {
+        if self.t_ctx.requires_caller_location(&method.def_id)
+            && !self.t_ctx.requires_caller_location(trait_method)
+        {
+            method.make_derived(
+                self.frontend_state_with_id(),
+                front::DerivedItemKind::ReifyShim,
+            )
+        } else {
+            method.clone()
+        }
+    }
+
     /// Translate a function reference.
     #[tracing::instrument(skip(self, span))]
     pub(crate) fn translate_bound_fn_ptr_maybe_enqueue(

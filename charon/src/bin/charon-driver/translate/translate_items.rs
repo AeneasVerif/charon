@@ -1296,10 +1296,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                 value,
                                 PredicateOrigin::WhereClauseOnFn,
                                 |ctx, value| {
-                                    let bound_fn_ptr = ctx.translate_bound_fn_ptr_no_enqueue(
-                                        item_span,
+                                    let item = ctx.item_for_trait_callers(
                                         &value.item,
-                                    )?;
+                                        impl_item.decl_def_id(),
+                                    );
+                                    let bound_fn_ptr =
+                                        ctx.translate_bound_fn_ptr_no_enqueue(item_span, &item)?;
                                     // FIXME(#513): the regions may not match.
                                     let late_bound_regions: RegionArgs = ctx
                                         .innermost_binder()
