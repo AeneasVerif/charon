@@ -105,6 +105,16 @@ fn tracked(caller_location: &'static Location<'static>) -> &'static Location<'st
     return
 }
 
+fn test_crate::tracked::{reify_shim}() -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+
+    storage_live(_0)
+    _0 = tracked(const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 10u32, 2: 1u32, 3: PhantomData {  } })
+    ↳⚡ unwind_continue
+    return
+}
+
 // Full name: test_crate::tracked_nested
 #[track_caller]
 fn tracked_nested(caller_location: &'static Location<'static>) -> &'static Location<'static>
@@ -125,6 +135,16 @@ fn tracked_nested(caller_location: &'static Location<'static>) -> &'static Locat
 extern fn tracked_extern(_1: &'static Location<'static>) -> &'static Location<'static>
 = <extern:tracked_extern>
 
+fn test_crate::tracked_extern::{reify_shim}() -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+
+    storage_live(_0)
+    _0 = tracked_extern(const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 21u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ unwind_continue
+    return
+}
+
 // Full name: test_crate::fn_ptrs
 fn fn_ptrs() -> [fn() -> &'static Location<'static>; 2usize]
 {
@@ -134,9 +154,9 @@ fn fn_ptrs() -> [fn() -> &'static Location<'static>; 2usize]
 
     storage_live(_0)
     storage_live(_1)
-    _1 = fn_def_to_fn_ptr(const tracked)
+    _1 = fn_def_to_fn_ptr(const test_crate::tracked::{reify_shim})
     storage_live(_2)
-    _2 = fn_def_to_fn_ptr(const tracked_extern)
+    _2 = fn_def_to_fn_ptr(const test_crate::tracked_extern::{reify_shim})
     _0 = [move _1, move _2]
     storage_dead(_2)
     storage_dead(_1)

@@ -275,6 +275,10 @@ and fun_source =
       (** Wraps a concrete implementation of a method into a function that takes
           [dyn Trait] as its [Self] type. This shim casts the receiver to the
           known concrete type and calls the real method. *)
+  | ReifyShimFun
+      (** Wraps a virtual call or a [#[track_caller]] function so it can be
+          called through a function pointer. For [#[track_caller]], the shim
+          passes the definition's location. *)
   | GlobalInitializerFun of global_decl_ref
       (** The initializer for a global. *)
   | TargetDependentFun of fun_decl_ref

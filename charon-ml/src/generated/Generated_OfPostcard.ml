@@ -2140,6 +2140,7 @@ and builtin_path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 10 -> Ok PeVTableMethod
      | 11 -> Ok PeVTableDropShim
      | 12 -> Ok PeIntrinsicFallback
+     | 13 -> Ok PeReifyShim
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and rustc_cfg_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2415,10 +2416,11 @@ and fun_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* reuses_default = bool_of_postcard ctx st in
          Ok (TraitImplFun (impl_ref, trait_ref, item_id, reuses_default))
      | 5 -> Ok VTableShimFun
-     | 6 ->
+     | 6 -> Ok ReifyShimFun
+     | 7 ->
          let* _0 = global_decl_ref_of_postcard ctx st in
          Ok (GlobalInitializerFun _0)
-     | 7 ->
+     | 8 ->
          let* dispatcher = fun_decl_ref_of_postcard ctx st in
          Ok (TargetDependentFun dispatcher)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))

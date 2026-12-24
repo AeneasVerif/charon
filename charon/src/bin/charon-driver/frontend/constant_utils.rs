@@ -138,8 +138,8 @@ pub enum ConstantByte<'tcx> {
 /// The function a function pointer points to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum FnPtrTarget<'tcx> {
-    /// The function of an item.
-    Fn(ItemRef<'tcx>),
+    /// A function item, possibly reified (e.g. to omit a `#[track_caller]` location).
+    Fn { item: ItemRef<'tcx>, reified: bool },
     /// A stateless closure coerced to a function pointer.
     ClosureAsFn(ClosureTy<'tcx>),
 }

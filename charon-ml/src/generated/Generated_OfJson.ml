@@ -2513,6 +2513,7 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "VTableMethod" -> Ok PeVTableMethod
     | `String "VTableDropShim" -> Ok PeVTableDropShim
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
+    | `String "ReifyShim" -> Ok PeReifyShim
     | _ -> Error "")
 
 and rustc_cfg_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -2831,6 +2832,7 @@ and fun_source_of_json (ctx : of_json_ctx) (js : json) :
         let* reuses_default = bool_of_json ctx reuses_default in
         Ok (TraitImplFun (impl_ref, trait_ref, item_id, reuses_default))
     | `String "VTableShim" -> Ok VTableShimFun
+    | `String "ReifyShim" -> Ok ReifyShimFun
     | `Assoc [ ("GlobalInitializer", _0) ] ->
         let* _0 = global_decl_ref_of_json ctx _0 in
         Ok (GlobalInitializerFun _0)

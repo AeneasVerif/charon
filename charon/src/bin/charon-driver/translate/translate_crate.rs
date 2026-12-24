@@ -133,7 +133,8 @@ impl<'tcx> TransItemSource<'tcx> {
             | front::DerivedItemKind::VTableDef
             | front::DerivedItemKind::VTableMethodShim
             | front::DerivedItemKind::VTableImpl
-            | front::DerivedItemKind::VTableDropShim => {}
+            | front::DerivedItemKind::VTableDropShim
+            | front::DerivedItemKind::ReifyShim => {}
             _ => return None,
         }
         Some(Self::new(item))

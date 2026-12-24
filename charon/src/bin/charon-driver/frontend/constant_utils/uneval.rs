@@ -143,9 +143,13 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, FnPtrTarget<'tcx>>
     fn sinto(&self, s: &S) -> FnPtrTarget<'tcx> {
         use rustc_const_uneval::FnTarget;
         match *self {
-            FnTarget::Instance(instance) => {
-                FnPtrTarget::Fn(translate_item_ref(s, instance.def_id(), instance.args))
-            }
+            FnTarget::Instance(instance) => FnPtrTarget::Fn {
+                item: translate_item_ref(s, instance.def_id(), instance.args),
+                reified: matches!(
+                    instance.def,
+                    ty::InstanceKind::Shim(ty::ShimKind::Reify(..))
+                ),
+            },
             FnTarget::ClosureAsFn(def_id, args) => {
                 FnPtrTarget::ClosureAsFn(ClosureTy::sfrom(s, def_id, args))
             }

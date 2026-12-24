@@ -1454,7 +1454,8 @@ impl VisitAstMut for UpdateItemBody<'_> {
             | FunSource::InherentImpl { .. }
             | FunSource::GlobalInitializer(_)
             | FunSource::TargetDependent { .. }
-            | FunSource::VTableShim => {}
+            | FunSource::VTableShim
+            | FunSource::ReifyShim => {}
             // Inside method declarations, the implicit `Self` clause is the first clause.
             FunSource::TraitDefault { trait_ref, .. } => self.process_trait_decl_ref(
                 trait_ref,

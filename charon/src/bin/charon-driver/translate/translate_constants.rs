@@ -104,7 +104,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         target: &front::FnPtrTarget<'tcx>,
     ) -> Result<RegionBinder<FnPtr>, Error> {
         Ok(match target {
-            front::FnPtrTarget::Fn(item) => self.translate_bound_fn_ptr(span, item)?,
+            front::FnPtrTarget::Fn { item, reified } => {
+                if *reified && self.options.translate_track_caller {
+                    let shim = item.make_derived(
+                        self.frontend_state_with_id(),
+                        front::DerivedItemKind::ReifyShim,
+                    );
+                    self.translate_bound_fn_ptr(span, &shim)?
+                } else {
+                    self.translate_bound_fn_ptr(span, item)?
+                }
+            }
             front::FnPtrTarget::ClosureAsFn(closure) => self
                 .translate_stateless_closure_as_fn_ref(span, closure)?
                 .map(FnPtr::from),
@@ -269,7 +279,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             }
             front::ConstantExprKind::FnPtr(target) => {
                 let source_ty = match target {
-                    front::FnPtrTarget::Fn(item) => {
+                    front::FnPtrTarget::Fn { item, .. } => {
                         let sig = item.fn_sig(self.frontend_state_with_id());
                         TyKind::FnPtr(self.translate_poly_fun_sig(span, &sig)?).into_ty()
                     }

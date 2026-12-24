@@ -252,6 +252,9 @@ pub enum DerivedItemKind {
     /// `DefId` is that of the impl the vtable is for.
     // FIXME: record `Destruct` as a supertrait instead.
     VTableDropShim,
+    /// A shim that makes a function callable through a pointer, see
+    /// [`charon_lib::ast::FunSource::ReifyShim`]. The `DefId` is that of the reified function.
+    ReifyShim,
 }
 
 /// A trait whose built-in impls have a single required method, implemented by a rustc shim.
@@ -276,7 +279,8 @@ impl DerivedItemKind {
             | DerivedItemKind::IntrinsicFallback
             | DerivedItemKind::ClosureAsFnCast
             | DerivedItemKind::VTableMethodShim
-            | DerivedItemKind::VTableDropShim => DefKind::Fn(FnKind::TopLevel),
+            | DerivedItemKind::VTableDropShim
+            | DerivedItemKind::ReifyShim => DefKind::Fn(FnKind::TopLevel),
             DerivedItemKind::VTableDef => DefKind::Adt(AdtKind::VTable),
             DerivedItemKind::VTableImpl => DefKind::Static { nested: false },
             DerivedItemKind::DropGlueMethodDef => DefKind::Fn(FnKind::Assoc),
@@ -937,7 +941,9 @@ impl DefId {
             ) => {
                 return Some(self.peel_derived().clone());
             }
-            Some(DerivedItemKind::VTableMethodShim) => return self.peel_derived().typing_parent(s),
+            Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::ReifyShim) => {
+                return self.peel_derived().typing_parent(s);
+            }
             _ => {}
         }
         // The other derived items inherit the generic context of their base.

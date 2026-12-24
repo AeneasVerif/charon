@@ -479,6 +479,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::VTableDropShim)
         ) {
             FunSource::VTableShim
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            FunSource::ReifyShim
         } else if matches!(
             def.def_id().kind,
             front::DefKind::Fn(front::FnKind::Ctor(_))
@@ -625,6 +627,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_vtable_shim_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
             self.translate_vtable_drop_shim_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            let body = def
+                .shim_body(self.frontend_state())
+                .expect("reify shim MIR");
+            self.translate_body(span, body, &def.source_text(self.frontend_state()))
         } else if let Some(DerivedItemKind::BuiltinAssocItemImpl(_)) = def.def_id().as_derived() {
             match def.def_id().peel_derived().as_derived() {
                 Some(DerivedItemKind::FnImpl(kind)) => {
@@ -635,8 +642,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.translate_drop_glue_method_body(span, def)?
                 }
                 Some(DerivedItemKind::ShimImpl(_)) => {
-                    let method = def.kind().as_fn().unwrap();
-                    let body = method
+                    let body = def
                         .shim_body(self.frontend_state())
                         .expect("`ShimImpl`s have a shim");
                     self.translate_body(span, body, &None)
