@@ -376,15 +376,16 @@ impl<'tcx> GlobalCache<'tcx> {
                     }
                 }
 
-                let sig = shape.sig(s);
+                let shape_ty = shape.ty(s);
                 let mut params = Params { params: vec![] };
-                sig.visit_with(&mut params);
+                shape_ty.visit_with(&mut params);
                 for param in params.params {
                     let (name, kind) =
-                        param.expect("missing generic parameter in fn pointer shape");
+                        param.expect("missing generic parameter in synthetic item shape");
                     mk_param(name.as_str(), kind);
                 }
 
+                let sig = shape.sig(s);
                 clauses.extend(sig.skip_binder().inputs_and_output.iter().map(
                     |ty| -> ty::Clause<'tcx> {
                         sig.rebind(ty::TraitRef::new(tcx, sized_trait, [ty]))
@@ -401,7 +402,7 @@ impl<'tcx> GlobalCache<'tcx> {
                     ty::ParamEnv::empty(),
                     rustc_hir::def_id::CRATE_DEF_ID,
                     0,
-                    shape.ty(s).into(),
+                    shape_ty.into(),
                     DUMMY_SP,
                 )
                 .into_iter()
@@ -410,7 +411,7 @@ impl<'tcx> GlobalCache<'tcx> {
                 .collect_vec();
 
                 // Remove redundant clauses. This can avoid a silly recursive case where wf for the
-                // fn ptr type may use a clause that references that same type.
+                // type may use a clause that references that same type.
                 // See the `RecursiveProof` case in the fn-ptr-fn-traits.rs test.
                 let mut index = 0;
                 while index < wf_clauses.len() {
