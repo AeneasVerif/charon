@@ -120,7 +120,7 @@ trait Join<Self, T>
     proof ImpliedClause2: (Self: Right<T>)
     proof ImpliedClause3: (T: Sized)
     fn join_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Join::{vtable}<T, Self::ImpliedClause1::Left, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause2::Right>
+    vtable: test_crate::Join::{vtable}<T, Self::ImpliedClause2::Right, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause1::Left>
 }
 
 struct test_crate::Join::{vtable}<T, Ty0, Ty1, Ty2> {

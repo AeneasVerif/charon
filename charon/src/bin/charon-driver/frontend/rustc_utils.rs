@@ -790,48 +790,61 @@ pub fn get_method_sig<'tcx>(
 }
 
 /// Generates a list of `<trait_ref>::Ty` type aliases for each non-gat associated type of the
-/// given trait and its parents, in a specific order.
+/// given trait and its parents, in the order rustc uses for the projections of `dyn` types.
 pub fn assoc_tys_for_trait<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
     typing_env: ty::TypingEnv<'tcx>,
     tref: ty::TraitRef<'tcx>,
 ) -> impl IntoIterator<Item = ty::AliasTy<'tcx>> {
-    type AssocTys<'tcx> = indexmap::IndexSet<ty::AliasTy<'tcx>, rustc_hash::FxBuildHasher>;
-    fn gather_assoc_tys<'tcx>(
-        tcx: ty::TyCtxt<'tcx>,
-        typing_env: ty::TypingEnv<'tcx>,
-        assoc_tys: &mut AssocTys<'tcx>,
-        tref: ty::TraitRef<'tcx>,
-    ) {
-        assoc_tys.extend(
-            tcx.associated_items(tref.def_id)
-                .in_definition_order()
-                .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
-                .filter(|assoc| {
-                    tcx.generics_of(assoc.def_id).own_params.is_empty()
-                        && tcx.clauses_of(assoc.def_id).clauses.is_empty()
-                })
-                .map(|assoc| {
-                    let alias_ty = ty::AliasTyKind::Projection {
-                        def_id: assoc.def_id,
-                    };
-                    ty::AliasTy::new(tcx, alias_ty, tref.args)
-                }),
+    // `tref` may mention regions bound outside of it, which can't go under a binder. We erase all
+    // the regions of the result anyway.
+    let tref = erase_free_regions(tcx, tref);
+    supertraits_for_dyn(tcx, ty::Binder::dummy(tref)).flat_map(move |tref| {
+        let tref = erase_and_norm(
+            tcx,
+            typing_env,
+            ty::Unnormalized::new_wip(tref.skip_binder()),
         );
-        for clause in tcx
-            .explicit_super_clauses_of(tref.def_id)
-            .map_bound(|clauses| clauses.iter().map(|(clause, _span)| *clause))
-            .iter_instantiated(tcx, tref.args)
-        {
-            if let Some(pred) = clause.as_trait_clause() {
-                let tref = erase_and_norm(tcx, typing_env, pred.map(|b| b.skip_binder().trait_ref));
-                gather_assoc_tys(tcx, typing_env, assoc_tys, tref);
-            }
-        }
-    }
-    let mut ret = AssocTys::default();
-    gather_assoc_tys(tcx, typing_env, &mut ret, tref);
-    ret
+        tcx.associated_items(tref.def_id)
+            .in_definition_order()
+            .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
+            .filter(move |assoc| {
+                tcx.generics_of(assoc.def_id).own_params.is_empty()
+                    && tcx.clauses_of(assoc.def_id).clauses.is_empty()
+            })
+            .map(move |assoc| {
+                let alias_ty = ty::AliasTyKind::Projection {
+                    def_id: assoc.def_id,
+                };
+                ty::AliasTy::new(tcx, alias_ty, tref.args)
+            })
+    })
+}
+
+/// Returns the given trait ref followed by all of its supertraits, in the order rustc uses when it
+/// lists the projections of a `dyn` type.
+pub fn supertraits_for_dyn<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    tref: ty::PolyTraitRef<'tcx>,
+) -> impl Iterator<Item = ty::PolyTraitRef<'tcx>> {
+    // rustc elaborates the supertraits of the trait with its own generic params, and only then
+    // substitutes the actual args. This means if a trait appears twice as a supertrait, it remains
+    // as two different clauses, even if the substitution renders them equal. For instance in
+    // `trait Foo<T, U>: Bar<T> + Bar<U>`, the supertraits of `Foo<u8, u8>` include `Bar<u8>` twice,
+    // and `dyn Foo<u8, u8>` has one `Item` projection for each.
+    // It's important we keep this duplication and exact ordering in sync, to be able to map
+    // projections back to supertraits later (e.g. when making vtables).
+    // See https://github.com/rust-lang/rust/blob/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_hir_analysis/src/hir_ty_lowering/dyn_trait.rs#L200-L222
+    use ty::Upcast;
+    let identity = ty::Binder::dummy(ty::TraitRef::identity(tcx, tref.def_id()));
+    ty::elaborate::supertraits(tcx, identity).map(move |supertrait| {
+        let supertrait: ty::Clause<'tcx> = supertrait.skip_normalization().upcast(tcx);
+        supertrait
+            .instantiate_supertrait(tcx, tref)
+            .as_trait_clause()
+            .unwrap()
+            .map_bound(|pred| pred.trait_ref)
+    })
 }
 
 /// Generates a `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` type for the given trait ref.

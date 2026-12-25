@@ -1,4 +1,3 @@
-//@ known-failure
 //! `Bar<T>` and `Bar<U>` coincide in `dyn Foo<u8, u8>`, but rustc still gives that type one
 //! projection for each of them.
 trait Bar<T> {
