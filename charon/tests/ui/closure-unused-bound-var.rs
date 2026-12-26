@@ -1,4 +1,3 @@
-//@ known-failure
 fn bar() {}
 
 fn foo(x: &u8) {
