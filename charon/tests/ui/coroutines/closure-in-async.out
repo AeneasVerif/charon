@@ -1,0 +1,86 @@
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::foo::{closure#0} is not callable
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: The frontend panicked when translating `test_crate::foo::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:3:16
+  |
+3 |   async fn foo() {
+  |  ________________^
+4 | |     let _c = || ();
+5 | | }
+  | |_^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::foo::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::foo::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:3:16
+  |
+3 |   async fn foo() {
+  |  ________________^
+4 | |     let _c = || ();
+5 | | }
+  | |_^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::foo::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::foo::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:3:16
+  |
+3 |   async fn foo() {
+  |  ________________^
+4 | |     let _c = || ();
+5 | | }
+  | |_^
+
+error: Item `test_crate::foo::{closure#0}::{closure#0}` caused errors; ignoring.
+ --> tests/ui/coroutines/closure-in-async.rs:4:14
+  |
+4 |     let _c = || ();
+  |              ^^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::closure_in_async_in_closure::{closure#0}::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::closure_in_async_in_closure::{closure#0}::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:9:20
+  |
+9 |         let _fut = async {
+  |                    ^^^^^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::closure_in_async_in_closure::{closure#0}::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::closure_in_async_in_closure::{closure#0}::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:9:20
+  |
+9 |         let _fut = async {
+  |                    ^^^^^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::closure_in_async_in_closure::{closure#0}::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::closure_in_async_in_closure::{closure#0}::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:9:20
+  |
+9 |         let _fut = async {
+  |                    ^^^^^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/full_def.rs:425:42:
+test_crate::closure_in_async_in_closure::{closure#0}::{closure#0} is not callable
+error: The frontend panicked when translating `test_crate::closure_in_async_in_closure::{closure#0}::{closure#0}::FnImpl(FnOnce)`.
+ --> tests/ui/coroutines/closure-in-async.rs:9:20
+  |
+9 |         let _fut = async {
+  |                    ^^^^^
+
+error: Item `test_crate::closure_in_async_in_closure::{closure#0}::{closure#0}::{closure#0}` caused errors; ignoring.
+  --> tests/ui/coroutines/closure-in-async.rs:10:22
+   |
+10 |             let _c = || *x;
+   |                      ^^
+
+ERROR Charon failed to translate this code (9 errors)

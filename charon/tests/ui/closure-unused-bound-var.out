@@ -1,0 +1,34 @@
+error: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> tests/ui/closure-unused-bound-var.rs:6:14
+  |
+6 |     let _c = || (x, f);
+  |              ^^^^^^^^^
+
+error: Error during trait resolution: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> tests/ui/closure-unused-bound-var.rs:6:14
+  |
+6 |     let _c = || (x, f);
+  |              ^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> tests/ui/closure-unused-bound-var.rs:6:14
+  |
+6 |     let _c = || (x, f);
+  |              ^^^^^^^^^
+
+error: Error during trait resolution: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> tests/ui/closure-unused-bound-var.rs:6:14
+  |
+6 |     let _c = || (x, f);
+  |              ^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> /rustc/library/core/src/ops/function.rs:250:5
+
+error: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> /rustc/library/core/src/ops/function.rs:250:5
+
+error: Inferred arguments don't match their definition: [i8, Binder { value: extern "RustCall" fn(()) -> (&'!0.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] }), bound_vars: [] }, (&'!1.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") &'!2.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") u8, &'!3.NamedAnon("__unerased_region_test_crate::foo::{closure#0}") Binder { value: fn(), bound_vars: [Region(BrNamed(test_crate::foo::'a))] })] vs [i8, Binder { value: extern "RustCall" fn(()) -> (&'{erased} u8, Binder { value: fn(), bound_vars: [] }), bound_vars: [] }, (&'{erased} &'{erased} u8, &'{erased} Binder { value: fn(), bound_vars: [] })]: Mismatch
+ --> /rustc/library/core/src/ops/function.rs:250:5
+
+ERROR Charon failed to translate this code (7 errors)
