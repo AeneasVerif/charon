@@ -354,6 +354,17 @@ pub trait AstVisitable: Any {
             visit_id!(visit_trait_decl_id -> TraitDeclId);
             visit_id!(visit_trait_impl_id -> TraitImplId);
 
+            fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+                &mut self,
+                l: &HashConsed<WithCachedTypeInfo<T>>,
+                r: &HashConsed<WithCachedTypeInfo<T>>,
+            ) -> ControlFlow<Self::Break> {
+                if l == r {
+                    return Continue(());
+                }
+                self.visit_inner(l, r)
+            }
+
             fn visit_impl_elem(&mut self, l: &ImplElem, r: &ImplElem) -> ControlFlow<Self::Break> {
                 // We need to override this case, as otherwise we get cycles:
                 // ImplId -> Name -> ImplElem -> ImplId...
