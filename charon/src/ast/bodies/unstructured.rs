@@ -637,17 +637,14 @@ impl BodyBuilder {
     }
 
     /// Finalize the builder by returning the built body.
-    pub fn build(mut self) -> ExprBody {
+    pub fn build(self) -> ExprBody {
         // Replace erased regions with fresh ones.
         let mut freshener: IndexMap<RegionId, ()> = IndexMap::new();
-        self.body.dyn_visit_mut(|r: &mut Region| {
-            if r.is_erased() || r.is_body() {
-                *r = Region::Body(freshener.push(()));
-            }
-        });
-        self.body.bound_body_regions = freshener.slot_count();
-        // Return the built body.
-        self.body
+        let mut body = self
+            .body
+            .replace_erased_regions(|| Region::Body(freshener.push(())));
+        body.bound_body_regions = freshener.slot_count();
+        body
     }
 
     /// Create a new local. Adds a `StorageLive` statement if the local is not one of the special
