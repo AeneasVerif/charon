@@ -995,10 +995,12 @@ and unsizing_metadata =
       (** Cast from a sized value to a [dyn Trait] value. The [TraitRef] is the
           proof of the [dyn Trait] predicate; the constant expression is a
           reference to the vtable [static] value. *)
-  | MetaVTableUpcast of field_id list
+  | MetaVTableUpcast of field_id list option
       (** Cast from [dyn Trait] to [dyn OtherTrait]. The fields indicate how to
           retreive the vtable: it's always either the same we already had, or
-          the vtable for a (possibly nested) supertrait.
+          the vtable for a (possibly nested) supertrait. The path is [None] if
+          it goes through a vtable whose fields we don't know, e.g. because its
+          trait is opaque.
 
           Note that we cheat in one case: when upcasting to a marker trait (e.g.
           [dyn Trait -> dyn Sized]), we keep the current vtable. *)

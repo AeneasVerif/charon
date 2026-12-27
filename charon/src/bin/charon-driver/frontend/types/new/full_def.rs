@@ -1878,24 +1878,35 @@ impl<'tcx> Fn<'tcx> {
         }
     }
 
+    /// Whether this is a method of a dyn-compatible trait that is stored in its vtable.
+    pub fn is_vtable_safe(&self, s: &impl BaseState<'tcx>) -> bool {
+        let tcx = s.base().tcx;
+        if let Some(assoc) = self.as_associated_item()
+            && let Some(trait_ref) = assoc.trait_ref(s)
+            && let Some(method_decl_id) = assoc.implemented_trait_item_id()
+        {
+            use rustc_trait_selection::traits::is_vtable_safe_method;
+            let trait_id = trait_ref.def_id.real_rust_def_id();
+            let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
+            tcx.is_dyn_compatible(trait_id) && is_vtable_safe_method(tcx, trait_id, decl_assoc_item)
+        } else {
+            false
+        }
+    }
+
     /// The vtable signature of the method, along with the state of its container.
     fn gen_vtable_sig(
         &self,
         s: &impl BaseState<'tcx>,
     ) -> Option<(StateWithOwner<'tcx>, ty::PolyFnSig<'tcx>)> {
         let tcx = s.base().tcx;
+        if !self.is_vtable_safe(s) {
+            return None;
+        }
         let assoc = self.as_associated_item()?;
         let trait_ref = assoc.trait_ref(s)?;
         let method_decl_id = assoc.implemented_trait_item_id()?;
         let trait_id = trait_ref.def_id.real_rust_def_id();
-        if !tcx.is_dyn_compatible(trait_id) {
-            return None;
-        }
-
-        let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
-        if !rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item) {
-            return None;
-        }
 
         // Move into the context of the container (trait decl or impl) instead of the method.
         let parent = self.param_env.parent.as_ref()?;

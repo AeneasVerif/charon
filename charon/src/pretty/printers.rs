@@ -400,9 +400,10 @@ impl Pretty for UnsizingMetadata {
         match self {
             UnsizingMetadata::Length(len) => pretty! { len },
             UnsizingMetadata::VTable(_, vtable) => pretty! { vtable },
-            UnsizingMetadata::VTableUpcast(fields) => {
+            UnsizingMetadata::VTableUpcast(Some(fields)) => {
                 pretty! { " at [", fields join with ", ", "]" }
             }
+            UnsizingMetadata::VTableUpcast(None) => pretty! { " at <unknown>" },
             UnsizingMetadata::UnsizeClause(tref) | UnsizingMetadata::CoerceUnsizedClause(tref) => {
                 pretty! { tref }
             }

@@ -285,10 +285,12 @@ pub enum UnsizingMetadata {
     VTable(Box<PolyTraitRef>, ConstantExpr),
     /// Cast from `dyn Trait` to `dyn OtherTrait`. The fields indicate how to retreive the vtable:
     /// it's always either the same we already had, or the vtable for a (possibly nested) supertrait.
+    /// The path is `None` if it goes through a vtable whose fields we don't know, e.g. because its
+    /// trait is opaque.
     ///
     /// Note that we cheat in one case: when upcasting to a marker trait (e.g. `dyn Trait -> dyn
     /// Sized`), we keep the current vtable.
-    VTableUpcast(#[serde_state(stateless)] MetadataPath),
+    VTableUpcast(#[serde_state(stateless)] Option<MetadataPath>),
     /// The metadata depends on generic parameters: this is the proof of the `Unsize` predicate
     /// between the pointees.
     UnsizeClause(TraitRef),
@@ -351,11 +353,23 @@ impl Rvalue {
             Vec::new(),
         )
     }
+
+    pub fn cast(kind: CastKind, operand: Operand) -> Self {
+        Rvalue::UnaryOp(UnOp::Cast(kind), operand)
+    }
 }
 
 impl Operand {
     pub fn mk_const_unit() -> Self {
         Operand::Const(ConstantExpr::mk_unit())
+    }
+
+    /// Placeholder for the metadata of a raw pointer, filled in by the `insert_ptr_metadata` pass.
+    pub fn missing_ptr_metadata() -> Self {
+        Operand::Const(ConstantExpr::new(
+            ConstantExprKind::Opaque("Missing metadata".to_string()),
+            Ty::mk_unit(),
+        ))
     }
 
     pub fn ty(&self) -> &Ty {

@@ -1538,7 +1538,9 @@ and unsizing_metadata_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          let* _1 = constant_expr_of_postcard ctx st in
          Ok (MetaVTable (_0, _1))
      | 2 ->
-         let* _0 = list_of_postcard field_id_of_postcard ctx st in
+         let* _0 =
+           option_of_postcard (list_of_postcard field_id_of_postcard) ctx st
+         in
          Ok (MetaVTableUpcast _0)
      | 3 ->
          let* _0 = trait_ref_of_postcard ctx st in

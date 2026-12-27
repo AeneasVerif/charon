@@ -555,10 +555,11 @@ and pp_unsizing_metadata (env : fmt_env) (fmt : Format.formatter)
   match meta with
   | MetaLength len -> pp_constant_expr env fmt len
   | MetaVTable (_, vtable) -> pp_constant_expr env fmt vtable
-  | MetaVTableUpcast fields ->
+  | MetaVTableUpcast (Some fields) ->
       Format.fprintf fmt " at [%a]"
         (pp_sep_list ", " (fun fmt id -> pp_string fmt (FieldId.to_string id)))
         fields
+  | MetaVTableUpcast None -> Format.fprintf fmt " at <unknown>"
   | MetaUnsizeClause tref | MetaCoerceUnsizedClause tref ->
       pp_trait_ref env fmt tref
 

@@ -636,6 +636,19 @@ impl BodyBuilder {
         }
     }
 
+    /// Create a builder for a body with the given signature, along with the return place and the
+    /// argument places.
+    pub fn new_with_sig(span: Span, sig: &FunSig) -> (Self, Place, Vec<Place>) {
+        let mut builder = Self::new(span, sig.inputs.len());
+        let ret = builder.new_var(None, sig.output.clone());
+        let args = sig
+            .inputs
+            .iter()
+            .map(|ty| builder.new_var(None, ty.clone()))
+            .collect();
+        (builder, ret, args)
+    }
+
     /// Finalize the builder by returning the built body.
     pub fn build(mut self) -> ExprBody {
         // Replace erased regions with fresh ones.
@@ -661,6 +674,13 @@ impl BodyBuilder {
         place
     }
 
+    /// Create a new local and assign the given value to it.
+    pub fn assign_new_var(&mut self, name: Option<String>, ty: Ty, rvalue: Rvalue) -> Place {
+        let place = self.new_var(name, ty);
+        self.push_statement(StatementKind::Assign(place.clone(), rvalue));
+        place
+    }
+
     /// Helper.
     fn current_block(&mut self) -> &mut BlockData {
         &mut self.body.body[self.current_block]
@@ -681,7 +701,12 @@ impl BodyBuilder {
         })
     }
 
-    pub fn call(&mut self, dest: Place, call: Call) {
+    pub fn call(&mut self, dest: Place, func: FnOperand, args: impl IntoIterator<Item = Place>) {
+        let call = Call {
+            func,
+            args: args.into_iter().map(Operand::Move).collect(),
+            safety: CallSafety::Inherit,
+        };
         let next_block = self.body.body.push(mk_block(
             self.span,
             TerminatorKind::Return,

@@ -324,15 +324,16 @@ impl<'tcx> GlobalCache<'tcx> {
             SyntheticItem::FnPtr(shape) => {
                 use rustc_trait_selection::infer::TyCtxtInferExt;
                 struct Params {
-                    kinds: Vec<Option<ty::GenericParamDefKind>>,
+                    params: Vec<Option<(Symbol, ty::GenericParamDefKind)>>,
                 }
 
                 impl Params {
-                    fn insert(&mut self, index: usize, kind: ty::GenericParamDefKind) {
-                        if self.kinds.len() <= index {
-                            self.kinds.resize(index + 1, None);
+                    fn insert(&mut self, index: u32, name: Symbol, kind: ty::GenericParamDefKind) {
+                        let index = index as usize;
+                        if self.params.len() <= index {
+                            self.params.resize(index + 1, None);
                         }
-                        self.kinds[index] = Some(kind);
+                        self.params[index] = Some((name, kind));
                     }
                 }
 
@@ -342,7 +343,8 @@ impl<'tcx> GlobalCache<'tcx> {
                     fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
                         if let ty::TyKind::Param(param) = ty.kind() {
                             self.insert(
-                                param.index as usize,
+                                param.index,
+                                param.name,
                                 ty::GenericParamDefKind::Type {
                                     has_default: false,
                                     synthetic: false,
@@ -354,7 +356,7 @@ impl<'tcx> GlobalCache<'tcx> {
 
                     fn visit_region(&mut self, region: ty::Region<'tcx>) -> Self::Result {
                         if let ty::ReEarlyParam(param) = region.kind() {
-                            self.insert(param.index as usize, ty::GenericParamDefKind::Lifetime);
+                            self.insert(param.index, param.name, ty::GenericParamDefKind::Lifetime);
                         }
                         std::ops::ControlFlow::Continue(())
                     }
@@ -362,7 +364,8 @@ impl<'tcx> GlobalCache<'tcx> {
                     fn visit_const(&mut self, ct: ty::Const<'tcx>) -> Self::Result {
                         if let ty::ConstKind::Param(param) = ct.kind() {
                             self.insert(
-                                param.index as usize,
+                                param.index,
+                                param.name,
                                 ty::GenericParamDefKind::Const {
                                     has_default: false,
                                     arg_pos: None,
@@ -373,29 +376,16 @@ impl<'tcx> GlobalCache<'tcx> {
                     }
                 }
 
-                let sig = shape.sig(s);
-                let mut params = Params { kinds: vec![] };
-                sig.visit_with(&mut params);
-                let mut next_lifetime = 0;
-                let mut next_ty = 0;
-                for (index, kind) in params.kinds.into_iter().enumerate() {
-                    let kind = kind.expect("missing generic parameter in fn pointer shape");
-                    let name = match kind {
-                        ty::GenericParamDefKind::Lifetime => {
-                            let name = lifetime_param_name(next_lifetime);
-                            next_lifetime += 1;
-                            name
-                        }
-                        ty::GenericParamDefKind::Type { .. } => {
-                            let name = type_param_name(next_ty);
-                            next_ty += 1;
-                            name
-                        }
-                        ty::GenericParamDefKind::Const { .. } => format!("C{index}"),
-                    };
-                    mk_param(&name, kind);
+                let shape_ty = shape.ty(s);
+                let mut params = Params { params: vec![] };
+                shape_ty.visit_with(&mut params);
+                for param in params.params {
+                    let (name, kind) =
+                        param.expect("missing generic parameter in synthetic item shape");
+                    mk_param(name.as_str(), kind);
                 }
 
+                let sig = shape.sig(s);
                 clauses.extend(sig.skip_binder().inputs_and_output.iter().map(
                     |ty| -> ty::Clause<'tcx> {
                         sig.rebind(ty::TraitRef::new(tcx, sized_trait, [ty]))
@@ -412,7 +402,7 @@ impl<'tcx> GlobalCache<'tcx> {
                     ty::ParamEnv::empty(),
                     rustc_hir::def_id::CRATE_DEF_ID,
                     0,
-                    shape.ty(s).into(),
+                    shape_ty.into(),
                     DUMMY_SP,
                 )
                 .into_iter()
@@ -421,7 +411,7 @@ impl<'tcx> GlobalCache<'tcx> {
                 .collect_vec();
 
                 // Remove redundant clauses. This can avoid a silly recursive case where wf for the
-                // fn ptr type may use a clause that references that same type.
+                // type may use a clause that references that same type.
                 // See the `RecursiveProof` case in the fn-ptr-fn-traits.rs test.
                 let mut index = 0;
                 while index < wf_clauses.len() {
@@ -509,212 +499,238 @@ impl std::panic::RefUnwindSafe for FnPtrShape {}
 impl std::panic::UnwindSafe for FnPtrShape {}
 
 impl FnPtrShape {
-    /// Replace each maximal type, region or constant that does not mention a locally-bound variable
-    /// with a distinct generic parameter. We retain only the structure needed to keep higher-order
-    /// variables correctly bound.
     fn extract_shape<'tcx>(
         tcx: ty::TyCtxt<'tcx>,
         sig: ty::PolyFnSig<'tcx>,
     ) -> (Self, ty::GenericArgs<'tcx>) {
-        fn should_freshen<'tcx>(
-            value: &impl ty::TypeVisitable<ty::TyCtxt<'tcx>>,
-            binder_depth: u32,
-        ) -> bool {
-            struct MentionsBoundVar {
-                binder_depth: u32,
-            }
+        let (shape, args) = extract_shape(tcx, sig, lifetime_param_name);
+        (Self::erase(shape), args)
+    }
+}
 
-            impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsBoundVar {
-                type Result = std::ops::ControlFlow<()>;
-
-                fn visit_binder<T>(&mut self, binder: &ty::Binder<'tcx, T>) -> Self::Result
-                where
-                    T: ty::TypeVisitable<ty::TyCtxt<'tcx>>,
-                {
-                    self.binder_depth += 1;
-                    let result = binder.super_visit_with(self);
-                    self.binder_depth -= 1;
-                    result
-                }
-
-                fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
-                    if matches!(
-                        ty.kind(),
-                        ty::TyKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
-                            if db.as_u32() < self.binder_depth
-                    ) {
-                        std::ops::ControlFlow::Break(())
-                    } else {
-                        ty.super_visit_with(self)
-                    }
-                }
-
-                fn visit_region(&mut self, region: ty::Region<'tcx>) -> Self::Result {
-                    if matches!(
-                        region.kind(),
-                        ty::ReBound(ty::BoundVarIndexKind::Bound(db), _)
-                            if db.as_u32() < self.binder_depth
-                    ) {
-                        std::ops::ControlFlow::Break(())
-                    } else {
-                        std::ops::ControlFlow::Continue(())
-                    }
-                }
-
-                fn visit_const(&mut self, ct: ty::Const<'tcx>) -> Self::Result {
-                    if matches!(
-                        ct.kind(),
-                        ty::ConstKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
-                            if db.as_u32() < self.binder_depth
-                    ) {
-                        std::ops::ControlFlow::Break(())
-                    } else {
-                        ct.super_visit_with(self)
-                    }
-                }
-            }
-
-            value
-                .visit_with(&mut MentionsBoundVar { binder_depth })
-                .is_continue()
+/// Replace each maximal type, region or constant that does not mention a locally-bound variable
+/// with a distinct generic parameter. We retain only the structure needed to keep higher-order
+/// variables correctly bound.
+fn extract_shape<'tcx, T>(
+    tcx: ty::TyCtxt<'tcx>,
+    value: T,
+    lifetime_name: fn(usize) -> String,
+) -> (T, ty::GenericArgs<'tcx>)
+where
+    T: TypeFoldable<ty::TyCtxt<'tcx>>,
+{
+    fn should_freshen<'tcx>(
+        value: &impl ty::TypeVisitable<ty::TyCtxt<'tcx>>,
+        binder_depth: u32,
+    ) -> bool {
+        struct MentionsBoundVar {
+            /// The number of binders around `value`.
+            outer: u32,
+            /// The number of binders we entered inside `value`.
+            inner: u32,
         }
 
-        // Counts the number of parameters of each kind we'll need.
-        #[derive(Default)]
-        struct Counter {
-            regions: u32,
-            tys: u32,
-            consts: u32,
-            binder_depth: u32,
+        impl MentionsBoundVar {
+            fn is_outer(&self, db: ty::DebruijnIndex) -> bool {
+                (self.inner..self.inner + self.outer).contains(&db.as_u32())
+            }
         }
-        impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for Counter {
-            type Result = std::ops::ControlFlow<!>;
+
+        impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsBoundVar {
+            type Result = std::ops::ControlFlow<()>;
 
             fn visit_binder<T>(&mut self, binder: &ty::Binder<'tcx, T>) -> Self::Result
             where
                 T: ty::TypeVisitable<ty::TyCtxt<'tcx>>,
             {
-                self.binder_depth += 1;
+                self.inner += 1;
                 let result = binder.super_visit_with(self);
-                self.binder_depth -= 1;
+                self.inner -= 1;
                 result
             }
 
             fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
-                if should_freshen(&ty, self.binder_depth) {
-                    self.tys += 1;
-                    std::ops::ControlFlow::Continue(())
+                if matches!(
+                    ty.kind(),
+                    ty::TyKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
+                        if self.is_outer(*db)
+                ) {
+                    std::ops::ControlFlow::Break(())
                 } else {
                     ty.super_visit_with(self)
                 }
             }
 
             fn visit_region(&mut self, region: ty::Region<'tcx>) -> Self::Result {
-                if should_freshen(&region, self.binder_depth) {
-                    self.regions += 1;
+                if matches!(
+                    region.kind(),
+                    ty::ReBound(ty::BoundVarIndexKind::Bound(db), _)
+                        if self.is_outer(db)
+                ) {
+                    std::ops::ControlFlow::Break(())
+                } else {
+                    std::ops::ControlFlow::Continue(())
                 }
-                std::ops::ControlFlow::Continue(())
             }
 
             fn visit_const(&mut self, ct: ty::Const<'tcx>) -> Self::Result {
-                if should_freshen(&ct, self.binder_depth) {
-                    self.consts += 1;
-                    std::ops::ControlFlow::Continue(())
+                if matches!(
+                    ct.kind(),
+                    ty::ConstKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
+                        if self.is_outer(db)
+                ) {
+                    std::ops::ControlFlow::Break(())
                 } else {
                     ct.super_visit_with(self)
                 }
             }
         }
 
-        // Replaces each ty/region/const with a fresh param. We assign all lifetime indices first,
-        // then types, then constants, to match rustc's generic argument ordering.
-        struct Freshener<'tcx> {
-            tcx: ty::TyCtxt<'tcx>,
-            next_region: u32,
-            next_ty: u32,
-            next_const: u32,
-            region_count: u32,
-            ty_count: u32,
-            binder_depth: u32,
-            args: Vec<Option<ty::GenericArg<'tcx>>>,
-        }
-        impl<'tcx> ty::TypeFolder<ty::TyCtxt<'tcx>> for Freshener<'tcx> {
-            fn cx(&self) -> ty::TyCtxt<'tcx> {
-                self.tcx
-            }
-
-            fn fold_binder<T>(&mut self, binder: ty::Binder<'tcx, T>) -> ty::Binder<'tcx, T>
-            where
-                T: ty::TypeFoldable<ty::TyCtxt<'tcx>>,
-            {
-                self.binder_depth += 1;
-                let binder = binder.super_fold_with(self);
-                self.binder_depth -= 1;
-                self.tcx.anonymize_bound_vars(binder)
-            }
-
-            fn fold_ty(&mut self, ty: ty::Ty<'tcx>) -> ty::Ty<'tcx> {
-                if should_freshen(&ty, self.binder_depth) {
-                    let index = self.region_count + self.next_ty;
-                    let name = type_param_name(self.next_ty as usize);
-                    self.next_ty += 1;
-                    self.args[index as usize] = Some(ty.into());
-                    ty::Ty::new_param(self.tcx, index, Symbol::intern(&name))
-                } else {
-                    ty.super_fold_with(self)
-                }
-            }
-
-            fn fold_region(&mut self, region: ty::Region<'tcx>) -> ty::Region<'tcx> {
-                if should_freshen(&region, self.binder_depth) {
-                    let index = self.next_region;
-                    let name = lifetime_param_name(self.next_region as usize);
-                    self.next_region += 1;
-                    self.args[index as usize] = Some(region.into());
-                    ty::Region::new_early_param(
-                        self.tcx,
-                        ty::EarlyParamRegion {
-                            index,
-                            name: Symbol::intern(&name),
-                        },
-                    )
-                } else {
-                    region
-                }
-            }
-
-            fn fold_const(&mut self, ct: ty::Const<'tcx>) -> ty::Const<'tcx> {
-                if should_freshen(&ct, self.binder_depth) {
-                    let index = self.region_count + self.ty_count + self.next_const;
-                    self.next_const += 1;
-                    self.args[index as usize] = Some(ct.into());
-                    ty::Const::new_param(
-                        self.tcx,
-                        ty::ParamConst {
-                            index,
-                            name: Symbol::intern(&format!("C{index}")),
-                        },
-                    )
-                } else {
-                    ct.super_fold_with(self)
-                }
-            }
-        }
-
-        let mut counts = Counter::default();
-        sig.visit_with(&mut counts);
-        let mut freshener = Freshener {
-            tcx,
-            next_region: 0,
-            next_ty: 0,
-            next_const: 0,
-            region_count: counts.regions,
-            ty_count: counts.tys,
-            binder_depth: 0,
-            args: vec![None; (counts.regions + counts.tys + counts.consts) as usize],
-        };
-        let shape = sig.fold_with(&mut freshener);
-        let args = tcx.mk_args_from_iter(freshener.args.into_iter().map(Option::unwrap));
-        (Self::erase(shape), args)
+        value
+            .visit_with(&mut MentionsBoundVar {
+                outer: binder_depth,
+                inner: 0,
+            })
+            .is_continue()
     }
+
+    // Counts the number of parameters of each kind we'll need.
+    #[derive(Default)]
+    struct Counter {
+        regions: u32,
+        tys: u32,
+        consts: u32,
+        binder_depth: u32,
+    }
+    impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for Counter {
+        type Result = std::ops::ControlFlow<!>;
+
+        fn visit_binder<T>(&mut self, binder: &ty::Binder<'tcx, T>) -> Self::Result
+        where
+            T: ty::TypeVisitable<ty::TyCtxt<'tcx>>,
+        {
+            self.binder_depth += 1;
+            let result = binder.super_visit_with(self);
+            self.binder_depth -= 1;
+            result
+        }
+
+        fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
+            if should_freshen(&ty, self.binder_depth) {
+                self.tys += 1;
+                std::ops::ControlFlow::Continue(())
+            } else {
+                ty.super_visit_with(self)
+            }
+        }
+
+        fn visit_region(&mut self, region: ty::Region<'tcx>) -> Self::Result {
+            if should_freshen(&region, self.binder_depth) {
+                self.regions += 1;
+            }
+            std::ops::ControlFlow::Continue(())
+        }
+
+        fn visit_const(&mut self, ct: ty::Const<'tcx>) -> Self::Result {
+            if should_freshen(&ct, self.binder_depth) {
+                self.consts += 1;
+                std::ops::ControlFlow::Continue(())
+            } else {
+                ct.super_visit_with(self)
+            }
+        }
+    }
+
+    // Replaces each ty/region/const with a fresh param. We assign all lifetime indices first,
+    // then types, then constants, to match rustc's generic argument ordering.
+    struct Freshener<'tcx> {
+        tcx: ty::TyCtxt<'tcx>,
+        next_region: u32,
+        next_ty: u32,
+        next_const: u32,
+        region_count: u32,
+        ty_count: u32,
+        binder_depth: u32,
+        args: Vec<Option<ty::GenericArg<'tcx>>>,
+        lifetime_name: fn(usize) -> String,
+    }
+    impl<'tcx> ty::TypeFolder<ty::TyCtxt<'tcx>> for Freshener<'tcx> {
+        fn cx(&self) -> ty::TyCtxt<'tcx> {
+            self.tcx
+        }
+
+        fn fold_binder<T>(&mut self, binder: ty::Binder<'tcx, T>) -> ty::Binder<'tcx, T>
+        where
+            T: ty::TypeFoldable<ty::TyCtxt<'tcx>>,
+        {
+            self.binder_depth += 1;
+            let binder = binder.super_fold_with(self);
+            self.binder_depth -= 1;
+            self.tcx.anonymize_bound_vars(binder)
+        }
+
+        fn fold_ty(&mut self, ty: ty::Ty<'tcx>) -> ty::Ty<'tcx> {
+            if should_freshen(&ty, self.binder_depth) {
+                let index = self.region_count + self.next_ty;
+                let name = type_param_name(self.next_ty as usize);
+                self.next_ty += 1;
+                self.args[index as usize] = Some(ty.into());
+                ty::Ty::new_param(self.tcx, index, Symbol::intern(&name))
+            } else {
+                ty.super_fold_with(self)
+            }
+        }
+
+        fn fold_region(&mut self, region: ty::Region<'tcx>) -> ty::Region<'tcx> {
+            if should_freshen(&region, self.binder_depth) {
+                let index = self.next_region;
+                let name = (self.lifetime_name)(self.next_region as usize);
+                self.next_region += 1;
+                self.args[index as usize] = Some(region.into());
+                ty::Region::new_early_param(
+                    self.tcx,
+                    ty::EarlyParamRegion {
+                        index,
+                        name: Symbol::intern(&name),
+                    },
+                )
+            } else {
+                region
+            }
+        }
+
+        fn fold_const(&mut self, ct: ty::Const<'tcx>) -> ty::Const<'tcx> {
+            if should_freshen(&ct, self.binder_depth) {
+                let index = self.region_count + self.ty_count + self.next_const;
+                self.next_const += 1;
+                self.args[index as usize] = Some(ct.into());
+                ty::Const::new_param(
+                    self.tcx,
+                    ty::ParamConst {
+                        index,
+                        name: Symbol::intern(&format!("C{index}")),
+                    },
+                )
+            } else {
+                ct.super_fold_with(self)
+            }
+        }
+    }
+
+    let mut counts = Counter::default();
+    value.visit_with(&mut counts);
+    let mut freshener = Freshener {
+        tcx,
+        next_region: 0,
+        next_ty: 0,
+        next_const: 0,
+        region_count: counts.regions,
+        ty_count: counts.tys,
+        binder_depth: 0,
+        args: vec![None; (counts.regions + counts.tys + counts.consts) as usize],
+        lifetime_name,
+    };
+    let shape = value.fold_with(&mut freshener);
+    let args = tcx.mk_args_from_iter(freshener.args.into_iter().map(Option::unwrap));
+    (shape, args)
 }
