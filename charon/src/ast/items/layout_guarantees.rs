@@ -483,7 +483,7 @@ impl SizeExpr {
                             then_size.kind().clone()
                         } else if let Some(krate) = self.krate
                             && let Some(inhabited) = ty
-                                .inhabited_predicate(krate, self.for_target)
+                                .inhabited_predicate(krate, self.for_target, InhabitedKind::Layout)
                                 .normalize(krate, self.for_target)
                                 .as_bool()
                         {
@@ -950,7 +950,8 @@ mod tests {
                 },
                 align: Size::new(1),
                 discriminator: None,
-                inhabited: InhabitedPredicate::mk_true(),
+                layout_inhabited: InhabitedPredicate::mk_true(),
+                opsem_inhabited: InhabitedPredicate::mk_true(),
                 variant_layouts: Default::default(),
                 union_chunks: None,
                 repr: Default::default(),

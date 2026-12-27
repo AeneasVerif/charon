@@ -1212,7 +1212,12 @@ impl Pretty for InhabitedPredicate {
             InhabitedPredicateKind::True => pretty! { "true" },
             InhabitedPredicateKind::False => pretty! { "false" },
             InhabitedPredicateKind::ConstIsZero(value) => pretty! { value, " == 0" },
-            InhabitedPredicateKind::GenericType(ty) => pretty! { "if_inhabited(", ty, ")" },
+            InhabitedPredicateKind::GenericType(ty, InhabitedKind::Layout) => {
+                pretty! { "if_inhabited(", ty, ")" }
+            }
+            InhabitedPredicateKind::GenericType(ty, InhabitedKind::Opsem) => {
+                pretty! { "if_opsem_inhabited(", ty, ")" }
+            }
             InhabitedPredicateKind::And(predicates) => {
                 pretty! { "(", predicates join with " && ", ")" }
             }
@@ -1232,7 +1237,8 @@ impl Pretty for Layout {
                 Some(discriminator) => pretty! { discriminator },
                 None => pretty! { "none" },
             }, ",",
-            nl, "inhabited: ", self.inhabited, ",",
+            nl, "layout_inhabited: ", self.layout_inhabited, ",",
+            nl, "opsem_inhabited: ", self.opsem_inhabited, ",",
             nl, "variants: [", indent {
                 for (variant_id, layout) in self.variant_layouts.iter_enumerated() {
                     nl, c.current_variant_name(out, variant_id), ": ", match layout {

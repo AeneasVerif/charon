@@ -35,7 +35,8 @@ where
 //     size: ? (guaranteed: at_least(align_to((offset_of(Option<T>[TraitClause0].Some._0) + size_of::<T>()), align_of::<T>()))),
 //     align: ? (guaranteed: at_least(align_of::<T>())),
 //     discriminator: none,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -52,7 +53,8 @@ where
 //     size: 2usize,
 //     align: 1usize,
 //     discriminator: read at offset 0 { 0u8 => None, 1u8 => Some, _ => invalid },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -69,7 +71,8 @@ where
 //     size: 1usize,
 //     align: 1usize,
 //     discriminator: read at offset 0 { 2u8 => None, 3u8..=255u8 => invalid, _ => Some },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -86,7 +89,8 @@ where
 //     size: 8usize,
 //     align: 8usize,
 //     discriminator: read at offset 0 { 0isize => None, _ => Some },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -103,7 +107,8 @@ where
 //     size: 8usize,
 //     align: 8usize,
 //     discriminator: read at offset 0 { 0isize => None, _ => Some },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -122,7 +127,8 @@ struct () {}
 //     size: 0usize (guaranteed: at_least(0usize)),
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -145,7 +151,8 @@ struct str {
 //     size: slice_length (guaranteed: at_least(align_to((offset_of(str._0) + size_of::<[u8]>()), align_of::<[u8]>()))),
 //     align: 1usize (guaranteed: at_least(align_of::<[u8]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[u8]>())),
@@ -172,7 +179,8 @@ where
 //     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
 //     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
 //     discriminator: none,
-//     inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     layout_inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     opsem_inhabited: (if_opsem_inhabited(A) && if_opsem_inhabited(B)),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
@@ -186,7 +194,8 @@ where
 //     size: 16usize,
 //     align: 8usize,
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,
@@ -208,7 +217,8 @@ where
 //     size: ? (guaranteed: at_least(align_to((offset_of(Wrap<T>[TraitClause0]._0) + size_of::<Option<T>[TraitClause0]>()), align_of::<Option<T>[TraitClause0]>()))),
 //     align: ? (guaranteed: at_least(align_of::<Option<T>[TraitClause0]>())),
 //     discriminator: none,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<Option<T>[TraitClause0]>())),
@@ -221,7 +231,8 @@ where
 //     size: 1usize,
 //     align: 1usize,
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,
@@ -234,7 +245,8 @@ where
 //     size: 8usize,
 //     align: 8usize,
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,
@@ -256,7 +268,8 @@ where
 //     size: ? (guaranteed: at_least(align_to(max((offset_of(Grow<T>[TraitClause0]._0) + size_of::<T>()), (offset_of(Grow<T>[TraitClause0]._1) + size_of::<*const Grow<(T, T)>[{built_in impl Sized for (T, T)}]>())), max(align_of::<T>(), align_of::<*const Grow<(T, T)>[{built_in impl Sized for (T, T)}]>())))),
 //     align: ? (guaranteed: at_least(max(align_of::<T>(), align_of::<*const Grow<(T, T)>[{built_in impl Sized for (T, T)}]>()))),
 //     discriminator: none,
-//     inhabited: if_inhabited(T),
+//     layout_inhabited: if_inhabited(T),
+//     opsem_inhabited: if_opsem_inhabited(T),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
@@ -270,7 +283,8 @@ where
 //     size: 16usize,
 //     align: 8usize,
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 8,
@@ -289,7 +303,8 @@ struct Ref<'a> {
 //     size: 8usize (guaranteed: at_least(align_to((offset_of(Ref<'a>._0) + size_of::<&'a u8>()), align_of::<&'a u8>()))),
 //     align: 8usize (guaranteed: at_least(align_of::<&'a u8>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<&'a u8>())),
@@ -307,7 +322,8 @@ struct Holder<'a> {
 //     size: 8usize (guaranteed: at_least(align_to((offset_of(Holder<'a>._0) + size_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>()), align_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>()))),
 //     align: 8usize (guaranteed: at_least(align_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<Wrap<&'a u16>[{built_in impl Sized for &'a u16}]>())),
@@ -508,7 +524,8 @@ where
 //     size: ? (guaranteed: at_least(align_to((offset_of(S<T>[TraitClause0, TraitClause1]._0) + size_of::<TraitClause1::A>()), align_of::<TraitClause1::A>()))),
 //     align: ? (guaranteed: at_least(align_of::<TraitClause1::A>())),
 //     discriminator: none,
-//     inhabited: if_inhabited(TraitClause1::A),
+//     layout_inhabited: if_inhabited(TraitClause1::A),
+//     opsem_inhabited: if_opsem_inhabited(TraitClause1::A),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<TraitClause1::A>())),
@@ -521,7 +538,8 @@ where
 //     size: 8usize,
 //     align: 8usize,
 //     discriminator: _,
-//     inhabited: (false || if_inhabited(u64)),
+//     layout_inhabited: (false || if_inhabited(u64)),
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0,

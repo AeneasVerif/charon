@@ -332,7 +332,7 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
         let mini_ty = self.ty(span, ty)?;
         let layout = mini_ty.layout::<T>();
         let inhabited = !ty
-            .inhabited_predicate(self.krate, Some(self.target_name))
+            .inhabited_predicate(self.krate, Some(self.target_name), InhabitedKind::Layout)
             .always_false();
         let unsafe_cells = self.unsafe_cell_strategy(span, ty)?;
         let (freeze, unpin) = self.freeze_and_unpin(span, ty)?;

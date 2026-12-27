@@ -1179,6 +1179,22 @@ and implements_marker_traits = {
   is_unpin : bool;
 }
 
+(** Which notion of inhabitedness we're talking about. Note that layout
+    uninhabited implies opsem uninhabited, and opsem inhabited implies layout
+    inhabited. *)
+and inhabited_kind =
+  | Layout
+      (** This is about layout inhabitedness: whether a type is inhabited at the
+          layout level, meaning such a value can be put into memory. This is the
+          case of [&!]: a reference can exist within memory, unlike [(u8, !)],
+          since [!] can't exist in memory. *)
+  | Opsem
+      (** This is about inhabitedness at the operational semantics level: a type
+          is opsem inhabited if there is a value that can satisfy it's validity
+          invariant. Because the validity invariant of a reference requires it
+          to point it to an opsem inhabited value, [&!] has no valid values, and
+          is thus opsem uninhabited. *)
+
 (** Represents whether a type or variant is inhabited. Like rustc's
     [InhabitedPredicate], this can depend on generic parameters and constant
     values. *)
@@ -1189,8 +1205,8 @@ and inhabited_predicate_kind =
   | InhabitedPredicateFalse
   | InhabitedPredicateConstIsZero of constant_expr
       (** Inhabited when this constant is zero. *)
-  | InhabitedPredicateGenericType of ty
-      (** Inhabited when this generic type is inhabited. *)
+  | InhabitedPredicateGenericType of ty * inhabited_kind
+      (** Inhabited when this generic type is inhabited in the given sense. *)
   | InhabitedPredicateAnd of inhabited_predicate list
   | InhabitedPredicateOr of inhabited_predicate list
 
@@ -1556,10 +1572,18 @@ and layout = {
   discriminator : discriminator option;
       (** Decision tree that determines the active variant by reading memory.
           Only [Some] for enums. *)
-  inhabited : inhabited_predicate;
-      (** Whether the type has any valid value. Note that uninhabited types can
-          have arbitrary layouts: [(u32, !)] has space for the [u32] and
-          [enum E2 { A, B(!), C(i32, !) }] may have space for a discriminant. *)
+  layout_inhabited : inhabited_predicate;
+      (** Whether the type is inhabited as far as layout is concerned. This does
+          not look through references: [&!] is layout-inhabited. Note that
+          uninhabited types can have arbitrary layouts: [(u32, !)] has space for
+          the [u32] and [enum E2 { A, B(!), C(i32, !) }] may have space for a
+          discriminant. *)
+  opsem_inhabited : inhabited_predicate;
+      (** Whether the type is inhabited on the operational-semantics level, i.e.
+          whether its validity invariant may be satisfiable. Unlike
+          [layout_inhabited], this looks through references: [&!] is
+          opsem-uninhabited. This also means that if [layout_inhabited] is
+          false, then so is [opsem_inhabited]. *)
   variant_layouts : variant_layout option list;
       (** Map from [VariantId] to the corresponding field layouts. Some variants
           don't have a meaningful layout due to being uninhabited (though an
@@ -1853,8 +1877,8 @@ and variant = {
 and variant_layout = {
   field_offsets : offset_expr list;  (** The offset of each field. *)
   inhabited : inhabited_predicate;
-      (** Whether the variant has any valid possible value. Note that
-          uninhabited types can have arbitrary layouts. *)
+      (** Whether the variant is layout inhabited (not opsem inhabited!) Note
+          that uninhabited types can have arbitrary layouts. *)
   tagger : (int * integer_value) list;
       (** How to write the tag when constructing this variant. Each entry means:
           write [value] at byte [offset]. Mirrors MiniRust's [Variant::tagger].

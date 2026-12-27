@@ -3058,6 +3058,14 @@ and implements_marker_traits_of_json (ctx : of_json_ctx) (js : json) :
             : implements_marker_traits)
     | _ -> Error "")
 
+and inhabited_kind_of_json (ctx : of_json_ctx) (js : json) :
+    (inhabited_kind, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Layout" -> Ok Layout
+    | `String "Opsem" -> Ok Opsem
+    | _ -> Error "")
+
 and inhabited_predicate_of_json (ctx : of_json_ctx) (js : json) :
     (inhabited_predicate, string) result =
   combine_error_msgs js __FUNCTION__
@@ -3073,9 +3081,10 @@ and inhabited_predicate_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("ConstIsZero", _0) ] ->
         let* _0 = constant_expr_of_json ctx _0 in
         Ok (InhabitedPredicateConstIsZero _0)
-    | `Assoc [ ("GenericType", _0) ] ->
+    | `Assoc [ ("GenericType", `List [ _0; _1 ]) ] ->
         let* _0 = ty_of_json ctx _0 in
-        Ok (InhabitedPredicateGenericType _0)
+        let* _1 = inhabited_kind_of_json ctx _1 in
+        Ok (InhabitedPredicateGenericType (_0, _1))
     | `Assoc [ ("And", _0) ] ->
         let* _0 = list_of_json inhabited_predicate_of_json ctx _0 in
         Ok (InhabitedPredicateAnd _0)
@@ -3462,7 +3471,8 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
           ("size", size);
           ("align", align);
           ("discriminator", discriminator);
-          ("inhabited", inhabited);
+          ("layout_inhabited", layout_inhabited);
+          ("opsem_inhabited", opsem_inhabited);
           ("variant_layouts", variant_layouts);
           ("union_chunks", union_chunks);
           ("repr", repr);
@@ -3472,7 +3482,12 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
         let* discriminator =
           option_of_json discriminator_of_json ctx discriminator
         in
-        let* inhabited = inhabited_predicate_of_json ctx inhabited in
+        let* layout_inhabited =
+          inhabited_predicate_of_json ctx layout_inhabited
+        in
+        let* opsem_inhabited =
+          inhabited_predicate_of_json ctx opsem_inhabited
+        in
         let* variant_layouts =
           list_of_json
             (option_of_json variant_layout_of_json)
@@ -3489,7 +3504,8 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
              size;
              align;
              discriminator;
-             inhabited;
+             layout_inhabited;
+             opsem_inhabited;
              variant_layouts;
              union_chunks;
              repr;

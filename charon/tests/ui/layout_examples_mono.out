@@ -8,11 +8,12 @@ pub opaque type NonZero::<u32>
 //     size: 4usize,
 //     align: 4usize,
 //     discriminator: @Variant0,
-//     inhabited: (false || if_inhabited(NonZeroU32Inner)),
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         @Variant0: {
 //             offset of 0: 0,
-//             inhabited: (false || if_inhabited(NonZeroU32Inner)),
+//             inhabited: true,
 //             tagger: [],
 //         },
 //     ],
@@ -23,7 +24,8 @@ struct () {}
 //     size: 0usize (guaranteed: at_least(0usize)),
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             inhabited: true,
@@ -40,7 +42,8 @@ struct (_, _)::<u8, u32> {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of((_, _)::<u8, u32>._0) + size_of::<u8>()), (offset_of((_, _)::<u8, u32>._1) + size_of::<u32>())), max(align_of::<u8>(), align_of::<u32>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<u32>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<u8>())),
@@ -60,7 +63,8 @@ struct GenericStruct::<u8> {
 //     size: 16usize (guaranteed: at_least(align_to(max((offset_of(GenericStruct::<u8>.a) + size_of::<usize>()), (offset_of(GenericStruct::<u8>.b) + size_of::<u8>())), max(align_of::<usize>(), align_of::<u8>())))),
 //     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<u8>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of a: 0 (guaranteed: aligned(align_of::<usize>())),
@@ -81,7 +85,8 @@ struct Reordered::<u32> {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of(Reordered::<u32>.x) + size_of::<u8>()), (offset_of(Reordered::<u32>.y) + size_of::<u32>()), (offset_of(Reordered::<u32>.z) + size_of::<u8>())), max(align_of::<u8>(), align_of::<u32>(), align_of::<u8>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<u32>(), align_of::<u8>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 4 (guaranteed: aligned(align_of::<u8>())),
@@ -102,7 +107,8 @@ struct PolyReprC::<u32> {
 //     size: 8usize (guaranteed: align_to((offset_of(PolyReprC::<u32>.tl) + size_of::<u32>()), max(align_of::<u8>(), align_of::<u32>()))),
 //     align: 4usize (guaranteed: max(align_of::<u8>(), align_of::<u32>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of hd: 0 (guaranteed: 0usize),
@@ -122,7 +128,8 @@ enum GenericEnum::<u32> {
 //     size: 8usize (guaranteed: at_least(align_to((offset_of(GenericEnum::<u32>.Some._0) + size_of::<u32>()), align_of::<u32>()))),
 //     align: 4usize (guaranteed: at_least(align_of::<u32>())),
 //     discriminator: read at offset 0 { 0u32 => None, 1u32 => Some, _ => invalid },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -145,7 +152,8 @@ enum GenericEnum::<NonZero::<u32>> {
 //     size: 4usize (guaranteed: at_least(align_to((offset_of(GenericEnum::<NonZero::<u32>>.Some._0) + size_of::<NonZero::<u32>>()), align_of::<NonZero::<u32>>()))),
 //     align: 4usize (guaranteed: at_least(align_of::<NonZero::<u32>>())),
 //     discriminator: read at offset 0 { 0u32 => None, _ => Some },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -168,7 +176,8 @@ enum GenericEnum::<!> {
 //     size: 0usize (guaranteed: at_least(offset_of(GenericEnum::<!>.Some._0))),
 //     align: 1usize (guaranteed: at_least(1usize)),
 //     discriminator: None,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         None: {
 //             inhabited: true,
@@ -187,7 +196,8 @@ union GenericUnion::<u64> {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of(GenericUnion::<u64>.x) + size_of::<u64>()), (offset_of(GenericUnion::<u64>.y) + size_of::<u8>())), max(align_of::<u64>(), align_of::<u8>())))),
 //     align: 8usize (guaranteed: at_least(max(align_of::<u64>(), align_of::<u8>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of x: 0 (guaranteed: aligned(align_of::<u64>())),
