@@ -358,6 +358,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             Success,
         ),
         mktest(
+            "issue-1737-merge-crates-file-ids",
+            root.join("issue-1737-merge-crates-file-ids"),
+            &["--merge-crates".to_owned()],
+            &["--workspace".to_owned()],
+            Success,
+        ),
+        mktest(
             "multi-targets",
             root.join("multi-targets"),
             &[
