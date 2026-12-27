@@ -152,19 +152,19 @@ where
     Outlives0: ('_2: '_1),
 {
     let mut _0: Poll<u32>[{built_in impl Sized for u32}]; // return
-    let mut _1: Pin<&'8 mut {async}>[{built_in impl Sized for &'8 mut {async}}]; // arg #1
-    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _1: Pin<&'5 mut {async}>[{built_in impl Sized for &'5 mut {async}}]; // arg #1
+    let mut _2: &'12 mut Context<'13>; // arg #2
     let mut _3: u32; // anonymous local
-    let mut _4: &'17 mut {async}; // anonymous local
+    let mut _4: &'14 mut {async}; // anonymous local
     let mut _task_context: ResumeTy; // local
-    let mut _6: NonNull<Context<'19>>; // anonymous local
+    let mut _6: NonNull<Context<'16>>; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     storage_live(_4)
     storage_live(_task_context)
     storage_live(_6)
-    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _6 = transmute<NonNull<Context<'17>>>(move _2)
     _task_context = ResumeTy { 0: move _6 }
     _4 = read _1.0
     match (*_4) {
@@ -232,8 +232,8 @@ impl "impl_Future_for_async" Future for {async} {
 // Full name: test_crate::boxed
 fn boxed() -> Pin<Box<(dyn Future<Output = u32> + 'static)>[{built_in impl MetaSized for (dyn Future<Output = u32> + 'static)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + 'static)>[{built_in impl MetaSized for (dyn Future<Output = u32> + 'static)}, {built_in impl Sized for Global}]}]
 {
-    let mut _0: Pin<Box<(dyn Future<Output = u32> + '36)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '38)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '45)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '47)}, {built_in impl Sized for Global}]}]; // return
-    let mut _1: Pin<Box<(dyn Future<Output = u32> + '48)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '50)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '57)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '59)}, {built_in impl Sized for Global}]}]; // anonymous local
+    let mut _0: Pin<Box<(dyn Future<Output = u32> + '16)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '18)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '25)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '27)}, {built_in impl Sized for Global}]}]; // return
+    let mut _1: Pin<Box<(dyn Future<Output = u32> + '28)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '30)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '37)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '39)}, {built_in impl Sized for Global}]}]; // anonymous local
     let mut _2: Pin<Box<{async}>[{built_in impl MetaSized for {async}}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<{async}>[{built_in impl MetaSized for {async}}, {built_in impl Sized for Global}]}]; // anonymous local
     let mut _3: {async}; // anonymous local
 
@@ -244,10 +244,10 @@ fn boxed() -> Pin<Box<(dyn Future<Output = u32> + 'static)>[{built_in impl MetaS
     _3 = {async}::Unresumed {  }
     _2 = pin<{async}>[{built_in impl Sized for {async}}](move _3)
     ↳⚡ unwind_continue
-    _1 = unsize_cast<Pin<Box<(dyn Future<Output = u32> + '60)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '62)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '69)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '71)}, {built_in impl Sized for Global}]}], &impl_Future_for_async::{vtable}>(move _2)
+    _1 = unsize_cast<Pin<Box<(dyn Future<Output = u32> + '40)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '42)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '49)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '51)}, {built_in impl Sized for Global}]}], &impl_Future_for_async::{vtable}>(move _2)
     storage_dead(_3)
     storage_dead(_2)
-    _0 = unsize_cast<Pin<Box<(dyn Future<Output = u32> + '72)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '74)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '81)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '83)}, {built_in impl Sized for Global}]}],  at []>(move _1)
+    _0 = unsize_cast<Pin<Box<(dyn Future<Output = u32> + '52)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '54)}, {built_in impl Sized for Global}]>[{built_in impl Sized for Box<(dyn Future<Output = u32> + '61)>[{built_in impl MetaSized for (dyn Future<Output = u32> + '63)}, {built_in impl Sized for Global}]}],  at []>(move _1)
     storage_dead(_1)
     return
 }

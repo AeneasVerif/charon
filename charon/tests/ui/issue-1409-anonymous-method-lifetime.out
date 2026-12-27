@@ -189,7 +189,7 @@ pub fn test<'a>(x: &'a u64)
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x)
-    _2 = use_fn<'21, from<'22>>[{built_in impl Sized for from<'25>}, {impl FnMut<(&'_0 u64,)> for from<'_0>}<'21>](move _3, const from<'1>)
+    _2 = use_fn<'16, from<'17>>[{built_in impl Sized for from<'20>}, {impl FnMut<(&'_0 u64,)> for from<'_0>}<'16>](move _3, const from<'1>)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

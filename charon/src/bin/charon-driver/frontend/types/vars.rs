@@ -1,7 +1,7 @@
 use crate::frontend::prelude::*;
 
 use enum_as_inner::EnumAsInner;
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt};
 
 sinto_reexport!(
     ty::ParamTy,
@@ -220,6 +220,7 @@ pub enum BoundVariableKind {
 pub struct Binder<T> {
     pub value: T,
     pub bound_vars: Vec<BoundVariableKind>,
+    pub has_escaping_bound_vars: bool,
 }
 
 /// A binder that wraps something that may mention the late-bound variables of an item. This does
@@ -237,6 +238,7 @@ impl Binder<()> {
         Binder {
             value: (),
             bound_vars: vec![],
+            has_escaping_bound_vars: false,
         }
     }
 }
@@ -246,6 +248,7 @@ impl<T> Binder<T> {
         Binder {
             value: &self.value,
             bound_vars: self.bound_vars.clone(),
+            has_escaping_bound_vars: self.has_escaping_bound_vars,
         }
     }
 
@@ -261,6 +264,7 @@ impl<T> Binder<T> {
         Binder {
             value: f(self.value),
             bound_vars: self.bound_vars,
+            has_escaping_bound_vars: self.has_escaping_bound_vars,
         }
     }
 
@@ -332,7 +336,9 @@ impl<'tcx> BinderVariances<'tcx> for UserAnnotationData<'tcx> {}
 
 impl<'tcx, S: UnderOwnerState<'tcx>, T1, T2> SInto<S, Binder<T2>> for ty::Binder<'tcx, T1>
 where
-    T1: SInto<(StateWithOwner<'tcx>, UnitBinder<'tcx>), T2> + BinderVariances<'tcx>,
+    T1: SInto<(StateWithOwner<'tcx>, UnitBinder<'tcx>), T2>
+        + BinderVariances<'tcx>
+        + ty::TypeVisitable<ty::TyCtxt<'tcx>>,
 {
     fn sinto(&self, s: &S) -> Binder<T2> {
         let variances = T1::variances(s.base().tcx, self);
@@ -352,6 +358,10 @@ where
             let under_binder_s = (s.as_state_with_owner(), self.as_ref().map_bound(|_| ()));
             self.as_ref().skip_binder().sinto(&under_binder_s)
         };
-        Binder { value, bound_vars }
+        Binder {
+            value,
+            bound_vars,
+            has_escaping_bound_vars: self.has_escaping_bound_vars(),
+        }
     }
 }

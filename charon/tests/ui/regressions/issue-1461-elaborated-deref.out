@@ -180,8 +180,8 @@ pub fn f<'_0>(ctx: &'_0 mut [u64])
 {
     let mut _0: (); // return
     let ctx: &'1 mut [u64]; // arg #1
-    let acc: (&'10 mut [u64], &'11 mut [u64]); // local
-    let mut _3: &'15 mut [u64]; // anonymous local
+    let acc: (&'7 mut [u64], &'8 mut [u64]); // local
+    let mut _3: &'12 mut [u64]; // anonymous local
     let _4: usize; // anonymous local
     let mut _5: &'_ mut [u64]; // anonymous local
     let mut _6: &'_ mut u64; // anonymous local
@@ -190,7 +190,7 @@ pub fn f<'_0>(ctx: &'_0 mut [u64])
     storage_live(acc)
     storage_live(_3)
     _3 = &two-phase-mut (*ctx) with_metadata(read ctx.metadata)
-    acc = split_at_mut<'21, u64>[{built_in impl Sized for u64}](move _3, const 0usize)
+    acc = split_at_mut<'18, u64>[{built_in impl Sized for u64}](move _3, const 0usize)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_live(_4)

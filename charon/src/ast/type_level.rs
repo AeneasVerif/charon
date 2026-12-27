@@ -237,12 +237,11 @@ impl GenericArgs {
         self
     }
 
-    /// Replace the last regions with the identity regions of `params`. Useful for
+    /// Replace the last regions with the identity regions of `regions`. Useful for
     /// items whose trailing regions are bound by an enclosing binder.
-    pub fn set_trailing_regions_to_identity(&mut self, params: &GenericParams) {
-        assert!(self.regions.len() >= params.regions.len());
-        let identity = params
-            .regions
+    pub fn set_trailing_regions_to_identity(&mut self, regions: &IndexVec<RegionId, RegionParam>) {
+        assert!(self.regions.len() >= regions.len());
+        let identity = regions
             .indices()
             .map(|id| Region::Var(DeBruijnVar::new_at_zero(id)));
         for (a, b) in self.regions.iter_mut().rev().zip(identity.rev()) {

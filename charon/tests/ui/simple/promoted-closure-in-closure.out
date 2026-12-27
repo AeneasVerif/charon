@@ -141,12 +141,12 @@ where
     Outlives8: (T: '_8),
     Outlives9: (T: '_6),
 {
-    let mut _0: (&'20 u8, Option<&'21 T>[{built_in impl Sized for &'21 T}]); // return
-    let mut _1: &'36 test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]; // arg #1
+    let mut _0: (&'14 u8, Option<&'15 T>[{built_in impl Sized for &'15 T}]); // return
+    let mut _1: &'30 test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]; // arg #1
     let mut tupled_args: (&'_7 u8,); // arg #2
-    let y: &'37 u8; // local
-    let mut _4: &'38 u8; // anonymous local
-    let mut _5: Option<&'39 T>[{built_in impl Sized for &'39 T}]; // anonymous local
+    let y: &'31 u8; // local
+    let mut _4: &'32 u8; // anonymous local
+    let mut _5: Option<&'33 T>[{built_in impl Sized for &'33 T}]; // anonymous local
 
     storage_live(_0)
     storage_live(y)
@@ -196,15 +196,15 @@ where
     Outlives0: (T: 'a),
     Outlives1: (T: '_6),
 {
-    let mut _0: (&'20 u8, Option<&'21 T>[{built_in impl Sized for &'21 T}]); // return
+    let mut _0: (&'14 u8, Option<&'15 T>[{built_in impl Sized for &'15 T}]); // return
     let mut _1: test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]; // arg #1
-    let _2: (&'36 u8,); // arg #2
-    let _3: &'38 mut test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]; // anonymous local
+    let _2: (&'30 u8,); // arg #2
+    let _3: &'32 mut test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = impl_FnMut_tuple_for_closure::call_mut<'a, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '58, T>[TraitClause0](move _3, move _2)
+    _0 = impl_FnMut_tuple_for_closure::call_mut<'a, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '52, T>[TraitClause0](move _3, move _2)
     ↳⚡ unwind_continue
     return
 }
@@ -293,14 +293,14 @@ where
     Outlives11: ('_3: '_2),
     Outlives12: (T: '_3),
 {
-    let mut _0: (&'47 T, &'48 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'53 T>[{built_in impl Sized for &'53 T}])> + '49)); // return
-    let mut _1: &'67 test_crate::foo::{closure}<'a, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]; // arg #1
+    let mut _0: (&'41 T, &'42 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'47 T>[{built_in impl Sized for &'47 T}])> + '43)); // return
+    let mut _1: &'61 test_crate::foo::{closure}<'a, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]; // arg #1
     let mut tupled_args: (); // arg #2
-    let mut _3: &'68 T; // anonymous local
-    let mut _4: &'69 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'74 T>[{built_in impl Sized for &'74 T}])> + '70); // anonymous local
-    let mut _5: &'93 test_crate::foo::{closure}::{closure}<'94, '95, '96, '97, '98, '99, '100, T>[TraitClause0]; // anonymous local
-    let _6: &'101 test_crate::foo::{closure}::{closure}<'102, '103, '104, '105, '106, '107, '108, T>[TraitClause0]; // anonymous local
-    let mut _7: &'116 test_crate::foo::{closure}::{closure}<'117, '118, '119, '120, '121, '122, '123, T>[TraitClause0]; // anonymous local
+    let mut _3: &'62 T; // anonymous local
+    let mut _4: &'63 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'68 T>[{built_in impl Sized for &'68 T}])> + '64); // anonymous local
+    let mut _5: &'87 test_crate::foo::{closure}::{closure}<'88, '89, '90, '91, '92, '93, '94, T>[TraitClause0]; // anonymous local
+    let _6: &'95 test_crate::foo::{closure}::{closure}<'96, '97, '98, '99, '100, '101, '102, T>[TraitClause0]; // anonymous local
+    let mut _7: &'110 test_crate::foo::{closure}::{closure}<'111, '112, '113, '114, '115, '116, '117, T>[TraitClause0]; // anonymous local
 
     storage_live(_0)
     storage_live(_7)
@@ -309,10 +309,10 @@ where
     storage_live(_4)
     storage_live(_5)
     storage_live(_6)
-    _7 = const {promoted_const}<'128, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]
+    _7 = const {promoted_const}<'121, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]
     _6 = &(*_7)
     _5 = &(*_6)
-    _4 = unsize_cast<&'151 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'156 T>[{built_in impl Sized for &'156 T}])> + '152), &impl_Fn_tuple_for_closure::{vtable}<'225, '226, '227, '228, '229, '230, '231, '232, T>[TraitClause0]>(move _5)
+    _4 = unsize_cast<&'144 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'149 T>[{built_in impl Sized for &'149 T}])> + '145), &impl_Fn_tuple_for_closure::{vtable}<'212, '213, '214, '215, '216, '217, '218, '219, T>[TraitClause0]>(move _5)
     storage_dead(_5)
     _0 = (move _3, move _4)
     storage_dead(_6)

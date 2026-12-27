@@ -1039,14 +1039,16 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let fn_ptr = FnPtr::new(fn_kind, fun_item.generics);
 
         let late_bound = &f.param_env().late_bound.as_ref().unwrap().binder;
-        self.translate_region_binder(span, late_bound, |ctx, _| {
-            let mut fn_ptr = fn_ptr.move_under_binder();
-            // The last n regions are the late-bound ones and were provided as erased regions by
-            // `translate_item`.
-            fn_ptr
-                .generics
-                .set_trailing_regions_to_identity(&ctx.innermost_binder().params);
-            Ok(fn_ptr)
+        let binder = self.translate_region_binder(span, late_bound, |_, _| Ok(()))?;
+        let mut fn_ptr = fn_ptr.move_under_binder();
+        // The last n regions are the late-bound ones and were provided as erased regions by
+        // `translate_item`.
+        fn_ptr
+            .generics
+            .set_trailing_regions_to_identity(&binder.regions);
+        Ok(RegionBinder {
+            skip_binder: fn_ptr,
+            ..binder
         })
     }
 

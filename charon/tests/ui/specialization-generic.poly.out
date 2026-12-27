@@ -89,7 +89,7 @@ where
     Outlives1: (T: 'a),
 {
     let mut _0: (); // return
-    let self: &'13 Pair<&'14 T, bool>[{built_in impl Sized for &'14 T}, {built_in impl Sized for bool}]; // arg #1
+    let self: &'10 Pair<&'11 T, bool>[{built_in impl Sized for &'11 T}, {built_in impl Sized for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -115,22 +115,22 @@ fn main()
 {
     let mut _0: (); // return
     let _1: (); // anonymous local
-    let mut _2: &'83 Pair<&'84 u8, bool>[{built_in impl Sized for &'84 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let _3: &'88 Pair<&'89 u8, bool>[{built_in impl Sized for &'89 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _2: &'53 Pair<&'54 u8, bool>[{built_in impl Sized for &'54 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _3: &'58 Pair<&'59 u8, bool>[{built_in impl Sized for &'59 u8}, {built_in impl Sized for bool}]; // anonymous local
     let _4: (); // anonymous local
-    let mut _5: &'98 Pair<&'99 u8, bool>[{built_in impl Sized for &'99 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let _6: &'103 Pair<&'104 u8, bool>[{built_in impl Sized for &'104 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _7: &'113 Pair<&'114 u8, bool>[{built_in impl Sized for &'114 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _8: &'118 Pair<&'119 u8, bool>[{built_in impl Sized for &'119 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _9: &'123 Pair<&'124 u8, bool>[{built_in impl Sized for &'124 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _10: &'237 Pair<&'238 u8, bool>[{built_in impl Sized for &'238 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _11: &'258 Pair<&'259 u8, bool>[{built_in impl Sized for &'259 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _12: Pair<&'263 u8, bool>[{built_in impl Sized for &'263 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _13: &'267 u8; // anonymous local
+    let mut _5: &'68 Pair<&'69 u8, bool>[{built_in impl Sized for &'69 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _6: &'73 Pair<&'74 u8, bool>[{built_in impl Sized for &'74 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _7: &'83 Pair<&'84 u8, bool>[{built_in impl Sized for &'84 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _8: &'88 Pair<&'89 u8, bool>[{built_in impl Sized for &'89 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _9: &'93 Pair<&'94 u8, bool>[{built_in impl Sized for &'94 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _10: &'159 Pair<&'160 u8, bool>[{built_in impl Sized for &'160 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _11: &'180 Pair<&'181 u8, bool>[{built_in impl Sized for &'181 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _12: Pair<&'185 u8, bool>[{built_in impl Sized for &'185 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _13: &'189 u8; // anonymous local
     let mut _14: u8; // anonymous local
-    let mut _15: &'275 Pair<&'276 u8, bool>[{built_in impl Sized for &'276 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _16: Pair<&'280 u8, bool>[{built_in impl Sized for &'280 u8}, {built_in impl Sized for bool}]; // anonymous local
-    let mut _17: &'284 u8; // anonymous local
+    let mut _15: &'194 Pair<&'195 u8, bool>[{built_in impl Sized for &'195 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _16: Pair<&'199 u8, bool>[{built_in impl Sized for &'199 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _17: &'203 u8; // anonymous local
     let mut _18: u8; // anonymous local
 
     storage_live(_9)
@@ -152,7 +152,7 @@ fn main()
     _8 = move _9
     _3 = &(*_8)
     _2 = &(*_3)
-    _1 = inherited<'236, u32, Pair<&'49 u8, bool>[{built_in impl Sized for &'49 u8}, {built_in impl Sized for bool}]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<&'49 u8, bool>[{built_in impl Sized for &'49 u8}, {built_in impl Sized for bool}]}](move _2)
+    _1 = inherited<'158, u32, Pair<&'22 u8, bool>[{built_in impl Sized for &'22 u8}, {built_in impl Sized for bool}]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<&'22 u8, bool>[{built_in impl Sized for &'22 u8}, {built_in impl Sized for bool}]}](move _2)
     ↳⚡ storage_dead(_8)
         storage_dead(_7)
         storage_dead(_18)
@@ -185,7 +185,7 @@ fn main()
     _7 = move _10
     _6 = &(*_7)
     _5 = &(*_6)
-    _4 = impl_Tr_u32_for_Pair_ref_bool::overridden<'68, '257, u8>[{built_in impl Sized for u8}](move _5)
+    _4 = impl_Tr_u32_for_Pair_ref_bool::overridden<'41, '179, u8>[{built_in impl Sized for u8}](move _5)
     ↳⚡ storage_dead(_8)
         storage_dead(_7)
         storage_dead(_18)

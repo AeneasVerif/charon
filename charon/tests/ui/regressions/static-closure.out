@@ -147,7 +147,7 @@ extern "rust-call" fn impl_Fn_for_closure::call<'_0>(_1: &'_0 test_crate::BAR::{
     let mut _19: Option::<Arguments::<'_>>; // anonymous local
     let mut _20: &'11 i32; // anonymous local
     let mut _21: &'12 i32; // anonymous local
-    let mut _22: &'31 i32; // anonymous local
+    let mut _22: &'29 i32; // anonymous local
     let mut _23: i32; // anonymous local
 
     storage_live(_21)
@@ -223,7 +223,7 @@ extern "rust-call" fn impl_Fn_for_closure::call<'_0>(_1: &'_0 test_crate::BAR::{
     _17 = &(*_18)
     storage_live(_19)
     _19 = Option::<Arguments::<'_>>::None {  }
-    _13 = assert_failed::<i32, i32><'28, '29, '30>(move _14, move _15, move _17, move _19)
+    _13 = assert_failed::<i32, i32><'26, '27, '28>(move _14, move _15, move _17, move _19)
     ↳⚡ storage_dead(_20)
         storage_dead(_19)
         storage_dead(_18)
@@ -354,7 +354,7 @@ extern "rust-call" fn {impl Fn<(i32,)> for test_crate::foo::{closure}::<u8>}::ca
     let mut _19: Option::<Arguments::<'_>>; // anonymous local
     let mut _20: &'11 i32; // anonymous local
     let mut _21: &'12 i32; // anonymous local
-    let mut _22: &'31 i32; // anonymous local
+    let mut _22: &'29 i32; // anonymous local
     let mut _23: i32; // anonymous local
 
     storage_live(_21)
@@ -430,7 +430,7 @@ extern "rust-call" fn {impl Fn<(i32,)> for test_crate::foo::{closure}::<u8>}::ca
     _17 = &(*_18)
     storage_live(_19)
     _19 = Option::<Arguments::<'_>>::None {  }
-    _13 = assert_failed::<i32, i32><'28, '29, '30>(move _14, move _15, move _17, move _19)
+    _13 = assert_failed::<i32, i32><'26, '27, '28>(move _14, move _15, move _17, move _19)
     ↳⚡ storage_dead(_20)
         storage_dead(_19)
         storage_dead(_18)
@@ -511,7 +511,7 @@ fn main()
     _6 = &(*boo) with_metadata(read boo.metadata)
     storage_live(_7)
     _7 = (const 42i32,)
-    _5 = Fn<(dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '22), (i32,)>::call<'27>(move _6, move _7)
+    _5 = Fn<(dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '21), (i32,)>::call<'25>(move _6, move _7)
     ↳⚡ unwind_continue
     storage_dead(_7)
     storage_dead(_6)

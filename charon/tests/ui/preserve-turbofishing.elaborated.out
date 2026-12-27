@@ -153,14 +153,14 @@ pub fn explicit_arguments(value: &'static u32)
     let _4: (); // anonymous local
     let mut _5: &'3 u32; // anonymous local
     let _6: (); // anonymous local
-    let mut _7: Option<&'11 u32>[{built_in impl Sized for &'11 u32}]; // anonymous local
-    let mut _8: &'15 u32; // anonymous local
+    let mut _7: Option<&'8 u32>[{built_in impl Sized for &'8 u32}]; // anonymous local
+    let mut _8: &'12 u32; // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     _3 = copy value
-    _2 = foo<'20>(move _3)
+    _2 = foo<'16>(move _3)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_3)
@@ -168,7 +168,7 @@ pub fn explicit_arguments(value: &'static u32)
     storage_live(_4)
     storage_live(_5)
     _5 = copy value
-    _4 = bar<&'32 u32>[{built_in impl Sized for &'32 u32}](move _5)
+    _4 = bar<&'24 u32>[{built_in impl Sized for &'24 u32}](move _5)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_5)
@@ -179,7 +179,7 @@ pub fn explicit_arguments(value: &'static u32)
     _8 = &(*value)
     _7 = Option::Some { _0: move _8 }
     storage_dead(_8)
-    _6 = bar<Option<&'90 u32>[{built_in impl Sized for &'90 u32}]>[{built_in impl Sized for Option<&'90 u32>[{built_in impl Sized for &'90 u32}]}](move _7)
+    _6 = bar<Option<&'52 u32>[{built_in impl Sized for &'52 u32}]>[{built_in impl Sized for Option<&'52 u32>[{built_in impl Sized for &'52 u32}]}](move _7)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_7)
@@ -198,18 +198,18 @@ pub fn function_values(value: &'static u32)
     let _3: (); // anonymous local
     let mut _4: foo<'4>; // anonymous local
     let mut _5: &'5 u32; // anonymous local
-    let f_6: bar<&'13 u32>[{built_in impl Sized for &'13 u32}]; // local
+    let f_6: bar<&'10 u32>[{built_in impl Sized for &'10 u32}]; // local
     let _7: (); // anonymous local
-    let mut _8: bar<&'17 u32>[{built_in impl Sized for &'17 u32}]; // anonymous local
-    let mut _9: &'21 u32; // anonymous local
-    let f_10: fn(&'24 u32); // local
+    let mut _8: bar<&'14 u32>[{built_in impl Sized for &'14 u32}]; // anonymous local
+    let mut _9: &'18 u32; // anonymous local
+    let f_10: fn(&'20 u32); // local
     let _11: (); // anonymous local
-    let mut _12: fn(&'25 u32); // anonymous local
-    let mut _13: &'26 u32; // anonymous local
+    let mut _12: fn(&'21 u32); // anonymous local
+    let mut _13: &'22 u32; // anonymous local
 
     storage_live(_0)
     storage_live(f_2)
-    f_2 = const foo<'28>
+    f_2 = const foo<'24>
     storage_live(_3)
     storage_live(_4)
     _4 = copy f_2
@@ -222,20 +222,20 @@ pub fn function_values(value: &'static u32)
     storage_dead(_4)
     storage_dead(_3)
     storage_live(f_6)
-    f_6 = const bar<&'42 u32>[{built_in impl Sized for &'42 u32}]
+    f_6 = const bar<&'34 u32>[{built_in impl Sized for &'34 u32}]
     storage_live(_7)
     storage_live(_8)
     _8 = copy f_6
     storage_live(_9)
     _9 = &(*value)
-    _7 = bar<&'17 u32>[{built_in impl Sized for &'17 u32}](move _9)
+    _7 = bar<&'14 u32>[{built_in impl Sized for &'14 u32}](move _9)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)
     storage_live(f_10)
-    f_10 = fn_def_to_fn_ptr(const bar<&'109 u32>[{built_in impl Sized for &'109 u32}])
+    f_10 = fn_def_to_fn_ptr(const bar<&'63 u32>[{built_in impl Sized for &'63 u32}])
     storage_live(_11)
     storage_live(_12)
     _12 = copy f_10
@@ -262,9 +262,9 @@ pub fn named_arguments<'a, 'b>(value: &'a u32, other: &'b u32)
     let value: &'1 u32; // arg #1
     let other: &'2 u32; // arg #2
     let _3: (); // anonymous local
-    let mut _4: (&'11 u32, &'12 u32); // anonymous local
-    let mut _5: &'16 u32; // anonymous local
-    let mut _6: &'17 u32; // anonymous local
+    let mut _4: (&'8 u32, &'9 u32); // anonymous local
+    let mut _5: &'13 u32; // anonymous local
+    let mut _6: &'14 u32; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
@@ -276,7 +276,7 @@ pub fn named_arguments<'a, 'b>(value: &'a u32, other: &'b u32)
     _4 = (move _5, move _6)
     storage_dead(_6)
     storage_dead(_5)
-    _3 = bar<(&'76 u32, &'77 u32)>[{built_in impl Sized for (&'76 u32, &'77 u32)}](move _4)
+    _3 = bar<(&'44 u32, &'45 u32)>[{built_in impl Sized for (&'44 u32, &'45 u32)}](move _4)
     ↳⚡ storage_dead(other)
         storage_dead(value)
         unwind_continue
@@ -391,20 +391,20 @@ pub fn associated_items(value: &'static u32)
 {
     let mut _0: (); // return
     let value: &'1 u32; // arg #1
-    let x: Option<&'9 u32>[{built_in impl Sized for &'9 u32}]; // local
+    let x: Option<&'6 u32>[{built_in impl Sized for &'6 u32}]; // local
     let _3: (); // anonymous local
-    let mut _4: &'13 u32; // anonymous local
-    let mut _5: &'14 u32; // anonymous local
+    let mut _4: &'10 u32; // anonymous local
+    let mut _5: &'11 u32; // anonymous local
 
     storage_live(_0)
     storage_live(x)
-    x = read NONE<&'19 u32>[{built_in impl Sized for &'19 u32}]
+    x = read NONE<&'16 u32>[{built_in impl Sized for &'16 u32}]
     storage_live(_3)
     storage_live(_4)
     _4 = copy value
     storage_live(_5)
     _5 = copy value
-    _3 = test_crate::{WithConst<T>[TraitClause0]}::consume<&'46 u32, &'47 u32>[{built_in impl Sized for &'46 u32}, {built_in impl Sized for &'47 u32}](move _4, move _5)
+    _3 = test_crate::{WithConst<T>[TraitClause0]}::consume<&'32 u32, &'33 u32>[{built_in impl Sized for &'32 u32}, {built_in impl Sized for &'33 u32}](move _4, move _5)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_5)
@@ -466,7 +466,7 @@ pub fn trait_method(value: &'static u32)
     _3 = ()
     storage_live(_4)
     _4 = copy value
-    _2 = impl_Method_for_unit::consume<&'13 u32>[{built_in impl Sized for &'13 u32}](move _3, move _4)
+    _2 = impl_Method_for_unit::consume<&'9 u32>[{built_in impl Sized for &'9 u32}](move _3, move _4)
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(_4)
@@ -505,15 +505,15 @@ pub fn explicit_aggregates(value: &'static u32)
 {
     let mut _0: (); // return
     let value: &'1 u32; // arg #1
-    let record: Record<'13, &'14 u32>[{built_in impl Sized for &'14 u32}, impl_Copy_for_ref<'14, u32>]; // local
-    let mut _3: &'20 u32; // anonymous local
-    let mut _4: &'21 u32; // anonymous local
-    let choice: Choice<&'29 u32>[{built_in impl Sized for &'29 u32}]; // local
-    let mut _6: &'33 u32; // anonymous local
-    let union: Union<'35>; // local
-    let mut _8: &'36 u32; // anonymous local
-    let tuple: WithConst<&'44 u32>[{built_in impl Sized for &'44 u32}]; // local
-    let mut _10: &'48 u32; // anonymous local
+    let record: Record<'9, &'10 u32>[{built_in impl Sized for &'10 u32}, impl_Copy_for_ref<'10, u32>]; // local
+    let mut _3: &'16 u32; // anonymous local
+    let mut _4: &'17 u32; // anonymous local
+    let choice: Choice<&'22 u32>[{built_in impl Sized for &'22 u32}]; // local
+    let mut _6: &'26 u32; // anonymous local
+    let union: Union<'28>; // local
+    let mut _8: &'29 u32; // anonymous local
+    let tuple: WithConst<&'34 u32>[{built_in impl Sized for &'34 u32}]; // local
+    let mut _10: &'38 u32; // anonymous local
 
     storage_live(_0)
     storage_live(record)
@@ -554,11 +554,11 @@ pub fn named_aggregate<'a, 'b>(value: &'a u32, other: &'b u32)
     let mut _0: (); // return
     let value: &'1 u32; // arg #1
     let other: &'2 u32; // arg #2
-    let record: Record<'14, &'15 u32>[{built_in impl Sized for &'15 u32}, impl_Copy_for_ref<'15, u32>]; // local
-    let mut _4: &'21 u32; // anonymous local
-    let mut _5: &'22 u32; // anonymous local
-    let updated: Record<'23, &'24 u32>[{built_in impl Sized for &'24 u32}, impl_Copy_for_ref<'24, u32>]; // local
-    let mut _7: &'30 u32; // anonymous local
+    let record: Record<'10, &'11 u32>[{built_in impl Sized for &'11 u32}, impl_Copy_for_ref<'11, u32>]; // local
+    let mut _4: &'17 u32; // anonymous local
+    let mut _5: &'18 u32; // anonymous local
+    let updated: Record<'19, &'20 u32>[{built_in impl Sized for &'20 u32}, impl_Copy_for_ref<'20, u32>]; // local
+    let mut _7: &'26 u32; // anonymous local
 
     storage_live(_0)
     storage_live(record)

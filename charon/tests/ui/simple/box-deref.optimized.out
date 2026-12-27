@@ -69,11 +69,11 @@ fn into_inner(b: Box<String>[{built_in impl MetaSized for String}, {built_in imp
 fn read_ref<'a>(b: Box<&'a u32>[{built_in impl MetaSized for &'a u32}, {built_in impl Sized for Global}]) -> &'a u32
 {
     let mut _0: &'1 u32; // return
-    let b: Box<&'7 u32>[{built_in impl MetaSized for &'7 u32}, {built_in impl Sized for Global}]; // arg #1
+    let b: Box<&'5 u32>[{built_in impl MetaSized for &'5 u32}, {built_in impl Sized for Global}]; // arg #1
 
     storage_live(_0)
     _0 = copy (*b)
-    drop[impl_Destruct_for_Box::drop_glue<'53, &'48 u32, Global>[{built_in impl MetaSized for &'48 u32}, {built_in impl Sized for Global}]] b
+    drop[impl_Destruct_for_Box::drop_glue<'32, &'29 u32, Global>[{built_in impl MetaSized for &'29 u32}, {built_in impl Sized for Global}]] b
     ↳⚡ storage_dead(b)
         unwind_continue
     storage_dead(b)

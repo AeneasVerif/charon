@@ -243,8 +243,8 @@ pub fn panic_nounwind_fmt<'_0>(fmt: Arguments<'_0>, force_no_backtrace: bool) ->
     let mut _0: !; // return
     let fmt: Arguments<'1>; // arg #1
     let force_no_backtrace: bool; // arg #2
-    let mut _3: (Arguments<'9>, bool); // anonymous local
-    let mut _4: Arguments<'13>; // anonymous local
+    let mut _3: (Arguments<'6>, bool); // anonymous local
+    let mut _4: Arguments<'10>; // anonymous local
     let mut _5: bool; // anonymous local
 
     storage_live(_0)
@@ -256,7 +256,7 @@ pub fn panic_nounwind_fmt<'_0>(fmt: Arguments<'_0>, force_no_backtrace: bool) ->
     _3 = (move _4, move _5)
     storage_dead(_5)
     storage_dead(_4)
-    _0 = core::panicking::panic_nounwind_fmt::runtime<'24>(move _3._0, move _3._1)
+    _0 = core::panicking::panic_nounwind_fmt::runtime<'20>(move _3._0, move _3._1)
     ↳⚡ storage_dead(_3)
         storage_dead(force_no_backtrace)
         storage_dead(fmt)
@@ -278,13 +278,13 @@ pub fn panic_nounwind(expr: &'static str) -> !
     storage_live(_3)
     storage_live(_4)
     _4 = copy expr
-    _3 = from_str<'9>(move _4)
+    _3 = from_str<'8>(move _4)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(expr)
         unwind_terminate(abi)
     storage_dead(_4)
-    _2 = panic_nounwind_fmt<'14>(move _3, const false)
+    _2 = panic_nounwind_fmt<'13>(move _3, const false)
     ↳⚡ undefined_behavior
 }
 
@@ -316,13 +316,13 @@ pub fn panic_nounwind_nobacktrace(expr: &'static str) -> !
     storage_live(_3)
     storage_live(_4)
     _4 = copy expr
-    _3 = from_str<'9>(move _4)
+    _3 = from_str<'8>(move _4)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(expr)
         unwind_terminate(abi)
     storage_dead(_4)
-    _2 = panic_nounwind_fmt<'14>(move _3, const true)
+    _2 = panic_nounwind_fmt<'13>(move _3, const true)
     ↳⚡ undefined_behavior
 }
 

@@ -229,11 +229,11 @@ extern "rust-call" fn call<'_0, '_1>(_1: &'_1 test_crate::FOO::{const}::{closure
     let mut _0: *const u32; // return
     let mut _1: &'1 test_crate::FOO::{const}::{closure#1}; // arg #1
     let mut tupled_args: (Option<&'_0 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'_0 mut Option<u32>[{built_in impl Sized for u32}]}],); // arg #2
-    let __rust_std_internal_init: Option<&'10 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'10 mut Option<u32>[{built_in impl Sized for u32}]}]; // local
-    let mut _4: &'15 Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]; // anonymous local
-    let _5: &'16 Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]; // anonymous local
-    let mut _6: Option<&'17 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'17 mut Option<u32>[{built_in impl Sized for u32}]}]; // anonymous local
-    let mut _7: test_crate::FOO::{const}::{closure#1}::{closure}<'22>; // anonymous local
+    let __rust_std_internal_init: Option<&'7 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'7 mut Option<u32>[{built_in impl Sized for u32}]}]; // local
+    let mut _4: &'12 Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]; // anonymous local
+    let _5: &'13 Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]; // anonymous local
+    let mut _6: Option<&'14 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'14 mut Option<u32>[{built_in impl Sized for u32}]}]; // anonymous local
+    let mut _7: test_crate::FOO::{const}::{closure#1}::{closure}<'19>; // anonymous local
 
     storage_live(_0)
     storage_live(__rust_std_internal_init)
@@ -246,7 +246,7 @@ extern "rust-call" fn call<'_0, '_1>(_1: &'_1 test_crate::FOO::{const}::{closure
     _6 = move __rust_std_internal_init
     storage_live(_7)
     _7 = test_crate::FOO::{const}::{closure#1}::{closure} {  }
-    _0 = get_or_init<'56, '57, u32, !, test_crate::FOO::{const}::{closure#1}::{closure}<'36>>[{built_in impl Sized for u32}, {built_in impl Sized for !}, {impl DestroyedState for !}, {built_in impl Sized for test_crate::FOO::{const}::{closure#1}::{closure}<'36>}, impl_FnOnce_unit_for_closure<'36>](move _4, move _6, move _7)
+    _0 = get_or_init<'45, '46, u32, !, test_crate::FOO::{const}::{closure#1}::{closure}<'29>>[{built_in impl Sized for u32}, {built_in impl Sized for !}, {impl DestroyedState for !}, {built_in impl Sized for test_crate::FOO::{const}::{closure#1}::{closure}<'29>}, impl_FnOnce_unit_for_closure<'29>](move _4, move _6, move _7)
     ↳⚡ storage_dead(__rust_std_internal_init)
         storage_dead(tupled_args)
         storage_dead(_1)
@@ -288,13 +288,13 @@ extern "rust-call" fn impl_FnOnce_tuple_for_closure::call_once<'_0>(_1: test_cra
 {
     let mut _0: *const u32; // return
     let mut _1: test_crate::FOO::{const}::{closure#1}; // arg #1
-    let _2: (Option<&'12 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'12 mut Option<u32>[{built_in impl Sized for u32}]}],); // arg #2
-    let _3: &'17 mut test_crate::FOO::{const}::{closure#1}; // anonymous local
+    let _2: (Option<&'9 mut Option<u32>[{built_in impl Sized for u32}]>[{built_in impl Sized for &'9 mut Option<u32>[{built_in impl Sized for u32}]}],); // arg #2
+    let _3: &'14 mut test_crate::FOO::{const}::{closure#1}; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = call_mut<'_0, '23>(move _3, move _2)
+    _0 = call_mut<'_0, '20>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)

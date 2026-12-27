@@ -96,7 +96,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     let mut _5: (&'22 mut u32,); // anonymous local
     let mut _6: &'23 mut u32; // anonymous local
     let mut _7: &'24 mut u32; // anonymous local
-    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'55 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), (&'55 mut u32,)) -> bool; // anonymous local
+    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'48 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), (&'48 mut u32,)) -> bool; // anonymous local
 
     storage_live(_0)
     storage_live(counter)
@@ -113,7 +113,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     _5 = (move _6,)
     storage_live(_8)
     _8 = vtable_lookup<method_call>(read _4.metadata)
-    _3 = (read _8)<'78>(move _4, move _5)
+    _3 = (read _8)<'69>(move _4, move _5)
     ↳⚡ storage_dead(f)
         storage_dead(_8)
         unwind_continue

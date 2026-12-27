@@ -1,7 +1,7 @@
 use crate::frontend::prelude::*;
 use crate::frontend::sinto_todo;
 
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt};
 
 /// A predicate without `Self`, for use in `dyn Trait`.
 ///
@@ -50,6 +50,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, GenericPredicate<'tcx>>
                 .expect("projection predicates should have an item reference")
                 .sinto(s);
             let bound_vars = projection.bound_vars().sinto(s);
+            let has_escaping_bound_vars = projection.has_escaping_bound_vars();
             let projection = projection.skip_binder();
             let Term::Ty(ty) = projection.term.sinto(s) else {
                 unreachable!()
@@ -60,6 +61,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, GenericPredicate<'tcx>>
                     kind: Binder {
                         value: ClauseKind::Projection(ProjectionPredicate { assoc_item, ty }),
                         bound_vars,
+                        has_escaping_bound_vars,
                     },
                 },
                 span: pred.span.sinto(s),

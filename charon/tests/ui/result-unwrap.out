@@ -69,8 +69,8 @@ where
     storage_live(_4)
     _4 = &error
     _3 = unsize_cast<&'9 (dyn Debug + '10), &vtable_of(TraitClause1)>(copy _4)
-    _0 = unwrap_failed_inner<'20, '21>(move msg, move _3)
-    ↳⚡ drop[{built_in impl Destruct for T}::drop_glue<'22>] error
+    _0 = unwrap_failed_inner<'19, '20>(move msg, move _3)
+    ↳⚡ drop[{built_in impl Destruct for T}::drop_glue<'21>] error
         ↳⚡ storage_dead(_4)
             storage_dead(_3)
             storage_dead(error)

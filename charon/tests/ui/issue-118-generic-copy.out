@@ -232,10 +232,10 @@ where
     TraitClause0: (T: MetaSized),
     Outlives0: (T: '_0),
 {
-    let mut _0: (&'9 T, &'10 T); // return
-    let x: &'14 T; // arg #1
-    let mut _2: &'15 T; // anonymous local
-    let mut _3: &'16 T; // anonymous local
+    let mut _0: (&'6 T, &'7 T); // return
+    let x: &'11 T; // arg #1
+    let mut _2: &'12 T; // anonymous local
+    let mut _3: &'13 T; // anonymous local
 
     storage_live(_0)
     storage_live(_2)

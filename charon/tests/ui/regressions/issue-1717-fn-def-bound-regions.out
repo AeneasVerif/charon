@@ -92,7 +92,7 @@ where
     _2 = TraitClause1<'1>::from(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
-    conditional_drop[drop_glue<'23, '24, T>[TraitClause0]] _2
+    conditional_drop[drop_glue<'18, '19, T>[TraitClause0]] _2
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_2)
@@ -118,8 +118,8 @@ where
     storage_live(_4)
     _4 = move value
     _0 = Wrapper { _0: move _3, _1: move _4 }
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] _4
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'10>] value
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'7>] _4
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] value
         ↳⚡ storage_dead(value)
             storage_dead(input)
             unwind_terminate(in_cleanup)
@@ -128,7 +128,7 @@ where
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] value
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'8>] value
     ↳⚡ storage_dead(value)
         storage_dead(input)
         unwind_continue
@@ -165,15 +165,15 @@ where
     ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'9>] _6
         ↳⚡ storage_dead(value)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'13>] value
         ↳⚡ storage_dead(value)
             unwind_terminate(in_cleanup)
         storage_dead(value)
         unwind_continue
     storage_dead(_6)
     storage_dead(_4)
-    conditional_drop[drop_glue<'12, '13, T>[TraitClause0]] _3
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
+    conditional_drop[drop_glue<'11, '12, T>[TraitClause0]] _3
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'13>] value
         ↳⚡ storage_dead(value)
             unwind_terminate(in_cleanup)
         storage_dead(value)
@@ -182,7 +182,7 @@ where
     storage_dead(_3)
     _0 = ()
     storage_dead(input)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'15>] value
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'14>] value
     ↳⚡ storage_dead(value)
         unwind_continue
     storage_dead(value)

@@ -5709,47 +5709,47 @@ fn main()
     let mut _15: &'7 [i32]; // anonymous local
     let mut _16: &'9 [i32; 7usize]; // anonymous local
     let mut iter_17: Iter<'10, i32>[{built_in impl Sized for i32}]; // local
-    let mut _18: Option<&'19 i32>[{built_in impl Sized for &'19 i32}]; // anonymous local
-    let mut _19: &'25 mut Iter<'26, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _20: &'27 mut Iter<'28, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let v_21: &'29 i32; // local
+    let mut _18: Option<&'16 i32>[{built_in impl Sized for &'16 i32}]; // anonymous local
+    let mut _19: &'22 mut Iter<'23, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _20: &'24 mut Iter<'25, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let v_21: &'26 i32; // local
     let _22: (); // anonymous local
-    let mut _23: &'31 mut i32; // anonymous local
-    let mut _24: &'32 i32; // anonymous local
-    let mut _25: Chunks<'34, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _26: Chunks<'35, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _27: &'36 [i32]; // anonymous local
-    let mut _28: &'37 [i32; 7usize]; // anonymous local
-    let mut iter_29: Chunks<'38, i32>[{built_in impl Sized for i32}]; // local
-    let mut _30: Option<&'46 [i32]>[{built_in impl Sized for &'46 [i32]}]; // anonymous local
-    let mut _31: &'52 mut Chunks<'53, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _32: &'54 mut Chunks<'55, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _23: &'28 mut i32; // anonymous local
+    let mut _24: &'29 i32; // anonymous local
+    let mut _25: Chunks<'31, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _26: Chunks<'32, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _27: &'33 [i32]; // anonymous local
+    let mut _28: &'34 [i32; 7usize]; // anonymous local
+    let mut iter_29: Chunks<'35, i32>[{built_in impl Sized for i32}]; // local
+    let mut _30: Option<&'40 [i32]>[{built_in impl Sized for &'40 [i32]}]; // anonymous local
+    let mut _31: &'46 mut Chunks<'47, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _32: &'48 mut Chunks<'49, i32>[{built_in impl Sized for i32}]; // anonymous local
     let mut _33: i32; // anonymous local
-    let mut _34: ChunksExact<'57, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _35: ChunksExact<'58, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _36: &'59 [i32]; // anonymous local
-    let mut _37: &'60 [i32; 7usize]; // anonymous local
-    let mut iter_38: ChunksExact<'61, i32>[{built_in impl Sized for i32}]; // local
-    let mut _39: Option<&'62 [i32]>[{built_in impl Sized for &'62 [i32]}]; // anonymous local
-    let mut _40: &'68 mut ChunksExact<'69, i32>[{built_in impl Sized for i32}]; // anonymous local
-    let mut _41: &'70 mut ChunksExact<'71, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _34: ChunksExact<'51, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _35: ChunksExact<'52, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _36: &'53 [i32]; // anonymous local
+    let mut _37: &'54 [i32; 7usize]; // anonymous local
+    let mut iter_38: ChunksExact<'55, i32>[{built_in impl Sized for i32}]; // local
+    let mut _39: Option<&'56 [i32]>[{built_in impl Sized for &'56 [i32]}]; // anonymous local
+    let mut _40: &'62 mut ChunksExact<'63, i32>[{built_in impl Sized for i32}]; // anonymous local
+    let mut _41: &'64 mut ChunksExact<'65, i32>[{built_in impl Sized for i32}]; // anonymous local
     let mut _42: i32; // anonymous local
     let expected: i32; // local
-    let mut _44: (&'80 i32, &'81 i32); // anonymous local
-    let mut _45: &'85 i32; // anonymous local
-    let mut _46: &'86 i32; // anonymous local
-    let left_val: &'87 i32; // local
-    let right_val: &'88 i32; // local
+    let mut _44: (&'71 i32, &'72 i32); // anonymous local
+    let mut _45: &'76 i32; // anonymous local
+    let mut _46: &'77 i32; // anonymous local
+    let left_val: &'78 i32; // local
+    let right_val: &'79 i32; // local
     let mut _49: bool; // anonymous local
     let mut _50: i32; // anonymous local
     let mut _51: i32; // anonymous local
     let kind: AssertKind; // local
     let mut _53: AssertKind; // anonymous local
-    let mut _54: &'89 i32; // anonymous local
-    let _55: &'90 i32; // anonymous local
-    let mut _56: &'91 i32; // anonymous local
-    let _57: &'92 i32; // anonymous local
-    let mut _58: Option<Arguments<'101>>[{built_in impl Sized for Arguments<'101>}]; // anonymous local
+    let mut _54: &'80 i32; // anonymous local
+    let _55: &'81 i32; // anonymous local
+    let mut _56: &'82 i32; // anonymous local
+    let _57: &'83 i32; // anonymous local
+    let mut _58: Option<Arguments<'89>>[{built_in impl Sized for Arguments<'89>}]; // anonymous local
 
     storage_live(_0)
     storage_live(_12)
@@ -5779,7 +5779,7 @@ fn main()
         unwind_continue
     storage_dead(_5)
     _3 = impl_IntoIterator_for_T::into_iter<IntoIter<i32, 7usize>[{built_in impl Sized for i32}]>[{built_in impl Sized for IntoIter<i32, 7usize>[{built_in impl Sized for i32}]}, impl_Iterator_for_IntoIter<i32, 7usize>[{built_in impl Sized for i32}]](move _4)
-    ↳⚡ conditional_drop[drop_glue<'105, i32, 7usize>[{built_in impl Sized for i32}]] _4
+    ↳⚡ conditional_drop[drop_glue<'93, i32, 7usize>[{built_in impl Sized for i32}]] _4
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -5811,8 +5811,8 @@ fn main()
         storage_live(_9)
         _9 = &mut iter_6
         _8 = &two-phase-mut (*_9)
-        _7 = impl_Iterator_for_IntoIter::next<'109, i32, 7usize>[{built_in impl Sized for i32}](move _8)
-        ↳⚡ conditional_drop[drop_glue<'110, i32, 7usize>[{built_in impl Sized for i32}]] iter_6
+        _7 = impl_Iterator_for_IntoIter::next<'97, i32, 7usize>[{built_in impl Sized for i32}](move _8)
+        ↳⚡ conditional_drop[drop_glue<'98, i32, 7usize>[{built_in impl Sized for i32}]] iter_6
             ↳⚡ storage_dead(_58)
                 storage_dead(_57)
                 storage_dead(_56)
@@ -5824,7 +5824,7 @@ fn main()
                 storage_dead(_33)
                 storage_dead(_12)
                 unwind_terminate(in_cleanup)
-            conditional_drop[drop_glue<'111, i32, 7usize>[{built_in impl Sized for i32}]] _3
+            conditional_drop[drop_glue<'99, i32, 7usize>[{built_in impl Sized for i32}]] _3
             ↳⚡ storage_dead(_58)
                 storage_dead(_57)
                 storage_dead(_56)
@@ -5869,8 +5869,8 @@ fn main()
     }
     storage_dead(_9)
     storage_dead(_7)
-    conditional_drop[drop_glue<'112, i32, 7usize>[{built_in impl Sized for i32}]] iter_6
-    ↳⚡ conditional_drop[drop_glue<'111, i32, 7usize>[{built_in impl Sized for i32}]] _3
+    conditional_drop[drop_glue<'100, i32, 7usize>[{built_in impl Sized for i32}]] iter_6
+    ↳⚡ conditional_drop[drop_glue<'99, i32, 7usize>[{built_in impl Sized for i32}]] _3
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -5894,7 +5894,7 @@ fn main()
         storage_dead(_12)
         unwind_continue
     storage_dead(iter_6)
-    conditional_drop[drop_glue<'113, i32, 7usize>[{built_in impl Sized for i32}]] _3
+    conditional_drop[drop_glue<'101, i32, 7usize>[{built_in impl Sized for i32}]] _3
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -5915,7 +5915,7 @@ fn main()
     _15 = as_slice<'_, i32, 7usize>[{built_in impl Sized for i32}](move _16)
     ↳⚡ undefined_behavior
     storage_dead(_16)
-    _14 = iter<'118, i32>[{built_in impl Sized for i32}](move _15)
+    _14 = iter<'106, i32>[{built_in impl Sized for i32}](move _15)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -5928,7 +5928,7 @@ fn main()
         storage_dead(_12)
         unwind_continue
     storage_dead(_15)
-    _13 = impl_IntoIterator_for_T::into_iter<Iter<'129, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for Iter<'129, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_Iter<'129, i32>[{built_in impl Sized for i32}]](move _14)
+    _13 = impl_IntoIterator_for_T::into_iter<Iter<'113, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for Iter<'113, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_Iter<'113, i32>[{built_in impl Sized for i32}]](move _14)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -5949,7 +5949,7 @@ fn main()
         storage_live(_20)
         _20 = &mut iter_17
         _19 = &two-phase-mut (*_20)
-        _18 = impl_Iterator_for_Iter::next<'148, '152, i32>[{built_in impl Sized for i32}](move _19)
+        _18 = impl_Iterator_for_Iter::next<'128, '132, i32>[{built_in impl Sized for i32}](move _19)
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -5976,7 +5976,7 @@ fn main()
         _23 = &two-phase-mut i
         storage_live(_24)
         _24 = copy v_21
-        _22 = add_assign<'166, '170>(move _23, move _24)
+        _22 = add_assign<'144, '148>(move _23, move _24)
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -6008,7 +6008,7 @@ fn main()
     _27 = as_slice<'_, i32, 7usize>[{built_in impl Sized for i32}](move _28)
     ↳⚡ undefined_behavior
     storage_dead(_28)
-    _26 = chunks<'175, i32>[{built_in impl Sized for i32}](move _27, const 2usize)
+    _26 = chunks<'153, i32>[{built_in impl Sized for i32}](move _27, const 2usize)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -6021,7 +6021,7 @@ fn main()
         storage_dead(_12)
         unwind_continue
     storage_dead(_27)
-    _25 = impl_IntoIterator_for_T::into_iter<Chunks<'186, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for Chunks<'186, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_Chunks<'186, i32>[{built_in impl Sized for i32}]](move _26)
+    _25 = impl_IntoIterator_for_T::into_iter<Chunks<'160, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for Chunks<'160, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_Chunks<'160, i32>[{built_in impl Sized for i32}]](move _26)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -6042,7 +6042,7 @@ fn main()
         storage_live(_32)
         _32 = &mut iter_29
         _31 = &two-phase-mut (*_32)
-        _30 = impl_Iterator_for_Chunks::next<'205, '209, i32>[{built_in impl Sized for i32}](move _31)
+        _30 = impl_Iterator_for_Chunks::next<'175, '179, i32>[{built_in impl Sized for i32}](move _31)
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -6080,7 +6080,7 @@ fn main()
     _36 = as_slice<'_, i32, 7usize>[{built_in impl Sized for i32}](move _37)
     ↳⚡ undefined_behavior
     storage_dead(_37)
-    _35 = chunks_exact<'214, i32>[{built_in impl Sized for i32}](move _36, const 2usize)
+    _35 = chunks_exact<'184, i32>[{built_in impl Sized for i32}](move _36, const 2usize)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -6093,7 +6093,7 @@ fn main()
         storage_dead(_12)
         unwind_continue
     storage_dead(_36)
-    _34 = impl_IntoIterator_for_T::into_iter<ChunksExact<'225, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for ChunksExact<'225, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_ChunksExact<'225, i32>[{built_in impl Sized for i32}]](move _35)
+    _34 = impl_IntoIterator_for_T::into_iter<ChunksExact<'191, i32>[{built_in impl Sized for i32}]>[{built_in impl Sized for ChunksExact<'191, i32>[{built_in impl Sized for i32}]}, impl_Iterator_for_ChunksExact<'191, i32>[{built_in impl Sized for i32}]](move _35)
     ↳⚡ storage_dead(_58)
         storage_dead(_57)
         storage_dead(_56)
@@ -6114,7 +6114,7 @@ fn main()
         storage_live(_41)
         _41 = &mut iter_38
         _40 = &two-phase-mut (*_41)
-        _39 = impl_Iterator_for_ChunksExact::next<'244, '248, i32>[{built_in impl Sized for i32}](move _40)
+        _39 = impl_Iterator_for_ChunksExact::next<'206, '210, i32>[{built_in impl Sized for i32}](move _40)
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)
@@ -6184,7 +6184,7 @@ fn main()
         _56 = &(*_57)
         storage_live(_58)
         _58 = Option::None {  }
-        panic(assert_failed<'278, '279, '280, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _53, move _54, move _56, move _58))
+        panic(assert_failed<'235, '236, '237, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _53, move _54, move _56, move _58))
         ↳⚡ storage_dead(_58)
             storage_dead(_57)
             storage_dead(_56)

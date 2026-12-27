@@ -205,7 +205,7 @@ where
         storage_dead(_4);
         _0 = Result::Err { _0: const 0usize };
         storage_dead(size);
-        drop[TraitClause3::drop_glue<'18>] f -> bb33 (unwind: bb2);
+        drop[TraitClause3::drop_glue<'17>] f -> bb33 (unwind: bb2);
     }
 
     bb2 (cleanup): {
@@ -297,7 +297,7 @@ where
         _15 = &(*_29);
         storage_dead(_29);
         _14 = (copy _15,);
-        cmp_12 = TraitClause2::call_mut<'39>(move _13, move _14) -> bb11 (unwind: bb36);
+        cmp_12 = TraitClause2::call_mut<'31>(move _13, move _14) -> bb11 (unwind: bb36);
     }
 
     bb11: {
@@ -372,7 +372,7 @@ where
         storage_dead(_35);
         storage_dead(index);
         _20 = (copy _21,);
-        cmp_18 = TraitClause2::call_mut<'56>(move _19, move _20) -> bb20 (unwind: bb36);
+        cmp_18 = TraitClause2::call_mut<'43>(move _19, move _20) -> bb20 (unwind: bb36);
     }
 
     bb20: {
@@ -453,7 +453,7 @@ where
     bb32: {
         storage_dead(cmp_18);
         storage_dead(size);
-        drop[TraitClause3::drop_glue<'58>] f -> bb33 (unwind: bb34);
+        drop[TraitClause3::drop_glue<'45>] f -> bb33 (unwind: bb34);
     }
 
     bb33: {
@@ -507,7 +507,7 @@ where
     }
 
     bb36 (cleanup): {
-        drop[TraitClause3::drop_glue<'57>] f -> bb37 (unwind: bb38);
+        drop[TraitClause3::drop_glue<'44>] f -> bb37 (unwind: bb38);
     }
 
     bb37 (cleanup): {
@@ -718,7 +718,7 @@ fn main()
         storage_dead(_7);
         storage_live(_8);
         _8 = {closure} {  };
-        res = binary_search_by<'30, u32, {closure}<'30>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'30>}, impl_FnMut_tuple_for_closure<'30>, {built_in impl Destruct for {closure}<'30>}](move _6, move _8) -> bb1 (unwind: bb2);
+        res = binary_search_by<'25, u32, {closure}<'25>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'25>}, impl_FnMut_tuple_for_closure<'25>, {built_in impl Destruct for {closure}<'25>}](move _6, move _8) -> bb1 (unwind: bb2);
     }
 
     bb1: {

@@ -905,7 +905,7 @@ fn unsafe_call_unsafe_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     storage_live(_3)
     _3 = vtable_lookup<method_unsafe_method>(read _2.metadata)
     // unsafe
-    _0 = (read _3)<'16>(move _2)
+    _0 = (read _3)<'14>(move _2)
     ↳⚡ storage_dead(s)
         storage_dead(_3)
         unwind_continue
@@ -1231,7 +1231,7 @@ fn safe_call_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     _2 = &(*s) with_metadata(read s.metadata)
     storage_live(_3)
     _3 = vtable_lookup<method_safe_method>(read _2.metadata)
-    _0 = (read _3)<'16>(move _2)
+    _0 = (read _3)<'14>(move _2)
     ↳⚡ storage_dead(s)
         storage_dead(_3)
         unwind_continue
@@ -1245,11 +1245,11 @@ fn safe_call_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
 fn safe_drop_dyn(_s: Box<(dyn DynTrait + 'static)>[{built_in impl MetaSized for (dyn DynTrait + 'static)}, {built_in impl Sized for Global}])
 {
     let mut _0: (); // return
-    let _s: Box<(dyn DynTrait + '6)>[{built_in impl MetaSized for (dyn DynTrait + '8)}, {built_in impl Sized for Global}]; // arg #1
+    let _s: Box<(dyn DynTrait + '4)>[{built_in impl MetaSized for (dyn DynTrait + '6)}, {built_in impl Sized for Global}]; // arg #1
 
     storage_live(_0)
     _0 = ()
-    drop[drop_glue<'23, (dyn DynTrait + '18), Global>[{built_in impl MetaSized for (dyn DynTrait + '18)}, {built_in impl Sized for Global}]] _s
+    drop[drop_glue<'13, (dyn DynTrait + '10), Global>[{built_in impl MetaSized for (dyn DynTrait + '10)}, {built_in impl Sized for Global}]] _s
     ↳⚡ storage_dead(_s)
         unwind_continue
     storage_dead(_s)

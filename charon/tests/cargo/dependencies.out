@@ -260,7 +260,7 @@ fn silly_incr<'_0>(x: &'_0 mut u32)
     _3 = &two-phase-mut (*x)
     storage_live(_4)
     _4 = {closure} {  }
-    _2 = take<'35, u32, {closure}<'17>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'17>}, impl_FnOnce_tuple_for_closure<'17>](move _3, move _4)
+    _2 = take<'27, u32, {closure}<'13>>[{built_in impl Sized for u32}, {built_in impl Sized for {closure}<'13>}, impl_FnOnce_tuple_for_closure<'13>](move _3, move _4)
     ↳⚡ unwind_continue
     storage_dead(_4)
     storage_dead(_3)
@@ -277,23 +277,23 @@ fn main()
     let _2: (); // anonymous local
     let mut _3: &'1 mut u32; // anonymous local
     let mut _4: &'2 mut u32; // anonymous local
-    let mut _5: (&'12 u32, &'13 u32); // anonymous local
-    let mut _6: &'17 u32; // anonymous local
-    let mut _7: &'18 u32; // anonymous local
-    let left_val: &'19 u32; // local
-    let right_val: &'20 u32; // local
+    let mut _5: (&'9 u32, &'10 u32); // anonymous local
+    let mut _6: &'14 u32; // anonymous local
+    let mut _7: &'15 u32; // anonymous local
+    let left_val: &'16 u32; // local
+    let right_val: &'17 u32; // local
     let mut _10: bool; // anonymous local
     let mut _11: u32; // anonymous local
     let mut _12: u32; // anonymous local
     let kind: AssertKind; // local
     let _14: !; // anonymous local
     let mut _15: AssertKind; // anonymous local
-    let mut _16: &'21 u32; // anonymous local
-    let _17: &'22 u32; // anonymous local
-    let mut _18: &'23 u32; // anonymous local
-    let _19: &'24 u32; // anonymous local
-    let mut _20: Option<Arguments<'33>>[{built_in impl Sized for Arguments<'33>}]; // anonymous local
-    let mut _21: &'37 u32; // anonymous local
+    let mut _16: &'18 u32; // anonymous local
+    let _17: &'19 u32; // anonymous local
+    let mut _18: &'20 u32; // anonymous local
+    let _19: &'21 u32; // anonymous local
+    let mut _20: Option<Arguments<'27>>[{built_in impl Sized for Arguments<'27>}]; // anonymous local
+    let mut _21: &'31 u32; // anonymous local
 
     storage_live(_0)
     storage_live(_21)
@@ -305,7 +305,7 @@ fn main()
     storage_live(_4)
     _4 = &mut x
     _3 = &two-phase-mut (*_4)
-    _2 = silly_incr<'41>(move _3)
+    _2 = silly_incr<'35>(move _3)
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_4)
@@ -349,7 +349,7 @@ fn main()
         _18 = &(*_19)
         storage_live(_20)
         _20 = Option::None {  }
-        _14 = assert_failed<'72, '73, '74, u32, u32>[{built_in impl MetaSized for u32}, {built_in impl MetaSized for u32}, impl_Debug_for_u32, impl_Debug_for_u32](move _15, move _16, move _18, move _20)
+        _14 = assert_failed<'61, '62, '63, u32, u32>[{built_in impl MetaSized for u32}, {built_in impl MetaSized for u32}, impl_Debug_for_u32, impl_Debug_for_u32](move _15, move _16, move _18, move _20)
         ↳⚡ unwind_continue
     }
     storage_dead(_12)

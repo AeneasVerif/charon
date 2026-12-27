@@ -155,19 +155,19 @@ where
     Outlives0: ('_2: '_1),
 {
     let mut _0: Poll<()>[{built_in impl Sized for ()}]; // return
-    let mut _1: Pin<&'8 mut test_crate::unit::{async}>[{built_in impl Sized for &'8 mut test_crate::unit::{async}}]; // arg #1
-    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _1: Pin<&'5 mut test_crate::unit::{async}>[{built_in impl Sized for &'5 mut test_crate::unit::{async}}]; // arg #1
+    let mut _2: &'12 mut Context<'13>; // arg #2
     let mut _3: (); // anonymous local
-    let mut _4: &'17 mut test_crate::unit::{async}; // anonymous local
+    let mut _4: &'14 mut test_crate::unit::{async}; // anonymous local
     let mut _task_context: ResumeTy; // local
-    let mut _6: NonNull<Context<'19>>; // anonymous local
+    let mut _6: NonNull<Context<'16>>; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     storage_live(_4)
     storage_live(_task_context)
     storage_live(_6)
-    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _6 = transmute<NonNull<Context<'17>>>(move _2)
     _task_context = ResumeTy { 0: move _6 }
     _4 = read _1.0
     match (*_4) {
@@ -253,30 +253,30 @@ where
     Outlives0: ('_2: '_1),
 {
     let mut _0: Poll<()>[{built_in impl Sized for ()}]; // return
-    let mut _1: Pin<&'8 mut test_crate::chain::{async}>[{built_in impl Sized for &'8 mut test_crate::chain::{async}}]; // arg #1
-    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _1: Pin<&'5 mut test_crate::chain::{async}>[{built_in impl Sized for &'5 mut test_crate::chain::{async}}]; // arg #1
+    let mut _2: &'12 mut Context<'13>; // arg #2
     let mut _3: test_crate::unit::{async}; // anonymous local
     let mut _4: test_crate::unit::{async}; // anonymous local
     let mut _5: Poll<()>[{built_in impl Sized for ()}]; // anonymous local
-    let mut _6: Pin<&'25 mut test_crate::unit::{async}>[{built_in impl Sized for &'25 mut test_crate::unit::{async}}]; // anonymous local
-    let mut _7: &'29 mut test_crate::unit::{async}; // anonymous local
-    let mut _8: &'30 mut test_crate::unit::{async}; // anonymous local
-    let mut _9: &'31 mut Context<'32>; // anonymous local
-    let mut _10: &'33 mut Context<'34>; // anonymous local
+    let mut _6: Pin<&'19 mut test_crate::unit::{async}>[{built_in impl Sized for &'19 mut test_crate::unit::{async}}]; // anonymous local
+    let mut _7: &'23 mut test_crate::unit::{async}; // anonymous local
+    let mut _8: &'24 mut test_crate::unit::{async}; // anonymous local
+    let mut _9: &'25 mut Context<'26>; // anonymous local
+    let mut _10: &'27 mut Context<'28>; // anonymous local
     let mut _11: ResumeTy; // anonymous local
     let result: (); // local
     let mut _13: ResumeTy; // anonymous local
     let mut _14: (); // anonymous local
-    let mut _15: &'35 mut test_crate::chain::{async}; // anonymous local
+    let mut _15: &'29 mut test_crate::chain::{async}; // anonymous local
     let mut _task_context: ResumeTy; // local
-    let mut _17: NonNull<Context<'37>>; // anonymous local
+    let mut _17: NonNull<Context<'31>>; // anonymous local
 
     storage_live(_0)
     storage_live(_14)
     storage_live(_15)
     storage_live(_task_context)
     storage_live(_17)
-    _17 = transmute<NonNull<Context<'38>>>(move _2)
+    _17 = transmute<NonNull<Context<'32>>>(move _2)
     _task_context = ResumeTy { 0: move _17 }
     _15 = read _1.0
     match (*_15) {
@@ -336,12 +336,12 @@ where
     storage_live(_8)
     _8 = &mut ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
     _7 = &two-phase-mut (*_8)
-    _6 = new_unchecked<&'50 mut test_crate::unit::{async}>[{built_in impl Sized for &'50 mut test_crate::unit::{async}}, impl_Deref_for_ref_mut<'50, test_crate::unit::{async}>[{built_in impl MetaSized for test_crate::unit::{async}}]](move _7)
+    _6 = new_unchecked<&'40 mut test_crate::unit::{async}>[{built_in impl Sized for &'40 mut test_crate::unit::{async}}, impl_Deref_for_ref_mut<'40, test_crate::unit::{async}>[{built_in impl MetaSized for test_crate::unit::{async}}]](move _7)
     ↳⚡ storage_dead(_7)
         storage_dead(_6)
         storage_dead(_8)
         storage_dead(_5)
-        drop[drop_glue<'86>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+        drop[drop_glue<'70>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
         ↳⚡ storage_dead(_17)
             storage_dead(_task_context)
             storage_dead(_15)
@@ -363,16 +363,16 @@ where
     storage_live(_10)
     storage_live(_11)
     _11 = copy _task_context
-    _10 = transmute<&'66 mut Context<'67>>(copy _11.0)
+    _10 = transmute<&'52 mut Context<'53>>(copy _11.0)
     _9 = &two-phase-mut (*_10)
     storage_dead(_11)
-    _5 = {impl Future for test_crate::unit::{async}}::poll<'83, '84, '85>(move _6, move _9)
+    _5 = {impl Future for test_crate::unit::{async}}::poll<'67, '68, '69>(move _6, move _9)
     ↳⚡ storage_dead(_9)
         storage_dead(_6)
         storage_dead(_10)
         storage_dead(_8)
         storage_dead(_5)
-        drop[drop_glue<'86>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+        drop[drop_glue<'70>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
         ↳⚡ storage_dead(_17)
             storage_dead(_task_context)
             storage_dead(_15)
@@ -419,7 +419,7 @@ where
     storage_dead(_10)
     storage_dead(_8)
     storage_dead(_5)
-    drop[drop_glue<'87>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
+    drop[drop_glue<'71>] ((*_15) as variant test_crate::chain::{async}::Suspend0)._s0.1.0
     ↳⚡ storage_dead(_3)
         @discriminant((*_15)) = 2
         storage_dead(_17)

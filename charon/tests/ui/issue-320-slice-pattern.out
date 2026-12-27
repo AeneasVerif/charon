@@ -438,7 +438,7 @@ fn slice_pat3()
     let mut _12: usize; // anonymous local
     let mut _13: usize; // anonymous local
     let mut _14: &'12 [i32; 4usize]; // anonymous local
-    let mut _15: &'17 [i32; 4usize]; // anonymous local
+    let mut _15: &'16 [i32; 4usize]; // anonymous local
     let mut _16: [i32; 4usize]; // anonymous local
     let mut _17: &'_ [i32]; // anonymous local
     let mut _18: &'_ i32; // anonymous local
