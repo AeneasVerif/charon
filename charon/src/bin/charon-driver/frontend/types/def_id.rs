@@ -6,6 +6,7 @@ use crate::frontend::prelude::*;
 use charon_lib::ast::HashConsed;
 
 use itertools::Itertools;
+use rustc_const_uneval::AnonAllocId;
 use rustc_hash::FxHashSet as HashSet;
 pub use rustc_middle::mir::Promoted as PromotedId;
 pub use rustc_middle::mir::interpret::AllocId as RAllocId;
@@ -198,7 +199,7 @@ pub enum DefIdBase {
     Synthetic(SyntheticItem),
     /// A global standing for an anonymous const-eval allocation (e.g. the `[42]` in `&[42]`), so
     /// that pointers to the same memory stay aliased.
-    Alloc(RAllocId),
+    Alloc(rustc_const_uneval::AnonAllocId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -797,7 +798,10 @@ impl DefId {
     }
 
     /// The global standing for an anonymous allocation.
-    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(s: &S, alloc_id: RAllocId) -> Self {
+    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(
+        s: &S,
+        alloc_id: rustc_const_uneval::AnonAllocId,
+    ) -> Self {
         s.with_global_cache(|cache| cache.anon_allocs.insert(alloc_id));
         let contents = DefIdContents {
             base: DefIdBase::Alloc(alloc_id),
@@ -811,7 +815,9 @@ impl DefId {
     fn crate_name_and_disambig<'tcx>(&self, s: &impl BaseState<'tcx>) -> (Symbol, u32) {
         let tcx = s.base().tcx;
         match &self.base {
-            DefIdBase::Real(def_id) | DefIdBase::Promoted(def_id, ..) => {
+            DefIdBase::Real(def_id)
+            | DefIdBase::Promoted(def_id, ..)
+            | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
                 s.with_global_cache(|cache| cache.crate_name(tcx, def_id.krate))
             }
             DefIdBase::ImplAssocItem(id) => id.trait_impl_id.crate_name_and_disambig(s),
@@ -856,7 +862,7 @@ impl DefId {
     /// The `PathItem` corresponding to this item.
     pub fn path_item<'tcx>(&self, s: &impl BaseState<'tcx>) -> DisambiguatedDefPathItem {
         match &self.base {
-            DefIdBase::Real(def_id) => {
+            DefIdBase::Real(def_id) | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
                 let tcx = s.base().tcx;
                 // Set the def_id so the `CrateRoot` path item can fetch the crate name.
                 let s = &s.with_frontend_owner(self);
@@ -886,7 +892,7 @@ impl DefId {
                 data: DefPathItem::TypeNs(Symbol::intern(&synthetic.name())),
             },
             DefIdBase::Alloc(alloc_id) => DisambiguatedDefPathItem {
-                data: DefPathItem::PromotedConst,
+                data: DefPathItem::AnonAlloc,
                 // Number anonymous allocations in the order we encountered them.
                 disambiguator: s.with_global_cache(|cache| {
                     cache.anon_allocs.get_index_of(alloc_id).unwrap() as u32
@@ -915,7 +921,9 @@ impl DefId {
                     Some(parent)
                 }
             }
-            DefIdBase::Real(def_id) => s.tcx().opt_parent(*def_id).sinto(s),
+            DefIdBase::Real(def_id) | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
+                s.tcx().opt_parent(*def_id).sinto(s)
+            }
             DefIdBase::DerivedItem(def_id, DerivedItemKind::SingleVariant) => Some(def_id.clone()),
             DefIdBase::DerivedItem(def_id, _) => def_id.parent(s),
             DefIdBase::Promoted(def_id, _) => Some(*def_id).sinto(s),
@@ -1214,9 +1222,10 @@ impl DefId {
             DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.type_of(s),
-            DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {
-                ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, *alloc_id))
-            }),
+            DefIdBase::Alloc(id) => {
+                let (_, ty) = s.with_global_cache(|cache| cache.const_reader_state.anon_alloc(*id));
+                ty::EarlyBinder::bind(tcx, ty)
+            }
         }
     }
 }
@@ -1455,6 +1464,8 @@ pub enum DefPathItem {
     AnonAssocTy(Symbol),
     SyntheticCoroutineBody,
     NestedStatic,
+    #[disable_mapping]
+    AnonAlloc,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

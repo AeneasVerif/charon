@@ -473,6 +473,11 @@ and global_kind =
       (** The VTable of a trait implementation. Such globals can only be
           accessed by the generated code -- it is UB to access them from user
           code. *)
+  | AnonAlloc
+      (** Memory produced by const-evaluation that isn't part of a static, e.g.
+          the target of [&[1, 2]] in the value of a const. It behaves like an
+          immutable static, except that it has no unique address: rustc may
+          duplicate or merge such allocations. *)
 [@@deriving
   show,
   eq,

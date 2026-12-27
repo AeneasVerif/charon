@@ -70,6 +70,11 @@ pub enum BuiltinPathElem {
     AnonConst,
     /// A constant that rustc promoted out of a body.
     PromotedConst,
+    /// An allocation contained within a static.
+    NestedStatic,
+    /// An allocation that const-evaluation produced, e.g. the memory behind `&[1, 2]` in the
+    /// value of a const.
+    AnonAlloc,
     /// The function item we generate for a closure that is cast to a function pointer.
     ClosureAsFn,
     /// The method we add to the `Destruct` trait to hold the drop glue.
@@ -453,6 +458,8 @@ impl BuiltinPathElem {
             BuiltinPathElem::Use => "use",
             BuiltinPathElem::AnonConst => "const",
             BuiltinPathElem::PromotedConst => "promoted_const",
+            BuiltinPathElem::NestedStatic => "nested_static",
+            BuiltinPathElem::AnonAlloc => "anon_alloc",
             BuiltinPathElem::ClosureAsFn => "as_fn",
             BuiltinPathElem::DropGlue => "drop_glue",
             BuiltinPathElem::VTable => "vtable",

@@ -1061,6 +1061,10 @@ and builtin_path_elem =
   | PeUse  (** A [use] declaration. *)
   | PeAnonConst  (** An anonymous constant. *)
   | PePromotedConst  (** A constant that rustc promoted out of a body. *)
+  | PeNestedStatic  (** An allocation contained within a static. *)
+  | PeAnonAlloc
+      (** An allocation that const-evaluation produced, e.g. the memory behind
+          [&[1, 2]] in the value of a const. *)
   | PeClosureAsFn
       (** The function item we generate for a closure that is cast to a function
           pointer. *)

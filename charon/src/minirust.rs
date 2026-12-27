@@ -194,6 +194,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
                     ..
                 } | GlobalKind::NamedConst
                     | GlobalKind::AnonConst
+                    | GlobalKind::AnonAlloc
             ) {
                 let mini_global = self.global(gdecl.item_meta.span, gdecl)?;
                 globals.insert(self.global_name(id), mini_global);

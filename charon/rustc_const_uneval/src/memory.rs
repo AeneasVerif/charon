@@ -25,10 +25,26 @@ impl<'tcx> ConstReader<'tcx> {
                 AllocTarget::Global(GlobalRef::Static(def_id))
             }
             GlobalAlloc::Static(_) | GlobalAlloc::Memory(_) => {
-                AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty).0))
+                AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty)))
             }
             GlobalAlloc::VTable(ty, preds) => AllocTarget::VTable(ty, preds),
             GlobalAlloc::TypeId { ty } => AllocTarget::TypeId(ty),
+        }
+    }
+
+    /// The memory of an anonymous allocation (anon consts and nested statics).
+    pub(crate) fn anon_alloc_memory(
+        tcx: TyCtxt<'tcx>,
+        alloc_id: interpret::AllocId,
+    ) -> Option<interpret::ConstAllocation<'tcx>> {
+        match tcx.global_alloc(alloc_id) {
+            GlobalAlloc::Memory(alloc) => Some(alloc),
+            GlobalAlloc::Static(def_id)
+                if let DefKind::Static { nested: true, .. } = tcx.def_kind(def_id) =>
+            {
+                tcx.eval_static_initializer(def_id).ok()
+            }
+            _ => None,
         }
     }
 

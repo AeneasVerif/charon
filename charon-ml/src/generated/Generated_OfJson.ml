@@ -2507,6 +2507,8 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "Use" -> Ok PeUse
     | `String "AnonConst" -> Ok PeAnonConst
     | `String "PromotedConst" -> Ok PePromotedConst
+    | `String "NestedStatic" -> Ok PeNestedStatic
+    | `String "AnonAlloc" -> Ok PeAnonAlloc
     | `String "ClosureAsFn" -> Ok PeClosureAsFn
     | `String "DropGlue" -> Ok PeDropGlue
     | `String "VTable" -> Ok PeVTable
@@ -2944,6 +2946,7 @@ and global_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `String "NamedConst" -> Ok NamedConst
     | `String "AnonConst" -> Ok AnonConst
     | `String "VTable" -> Ok VTableGlobal
+    | `String "AnonAlloc" -> Ok AnonAlloc
     | _ -> Error "")
 
 and global_source_of_json (ctx : of_json_ctx) (js : json) :

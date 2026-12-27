@@ -2134,12 +2134,14 @@ and builtin_path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 4 -> Ok PeUse
      | 5 -> Ok PeAnonConst
      | 6 -> Ok PePromotedConst
-     | 7 -> Ok PeClosureAsFn
-     | 8 -> Ok PeDropGlue
-     | 9 -> Ok PeVTable
-     | 10 -> Ok PeVTableMethod
-     | 11 -> Ok PeVTableDropShim
-     | 12 -> Ok PeIntrinsicFallback
+     | 7 -> Ok PeNestedStatic
+     | 8 -> Ok PeAnonAlloc
+     | 9 -> Ok PeClosureAsFn
+     | 10 -> Ok PeDropGlue
+     | 11 -> Ok PeVTable
+     | 12 -> Ok PeVTableMethod
+     | 13 -> Ok PeVTableDropShim
+     | 14 -> Ok PeIntrinsicFallback
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and rustc_cfg_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2502,6 +2504,7 @@ and global_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 1 -> Ok NamedConst
      | 2 -> Ok AnonConst
      | 3 -> Ok VTableGlobal
+     | 4 -> Ok AnonAlloc
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and global_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

@@ -31,7 +31,8 @@ where
     TraitClause0: (T: Sized),
 = <opaque>
 
-static test_crate::{promoted_const}: [u8; 1usize] = [0u8]
+// Full name: test_crate::{anon_alloc}
+alloc {anon_alloc}: [u8; 1usize] = [0u8]
 
 // Full name: test_crate::Wrapper
 pub struct Wrapper {
@@ -43,7 +44,8 @@ unsafe impl "impl_Sync_for_Wrapper" Sync for Wrapper {
     vtable: lazy
 }
 
-const test_crate::HUGE::{promoted_const}: &'_ u8 = &test_crate::{promoted_const}[0usize]
+// Full name: test_crate::HUGE::{promoted_const}
+const {promoted_const}: &'_ u8 = &{anon_alloc}[0usize]
 
 // Full name: test_crate::HUGE
 pub fn HUGE() -> Wrapper
@@ -59,7 +61,7 @@ pub fn HUGE() -> Wrapper
     storage_live(_1)
     storage_live(_2)
     storage_live(_3)
-    _4 = read test_crate::HUGE::{promoted_const}
+    _4 = read {promoted_const}
     _3 = &(*_4)
     _2 = &raw const (*_3)
     _1 = slice_from_raw_parts<u8>[{built_in impl Sized for u8}](move _2, read MAX)

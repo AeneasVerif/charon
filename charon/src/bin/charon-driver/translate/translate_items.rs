@@ -714,8 +714,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let (size, align) = if let front::DefIdBase::Alloc(alloc_id) = def.def_id().base {
             let tcx = self.t_ctx.tcx;
+            let state = self
+                .frontend_state()
+                .with_global_cache(|cache| cache.const_reader_state.clone());
             let alloc = rustc_const_uneval::GlobalRef::Alloc(alloc_id)
-                .memory(tcx)
+                .memory(tcx, &state)
                 .unwrap()
                 .inner();
             (
@@ -744,6 +747,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 if def.def_id().as_derived() == Some(&front::DerivedItemKind::VTableImpl) =>
             {
                 GlobalKind::VTable
+            }
+            front::FullDefKind::Static(_)
+                if matches!(
+                    def.def_id().base,
+                    front::DefIdBase::Alloc(rustc_const_uneval::AnonAllocId::Memory(_))
+                ) =>
+            {
+                GlobalKind::AnonAlloc
             }
             front::FullDefKind::Static(st) => {
                 let s = self.frontend_state();

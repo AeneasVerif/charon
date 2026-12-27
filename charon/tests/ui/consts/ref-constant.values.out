@@ -16,11 +16,11 @@ pub trait Sized<Self>
 
 struct () {}
 
-// Full name: test_crate::{promoted_const}
-static {promoted_const}: u32 = 42u32
+// Full name: test_crate::{anon_alloc}
+alloc {anon_alloc}: u32 = 42u32
 
 // Full name: test_crate::REF
-const REF: &'static u32 = &{promoted_const}
+const REF: &'static u32 = &{anon_alloc}
 
 // Full name: test_crate::ARR
 static ARR: [u32; 3usize] = [10u32, 20u32, 30u32]

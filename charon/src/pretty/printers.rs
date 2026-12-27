@@ -1043,6 +1043,7 @@ impl Pretty for GlobalDecl {
             },
             GlobalKind::AnonConst | GlobalKind::NamedConst => pretty! { "const" },
             GlobalKind::VTable => pretty! { "vtable" },
+            GlobalKind::AnonAlloc => pretty! { "alloc" },
         };
         self.item_meta
             .item_intro(c, out, keyword, ItemId::Global(self.def_id));
