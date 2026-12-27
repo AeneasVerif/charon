@@ -195,6 +195,10 @@ fn compute_guarantees(
     // TODO: handle the null pointer optimization in the guaranteed cases, checking for
     // `#[rustc_nonnull_optimization_guaranteed]`.
     // <https://doc.rust-lang.org/std/option/index.html#representation>
+    //
+    // TODO: coroutines also end up here, but their layout is more constrained, as upvars all share
+    // the same location and rustc tells us what fields cannot overlap. `CoroutineInfo` has all we
+    // need so we should be able to generate it!
     let fields = variants.iter().flat_map(|(_, fields)| fields);
     let align = type_align(fields.map(field_align).collect());
     let field_ends = variants.iter().flat_map(|(variant, fields)| {
