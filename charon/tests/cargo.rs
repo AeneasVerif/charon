@@ -362,7 +362,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             root.join("issue-1737-merge-crates-file-ids"),
             &["--merge-crates".to_owned()],
             &["--workspace".to_owned()],
-            Failure,
+            Success,
         ),
         mktest(
             "multi-targets",

@@ -173,7 +173,7 @@ pub struct ConstGenericParam {
 
 /// A trait predicate in a signature, of the form `Type: Trait<Args>`. This functions like a
 /// variable binder, to which variables of the form `TraitRefKind::Clause` can refer to.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
 pub struct TraitParam {
     /// Index identifying the clause among other clauses bound at the same level.
@@ -286,34 +286,6 @@ impl TraitParam {
                     )
                 }),
         )
-    }
-}
-
-impl PartialEq for TraitParam {
-    fn eq(&self, other: &Self) -> bool {
-        // Skip `span` and `origin`
-        self.clause_id == other.clause_id && self.trait_ == other.trait_
-    }
-}
-
-impl Eq for TraitParam {}
-
-impl PartialOrd for TraitParam {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for TraitParam {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        (&self.clause_id, &self.trait_).cmp(&(&other.clause_id, &other.trait_))
-    }
-}
-
-impl std::hash::Hash for TraitParam {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.clause_id.hash(state);
-        self.trait_.hash(state);
     }
 }
 

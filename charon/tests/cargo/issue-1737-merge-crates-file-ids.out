@@ -1,4 +1,118 @@
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-thread 'main' panicked at /Users/opale/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/index_vec-0.1.4/src/indexing.rs:37:10:
-index out of bounds: the len is 5 but the index is 5
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::clone::impls::{impl Clone for u64}::clone
+pub fn impl_Clone_for_u64::clone<'_0>(_1: &'_0 u64) -> u64
+= <opaque>
+
+// Full name: core::clone::impls::{impl Clone for u64}
+impl "impl_Clone_for_u64" Clone for u64 {
+    proof ImpliedClause0: (u64: Sized) = {built_in impl Sized for u64}
+    fn clone<'_0_1> = impl_Clone_for_u64::clone<'_0_1>
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+    None,
+    Some { _0: T },
+}
+
+// Full name: core::option::{impl Clone for Option<T>[TraitClause0]}::clone
+pub fn impl_Clone_for_Option::clone<'_0, T>(_1: &'_0 Option<T>[TraitClause0]) -> Option<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+    TraitClause2: (T: Destruct),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: core::slice::ascii::{[u8]}::is_ascii
+pub fn is_ascii<'_0>(_1: &'_0 [u8]) -> bool
+= <opaque>
+
+// Full name: crate_a::a
+pub fn a<'_0>(x: &'_0 [u8]) -> bool
+{
+    let mut _0: bool; // return
+    let x: &'1 [u8]; // arg #1
+    let mut _2: &'2 [u8]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = is_ascii<'6>(move _2)
+    ↳⚡ unwind_continue
+    storage_dead(_2)
+    return
+}
+
+// Full name: crate_a::g
+pub fn g<'_0>(x: &'_0 Option<u64>[{built_in impl Sized for u64}]) -> Option<u64>[{built_in impl Sized for u64}]
+{
+    let mut _0: Option<u64>[{built_in impl Sized for u64}]; // return
+    let x: &'1 Option<u64>[{built_in impl Sized for u64}]; // arg #1
+    let mut _2: &'2 Option<u64>[{built_in impl Sized for u64}]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = impl_Clone_for_Option::clone<'6, u64>[{built_in impl Sized for u64}, impl_Clone_for_u64, {built_in impl Destruct for u64}](move _2)
+    ↳⚡ unwind_continue
+    storage_dead(_2)
+    return
+}
+
+// Full name: crate_b::h
+pub fn h<'_0>(x: &'_0 Option<u64>[{built_in impl Sized for u64}]) -> Option<u64>[{built_in impl Sized for u64}]
+{
+    let mut _0: Option<u64>[{built_in impl Sized for u64}]; // return
+    let x: &'1 Option<u64>[{built_in impl Sized for u64}]; // arg #1
+    let mut _2: &'2 Option<u64>[{built_in impl Sized for u64}]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = impl_Clone_for_Option::clone<'6, u64>[{built_in impl Sized for u64}, impl_Clone_for_u64, {built_in impl Destruct for u64}](move _2)
+    ↳⚡ unwind_continue
+    storage_dead(_2)
+    return
+}
+
+
