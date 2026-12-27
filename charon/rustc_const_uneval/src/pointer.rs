@@ -73,8 +73,6 @@ impl<'tcx> ConstReader<'tcx> {
 
         let (alloc_id, offset, _) = ecx.ptr_get_alloc_id(place.ptr(), 0)?;
         let alloc_size = ecx.get_alloc_info(alloc_id).size;
-        // A pointer outside of its allocation (one-past-the-end is fine) needs a wrapping offset.
-        let in_bounds = offset <= alloc_size;
 
         // the sized type we will try reading with
         let pointee_ty = match unsize {
@@ -93,7 +91,14 @@ impl<'tcx> ConstReader<'tcx> {
             return interp_ok(Const { ty: ptr_ty, kind });
         }
 
-        let kind = if !in_bounds || self.should_use_pointer(alloc_target) {
+        let kind = if self.should_use_pointer(alloc_target)
+            || offset != Size::ZERO
+            || ecx
+                .size_and_align_of_val(&place)?
+                .is_some_and(|(size, _)| size < alloc_size)
+        {
+            // A pointer outside of its allocation (one-past-the-end is fine) needs a wrapping offset.
+            let in_bounds = offset <= alloc_size;
             let (decl_ty, projections, end_ty) =
                 self.place_in_global(ecx, &place, alloc_target, offset, in_bounds, view_ty)?;
             let target = PtrTarget::Global {

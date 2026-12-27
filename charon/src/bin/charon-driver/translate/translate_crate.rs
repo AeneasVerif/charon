@@ -133,7 +133,8 @@ impl<'tcx> TransItemSource<'tcx> {
             | front::DerivedItemKind::VTableDef
             | front::DerivedItemKind::VTableMethodShim
             | front::DerivedItemKind::VTableImpl
-            | front::DerivedItemKind::VTableDropShim => {}
+            | front::DerivedItemKind::VTableDropShim
+            | front::DerivedItemKind::ReifyShim => {}
             _ => return None,
         }
         Some(Self::new(item))
@@ -214,6 +215,52 @@ impl<'tcx> RustcItem<'tcx> {
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
+    /// Whether this function takes an extra trailing `&'static Location<'static>` argument.
+    pub(crate) fn requires_caller_location(&self, def_id: &front::DefId) -> bool {
+        if !self.options.translate_track_caller {
+            return false;
+        }
+        match def_id.as_derived() {
+            None => {
+                matches!(
+                    def_id.kind,
+                    front::DefKind::Fn(front::FnKind::TopLevel | front::FnKind::Assoc)
+                ) && def_id.as_real_def_id().is_some_and(|def_id| {
+                    ty::InstanceKind::Item(def_id).requires_caller_location(self.tcx)
+                })
+            }
+            // The fallback body has the signature of the intrinsic.
+            Some(front::DerivedItemKind::IntrinsicFallback) => {
+                self.requires_caller_location(def_id.peel_derived())
+            }
+            // `#[track_caller]` closures also take a caller location.
+            Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
+                    && matches!(
+                        def_id.peel_derived().as_derived(),
+                        Some(front::DerivedItemKind::FnImpl(_))
+                    )
+                    && def_id.derived_base().kind == front::DefKind::Closure =>
+            {
+                def_id
+                    .derived_base()
+                    .as_real_def_id()
+                    .is_some_and(|def_id| {
+                        ty::InstanceKind::Item(def_id).requires_caller_location(self.tcx)
+                    })
+            }
+            // Vtable entries take a caller location iff the trait declaration of the method does.
+            Some(front::DerivedItemKind::VTableMethodShim) => {
+                let method_def = def_id.peel_derived().full_def(&self.frontend_state);
+                method_def
+                    .as_associated_item()
+                    .and_then(|assoc| assoc.implemented_trait_item_id())
+                    .is_some_and(|decl_id| self.requires_caller_location(decl_id))
+            }
+            _ => false,
+        }
+    }
+
     /// If this is a trait method declaration, return the `DefId` of its parent trait.
     fn as_trait_method_decl(&self, def_id: &front::DefId) -> Option<front::DefId> {
         if matches!(def_id.kind, front::DefKind::Fn(front::FnKind::Assoc))
@@ -1003,6 +1050,26 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             generics: item_ref.generics,
             builtin,
         })
+    }
+
+    /// Returns the function to use for the `method`, impl of `trait_method`, when called through
+    /// the trait, without information on the implementor (e.g. in a `f<T: Tr>`). If `method` is
+    /// `#[track_caller]` while `trait_method` isn't, we need a shim to fill the location argument.
+    pub(crate) fn item_for_trait_callers(
+        &self,
+        method: &front::ItemRef<'tcx>,
+        trait_method: &front::DefId,
+    ) -> front::ItemRef<'tcx> {
+        if self.t_ctx.requires_caller_location(&method.def_id)
+            && !self.t_ctx.requires_caller_location(trait_method)
+        {
+            method.make_derived(
+                self.frontend_state_with_id(),
+                front::DerivedItemKind::ReifyShim,
+            )
+        } else {
+            method.clone()
+        }
     }
 
     /// Translate a function reference.

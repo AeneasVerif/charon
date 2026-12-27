@@ -443,6 +443,22 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         })
     }
 
+    /// Translates the signature of the function `def_id`. This adds the implicit `#[track_caller]`
+    /// argument if needed.
+    pub fn translate_item_fun_sig(
+        &mut self,
+        span: Span,
+        def_id: &front::DefId,
+        sig: &front::TyFnSig<'tcx>,
+    ) -> Result<FunSig, Error> {
+        let mut sig = self.translate_fun_sig(span, sig)?;
+        if self.t_ctx.requires_caller_location(def_id) {
+            let ty = self.translate_rustc_ty(span, &self.tcx.caller_location_ty())?;
+            sig.inputs.push(ty);
+        }
+        Ok(sig)
+    }
+
     /// Translate an item's base generic arguments. This does not include extra arguments coming
     /// from unerasing lifetimes or derived items; don't call directly; use `translate_xxx_ref` as
     /// much as possible.

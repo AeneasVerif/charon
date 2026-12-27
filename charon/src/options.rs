@@ -58,6 +58,12 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub precise_drops: bool,
+    /// Make `#[track_caller]` explicit, like in codegen. `#[track_caller]` functions then take an
+    /// extra `&'static Location<'static>` argument, and we inline the result of the
+    /// `caller_location` intrinsic, materialising the location values.
+    #[clap(long)]
+    #[serde(default)]
+    pub translate_track_caller: bool,
     /// The MIR stage to extract. This is only relevant for the current crate; for dependencies only
     /// MIR optimized is available.
     #[arg(long)]
@@ -687,6 +693,7 @@ impl CliOpts {
             self.ullbc = true;
             self.precise_drops = true;
             self.desugar_drops = true;
+            self.translate_track_caller = true;
             self.deallocate_all_locals = true;
             self.treat_box_as_builtin = true;
             self.extract_opaque_bodies = true;
@@ -922,6 +929,8 @@ pub struct TranslateOptions {
     pub detect_drop_flags: bool,
     /// Add `Destruct` bounds to all generic params.
     pub add_destruct_bounds: bool,
+    /// Add the implicit caller location argument of `#[track_caller]` functions.
+    pub translate_track_caller: bool,
     /// Translate the fields of foreign structs, enums, and unions even when they have private fields.
     pub extract_foreign_types: bool,
 }
@@ -1110,6 +1119,7 @@ impl TranslateOptions {
             resugar_drops: options.resugar_drops,
             detect_drop_flags: options.detect_drop_flags,
             add_destruct_bounds: options.precise_drops,
+            translate_track_caller: options.translate_track_caller,
             extract_foreign_types: options.extract_foreign_types,
         }
     }

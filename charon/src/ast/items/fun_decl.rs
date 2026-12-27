@@ -73,6 +73,9 @@ pub enum FunSource {
     /// `Self` type. This shim casts the receiver to the known concrete type and calls the real
     /// method.
     VTableShim,
+    /// Wraps a virtual call or a `#[track_caller]` function so it can be called through a
+    /// function pointer. For `#[track_caller]`, the shim passes the definition's location.
+    ReifyShim,
     /// The initializer for a global.
     GlobalInitializer(GlobalDeclRef),
     /// A target-specific variant behind a `TargetDispatch` façade. The dispatcher is the function

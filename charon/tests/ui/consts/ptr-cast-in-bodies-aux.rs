@@ -14,3 +14,8 @@ pub fn foo() -> u8 {
     1
 }
 pub static FN_RAW: Sync<*const ()> = Sync(foo as fn() -> u8 as *const ());
+
+pub trait Trait {
+    fn method(&self) -> u32;
+}
+pub static VIRTUAL: fn(&'static dyn Trait) -> u32 = <dyn Trait as Trait>::method;

@@ -82,6 +82,8 @@ pub enum BuiltinPathElem {
     VTableDropShim,
     /// The fallback body of an intrinsic.
     IntrinsicFallback,
+    /// A `#[track_caller]` function without the caller location argument.
+    ReifyShim,
 }
 
 /// There are two kinds of `impl` blocks:
@@ -459,6 +461,7 @@ impl BuiltinPathElem {
             BuiltinPathElem::VTableMethod => "vtable_method",
             BuiltinPathElem::VTableDropShim => "vtable_drop_shim",
             BuiltinPathElem::IntrinsicFallback => "fallback",
+            BuiltinPathElem::ReifyShim => "reify_shim",
         }
     }
 }

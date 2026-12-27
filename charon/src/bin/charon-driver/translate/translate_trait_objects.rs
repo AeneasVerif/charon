@@ -180,6 +180,7 @@ pub enum TrVTableField<'tcx> {
     Drop,
     Method(
         TraitMethodId,
+        front::DefId,
         front::Binder<front::TyFnSig<'tcx>>,
         MetadataPath,
     ),
@@ -298,7 +299,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
                     let path = self
                         .translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
-                    fields.push(TrVTableField::Method(id, sig, path));
+                    fields.push(TrVTableField::Method(id, item_def_id.clone(), sig, path));
                 }
             }
         }
@@ -367,7 +368,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         ("drop".into(), drop_ty)
                     }
                 }
-                TrVTableField::Method(item_id, sig, _) => {
+                TrVTableField::Method(item_id, item_def_id, sig, _) => {
                     let item_name = self
                         .translated
                         .assoc_item_name(self_trait_ref.trait_id(), *item_id);
@@ -377,7 +378,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
                         (field_name, erased_ptr_ty)
                     } else {
-                        let sig = self.translate_poly_fun_sig(span, sig)?;
+                        let sig = self.translate_region_binder(span, sig, |ctx, sig| {
+                            ctx.translate_item_fun_sig(span, item_def_id, sig)
+                        })?;
                         let ty = TyKind::FnPtr(sig).into_ty();
                         (field_name, ty)
                     }
@@ -476,7 +479,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Size => VTableField::Size,
                 TrVTableField::Align => VTableField::Align,
                 TrVTableField::Drop => VTableField::Drop,
-                TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
+                TrVTableField::Method(id, _, _, path) => VTableField::Method(*id, path.clone()),
                 TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
             });
             let layout = TargetLayouts(SeqHashMap::from_iter([(self.get_target_triple(), l)]));
@@ -783,7 +786,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let assoc_fun_def = self.frontend_def(&shim_item)?;
         self.translate_item_generics(span, &assoc_fun_def)?;
         let sig = assoc_fun_def.kind().as_fn().unwrap().sig();
-        let signature = self.translate_fun_sig(span, &sig.value)?;
+        let signature = self.translate_item_fun_sig(span, &shim_item.def_id, &sig.value)?;
         // Add regions. this is ad-hoc...
         let method_ty = Ty::new(TyKind::FnPtr(RegionBinder {
             regions: self.outermost_generics().regions.clone(),
@@ -988,7 +991,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             signature.inputs[0].with_ctx(&self.into_fmt())
         );
 
-        let fun_id = self.register_item(span, &method_ref);
+        let trait_method = f
+            .as_associated_item()
+            .and_then(|assoc| assoc.implemented_trait_item_id())
+            .unwrap();
+        let target_ref = self.item_for_trait_callers(&method_ref, trait_method);
+        let fun_id = self.register_item(span, &target_ref);
         let target_fn = FnPtr::new(
             FnPtrKind::Fun(fun_id),
             self.outermost_binder().params.identity_args(),

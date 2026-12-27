@@ -18,6 +18,9 @@ Options:
           
           Without this option, drops may be "conditional" and we may lack information about what code is run on drop in a given polymorphic function body.
 
+      --translate-track-caller
+          Make `#[track_caller]` explicit, like in codegen. `#[track_caller]` functions then take an extra `&'static Location<'static>` argument, and we inline the result of the `caller_location` intrinsic, materialising the location values
+
       --mir <MIR>
           The MIR stage to extract. This is only relevant for the current crate; for dependencies only MIR optimized is available
 

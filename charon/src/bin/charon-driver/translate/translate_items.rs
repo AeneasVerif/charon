@@ -479,6 +479,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::VTableDropShim)
         ) {
             FunSource::VTableShim
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            FunSource::ReifyShim
         } else if matches!(
             def.def_id().kind,
             front::DefKind::Fn(front::FnKind::Ctor(_))
@@ -520,7 +522,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // Translate the function signature
         trace!("Translating function signature");
         let signature = match def.kind() {
-            front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
+            front::FullDefKind::Fn(f) => {
+                self.translate_item_fun_sig(span, def.def_id(), &f.sig().value)?
+            }
             _ => panic!("Unexpected definition for function: {def:?}"),
         };
 
@@ -623,6 +627,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_vtable_shim_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
             self.translate_vtable_drop_shim_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            let body = def
+                .shim_body(self.frontend_state())
+                .expect("reify shim MIR");
+            self.translate_body(span, body, &def.source_text(self.frontend_state()))
         } else if let Some(DerivedItemKind::BuiltinAssocItemImpl(_)) = def.def_id().as_derived() {
             match def.def_id().peel_derived().as_derived() {
                 Some(DerivedItemKind::FnImpl(kind)) => {
@@ -633,8 +642,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     self.translate_drop_glue_method_body(span, def)?
                 }
                 Some(DerivedItemKind::ShimImpl(_)) => {
-                    let method = def.kind().as_fn().unwrap();
-                    let body = method
+                    let body = def
                         .shim_body(self.frontend_state())
                         .expect("`ShimImpl`s have a shim");
                     self.translate_body(span, body, &None)
@@ -1002,8 +1010,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                     Region::Var(DeBruijnVar::new_at_zero(RegionId::ZERO)),
                                 )
                             } else {
-                                bt_ctx
-                                    .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?
+                                bt_ctx.translate_item_fun_sig(
+                                    span,
+                                    item_def_id,
+                                    f.sig().frontend_skip_binder_ref(),
+                                )?
                             };
                             Ok(TraitMethod {
                                 name: item_name,
@@ -1285,10 +1296,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                 value,
                                 PredicateOrigin::WhereClauseOnFn,
                                 |ctx, value| {
-                                    let bound_fn_ptr = ctx.translate_bound_fn_ptr_no_enqueue(
-                                        item_span,
+                                    let item = ctx.item_for_trait_callers(
                                         &value.item,
-                                    )?;
+                                        impl_item.decl_def_id(),
+                                    );
+                                    let bound_fn_ptr =
+                                        ctx.translate_bound_fn_ptr_no_enqueue(item_span, &item)?;
                                     // FIXME(#513): the regions may not match.
                                     let late_bound_regions: RegionArgs = ctx
                                         .innermost_binder()

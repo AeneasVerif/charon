@@ -14,6 +14,7 @@ use std::panic;
 use std::rc::Rc;
 
 use crate::frontend as front;
+use crate::frontend::SInto;
 use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_span::{Symbol, kw, sym};
@@ -31,6 +32,8 @@ use charon_lib::ullbc_ast::*;
 pub(crate) struct BodyTransCtx<'tcx, 'tctx, 'ictx> {
     /// The translation context for the item.
     pub i_ctx: &'ictx mut ItemTransCtx<'tcx, 'tctx>,
+    /// The MIR body being translated.
+    pub mir_body: &'ictx mir::Body<'tcx>,
     /// List of body locals.
     pub local_decls: &'ictx rustc_index::IndexVec<mir::Local, mir::LocalDecl<'tcx>>,
     /// Types supplied explicitly by the user.
@@ -42,6 +45,8 @@ pub(crate) struct BodyTransCtx<'tcx, 'tctx, 'ictx> {
     pub locals: Locals,
     /// The map from rust variable indices to translated variables indices.
     pub locals_map: rustc_index::IndexVec<mir::Local, LocalId>,
+    /// The caller location argument, if this is a `#[track_caller]` function.
+    pub caller_location: Option<Place>,
     /// The translated blocks.
     pub blocks: IndexMap<BlockId, BlockData>,
     /// The map from rust blocks to translated blocks.
@@ -70,6 +75,8 @@ impl<'tcx, 'tctx, 'ictx> BodyTransCtx<'tcx, 'tctx, 'ictx> {
         };
         let mut locals_map = rustc_index::IndexVec::with_capacity(body.local_decls.len());
         let mut names = front::local_names(body);
+        let mut caller_location = None;
+
         // Translate the parameters
         for (index, var) in body.local_decls.iter_enumerated() {
             let name = names[index].take();
@@ -94,15 +101,27 @@ impl<'tcx, 'tctx, 'ictx> BodyTransCtx<'tcx, 'tctx, 'ictx> {
                 drop_flag_for: None,
             });
             locals_map.push(local_id);
+
+            // Sneak in the `caller_location` argument, after all explicit arguments, if needed.
+            if index.as_usize() == body.arg_count
+                && i_ctx.requires_caller_location(i_ctx.item_src.def_id())
+            {
+                let span = i_ctx.translate_span(&body.span);
+                let ty = i_ctx.translate_rustc_ty(span, &i_ctx.tcx.caller_location_ty())?;
+                locals.arg_count += 1;
+                caller_location = Some(locals.new_var(Some("caller_location".to_string()), ty));
+            }
         }
 
         Ok(BodyTransCtx {
             i_ctx,
+            mir_body: body,
             local_decls: &body.local_decls,
             user_type_annotations,
             drop_kind,
             locals,
             locals_map,
+            caller_location,
             blocks: Default::default(),
             blocks_map: rustc_index::IndexVec::from_elem_n(None, body.basic_blocks.len()),
             blocks_stack: Default::default(),
@@ -375,6 +394,45 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 )
             }
         })
+    }
+
+    /// Translates the `&'static Location<'static>` constant that describes `location_span`.
+    pub(crate) fn translate_caller_location_const(
+        &mut self,
+        span: Span,
+        location_span: rustc_span::Span,
+    ) -> Result<ConstantExpr, Error> {
+        let tcx = self.tcx;
+        // The accurate thing would be to call `tcx.span_as_caller_location`, but we go through
+        // our own span machinery for things to be consistent (namely, file names).
+        let loc_span = location_span
+            .ctxt()
+            .outer_expn()
+            .expansion_cause()
+            .unwrap_or(location_span);
+        let caller = tcx.sess.source_map().lookup_char_pos(loc_span.lo());
+        let file = self.translate_filename(caller.file.name.clone());
+        // Do we want something like `ConstOperand::CallerLocation(Span)`? It would avoid leaking
+        // `Span` details, but it's quite delicate as it needs an allocation and NUL-terminating
+        // the filename...
+        // Adding a spec fallback body to `intrinsics::caller_location`, with fake arguments,
+        // wouldn't be semantically equivalent as the  caller location is in read-only memory, which
+        // we can't emulate in a shim.
+        let location = tcx.const_caller_location(
+            Symbol::intern(&file.to_string()),
+            caller.line as u32,
+            caller.col_display as u32 + 1,
+        );
+        let constant = mir::ConstOperand {
+            span: location_span,
+            user_ty: None,
+            const_: mir::Const::Val(location, tcx.caller_location_ty()),
+        };
+        let constant = self.catch_sinto(span, &constant)?;
+        let front::ConstOperandKind::Value(constant) = &constant.kind else {
+            unreachable!()
+        };
+        self.translate_constant_expr(span, constant)
     }
 
     /// Generate a fake function body for ADT constructors.
@@ -1303,7 +1361,25 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     mir::CastKind::PointerCoercion(
                         ty::adjustment::PointerCoercion::ReifyFnPointer(_),
                         ..,
-                    ) => CastKind::FnDefToFnPtr,
+                    ) => {
+                        if let front_op_ty = self.catch_sinto::<_, front::Ty>(span, &op_ty)?
+                            && let front::TyKind::FnDef(fn_def) = front_op_ty.kind()
+                            && self.requires_caller_location(&fn_def.item.def_id)
+                        {
+                            let shim = fn_def.item.make_derived(
+                                self.frontend_state_with_id(),
+                                front::DerivedItemKind::ReifyShim,
+                            );
+                            let fn_ptr_bound = self.translate_bound_fn_ptr(span, &shim)?;
+                            let fn_ptr: FnPtr = self.erase_region_binder(fn_ptr_bound.clone());
+                            let src_ty = TyKind::FnDef(fn_ptr_bound).into_ty();
+                            operand = Operand::Const(ConstantExpr::new(
+                                ConstantExprKind::FnDef(fn_ptr),
+                                src_ty,
+                            ));
+                        }
+                        CastKind::FnDefToFnPtr
+                    }
                     mir::CastKind::PointerCoercion(
                         ty::adjustment::PointerCoercion::UnsafeFnPointer,
                         ..,
@@ -1791,8 +1867,20 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 destination,
                 target,
                 unwind,
+                fn_span,
                 ..
-            } => self.translate_function_call(span, func, args, destination, target, unwind)?,
+            } => self.translate_function_call(
+                span,
+                mir::SourceInfo {
+                    span: *fn_span,
+                    ..terminator.source_info
+                },
+                func,
+                args,
+                destination,
+                target,
+                unwind,
+            )?,
             TerminatorKind::Assert {
                 cond,
                 expected,
@@ -1802,7 +1890,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             } => {
                 let on_unwind = self.translate_unwind_action(span, unwind)?;
                 let kind = self.translate_assert_kind(span, msg)?;
-                let (lang_item, args) = match &kind {
+                let (lang_item, mut args) = match &kind {
                     BuiltinAssertKind::BoundsCheck { len, index } => {
                         (LangItem::PanicBoundsCheck, vec![index.clone(), len.clone()])
                     }
@@ -1824,6 +1912,11 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     ty::GenericArgs::empty(),
                 );
                 let func = self.translate_fn_ptr(span, &item)?;
+
+                let def_id = def_id.sinto(&self.frontend_state);
+                if self.requires_caller_location(&def_id) {
+                    args.push(self.translate_caller_location(terminator.source_info)?);
+                }
                 let assert = Assert {
                     cond: self.translate_operand(span, cond)?,
                     expected: *expected,
@@ -2066,6 +2159,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
     fn translate_function_call(
         &mut self,
         span: Span,
+        source_info: mir::SourceInfo,
         func: &mir::Operand<'tcx>,
         args: &[front::Spanned<mir::Operand<'tcx>>],
         destination: &mir::Place<'tcx>,
@@ -2079,6 +2173,20 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         // are using a local function pointer (i.e., the operand is a "move").
         let lval = self.translate_place(span, destination)?;
         let on_unwind = self.translate_unwind_action(span, unwind)?;
+
+        // If we are translating caller locations, replace the call to `intrinsics::caller_location`
+        // with the materialized span.
+        if self.options.translate_track_caller
+            && let ty::FnDef(def_id, _) = *op_ty.kind()
+            && tcx.is_rustc_intrinsic(def_id, sym::caller_location)
+        {
+            let location = self.translate_caller_location(source_info)?;
+            let assign = StatementKind::Assign(lval, Rvalue::Use(location, WithRetag::No));
+            self.statements.push(Statement::new(span, assign));
+            let target = self.translate_basic_block_id(target.unwrap());
+            return Ok(TerminatorKind::Goto { target });
+        }
+
         // Translate the function operand.
         let op = self.translate_operand(span, func)?;
         let fn_operand = match op.ty().kind() {
@@ -2103,7 +2211,15 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 op.ty().with_ctx(&self.into_fmt())
             ),
         };
-        let args = self.translate_arguments(span, args)?;
+        let mut args = self.translate_arguments(span, args)?;
+
+        if matches!(op_ty.kind(), ty::FnDef(..))
+            && let front_op_ty = self.catch_sinto::<_, front::Ty>(span, &op_ty)?
+            && let front::TyKind::FnDef(fn_def) = front_op_ty.kind()
+            && self.requires_caller_location(&fn_def.item.def_id)
+        {
+            args.push(self.translate_caller_location(source_info)?);
+        }
 
         let safety = match op_ty.kind() {
             ty::TyKind::FnDef(def_id, generics) => 'safety_fndef: {
@@ -2175,6 +2291,34 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
             target,
             on_unwind,
         })
+    }
+
+    /// Returns the value to pass to a `#[track_caller]` callee called at `source_info`.
+    fn translate_caller_location(
+        &mut self,
+        source_info: mir::SourceInfo,
+    ) -> Result<Operand, Error> {
+        // rustc returns the `caller_location` argument when we should forward our own caller
+        // location; we pass `Some(None)` to recognize that case.
+        let caller_location = self.caller_location.as_ref().map(|_| None);
+        let location_span =
+            self.mir_body
+                .caller_location_span(source_info, caller_location, self.tcx, Some);
+        let span = self.span;
+        match location_span {
+            None => {
+                // The location is dynamically passed, through the implicit caller location arg.
+                let ty = self.tcx.caller_location_ty();
+                let proof = front::solve_copy(&self.frontend_state, ty).unwrap();
+                let proof = self.translate_trait_proof(span, &proof)?.no_bound_vars();
+                Ok(Operand::Copy(self.caller_location.clone().unwrap(), proof))
+            }
+            Some(location_span) => {
+                // We statically know the location: create the const.
+                let location = self.translate_caller_location_const(span, location_span)?;
+                Ok(Operand::Const(location))
+            }
+        }
     }
 
     /// Translate a drop terminator

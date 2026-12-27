@@ -507,6 +507,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     VTableMethodShim => BuiltinPathElem::VTableMethod,
                     VTableDropShim => BuiltinPathElem::VTableDropShim,
                     IntrinsicFallback => BuiltinPathElem::IntrinsicFallback,
+                    ReifyShim => BuiltinPathElem::ReifyShim,
                     _ => unreachable!("unhandled item source {kind:?}"),
                 };
                 name.push(PathElem::Builtin(elem, Disambiguator::ZERO));
@@ -1069,7 +1070,11 @@ impl<'tcx> TranslateCtx<'tcx> {
 impl<'tcx> TranslateCtx<'tcx> {
     /// Whether this item is in an `extern { .. }` block, in which case it has no body.
     pub(crate) fn is_extern_item(&mut self, def: &front::FullDef<'tcx>) -> bool {
-        def.def_id()
+        matches!(
+            def.def_id().as_derived(),
+            None | Some(front::DerivedItemKind::Initializer)
+        ) && def
+            .def_id()
             .parent(&self.frontend_state)
             .is_some_and(|parent| matches!(parent.kind, front::DefKind::Mod { _extern: true }))
     }

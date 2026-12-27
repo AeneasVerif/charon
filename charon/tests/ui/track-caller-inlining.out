@@ -1,0 +1,97 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::marker::PhantomData
+#[lang_item(PhantomData)]
+pub struct PhantomData<T> {}
+
+// Full name: core::panic::location::Location
+#[lang_item(PanicLocation)]
+pub opaque type Location<'a>
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+struct () {}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+struct str {
+    _0: [u8],
+}
+
+// Full name: test_crate::{promoted_const}
+static {promoted_const}: [u8; 34usize] = [116u8, 101u8, 115u8, 116u8, 115u8, 47u8, 117u8, 105u8, 47u8, 116u8, 114u8, 97u8, 99u8, 107u8, 45u8, 99u8, 97u8, 108u8, 108u8, 101u8, 114u8, 45u8, 105u8, 110u8, 108u8, 105u8, 110u8, 105u8, 110u8, 103u8, 46u8, 114u8, 115u8, 0u8]
+
+// Full name: test_crate::Loc
+type Loc = &'static Location<'static>
+
+// Full name: test_crate::tracked_inlined
+#[track_caller]
+#[inline(always)]
+fn tracked_inlined(caller_location: &'static Location<'static>) -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+    let mut caller_location: &'static Location<'static>; // arg #1
+
+    storage_live(_0)
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
+    return
+}
+
+// Full name: test_crate::untracked_inlined
+#[inline(always)]
+fn untracked_inlined() -> &'static Location<'static>
+{
+    let mut _0: &'3 Location<'4>; // return
+
+    storage_live(_0)
+    _0 = noretag const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 33usize>(&raw const {promoted_const}) }, 1: 18u32, 2: 5u32, 3: PhantomData {  } }
+    return
+}
+
+// Full name: test_crate::tracked
+#[track_caller]
+fn tracked(caller_location: &'static Location<'static>) -> (&'static Location<'static>, &'static Location<'static>)
+{
+    let mut _0: (&'22 Location<'23>, &'24 Location<'25>); // return
+    let mut caller_location: &'static Location<'static>; // arg #1
+    let mut _2: &'32 Location<'33>; // anonymous local
+    let mut _3: &'34 Location<'35>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = noretag copy caller_location
+    storage_live(_3)
+    _3 = noretag const &Location { 0: NonNull { 0: unsize_cast<*const str is !null, 33usize>(&raw const {promoted_const}) }, 1: 18u32, 2: 5u32, 3: PhantomData {  } }
+    _0 = (move _2, move _3)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(caller_location)
+    return
+}
+
+
+

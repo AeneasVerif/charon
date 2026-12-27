@@ -21,25 +21,14 @@ const SKIP: &[&str] = &[
 
 // Known failures
 const FAILURES: &[(&str, &[&str])] = &[
-    // FIXME: track_caller
+    // FIXME: missing intrinsics
     (
-        "unable to translate caller_location to MiniRust",
-        &[
-            "pass/catch_unwind.rs",
-            "pass/closure_iterator_combinator.rs",
-            "pass/ops.rs",
-            "pass/ptr.rs",
-            "pass/slice.rs",
-            "pass/stdlib_mir.rs",
-            "pass/str.rs",
-            "pass/tree_borrows/cell_lazy_write_to_surrounding.rs",
-            "pass/tree_borrows/cell_inside_slice_lazy_write_to_surrounding.rs",
-            "pass/tree_borrows/zero_sized_cell_lazy_write_to_surrounding.rs",
-            "ub/assume.rs",
-            "ub/ptr_offset_from_unsigned.rs",
-            "ub/ptr_offset_not_multiple.rs",
-            "ub/slice_dangling.rs",
-        ],
+        "unable to translate ctpop",
+        &["pass/slice.rs", "ub/slice_dangling.rs"],
+    ),
+    (
+        "unable to translate is_val_statically_known",
+        &["pass/str.rs"],
     ),
     // FIXME: respect panic=abort
     (
@@ -47,7 +36,15 @@ const FAILURES: &[(&str, &[&str])] = &[
         &["panic/catch_unwind_abort.rs", "panic/struct_abort.rs"],
     ),
     // Unexpected translation bugs
+    (
+        "The methods supplied by the trait impl don't match the trait decl.",
+        &["pass/closure_iterator_combinator.rs", "pass/stdlib_mir.rs"],
+    ),
     ("has overflowed its stack", &["pass/static.rs"]),
+    (
+        "Statement::Assign: destination and source type differ",
+        &["pass/ops.rs"],
+    ),
     // Unexpected runtime bugs
     (
         "MiniRust UB: Tree Borrows: local write of Frozen reference",
