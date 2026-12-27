@@ -1428,3 +1428,61 @@ fn reuses_default_only_for_default_copies() -> anyhow::Result<()> {
     assert_eq!(seen, 5, "3 impl methods and 2 impl consts");
     Ok(())
 }
+
+#[test]
+fn drop_impls_of_types() -> anyhow::Result<()> {
+    // FIXME: the generic functions drop values whose types only their callers name, but the crate lacks
+    // the Drop impls of these types.
+    let crate_data = translate(
+        r#"//@ charon-arg=--start-from=crate::start
+        use std::mem::ManuallyDrop;
+        fn consume<T>(x: ManuallyDrop<T>) {
+            let _x = ManuallyDrop::into_inner(x);
+        }
+
+        pub struct Named;
+        impl Drop for Named { fn drop(&mut self) {} }
+
+        pub struct InField;
+        impl Drop for InField { fn drop(&mut self) {} }
+        pub struct Outer(InField);
+
+        pub struct Generic<'a, T: Copy>(&'a T);
+        impl<'b, U: Copy> Drop for Generic<'b, U> { fn drop(&mut self) {} }
+
+        pub struct NoImpl;
+        pub struct NotReached;
+        impl Drop for NotReached { fn drop(&mut self) {} }
+
+        pub fn start(
+            a: ManuallyDrop<Named>,
+            b: ManuallyDrop<Outer>,
+            c: ManuallyDrop<Generic<'_, u8>>,
+            d: ManuallyDrop<NoImpl>,
+            e: ManuallyDrop<Vec<u8>>,
+        ) {
+            consume(a);
+            consume(b);
+            consume(c);
+            consume(d);
+            consume(e);
+        }
+        "#,
+    )?;
+    let types = crate_data
+        .trait_impls
+        .iter()
+        .filter(|timpl| {
+            let tdecl = &crate_data.trait_decls[timpl.impl_trait.id];
+            tdecl.item_meta.lang_item == Some(from_rustc::LangItem::Drop)
+        })
+        .map(|timpl| {
+            let self_ty = timpl.impl_trait.self_ty(&crate_data).unwrap();
+            let type_id = self_ty.as_adt().unwrap().id;
+            crate_data.item_name(type_id).debug_repr(&crate_data)
+        })
+        .sorted()
+        .collect_vec();
+    assert_eq!(types, Vec::<String>::new());
+    Ok(())
+}
