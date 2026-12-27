@@ -1,0 +1,303 @@
+# Final LLBC before serialization:
+
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
+
+// Full name: core::pin::Pin
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin<Ptr>
+where
+    TraitClause0: (Ptr: Sized),
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+// Full name: core::task::poll::Poll
+#[lang_item(Poll)]
+pub enum Poll<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Ready { _0: T },
+    Pending,
+}
+
+// Full name: core::task::wake::Context
+#[lang_item(Context)]
+pub opaque type Context<mut 'a>
+
+struct () {}
+
+struct (_,)<A> {
+    _0: A,
+}
+
+enum test_crate::foo::{async} {
+    Unresumed,
+    Returned,
+    Panicked,
+}
+
+// Full name: test_crate::foo
+fn foo() -> test_crate::foo::{async}
+{
+    let mut _0: test_crate::foo::{async}; // return
+
+    storage_live(_0)
+    _0 = test_crate::foo::{async}::Unresumed {  }
+    return
+}
+
+struct test_crate::foo::{async}::{closure} {}
+
+// Full name: test_crate::foo::{impl Future for test_crate::foo::{async}}::poll
+fn {impl Future for test_crate::foo::{async}}::poll<'_0, '_1, '_2>(_1: Pin<&'_0 mut test_crate::foo::{async}>[{built_in impl Sized for &'_0 mut test_crate::foo::{async}}], _2: &'_1 mut Context<'_2>) -> Poll<()>[{built_in impl Sized for ()}]
+where
+    Outlives0: ('_2: '_1),
+{
+    let mut _0: Poll<()>[{built_in impl Sized for ()}]; // return
+    let mut _1: Pin<&'8 mut test_crate::foo::{async}>[{built_in impl Sized for &'8 mut test_crate::foo::{async}}]; // arg #1
+    let mut _2: &'15 mut Context<'16>; // arg #2
+    let _c: test_crate::foo::{async}::{closure}; // local
+    let mut _4: (); // anonymous local
+    let mut _5: &'17 mut test_crate::foo::{async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _7: NonNull<Context<'19>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_task_context)
+    storage_live(_7)
+    _7 = transmute<NonNull<Context<'20>>>(move _2)
+    _task_context = ResumeTy { 0: move _7 }
+    _5 = read _1.0
+    match (*_5) {
+        test_crate::foo::{async}::Unresumed => {
+        },
+        test_crate::foo::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    storage_live(_c)
+    _c = test_crate::foo::{async}::{closure} {  }
+    _4 = ()
+    storage_dead(_c)
+    _0 = Poll::Ready { _0: move _4 }
+    @discriminant((*_5)) = 1
+    storage_dead(_7)
+    storage_dead(_task_context)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::foo::{async}::{impl Fn<()> for test_crate::foo::{async}::{closure}}::call
+extern "rust-call" fn {impl Fn<()> for test_crate::foo::{async}::{closure}}::call<'_0>(_1: &'_0 test_crate::foo::{async}::{closure}, tupled_args: ())
+{
+    let mut _0: (); // return
+    let mut _1: &'1 test_crate::foo::{async}::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+struct test_crate::closure_in_async_in_closure::{closure} {}
+
+// Full name: test_crate::closure_in_async_in_closure
+fn closure_in_async_in_closure()
+{
+    let mut _0: (); // return
+    let mut _1: test_crate::closure_in_async_in_closure::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = test_crate::closure_in_async_in_closure::{closure} {  }
+    storage_dead(_1)
+    _0 = ()
+    return
+}
+
+enum test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1> {
+    Unresumed { _0: &'_1 u8 },
+    Returned { _0: &'_1 u8 },
+    Panicked { _0: &'_1 u8 },
+}
+
+// Full name: test_crate::closure_in_async_in_closure::{closure}::{async}::{impl Destruct for test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>}::drop_glue
+unsafe fn drop_glue<'_0, '_1, '_2>(_1: &'_2 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>)
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+{
+    let mut _0: (); // return
+    let mut _1: &'3 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+// Full name: test_crate::closure_in_async_in_closure::{impl Fn<(&'_0 u8,)> for test_crate::closure_in_async_in_closure::{closure}}::call
+extern "rust-call" fn impl_Fn_tuple_for_closure::call<'_0, '_1>(_1: &'_1 test_crate::closure_in_async_in_closure::{closure}, tupled_args: (&'_0 u8,))
+{
+    let mut _0: (); // return
+    let mut _1: &'1 test_crate::closure_in_async_in_closure::{closure}; // arg #1
+    let mut tupled_args: (&'_0 u8,); // arg #2
+    let x: &'3 u8; // local
+    let _fut: test_crate::closure_in_async_in_closure::{closure}::{async}<'6, '7>; // local
+    let mut _5: &'8 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(x)
+    x = noretag move tupled_args._0
+    storage_live(_fut)
+    storage_live(_5)
+    _5 = &(*x)
+    _fut = test_crate::closure_in_async_in_closure::{closure}::{async}::Unresumed { _0: move _5 }
+    storage_dead(_5)
+    _0 = ()
+    drop[drop_glue<'15, '16, '17>] _fut
+    ↳⚡ storage_dead(x)
+        storage_dead(tupled_args)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_fut)
+    storage_dead(x)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+struct test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'_0, '_1, '_2> {
+    _0: &'_2 u8,
+}
+
+// Full name: test_crate::closure_in_async_in_closure::{closure}::{impl Future for test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>}::poll
+fn {impl Future for test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>}::poll<'_0, '_1, '_2, '_3, '_4>(_1: Pin<&'_2 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>>[{built_in impl Sized for &'_2 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>}], _2: &'_3 mut Context<'_4>) -> Poll<()>[{built_in impl Sized for ()}]
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+    Outlives2: ('_4: '_3),
+{
+    let mut _0: Poll<()>[{built_in impl Sized for ()}]; // return
+    let mut _1: Pin<&'16 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>>[{built_in impl Sized for &'16 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>}]; // arg #1
+    let mut _2: &'23 mut Context<'24>; // arg #2
+    let _c: test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'28, '29, '30>; // local
+    let mut _4: &'32 u8; // anonymous local
+    let mut _5: (); // anonymous local
+    let mut _6: &'34 mut test_crate::closure_in_async_in_closure::{closure}::{async}<'_0, '_1>; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _8: NonNull<Context<'36>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_5)
+    storage_live(_6)
+    storage_live(_task_context)
+    storage_live(_8)
+    _8 = transmute<NonNull<Context<'37>>>(move _2)
+    _task_context = ResumeTy { 0: move _8 }
+    _6 = read _1.0
+    match (*_6) {
+        test_crate::closure_in_async_in_closure::{closure}::{async}::Unresumed => {
+        },
+        test_crate::closure_in_async_in_closure::{closure}::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    storage_live(_c)
+    storage_live(_4)
+    _4 = &(*((*_6) as variant test_crate::closure_in_async_in_closure::{closure}::{async}::Unresumed)._0)
+    _c = test_crate::closure_in_async_in_closure::{closure}::{async}::{closure} { _0: move _4 }
+    storage_dead(_4)
+    _5 = ()
+    storage_dead(_c)
+    _0 = Poll::Ready { _0: move _5 }
+    @discriminant((*_6)) = 1
+    storage_dead(_8)
+    storage_dead(_task_context)
+    storage_dead(_6)
+    storage_dead(_5)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::closure_in_async_in_closure::{closure}::{async}::{impl Fn<()> for test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'_0, '_1, '_2>}::call
+extern "rust-call" fn {impl Fn<()> for test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'_0, '_1, '_2>}::call<'_0, '_1, '_2, '_3>(_1: &'_3 test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'_0, '_1, '_2>, tupled_args: ()) -> u8
+where
+    Outlives0: ('_0: '_3),
+    Outlives1: ('_1: '_3),
+    Outlives2: ('_2: '_3),
+{
+    let mut _0: u8; // return
+    let mut _1: &'4 test_crate::closure_in_async_in_closure::{closure}::{async}::{closure}<'_0, '_1, '_2>; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = copy (*(*_1)._0)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+
+

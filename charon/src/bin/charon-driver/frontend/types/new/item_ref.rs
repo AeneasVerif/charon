@@ -434,8 +434,17 @@ impl<'tcx> ItemRef<'tcx> {
             // We want children of closure items to inherit their late bound lifetimes, but the
             // closure item itself does not take these late bound vars. So instead we use the
             // `FnOnce` impl, which does.
-            soft_parent =
-                Some(parent.make_derived(s, DerivedItemKind::FnImpl(ClosureKind::FnOnce)));
+            let derived_impl = match parent.def_id.type_of(s).skip_binder().kind() {
+                ty::Closure(..) => Some(DerivedItemKind::FnImpl(ClosureKind::FnOnce)),
+                // TODO: use `AsyncFnOnce`
+                ty::CoroutineClosure(..) => None,
+                // Coroutines don't have any late bound lifetimes.
+                ty::Coroutine(..) => None,
+                _ => unreachable!("unexpected type for closure kind"),
+            };
+            if let Some(derived_impl) = derived_impl {
+                soft_parent = Some(parent.make_derived(s, derived_impl));
+            }
         }
         (soft_parent, own_args, own_template)
     }

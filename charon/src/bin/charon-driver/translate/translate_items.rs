@@ -405,7 +405,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 self.translate_ty(span, a.ty()).map(TypeDeclKind::Alias)
             }
             front::FullDefKind::Adt(_) => self.translate_adt_def(trans_id, span, &item_meta, def),
-            front::FullDefKind::Closure(c) => self.translate_closure_adt(span, c),
+            front::FullDefKind::Closure(c) => self.translate_closure_adt(span, c.upvar_tys()),
             front::FullDefKind::Coroutine(c) => self.translate_coroutine_adt(span, def, c),
             _ => panic!("Unexpected item when translating types: {def:?}"),
         };

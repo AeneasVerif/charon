@@ -617,9 +617,6 @@ pub fn match_region_args<'tcx, T: Relate<ty::TyCtxt<'tcx>>>(
         where
             T: Relate<ty::TyCtxt<'tcx>>,
         {
-            if a.bound_vars().len() != b.bound_vars().len() {
-                return Err(ty::error::TypeError::Mismatch);
-            }
             self.depth += 1;
             let result = self.relate(a.skip_binder(), b.skip_binder());
             self.depth -= 1;

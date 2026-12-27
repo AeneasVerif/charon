@@ -168,10 +168,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn translate_callable_bound_ref_with_late_bound(
         &mut self,
         span: Span,
-        callable: Callable<'tcx, '_>,
+        item: &front::ItemRef<'tcx>,
+        late_bound: front::Binder<()>,
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
-            callable.item().def_id.as_derived(),
+            item.def_id.as_derived(),
             Some(front::DerivedItemKind::FnImpl(_) | front::DerivedItemKind::ClosureAsFnCast)
         ) {
             raise_error!(
@@ -179,11 +180,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 span,
                 "Called `translate_callable_bound_ref_with_late_bound` on `{:?}`; \
                 use `translate_closure_ref_with_upvars` instead",
-                callable.item().def_id
+                item.def_id
             )
         }
-        let dref: DeclRef<ItemId> = self.translate_item(span, callable.item())?;
-        self.translate_region_binder(span, callable.sig(), |ctx, _| {
+        let dref: DeclRef<ItemId> = self.translate_item(span, item)?;
+        self.translate_region_binder(span, &late_bound, |ctx, ()| {
             let mut dref = dref.move_under_binder();
             // The regions for these item kinds have the fn late bound regions at the end.
             dref.generics
@@ -220,7 +221,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &item,
             ..Callable::for_closure(self.frontend_state(), closure, &sig)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            callable.item(),
+            callable.sig().rebind(()),
+        )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -241,7 +246,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             item: &impl_item,
             ..Callable::for_closure_def(self.frontend_state(), def)
         };
-        let bound_dref = self.translate_callable_bound_ref_with_late_bound(span, callable)?;
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            callable.item(),
+            callable.sig().rebind(()),
+        )?;
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
@@ -318,10 +327,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     pub fn translate_closure_adt(
         &mut self,
         span: Span,
-        closure: &front::Closure<'tcx>,
+        upvar_tys: &[front::Ty<'tcx>],
     ) -> Result<TypeDeclKind, Error> {
-        let fields = closure
-            .upvar_tys()
+        let fields = upvar_tys
             .iter()
             .enumerate()
             .map(|(field_id, ty)| -> Result<_, Error> {
@@ -348,14 +356,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(self.frontend_state(), def).unwrap();
         match callable.kind() {
-            CallableKind::Closure(source_kind) => self.translate_closure_method_body(
-                span,
-                def,
-                source_kind,
-                target_kind,
-                &callable.item().derived_base(self.frontend_state()),
-                signature,
-            ),
+            CallableKind::Closure(source_kind) => {
+                self.translate_closure_method_body(span, def, source_kind, target_kind, signature)
+            }
             CallableKind::FnDef | CallableKind::FnPtr => {
                 let method = method_def.kind().as_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
@@ -372,71 +375,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
         source_kind: ClosureKind,
         target_kind: ClosureKind,
-        closure: &front::ItemRef<'tcx>,
         signature: &FunSig,
     ) -> Result<Body, Error> {
         use ClosureKind::*;
+        let closure = def.this();
         Ok(match (target_kind, source_kind) {
             (Fn, Fn) | (FnMut, FnMut) | (FnOnce, FnOnce) => {
                 // Translate the function's body normally
                 let mut body = self.translate_def_body(span, def);
-                // The body is translated as if the locals are: ret value, state, arg-1,
-                // ..., arg-N, rest...
-                // However, there is only one argument with the tupled closure arguments;
-                // we must thus shift all locals with index >=2 by 1, and add a new local
-                // for the tupled arg, giving us: ret value, state, args, arg-1, ...,
-                // arg-N, rest...
-                // We then add N statements of the form `locals[N+3] := move locals[2].N`,
-                // to destructure the arguments.
-                let Body::Unstructured(inner_body) = &mut body else {
-                    return Ok(body);
-                };
-
-                inner_body.dyn_visit_in_body_mut(|local: &mut LocalId| {
-                    if local.index() >= 2 {
-                        *local += 1;
-                    }
-                });
-
-                let GExprBody {
-                    locals,
-                    body: blocks,
-                    ..
-                } = inner_body;
-
-                // The (Arg1, Arg2, ..) type.
-                let tupled_ty = &signature.inputs[1];
-
-                // Remember how many arguments there are
-                let closure_arg_count = locals.arg_count - 1;
-                let mut old_locals = mem::take(&mut locals.locals).into_iter();
-                locals.arg_count = 2;
-                locals.locals.push(old_locals.next().unwrap()); // ret
-                locals.locals.push(old_locals.next().unwrap()); // state
-                let tupled_arg = locals.new_var(Some("tupled_args".to_string()), tupled_ty.clone());
-                locals.locals.extend(old_locals);
-
-                let untupled_args = locals
-                    .locals
-                    .iter()
-                    .skip(3)
-                    .take(closure_arg_count)
-                    .map(|l| &l.ty)
-                    .cloned();
-                let new_stts = untupled_args.enumerate().map(|(i, ty)| {
-                    let nth_field = tupled_arg
-                        .clone()
-                        .project(ProjectionElem::Field(None, FieldId::new(i)), ty);
-                    let local_id = LocalId::new(i + 3);
-                    Statement::new(
-                        span,
-                        StatementKind::Assign(
-                            locals.place_for_var(local_id),
-                            Rvalue::Use(Operand::Move(nth_field), WithRetag::No),
-                        ),
-                    )
-                });
-                blocks[BlockId::ZERO].statements.splice(0..0, new_stts);
+                tuple_closure_args(span, &mut body, &signature.inputs[1]);
 
                 body
             }
@@ -609,4 +556,63 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         Ok(Body::Unstructured(builder.build()))
     }
+}
+
+/// Closure bodies take their arguments untupled, but the `Fn*` methods take them as a tuple. This
+/// adds the tupled arguments as a parameter and destructures it into the original arguments.
+fn tuple_closure_args(span: Span, body: &mut Body, tupled_ty: &Ty) {
+    // The body is translated as if the locals are: ret value, state, arg-1,
+    // ..., arg-N, rest...
+    // However, there is only one argument with the tupled closure arguments;
+    // we must thus shift all locals with index >=2 by 1, and add a new local
+    // for the tupled arg, giving us: ret value, state, args, arg-1, ...,
+    // arg-N, rest...
+    // We then add N statements of the form `locals[N+3] := move locals[2].N`,
+    // to destructure the arguments.
+    let Body::Unstructured(inner_body) = body else {
+        return;
+    };
+
+    inner_body.dyn_visit_in_body_mut(|local: &mut LocalId| {
+        if local.index() >= 2 {
+            *local += 1;
+        }
+    });
+
+    let GExprBody {
+        locals,
+        body: blocks,
+        ..
+    } = inner_body;
+
+    // Remember how many arguments there are
+    let closure_arg_count = locals.arg_count - 1;
+    let mut old_locals = mem::take(&mut locals.locals).into_iter();
+    locals.arg_count = 2;
+    locals.locals.push(old_locals.next().unwrap()); // ret
+    locals.locals.push(old_locals.next().unwrap()); // state
+    let tupled_arg = locals.new_var(Some("tupled_args".to_string()), tupled_ty.clone());
+    locals.locals.extend(old_locals);
+
+    let untupled_args = locals
+        .locals
+        .iter()
+        .skip(3)
+        .take(closure_arg_count)
+        .map(|l| &l.ty)
+        .cloned();
+    let new_stts = untupled_args.enumerate().map(|(i, ty)| {
+        let nth_field = tupled_arg
+            .clone()
+            .project(ProjectionElem::Field(None, FieldId::new(i)), ty);
+        let local_id = LocalId::new(i + 3);
+        Statement::new(
+            span,
+            StatementKind::Assign(
+                locals.place_for_var(local_id),
+                Rvalue::Use(Operand::Move(nth_field), WithRetag::No),
+            ),
+        )
+    });
+    blocks[BlockId::ZERO].statements.splice(0..0, new_stts);
 }

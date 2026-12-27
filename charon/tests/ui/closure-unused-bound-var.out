@@ -1,0 +1,108 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+// Full name: test_crate::bar
+fn bar()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::foo::{closure}
+struct {closure}<'_0, '_1, '_2, '_3, '_4>
+where
+    Outlives0: ('_3: '_2),
+{
+    _0: &'_2 &'_3 u8,
+    _1: &'_4 fn<'a>(),
+}
+
+// Full name: test_crate::foo
+fn foo<'_0>(x: &'_0 u8)
+{
+    let mut _0: (); // return
+    let x: &'1 u8; // arg #1
+    let f: fn<'a>(); // local
+        where f :< fn<'a>();
+        where f := fn<'a>();
+    let _c: {closure}<'7, '8, '9, '10, '11>; // local
+    let mut _4: &'14 &'15 u8; // anonymous local
+    let mut _5: &'17 fn<'a>(); // anonymous local
+
+    storage_live(_0)
+    storage_live(f)
+    f = fn_def_to_fn_ptr(const bar)
+    fake_read(f)
+    storage_live(_c)
+    storage_live(_4)
+    _4 = &x
+    storage_live(_5)
+    _5 = &f
+    _c = {closure} { _0: move _4, _1: move _5 }
+    storage_dead(_5)
+    storage_dead(_4)
+    fake_read(_c)
+    _0 = ()
+    storage_dead(_c)
+    storage_dead(f)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::foo::{impl Fn<()> for {closure}<'_0, '_1, '_2, '_3, '_4>}::call
+extern "rust-call" fn call<'_0, '_1, '_2, '_3, '_4, '_5>(_1: &'_5 {closure}<'_0, '_1, '_2, '_3, '_4>, tupled_args: ()) -> (&'_1 u8, fn<'a>())
+where
+    Outlives0: ('_3: '_2),
+    Outlives1: ('_0: '_5),
+    Outlives2: ('_1: '_5),
+    Outlives3: ('_2: '_5),
+    Outlives4: ('_3: '_5),
+    Outlives5: ('_4: '_5),
+{
+    let mut _0: (&'8 u8, fn<'a>()); // return
+    let mut _1: &'18 {closure}<'_0, '_1, '_2, '_3, '_4>; // arg #1
+    let mut tupled_args: (); // arg #2
+    let mut _3: &'19 u8; // anonymous local
+    let mut _4: fn<'a>(); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = copy (*(*_1)._0)
+    storage_live(_4)
+    _4 = copy (*(*_1)._1)
+    _0 = (move _3, move _4)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+
+

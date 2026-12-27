@@ -192,23 +192,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             })
             .map(|pred| pred.with_self_ty(tcx, self_ty));
         let predicates = ItemPredicates::new_unmapped(DUMMY_SP, predicates);
-        // Erase regions for the purpose of trait solving.
-        let mut erased_predicates = predicates.clone();
-        for predicate in erased_predicates.iter_mut() {
-            predicate.clause = erase_free_regions(tcx, predicate.clause);
-        }
-
-        let mut searcher = self.clone();
-        searcher.insert_bound_predicates(state, erased_predicates.iter());
-        searcher.typing_env.param_env = param_env_from_clauses(
-            tcx,
-            self.typing_env
-                .param_env
-                .caller_bounds()
-                .all_clauses_interned(tcx)
-                .iter()
-                .chain(erased_predicates.iter().map(|pred| pred.clause)),
-        );
+        let mut searcher = self.with_extra_predicates(state, &predicates);
         let val = f(&mut searcher, self_ty);
         let predicates = predicates
             .iter()
@@ -237,6 +221,33 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             predicates,
             val,
         }
+    }
+
+    /// A searcher for the current environment extended with the given predicates.
+    fn with_extra_predicates(
+        &self,
+        state: &Id::State<'tcx>,
+        predicates: &ItemPredicates<'tcx, Id>,
+    ) -> Self {
+        let tcx = self.elab_ctx.tcx;
+        // Erase regions for the purpose of trait solving.
+        let mut erased_predicates = predicates.clone();
+        for predicate in erased_predicates.iter_mut() {
+            predicate.clause = erase_free_regions(tcx, predicate.clause);
+        }
+
+        let mut searcher = self.clone();
+        searcher.insert_bound_predicates(state, erased_predicates.iter());
+        searcher.typing_env.param_env = param_env_from_clauses(
+            tcx,
+            self.typing_env
+                .param_env
+                .caller_bounds()
+                .all_clauses_interned(tcx)
+                .iter()
+                .chain(erased_predicates.iter().map(|pred| pred.clause)),
+        );
+        searcher
     }
 
     fn resolve_dyn_trait(
