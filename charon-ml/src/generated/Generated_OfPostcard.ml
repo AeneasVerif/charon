@@ -2140,6 +2140,7 @@ and builtin_path_elem_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 10 -> Ok PeVTableMethod
      | 11 -> Ok PeVTableDropShim
      | 12 -> Ok PeIntrinsicFallback
+     | 13 -> Ok PeStart
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and rustc_cfg_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
@@ -2309,6 +2310,13 @@ and discriminator_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* fallback = discriminator_of_postcard ctx st in
          Ok (Branch (offset, int_ty, children, fallback))
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and entry_point_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (entry_point, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* main = fun_decl_ref_of_postcard ctx st in
+     let* start = fun_decl_ref_of_postcard ctx st in
+     Ok ({ main; start } : entry_point))
 
 and rustc_env_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (rustc_env, string) result =
@@ -3595,7 +3603,7 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          (result_of_postcard trait_impl_of_postcard not_translated_of_postcard)
          ctx st
      in
-     let* entry_point = option_of_postcard fun_decl_ref_of_postcard ctx st in
+     let* entry_point = option_of_postcard entry_point_of_postcard ctx st in
      let* ordered_decls =
        option_of_postcard
          (list_of_postcard declaration_group_of_postcard)

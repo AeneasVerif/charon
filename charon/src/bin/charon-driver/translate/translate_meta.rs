@@ -507,6 +507,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     VTableMethodShim => BuiltinPathElem::VTableMethod,
                     VTableDropShim => BuiltinPathElem::VTableDropShim,
                     IntrinsicFallback => BuiltinPathElem::IntrinsicFallback,
+                    Start => BuiltinPathElem::Start,
                     _ => unreachable!("unhandled item source {kind:?}"),
                 };
                 name.push(PathElem::Builtin(elem, Disambiguator::ZERO));

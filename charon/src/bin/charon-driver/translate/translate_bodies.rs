@@ -16,7 +16,7 @@ use std::rc::Rc;
 use crate::frontend as front;
 use rustc_middle::mir;
 use rustc_middle::ty;
-use rustc_span::{Symbol, kw, sym};
+use rustc_span::{DUMMY_SP, Symbol, kw, sym};
 
 use super::translate_ctx::*;
 use super::user_type_annotations::UserTypeAnnotations;
@@ -417,6 +417,75 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return_place,
             Rvalue::Aggregate(AggregateKind::Adt(tref, variant, None), args),
         ));
+        Ok(Body::Unstructured(builder.build()))
+    }
+
+    /// Generate the body of the function that starts the program.
+    pub(crate) fn build_start_body(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        // We want to generate something like this:
+        // ```
+        // fn start(argc: isize, argv: *const *const u8) -> isize {
+        //     lang_start::<T>(main as fn() -> T, argc, argv, SIGPIPE)
+        // }
+        // ```
+        // This is what rustc's codegen, and Miri, do:
+        // https://github.com/rust-lang/rust/blob/6dd44153cf19b4b315ba82dc12ea191a4f0ca6e6/compiler/rustc_codegen_ssa/src/base.rs#L497-L600
+        // https://github.com/rust-lang/rust/blob/6dd44153cf19b4b315ba82dc12ea191a4f0ca6e6/src/tools/miri/src/eval.rs#L507-L545
+        let tcx = self.tcx;
+        let (main_def_id, rustc_session::config::EntryFnType::Main { sigpipe }) = tcx
+            .entry_fn(())
+            .expect("start function without a `main` entry point");
+        let start_def_id = tcx.require_lang_item(LangItem::Start, DUMMY_SP);
+
+        // Get `main` and it's return type, to make `lang_start::<T>`
+        let main_sig = tcx.fn_sig(main_def_id).no_bound_vars().unwrap();
+        let main_ret_ty = tcx.normalize_erasing_regions(
+            ty::TypingEnv::fully_monomorphized(),
+            ty::Unnormalized::new_wip(main_sig.output().no_bound_vars().unwrap()),
+        );
+        let start_item = front::ItemRef::translate(
+            self.frontend_state_with_id(),
+            start_def_id,
+            tcx.mk_args(&[main_ret_ty.into()]),
+        );
+        let start_fn = self.translate_fn_ptr(span, &start_item)?;
+
+        // `main as fn() -> T`
+        let main_item = def.this().peel_derived(self.frontend_state());
+        let main_fn = self.translate_bound_fn_ptr(span, &main_item)?;
+        let main_fn_def = ConstantExpr::new(
+            ConstantExprKind::FnDef(self.erase_region_binder(main_fn.clone())),
+            TyKind::FnDef(main_fn).into_ty(),
+        );
+        let main_ptr = ConstantExpr::new(
+            ConstantExprKind::Cast(main_fn_def, CastKind::FnDefToFnPtr),
+            self.translate_rustc_ty(span, &ty::Ty::new_fn_ptr(tcx, main_sig))?,
+        );
+
+        // Finally, make `lang_start::<T>(main as fn() -> T, argc, argv, SIGPIPE)`
+        let mut builder = BodyBuilder::new(span, 2);
+        let ret = builder.new_var(None, signature.output.clone());
+        let argc = builder.new_var(Some("argc".into()), signature.inputs[0].clone());
+        let argv = builder.new_var(Some("argv".into()), signature.inputs[1].clone());
+        let sigpipe = IntegerValue::Unsigned(UIntTy::U8, sigpipe.into()).to_constant();
+        builder.call(
+            ret,
+            Call {
+                func: FnOperand::Regular(start_fn),
+                args: vec![
+                    Operand::Const(main_ptr),
+                    Operand::Move(argc),
+                    Operand::Move(argv),
+                    Operand::Const(sigpipe),
+                ],
+                safety: CallSafety::Inherit,
+            },
+        );
         Ok(Body::Unstructured(builder.build()))
     }
 

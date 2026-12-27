@@ -30,7 +30,7 @@ use crate::frontend as front;
 use crate::frontend::{BaseState, SInto};
 use charon_lib::ast::*;
 use charon_lib::name_matcher::NamePattern;
-use charon_lib::options::{CliOpts, ConstHandling, StartFrom, TranslateOptions};
+use charon_lib::options::{CliOpts, ConstHandling, EntryPointStart, StartFrom, TranslateOptions};
 use charon_lib::transform::TransformCtx;
 
 /// The id of an untranslated item.
@@ -1283,11 +1283,17 @@ pub fn translate<'tcx>(
                     add_if_matches(ldid)
                 }
             }
-            StartFrom::EntryPoint => {
+            StartFrom::EntryPoint(entry_point) => {
                 if let Some((def_id, rustc_session::config::EntryFnType::Main { .. })) =
                     tcx.entry_fn(())
                 {
                     let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
+                    let def_id = match entry_point {
+                        EntryPointStart::Main => def_id,
+                        EntryPointStart::LangStart => {
+                            def_id.make_derived(front::DerivedItemKind::Start)
+                        }
+                    };
                     ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
                 }
             }
@@ -1395,18 +1401,24 @@ pub fn translate<'tcx>(
         }
     }
 
-    // Store the entry point in the crate, if it was reached.
+    // Store the entry point in the crate.
     if let Some((def_id, rustc_session::config::EntryFnType::Main { .. })) = tcx.entry_fn(()) {
         let def_id: front::DefId = def_id.sinto(&ctx.frontend_state);
-        let s = ctx.frontend_state.with_frontend_owner(&def_id);
-        // entry-points can't have generics.
-        let item = front::ItemRef::identity(&s, def_id.clone());
-        let item_src = TransItemSource::from_item(&item, ctx.options.monomorphize_with_frontend);
-        let id = ctx.register_no_enqueue(&None, &item_src).expect_item();
-        ctx.translated.entry_point = Some(FunDeclRef {
-            id,
-            generics: Box::new(GenericArgs::empty()),
-        });
+        let mut register = |def_id: front::DefId| {
+            let s = ctx.frontend_state.with_frontend_owner(&def_id);
+            // entry-points can't have generics.
+            let item = front::ItemRef::identity(&s, def_id);
+            let item_src =
+                TransItemSource::from_item(&item, ctx.options.monomorphize_with_frontend);
+            let id = ctx.register_no_enqueue(&None, &item_src).expect_item();
+            FunDeclRef {
+                id,
+                generics: Box::new(GenericArgs::empty()),
+            }
+        };
+        let start = register(def_id.clone().make_derived(front::DerivedItemKind::Start));
+        let main = register(def_id);
+        ctx.translated.entry_point = Some(EntryPoint { main, start });
     }
 
     // Save all the monomorphic layouts we encountered during translation.

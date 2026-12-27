@@ -43,6 +43,6 @@ type crate = {
   global_decls : (global_decl, not_translated) result GlobalDeclId.Map.t;
   trait_decls : (trait_decl, not_translated) result TraitDeclId.Map.t;
   trait_impls : (trait_impl, not_translated) result TraitImplId.Map.t;
-  entry_point : fun_decl_ref option;
+  entry_point : entry_point option;
 }
 [@@deriving show]

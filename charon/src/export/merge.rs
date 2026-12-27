@@ -137,7 +137,7 @@ struct CrateMerger {
     /// For each item of the merged crate, the index of the input crate it comes from.
     item_sources: HashMap<ItemId, usize>,
     /// The entry points of the input crates.
-    entry_points: Vec<FunDeclRef>,
+    entry_points: Vec<EntryPoint>,
 }
 
 impl CrateMerger {
@@ -145,7 +145,7 @@ impl CrateMerger {
     /// corresponding crate. Also returns, for each item, the index of the crate it comes from.
     fn process(
         krates: impl IntoIterator<Item = (CrateData, Option<PathElem>)>,
-    ) -> (CrateData, HashMap<ItemId, usize>, Vec<FunDeclRef>) {
+    ) -> (CrateData, HashMap<ItemId, usize>, Vec<EntryPoint>) {
         let translated = TranslatedCrate::default();
         let mut merger = CrateMerger {
             merged: CrateData {

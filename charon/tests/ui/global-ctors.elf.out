@@ -1,4 +1,5 @@
 // Entry point: main
+// Start function: {start}
 
 // Full name: core::marker::MetaSized
 #[fundamental]

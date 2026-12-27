@@ -50,6 +50,7 @@ let builtin_path_elem_ident (e : builtin_path_elem) : string =
   | PeVTableMethod -> "vtable_method"
   | PeVTableDropShim -> "vtable_drop_shim"
   | PeIntrinsicFallback -> "fallback"
+  | PeStart -> "start"
 
 let as_ident (e : path_elem) : string =
   match e with

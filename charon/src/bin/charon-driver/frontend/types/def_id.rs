@@ -247,6 +247,10 @@ pub enum DerivedItemKind {
     /// Ptr<Self>` argument, this takes a `Ptr<dyn Trait>` and casts it to `Ptr<Self>` before
     /// calling the method. The `DefId` is that of the method implementation.
     VTableMethodShim,
+    /// The function that starts the program, like the C `main` that rustc generates in
+    /// `rustc_codegen_ssa::base::maybe_create_entry_wrapper`. The `DefId` is that of `main`. See:
+    /// <https://github.com/rust-lang/rust/blob/6dd44153cf19b4b315ba82dc12ea191a4f0ca6e6/compiler/rustc_codegen_ssa/src/base.rs#L497-L600>
+    Start,
     /// A standalone function that stores the drop glue for a vtable. It's a function that takes
     /// `&mut dyn Trait` and casts it to `&mut Self` before calling the drop glue on it. The
     /// `DefId` is that of the impl the vtable is for.
@@ -275,6 +279,7 @@ impl DerivedItemKind {
             DerivedItemKind::Initializer
             | DerivedItemKind::IntrinsicFallback
             | DerivedItemKind::ClosureAsFnCast
+            | DerivedItemKind::Start
             | DerivedItemKind::VTableMethodShim
             | DerivedItemKind::VTableDropShim => DefKind::Fn(FnKind::TopLevel),
             DerivedItemKind::VTableDef => DefKind::Adt(AdtKind::VTable),

@@ -82,8 +82,8 @@ pub struct TranslatedCrate {
     /// The trait implementations.
     pub trait_impls: ItemMap<TraitImplId, TraitImpl>,
 
-    /// For binary crates only, the function that runs when the program starts.
-    pub entry_point: Option<FunDeclRef>,
+    /// For binary crates only, how the program starts.
+    pub entry_point: Option<EntryPoint>,
 
     /// This contains a list of all the reachable items in the crate in a stable, logical order
     /// based on crate and file order, then further grouped and sorted such that every item comes
@@ -98,6 +98,21 @@ pub struct TranslatedCrate {
     /// `Some` after translation unless `--no-reorder-decls` is passed.
     #[serde_state(stateless)]
     pub ordered_decls: Option<Vec<DeclarationGroup>>,
+}
+
+/// How a binary crate starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct EntryPoint {
+    /// The user's `main` function.
+    pub main: FunDeclRef,
+    /// The function that actually starts the program. This is a C-style
+    /// `(argc: isize, argv: *const *const u8) -> isize` function, which will then call the `start`
+    /// lang item (e.g. `std::rt::lang_start` in `std`), which ultimately calls `main`. This is
+    /// relevant for tools that want all the initialisation code to be run.
+    ///
+    /// This is only translated with `--start-from-entry-point=lang_start`.
+    pub start: FunDeclRef,
 }
 
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -207,7 +222,8 @@ impl Pretty for TranslatedCrate {
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         pretty! {
             if let Some(entry_point) = &self.entry_point {
-                "// Entry point: ", entry_point, "\n\n",
+                "// Entry point: ", entry_point.main, "\n",
+                "// Start function: ", entry_point.start, "\n\n",
             },
         }
         match &self.ordered_decls {

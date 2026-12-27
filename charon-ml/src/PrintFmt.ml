@@ -2811,10 +2811,11 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
     | RecGroup ids -> ids
   in
   Option.iter
-    (fun entry_point ->
+    (fun { main; start } ->
       emit (fun fmt ->
-          Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
-            entry_point))
+          Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env) main;
+          Format.fprintf fmt "\n// Start function: %a" (pp_fun_decl_ref env)
+            start))
     m.entry_point;
   (match m.declarations with
   | None ->

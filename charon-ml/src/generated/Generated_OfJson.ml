@@ -2513,6 +2513,7 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "VTableMethod" -> Ok PeVTableMethod
     | `String "VTableDropShim" -> Ok PeVTableDropShim
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
+    | `String "Start" -> Ok PeStart
     | _ -> Error "")
 
 and rustc_cfg_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -2692,6 +2693,16 @@ and discriminator_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* fallback = discriminator_of_json ctx fallback in
         Ok (Branch (offset, int_ty, children, fallback))
+    | _ -> Error "")
+
+and entry_point_of_json (ctx : of_json_ctx) (js : json) :
+    (entry_point, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("main", main); ("start", start) ] ->
+        let* main = fun_decl_ref_of_json ctx main in
+        let* start = fun_decl_ref_of_json ctx start in
+        Ok ({ main; start } : entry_point)
     | _ -> Error "")
 
 and rustc_env_of_json (ctx : of_json_ctx) (js : json) :
@@ -4260,9 +4271,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
             (result_of_json trait_impl_of_json not_translated_of_json)
             ctx trait_impls
         in
-        let* entry_point =
-          option_of_json fun_decl_ref_of_json ctx entry_point
-        in
+        let* entry_point = option_of_json entry_point_of_json ctx entry_point in
         let* ordered_decls =
           option_of_json
             (list_of_json declaration_group_of_json)

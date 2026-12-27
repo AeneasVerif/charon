@@ -619,6 +619,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.build_ctor_body(span, def)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::ClosureAsFnCast) {
             self.translate_stateless_closure_as_fn_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::Start) {
+            self.build_start_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableMethodShim) {
             self.translate_vtable_shim_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {

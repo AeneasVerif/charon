@@ -228,6 +228,7 @@ impl<'a, T: mini::Target> TranslateCtx<'a, T> {
             .as_ref()
             .ok_or("MiniRust needs a `main()` function")
             .context(Span::dummy())?
+            .main
             .id;
         let main_span = self.krate.fun_decls[main].item_meta.span;
         let start = self.fn_name(self.krate.fun_decls.next_idx());

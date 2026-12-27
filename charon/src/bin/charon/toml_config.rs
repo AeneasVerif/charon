@@ -1,5 +1,5 @@
 //! Processing of the contents of `[package.metadata.charon]` in `Cargo.toml`.
-use charon_lib::options::CliOpts;
+use charon_lib::options::{CliOpts, EntryPointStart};
 use serde::Deserialize;
 
 /// The struct used to define the options available under `[package.metadata.charon]` in
@@ -19,7 +19,7 @@ pub struct TomlConfig {
     #[serde(default)]
     pub start_from_global_ctors: bool,
     #[serde(default)]
-    pub start_from_entry_point: bool,
+    pub start_from_entry_point: Option<EntryPointStart>,
     #[serde(default)]
     pub hide_marker_traits: bool,
     #[serde(default)]
@@ -52,7 +52,9 @@ impl TomlConfig {
             .extend(self.start_from_attribute);
         config.start_from_pub |= self.start_from_pub;
         config.start_from_global_ctors |= self.start_from_global_ctors;
-        config.start_from_entry_point |= self.start_from_entry_point;
+        config.start_from_entry_point = config
+            .start_from_entry_point
+            .or(self.start_from_entry_point);
         config.hide_marker_traits |= self.hide_marker_traits;
         config.include.extend(self.include);
         config.opaque.extend(self.opaque);
