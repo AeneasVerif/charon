@@ -74,13 +74,12 @@ where
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    fn ne<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = ne<'_0_1, '_1_1, Self, Rhs>[Self]
+    fn ne<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = core::cmp::PartialEq::ne<'_0_1, '_1_1, Self, Rhs>[Self]
     vtable: core::cmp::PartialEq::{vtable}<Rhs>
 }
 
-// Full name: core::cmp::PartialEq::ne
 #[diagnostic_item("cmp_partialeq_ne")]
-pub fn ne<'_0, '_1, Self, Rhs>(self: &'_0 Self, other: &'_1 Rhs) -> bool
+pub fn core::cmp::PartialEq::ne<'_0, '_1, Self, Rhs>(self: &'_0 Self, other: &'_1 Rhs) -> bool
 where
     TraitClause0: (Self: PartialEq<Rhs>),
     Outlives0: (Self: '_0),
@@ -160,8 +159,7 @@ where
     Outlives0: ('_1: '_0),
 = <extern:_RNvCs<hash>_7___rustc17rust_begin_unwind>
 
-// Full name: core::panic::panic_info::{PanicInfo<'a>}::new
-fn new<'a>(message: &'a Arguments<'a>, location: &'static Location<'static>, can_unwind: bool, force_no_backtrace: bool) -> PanicInfo<'a>
+fn core::panic::panic_info::{PanicInfo<'a>}::new<'a>(message: &'a Arguments<'a>, location: &'static Location<'static>, can_unwind: bool, force_no_backtrace: bool) -> PanicInfo<'a>
 {
     let mut _0: PanicInfo<'1>; // return
     let message: &'5 Arguments<'6>; // arg #1
@@ -251,7 +249,7 @@ pub fn panic_fmt<'_0>(fmt: Arguments<'_0>) -> !
             storage_dead(_3)
             storage_dead(fmt)
             unwind_continue
-        pi = new<'26>(move _5, move _7, const true, const false)
+        pi = core::panic::panic_info::{PanicInfo<'a>}::new<'26>(move _5, move _7, const true, const false)
         ↳⚡ storage_dead(_9)
             storage_dead(_8)
             storage_dead(pi)
@@ -378,7 +376,7 @@ pub fn core::num::{i32}::MIN() -> i32
 pub const core::num::{i32}::MIN: i32 = core::num::{i32}::MIN()
 
 // Full name: core::convert::num::{impl From<i32> for i64}::from
-pub fn from(small: i32) -> i64
+pub fn impl_From_i32_for_i64::from(small: i32) -> i64
 {
     let mut _0: i64; // return
     let small: i32; // arg #1
@@ -499,7 +497,7 @@ where
 }
 
 // Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
-unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
+unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
     TraitClause1: (A: Sized),
@@ -643,7 +641,7 @@ fn convert(x: i32) -> i64
     storage_live(_0)
     storage_live(_2)
     _2 = copy x
-    _0 = from(move _2)
+    _0 = impl_From_i32_for_i64::from(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -659,15 +657,14 @@ fn vec(_x: Vec<u32>[{built_in impl Sized for u32}, {built_in impl Sized for Glob
 
     storage_live(_0)
     _0 = ()
-    conditional_drop[drop_glue<'0, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] _x
+    conditional_drop[impl_Destruct_for_Vec::drop_glue<'0, u32, Global>[{built_in impl Sized for u32}, {built_in impl Sized for Global}]] _x
     ↳⚡ storage_dead(_x)
         unwind_continue
     storage_dead(_x)
     return
 }
 
-// Full name: test_crate::max
-fn max() -> usize
+fn test_crate::max() -> usize
 {
     let mut _0: usize; // return
 

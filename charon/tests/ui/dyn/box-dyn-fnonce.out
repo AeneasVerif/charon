@@ -10,10 +10,14 @@ error: trying to access the allocator field from Box, but it is being treated as
  --> /rustc/library/alloc/src/boxed.rs:2142:17
 
 note: the error occurred when translating `alloc::boxed::{impl core::ops::drop::Drop for alloc::boxed::Box<T, A>[TraitClause0, TraitClause1]}::drop`, which is (transitively) used at the following location(s):
- --> tests/ui/dyn/box-dyn-fnonce.rs:4:5
+ --> tests/ui/dyn/box-dyn-fnonce.rs:3:1
   |
-4 |     f();
-  |     ---
+3 |   pub fn call_box(f: Box<dyn FnOnce()>) {
+  |  _-               -
+4 | |     f();
+  | |     ---
+5 | | }
+  | |_-
 error: trying to access the allocator field from Box, but it is being treated as a builtin (without allocator)
  --> /rustc/library/core/src/ptr/mod.rs:853:1
 

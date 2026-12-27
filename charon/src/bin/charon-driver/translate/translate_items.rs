@@ -414,6 +414,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Ok(kind) => kind,
             Err(err) => TypeDeclKind::Error(err.msg),
         };
+
+        // Also translate the `Drop` impl of the type. A generic function may drop a value whose type only
+        // its caller mentions: then nothing else mentions the impl, and consumers could not know that
+        // dropping the type runs code. As no item depends on it, the impl may be absent from
+        // `ordered_decls`. In mono mode, the drop itself mentions the impl. The drop of an opaque type
+        // may run any code anyway.
+        if !self.monomorphize()
+            && !matches!(kind, TypeDeclKind::Opaque)
+            && matches!(def.kind(), front::FullDefKind::Adt(_))
+            && let Some(rust_def_id) = def.def_id().as_real_def_id()
+            && let Some(destructor) = self.tcx.adt_destructor(rust_def_id)
+        {
+            let impl_def_id = self.tcx.parent(destructor.did).sinto(&self.frontend_state);
+            let impl_def = self.poly_frontend_def(&impl_def_id)?;
+            let _: TraitImplId = self.register_item(span, impl_def.this());
+        }
+
         let layout = TargetLayouts(
             self.translate_layout(span, def.this(), Some(&kind))
                 .into_iter()

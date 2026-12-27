@@ -1431,8 +1431,7 @@ fn reuses_default_only_for_default_copies() -> anyhow::Result<()> {
 
 #[test]
 fn drop_impls_of_types() -> anyhow::Result<()> {
-    // FIXME: the generic functions drop values whose types only their callers name, but the crate lacks
-    // the Drop impls of these types.
+    // The generic functions drop values whose types only their callers name.
     let crate_data = translate(
         r#"//@ charon-arg=--start-from=crate::start
         use std::mem::ManuallyDrop;
@@ -1483,6 +1482,13 @@ fn drop_impls_of_types() -> anyhow::Result<()> {
         })
         .sorted()
         .collect_vec();
-    assert_eq!(types, Vec::<String>::new());
+    assert_eq!(
+        types,
+        [
+            "test_crate::Generic",
+            "test_crate::InField",
+            "test_crate::Named"
+        ]
+    );
     Ok(())
 }
