@@ -23,6 +23,7 @@ Charon starts from a set of **entry points** and explores outward using a work-q
    - **Foreign or opaque non-module item**: translate only the signature.
    - **Invisible item**: do nothing.
 3. Whenever processing an item encounters a reference to a new item, that new item is enqueued for processing.
+   The `Drop` impl of a type whose contents we translate counts as such a reference, since dropping a value runs it even if no item mentions it.
 
 This is a dependency-driven algorithm that pulls in items as they are needed. With the default settings, the entry point is the current crate (a module), which is transparent, so all its direct items are enqueued. Those items reference foreign items from dependencies, which get enqueued as foreign (signatures only). The result: the whole current crate is translated, plus the signatures of all foreign items it references.
 
