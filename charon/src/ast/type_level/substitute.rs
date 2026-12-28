@@ -139,6 +139,9 @@ impl VarsVisitor for SubstVisitor<'_> {
         }
     }
     fn visit_self_clause(&mut self) -> Option<TraitRefKind> {
+        if self.explicits_only {
+            return None;
+        }
         Some(self.self_ref.cloned().expect(
             "used `substitute` on an item coming from a trait; \
             use `substitute_with_self` or `substitute_inner_binder` instead.",
