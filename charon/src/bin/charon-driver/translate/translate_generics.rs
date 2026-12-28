@@ -705,18 +705,27 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     ) -> Result<RegionBinder<U>, Error>
     where
         F: FnOnce(&mut Self, &T) -> Result<U, Error>,
+        U: TyVisitable,
     {
-        let binder = self.inside_binder(BinderKind::Other, |this| {
-            this.innermost_binder_mut()
-                .push_bound_params(&binder.rebind(()), None);
-            f(this, binder.frontend_skip_binder_ref())
-        })?;
-        // Convert to a region-only binder.
-        Ok(RegionBinder {
-            regions: binder.params.regions,
-            outlives: binder.params.outlives,
-            skip_binder: binder.skip_binder,
-        })
+        // Avoid translating inside a binder if possible -- this lets use reuse caches!
+        if binder.bound_vars.is_empty() && !binder.has_escaping_bound_vars {
+            Ok(RegionBinder::empty(f(
+                self,
+                binder.frontend_skip_binder_ref(),
+            )?))
+        } else {
+            let binder = self.inside_binder(BinderKind::Other, |this| {
+                this.innermost_binder_mut()
+                    .push_bound_params(&binder.rebind(()), None);
+                f(this, binder.frontend_skip_binder_ref())
+            })?;
+            // Convert to a region-only binder.
+            Ok(RegionBinder {
+                regions: binder.params.regions,
+                outlives: binder.params.outlives,
+                skip_binder: binder.skip_binder,
+            })
+        }
     }
 
     pub(crate) fn into_generics(mut self) -> GenericParams {

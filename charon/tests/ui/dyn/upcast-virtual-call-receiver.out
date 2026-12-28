@@ -87,7 +87,7 @@ fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
     _2 = &(*x) with_metadata(read x.metadata)
     storage_live(_3)
     _3 = vtable_lookup<method_method>(read _2.metadata)
-    _0 = (read _3)<'16>(move _2)
+    _0 = (read _3)<'14>(move _2)
     ↳⚡ storage_dead(x)
         storage_dead(_3)
         unwind_continue
@@ -103,7 +103,7 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
     let mut _0: (); // return
     let x: Box<(dyn Sub + '2)>; // arg #1
     let mut _2: Box<(dyn Sub + '3)>; // anonymous local
-    let mut _3: *mut (dyn Sub + '10); // anonymous local
+    let mut _3: *mut (dyn Sub + '8); // anonymous local
     let mut _4: &'static test_crate::Super::{vtable}; // anonymous local
     let mut _5: fn(*mut (dyn Super)); // anonymous local
 
@@ -117,13 +117,13 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
     storage_live(_5)
     _5 = vtable_lookup<method_by_value>(move _4)
     _0 = (read _5)(move _3)
-    ↳⚡ conditional_drop[drop_glue<'15, (dyn Sub + '14), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'11, (dyn Sub + '10), Global>] _2
         ↳⚡ storage_dead(x)
             storage_dead(_5)
             storage_dead(_4)
             storage_dead(_3)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'25, (dyn Sub + '24), Global>] x
+        conditional_drop[drop_glue<'17, (dyn Sub + '16), Global>] x
         ↳⚡ storage_dead(x)
             storage_dead(_5)
             storage_dead(_4)
@@ -134,8 +134,8 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
         storage_dead(_4)
         storage_dead(_3)
         unwind_continue
-    conditional_drop[drop_glue<'20, (dyn Sub + '19), Global>] _2
-    ↳⚡ conditional_drop[drop_glue<'25, (dyn Sub + '24), Global>] x
+    conditional_drop[drop_glue<'14, (dyn Sub + '13), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'17, (dyn Sub + '16), Global>] x
         ↳⚡ storage_dead(x)
             storage_dead(_5)
             storage_dead(_4)
@@ -147,7 +147,7 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
         storage_dead(_3)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'30, (dyn Sub + '29), Global>] x
+    conditional_drop[drop_glue<'20, (dyn Sub + '19), Global>] x
     ↳⚡ storage_dead(x)
         storage_dead(_5)
         storage_dead(_4)

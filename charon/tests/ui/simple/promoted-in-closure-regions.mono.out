@@ -61,7 +61,7 @@ where
     _3 = copy (*_1)._0
     storage_live(_4)
     storage_live(_5)
-    _6 = const {promoted_const}<'14, '_1, '_2, '_3>
+    _6 = const {promoted_const}<'13, '_1, '_2, '_3>
     _5 = &(*_6)
     _4 = &(*_5)
     _0 = (move _3, move _4)

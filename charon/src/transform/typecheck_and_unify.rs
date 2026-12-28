@@ -65,6 +65,7 @@ impl VisitorWithBinderStack for TypeCheckVisitor<'_> {
 
 struct TypeError;
 
+// TODO: Rewrite this with ZipAst rather than hand-writing the zip
 impl TypeCheckVisitor<'_> {
     fn error(&self, message: impl Display) {
         let msg = format!(
@@ -98,6 +99,9 @@ impl TypeCheckVisitor<'_> {
     /// Compare two types for equality. Because we can't use the full power of rustc's type
     /// equality, we err on the side of accepting.
     fn match_tys(&mut self, a: &Ty, b: &Ty) -> Result<(), TypeError> {
+        if a == b {
+            return Ok(());
+        }
         match (a.kind(), b.kind()) {
             (TyKind::Adt(a), TyKind::Adt(b)) if a.id == b.id => {
                 self.match_generics(&a.generics, &b.generics)?
@@ -162,6 +166,9 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitDeclRef,
         b: &PolyTraitDeclRef,
     ) -> Result<(), TypeError> {
+        if a == b {
+            return Ok(());
+        }
         self.match_trait_decl_refs(&a.clone().erase(), &b.clone().erase())
     }
 
@@ -242,6 +249,14 @@ impl TypeCheckVisitor<'_> {
         &mut self,
         tref: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        // Skip whatever we don't check in `match_trait_ref_against_itself`
+        use TraitRefKind::*;
+        if !matches!(
+            tref.0.skip_binder.kind,
+            Clause(..) | ParentClause(..) | ItemClause { .. } | TraitImpl(..)
+        ) {
+            return Ok(());
+        }
         self.match_trait_ref_against_itself(&tref.clone().erase())
     }
 
@@ -250,6 +265,9 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitRef,
         b: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        if a == b {
+            return Ok(());
+        }
         self.match_poly_trait_decl_refs(&a.pred(), &b.pred())
     }
 

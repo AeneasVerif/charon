@@ -369,17 +369,17 @@ where
 {
     let mut _0: (); // return
     let mut x: A; // arg #1
-    let mut _2: Option::<&_ mut _><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // anonymous local
-    let mut _3: &'12 mut u32; // anonymous local
+    let mut _2: Option::<&_ mut _><'5, u32>[{built_in impl Sized::<&_ mut _><'5> for u32}]; // anonymous local
+    let mut _3: &'9 mut u32; // anonymous local
     let mut _4: u32; // anonymous local
-    let mut _5: Option::<&_ mut _><'21, A>[{built_in impl Sized::<&_ mut _><'21> for A}]; // anonymous local
-    let mut _6: &'25 mut A; // anonymous local
-    let mut _7: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'66, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'66>[{built_in impl Sized::<&_ mut _><'66> for A}] for A}, {built_in impl Sized::<&_ mut _><'66> for A}]; // anonymous local
-    let mut _8: Option::<&_ mut _><'82, A>[{built_in impl Sized::<&_ mut _><'82> for A}]; // anonymous local
-    let mut _9: &'86 mut A; // anonymous local
-    let mut _10: Option::<&_ mut &_ mut _><'106, '107, u32>[{built_in impl Sized::<&_ mut &_ mut _><'106, '107> for u32}]; // anonymous local
-    let mut _11: &'114 mut &'115 mut u32; // anonymous local
-    let mut _12: &'116 mut u32; // anonymous local
+    let mut _5: Option::<&_ mut _><'15, A>[{built_in impl Sized::<&_ mut _><'15> for A}]; // anonymous local
+    let mut _6: &'19 mut A; // anonymous local
+    let mut _7: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'36, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'36>[{built_in impl Sized::<&_ mut _><'36> for A}] for A}, {built_in impl Sized::<&_ mut _><'36> for A}]; // anonymous local
+    let mut _8: Option::<&_ mut _><'52, A>[{built_in impl Sized::<&_ mut _><'52> for A}]; // anonymous local
+    let mut _9: &'56 mut A; // anonymous local
+    let mut _10: Option::<&_ mut &_ mut _><'67, '68, u32>[{built_in impl Sized::<&_ mut &_ mut _><'67, '68> for u32}]; // anonymous local
+    let mut _11: &'75 mut &'76 mut u32; // anonymous local
+    let mut _12: &'77 mut u32; // anonymous local
     let mut _13: u32; // anonymous local
 
     storage_live(_0)
@@ -420,7 +420,7 @@ where
     storage_dead(_13)
     storage_dead(_12)
     storage_dead(_4)
-    conditional_drop[{built_in impl Destruct for A}::drop_glue<'195>] x
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'114>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -568,7 +568,7 @@ where
     storage_live(_3)
     storage_live(_4)
     _4 = &two-phase-mut (*x)
-    _3 = identity::<&_ mut _><'13, T>[{built_in impl Sized::<&_ mut _><'13> for T}](move _4)
+    _3 = identity::<&_ mut _><'10, T>[{built_in impl Sized::<&_ mut _><'10> for T}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     _2 = &mut (*_3)
@@ -593,24 +593,24 @@ where
     let mut _4: &'4 mut u32; // anonymous local
     let mut _5: &'5 mut u32; // anonymous local
     let mut _6: u32; // anonymous local
-    let mut _7: Option::<&_ mut _><'13, u32>[{built_in impl Sized::<&_ mut _><'13> for u32}]; // anonymous local
-    let mut _8: Option::<&_ mut _><'17, u32>[{built_in impl Sized::<&_ mut _><'17> for u32}]; // anonymous local
-    let mut _9: &'21 mut u32; // anonymous local
+    let mut _7: Option::<&_ mut _><'10, u32>[{built_in impl Sized::<&_ mut _><'10> for u32}]; // anonymous local
+    let mut _8: Option::<&_ mut _><'14, u32>[{built_in impl Sized::<&_ mut _><'14> for u32}]; // anonymous local
+    let mut _9: &'18 mut u32; // anonymous local
     let mut _10: u32; // anonymous local
-    let mut _11: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'70, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl Sized::<&_ mut _><'70> for A}] for A}, {built_in impl Sized::<&_ mut _><'70> for A}]; // anonymous local
-    let mut _12: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'86, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'86>[{built_in impl Sized::<&_ mut _><'86> for A}] for A}, {built_in impl Sized::<&_ mut _><'86> for A}]; // anonymous local
-    let mut _13: Option::<&_ mut _><'102, A>[{built_in impl Sized::<&_ mut _><'102> for A}]; // anonymous local
-    let mut _14: &'106 mut A; // anonymous local
-    let mut _15: Option<&'114 u32>[{built_in impl Sized for &'114 u32}]; // anonymous local
-    let mut _16: Option<&'118 u32>[{built_in impl Sized for &'118 u32}]; // anonymous local
-    let mut _17: &'122 u32; // anonymous local
-    let mut _18: &'123 u32; // anonymous local
-    let mut _19: &'124 u32; // anonymous local
-    let mut _20: &'125 u32; // anonymous local
-    let mut _21: &'793 u32; // anonymous local
-    let mut _22: &'1024 u32; // anonymous local
+    let mut _11: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'40, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'40>[{built_in impl Sized::<&_ mut _><'40> for A}] for A}, {built_in impl Sized::<&_ mut _><'40> for A}]; // anonymous local
+    let mut _12: Option::<Option::<&_ mut _><_, _>[TraitClause1]><'56, A>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'56>[{built_in impl Sized::<&_ mut _><'56> for A}] for A}, {built_in impl Sized::<&_ mut _><'56> for A}]; // anonymous local
+    let mut _13: Option::<&_ mut _><'72, A>[{built_in impl Sized::<&_ mut _><'72> for A}]; // anonymous local
+    let mut _14: &'76 mut A; // anonymous local
+    let mut _15: Option<&'81 u32>[{built_in impl Sized for &'81 u32}]; // anonymous local
+    let mut _16: Option<&'85 u32>[{built_in impl Sized for &'85 u32}]; // anonymous local
+    let mut _17: &'89 u32; // anonymous local
+    let mut _18: &'90 u32; // anonymous local
+    let mut _19: &'91 u32; // anonymous local
+    let mut _20: &'92 u32; // anonymous local
+    let mut _21: &'382 u32; // anonymous local
+    let mut _22: &'508 u32; // anonymous local
     let mut _23: u32; // anonymous local
-    let mut _24: &'1025 u32; // anonymous local
+    let mut _24: &'509 u32; // anonymous local
     let mut _25: u32; // anonymous local
 
     storage_live(_20)
@@ -626,13 +626,13 @@ where
     storage_live(_3)
     _19 = move _20
     _3 = &(*_19)
-    _2 = identity<&'133 u32>[{built_in impl Sized for &'133 u32}](move _3)
+    _2 = identity<&'97 u32>[{built_in impl Sized for &'97 u32}](move _3)
     ↳⚡ // Make sure we do generics right.
         // Use a function pointer.
         // These cause errors because of missing normalization :'(
         // let _ = Some(&mut 0u32).map(identity);
         // let _ = Some(&mut 0u32).map(mutable_identity);
-        conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
+        conditional_drop[{built_in impl Destruct for A}::drop_glue<'105>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -660,8 +660,8 @@ where
     storage_live(_6)
     _6 = const 0u32
     _5 = &mut _6
-    _4 = identity::<&_ mut _><'152, u32>[{built_in impl Sized::<&_ mut _><'152> for u32}](move _5)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
+    _4 = identity::<&_ mut _><'110, u32>[{built_in impl Sized::<&_ mut _><'110> for u32}](move _5)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'105>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -693,8 +693,8 @@ where
     _9 = &mut _10
     _8 = Option::<&_ mut _>::Some { _0: move _9 }
     storage_dead(_9)
-    _7 = identity::<Option::<&_ mut _><_, _>[TraitClause1]><'210, u32>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'210>[{built_in impl Sized::<&_ mut _><'210> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'210> for u32}](move _8)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
+    _7 = identity::<Option::<&_ mut _><_, _>[TraitClause1]><'138, u32>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'138>[{built_in impl Sized::<&_ mut _><'138> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'138> for u32}](move _8)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'105>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -727,8 +727,8 @@ where
     storage_dead(_14)
     _12 = Option::<Option::<&_ mut _><_, _>[TraitClause1]>::Some { _0: move _13 }
     storage_dead(_13)
-    _11 = identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'521, A>[{built_in impl Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'521>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'521>[{built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'521>[{built_in impl Sized::<&_ mut _><'521> for A}] for A}, {built_in impl Sized::<&_ mut _><'521> for A}](move _12)
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
+    _11 = identity::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'254, A>[{built_in impl Sized::<Option::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'254>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'254>[{built_in impl Sized::<&_ mut _><'254> for A}] for A}, {built_in impl Sized::<&_ mut _><'254> for A}] for A}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'254>[{built_in impl Sized::<&_ mut _><'254> for A}] for A}, {built_in impl Sized::<&_ mut _><'254> for A}](move _12)
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'105>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -764,8 +764,8 @@ where
     _17 = &(*_18)
     _16 = Option::Some { _0: move _17 }
     storage_dead(_17)
-    _15 = map<&'888 u32, &'889 u32, identity<&'890 u32>[{built_in impl Sized for &'890 u32}]>[{built_in impl Sized for &'888 u32}, {built_in impl Sized for &'889 u32}, {built_in impl Sized for identity<&'908 u32>[{built_in impl Sized for &'908 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'888 u32>[{built_in impl Sized for &'888 u32}], {built_in impl Destruct for identity<&'921 u32>[{built_in impl Sized for &'921 u32}]}](move _16, const identity<&'1016 u32>[{built_in impl Sized for &'1016 u32}])
-    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'144>] x
+    _15 = map<&'425 u32, &'426 u32, identity<&'427 u32>[{built_in impl Sized for &'427 u32}]>[{built_in impl Sized for &'425 u32}, {built_in impl Sized for &'426 u32}, {built_in impl Sized for identity<&'445 u32>[{built_in impl Sized for &'445 u32}]}, {impl FnOnce<(T,)> for identity<T>[TraitClause0]}<&'425 u32>[{built_in impl Sized for &'425 u32}], {built_in impl Destruct for identity<&'458 u32>[{built_in impl Sized for &'458 u32}]}](move _16, const identity<&'503 u32>[{built_in impl Sized for &'503 u32}])
+    ↳⚡ conditional_drop[{built_in impl Destruct for A}::drop_glue<'105>] x
         ↳⚡ storage_dead(_19)
             storage_dead(_18)
             storage_dead(x)
@@ -789,7 +789,7 @@ where
     storage_dead(_16)
     storage_dead(_15)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1023>] x
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'507>] x
     ↳⚡ storage_dead(_19)
         storage_dead(_18)
         storage_dead(x)
@@ -864,7 +864,7 @@ where
 fn use_foo<'_0>(_1: Foo3::<&_ mut _><'_0, u32>[{built_in impl Sized::<&_ mut _><'_0> for u32}])
 {
     let mut _0: (); // return
-    let mut _1: Foo3::<&_ mut _><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // arg #1
+    let mut _1: Foo3::<&_ mut _><'5, u32>[{built_in impl Sized::<&_ mut _><'5> for u32}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -914,7 +914,7 @@ where
     Outlives1: (T: 'b),
 {
     let mut _0: (); // return
-    let mut _1: Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'68, '69, '70, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl Sized::<&_ mut &_ mut _><'68, '69> for T}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'70>[{built_in impl Sized::<&_ mut _><'70> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'70> for bool}]; // arg #1
+    let mut _1: Triple::<_, &_ mut &_ mut _, Option::<&_ mut _><_, _>[TraitClause3]><'32, '33, '34, u32, T, bool>[{built_in impl Sized for u32}, {built_in impl Sized::<&_ mut &_ mut _><'32, '33> for T}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'34>[{built_in impl Sized::<&_ mut _><'34> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'34> for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -964,7 +964,7 @@ where
     Outlives0: ('_1: '_0),
 {
     let mut _0: (); // return
-    let mut _1: &'13 List::<&_ mut _><'14, u32>[{built_in impl Sized::<&_ mut _><'14> for u32}]; // arg #1
+    let mut _1: &'10 List::<&_ mut _><'11, u32>[{built_in impl Sized::<&_ mut _><'11> for u32}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -989,7 +989,7 @@ where
     Outlives0: (bool: 'a),
 {
     let mut _0: (); // return
-    let mut _1: Option::<Iter<_, _>[TraitClause1]><'8, bool>[{built_in impl Sized::<Iter<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
+    let mut _1: Option::<Iter<_, _>[TraitClause1]><'5, bool>[{built_in impl Sized::<Iter<_, _>[TraitClause0]><'5>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -1005,7 +1005,7 @@ where
     Outlives1: (T: 'b),
 {
     let mut _0: (); // return
-    let mut _1: Iter::<_, &_ mut _><'9, '10, T>[{built_in impl Sized::<&_ mut _><'10> for T}]; // arg #1
+    let mut _1: Iter::<_, &_ mut _><'6, '7, T>[{built_in impl Sized::<&_ mut _><'7> for T}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -1020,7 +1020,7 @@ where
     Outlives0: (bool: 'a),
 {
     let mut _0: (); // return
-    let mut _1: Option::<IterWrapper<_, _>[TraitClause1]><'8, bool>[{built_in impl Sized::<IterWrapper<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
+    let mut _1: Option::<IterWrapper<_, _>[TraitClause1]><'5, bool>[{built_in impl Sized::<IterWrapper<_, _>[TraitClause0]><'5>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}]; // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -1056,8 +1056,8 @@ where
 fn use_const_generic<'_0, '_1>(_1: ArrayWrapper::<&_ mut _, 1usize><'_0, u32>[{built_in impl Sized::<&_ mut _><'_0> for u32}], _2: ArrayWrapper::<&_ mut _, 2usize><'_1, u32>[{built_in impl Sized::<&_ mut _><'_1> for u32}])
 {
     let mut _0: (); // return
-    let mut _1: ArrayWrapper::<&_ mut _, 1usize><'8, u32>[{built_in impl Sized::<&_ mut _><'8> for u32}]; // arg #1
-    let mut _2: ArrayWrapper::<&_ mut _, 2usize><'19, u32>[{built_in impl Sized::<&_ mut _><'19> for u32}]; // arg #2
+    let mut _1: ArrayWrapper::<&_ mut _, 1usize><'5, u32>[{built_in impl Sized::<&_ mut _><'5> for u32}]; // arg #1
+    let mut _2: ArrayWrapper::<&_ mut _, 2usize><'13, u32>[{built_in impl Sized::<&_ mut _><'13> for u32}]; // arg #2
 
     storage_live(_0)
     _0 = ()
@@ -1081,7 +1081,7 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = identity::<IterMut<_, _>[TraitClause1]><'11, bool>[{built_in impl Sized::<IterMut<_, _>[TraitClause0]><'11>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
+    _2 = identity::<IterMut<_, _>[TraitClause1]><'8, bool>[{built_in impl Sized::<IterMut<_, _>[TraitClause0]><'8>[{built_in impl Sized for bool}] for bool}, {built_in impl Sized for bool}](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

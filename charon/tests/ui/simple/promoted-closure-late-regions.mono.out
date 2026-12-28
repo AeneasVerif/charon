@@ -58,7 +58,7 @@ extern "rust-call" fn impl_Fn_for_closure::call<'_0, '_1>(_1: &'_1 {closure}, tu
     _4 = copy x
     storage_live(_5)
     storage_live(_6)
-    _7 = const {promoted_const}<'10>
+    _7 = const {promoted_const}<'9>
     _6 = &(*_7)
     _5 = &(*_6)
     _0 = (move _4, move _5)

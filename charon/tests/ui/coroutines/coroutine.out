@@ -82,7 +82,7 @@ where
     Outlives1: ('_1: '_2),
 {
     let mut _0: CoroutineState<u8, u8>[{built_in impl Sized for u8}, {built_in impl Sized for u8}]; // return
-    let mut _1: Pin<&'16 mut test_crate::movable::{coroutine}<'_0, '_1>>[{built_in impl Sized for &'16 mut test_crate::movable::{coroutine}<'_0, '_1>}]; // arg #1
+    let mut _1: Pin<&'7 mut test_crate::movable::{coroutine}<'_0, '_1>>[{built_in impl Sized for &'7 mut test_crate::movable::{coroutine}<'_0, '_1>}]; // arg #1
     let _2: u8; // arg #2
     let mut _3: u8; // anonymous local
     let _4: u8; // anonymous local
@@ -90,7 +90,7 @@ where
     let _6: u8; // anonymous local
     let mut _7: u8; // anonymous local
     let mut _8: u8; // anonymous local
-    let mut _9: &'22 mut test_crate::movable::{coroutine}<'_0, '_1>; // anonymous local
+    let mut _9: &'13 mut test_crate::movable::{coroutine}<'_0, '_1>; // anonymous local
 
     storage_live(_0)
     storage_live(_8)
@@ -195,11 +195,11 @@ fn immovable() -> test_crate::immovable::{coroutine}
 fn impl_Coroutine_unit_for_coroutine::resume<'_0>(_1: Pin<&'_0 mut test_crate::immovable::{coroutine}>[{built_in impl Sized for &'_0 mut test_crate::immovable::{coroutine}}], _2: ()) -> CoroutineState<(), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}]
 {
     let mut _0: CoroutineState<(), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}]; // return
-    let mut _1: Pin<&'8 mut test_crate::immovable::{coroutine}>[{built_in impl Sized for &'8 mut test_crate::immovable::{coroutine}}]; // arg #1
+    let mut _1: Pin<&'5 mut test_crate::immovable::{coroutine}>[{built_in impl Sized for &'5 mut test_crate::immovable::{coroutine}}]; // arg #1
     let mut _2: (); // arg #2
     let mut _3: (); // anonymous local
     let mut _4: (); // anonymous local
-    let mut _5: &'14 mut test_crate::immovable::{coroutine}; // anonymous local
+    let mut _5: &'11 mut test_crate::immovable::{coroutine}; // anonymous local
 
     storage_live(_0)
     storage_live(_4)

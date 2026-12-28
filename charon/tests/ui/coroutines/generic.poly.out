@@ -135,11 +135,11 @@ where
     Outlives0: (T: '_0),
 {
     let mut _0: CoroutineState<(), T>[{built_in impl Sized for ()}, TraitClause0]; // return
-    let mut _1: Pin<&'8 mut {coroutine}<T>[TraitClause0]>[{built_in impl Sized for &'8 mut {coroutine}<T>[TraitClause0]}]; // arg #1
+    let mut _1: Pin<&'5 mut {coroutine}<T>[TraitClause0]>[{built_in impl Sized for &'5 mut {coroutine}<T>[TraitClause0]}]; // arg #1
     let mut _2: (); // arg #2
     let mut _3: (); // anonymous local
     let mut _4: T; // anonymous local
-    let mut _5: &'12 mut {coroutine}<T>[TraitClause0]; // anonymous local
+    let mut _5: &'9 mut {coroutine}<T>[TraitClause0]; // anonymous local
 
     storage_live(_0)
     storage_live(_4)
@@ -234,8 +234,8 @@ fn test_crate::resume()
     let mut c: {coroutine}<()>[{built_in impl Sized for ()}]; // local
     let mut _2: (); // anonymous local
     let mut _3: CoroutineState<(), ()>[{built_in impl Sized for ()}, {built_in impl Sized for ()}]; // anonymous local
-    let mut _4: Pin<&'8 mut {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for &'8 mut {coroutine}<()>[{built_in impl Sized for ()}]}]; // anonymous local
-    let mut _5: &'12 mut {coroutine}<()>[{built_in impl Sized for ()}]; // anonymous local
+    let mut _4: Pin<&'5 mut {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for &'5 mut {coroutine}<()>[{built_in impl Sized for ()}]}]; // anonymous local
+    let mut _5: &'9 mut {coroutine}<()>[{built_in impl Sized for ()}]; // anonymous local
     let mut _6: (); // anonymous local
 
     storage_live(_0)
@@ -249,22 +249,22 @@ fn test_crate::resume()
     storage_live(_4)
     storage_live(_5)
     _5 = &mut c
-    _4 = new<&'23 mut {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for &'23 mut {coroutine}<()>[{built_in impl Sized for ()}]}, impl_Deref_for_ref_mut<'23, {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl MetaSized for {coroutine}<()>[{built_in impl Sized for ()}]}], {built_in impl Unpin for {coroutine}<()>[{built_in impl Sized for ()}]}](move _5)
-    ↳⚡ drop[drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
+    _4 = new<&'16 mut {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for &'16 mut {coroutine}<()>[{built_in impl Sized for ()}]}, impl_Deref_for_ref_mut<'16, {coroutine}<()>[{built_in impl Sized for ()}]>[{built_in impl MetaSized for {coroutine}<()>[{built_in impl Sized for ()}]}], {built_in impl Unpin for {coroutine}<()>[{built_in impl Sized for ()}]}](move _5)
+    ↳⚡ drop[drop_glue<'28, ()>[{built_in impl Sized for ()}]] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_5)
     storage_live(_6)
     _6 = ()
-    _3 = impl_Coroutine_unit_for_coroutine::resume<'43, ()>[{built_in impl Sized for ()}](move _4, move _6)
-    ↳⚡ drop[drop_glue<'39, ()>[{built_in impl Sized for ()}]] c
+    _3 = impl_Coroutine_unit_for_coroutine::resume<'32, ()>[{built_in impl Sized for ()}](move _4, move _6)
+    ↳⚡ drop[drop_glue<'28, ()>[{built_in impl Sized for ()}]] c
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_6)
     storage_dead(_4)
     storage_dead(_3)
     _0 = ()
-    drop[drop_glue<'44, ()>[{built_in impl Sized for ()}]] c
+    drop[drop_glue<'33, ()>[{built_in impl Sized for ()}]] c
     ↳⚡ unwind_continue
     storage_dead(c)
     return

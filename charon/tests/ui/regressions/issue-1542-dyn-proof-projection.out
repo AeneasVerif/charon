@@ -116,8 +116,8 @@ fn pass_to_wrap<'_0>(p: &'_0 (dyn Trait + '_0))
     let mut _0: (); // return
     let p: &'3 (dyn Trait + '4); // arg #1
     let _2: (); // anonymous local
-    let mut _3: Wrap<&'22 (dyn Trait + '23)>[{built_in impl Sized for &'22 (dyn Trait + '29)}]; // anonymous local
-    let mut _4: &'30 (dyn Trait + '31); // anonymous local
+    let mut _3: Wrap<&'13 (dyn Trait + '14)>[{built_in impl Sized for &'13 (dyn Trait + '20)}]; // anonymous local
+    let mut _4: &'21 (dyn Trait + '22); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
@@ -126,7 +126,7 @@ fn pass_to_wrap<'_0>(p: &'_0 (dyn Trait + '_0))
     _4 = copy p
     _3 = Wrap { _0: move _4 }
     storage_dead(_4)
-    _2 = use_trait<Wrap<&'212 (dyn Trait + '207)>[{built_in impl Sized for &'212 (dyn Trait + '213)}]>[{built_in impl Sized for Wrap<&'212 (dyn Trait + '231)>[{built_in impl Sized for &'212 (dyn Trait + '237)}]}, impl_Trait_for_Wrap<&'212 (dyn Trait + '239)>[{built_in impl Sized for &'212 (dyn Trait + '245)}, impl_Deref_for_ref<'212, (dyn Trait + '247)>[{built_in impl MetaSized for (dyn Trait + '249)}], Trait<(dyn Trait + '252)>]](move _3)
+    _2 = use_trait<Wrap<&'96 (dyn Trait + '91)>[{built_in impl Sized for &'96 (dyn Trait + '97)}]>[{built_in impl Sized for Wrap<&'96 (dyn Trait + '115)>[{built_in impl Sized for &'96 (dyn Trait + '121)}]}, impl_Trait_for_Wrap<&'96 (dyn Trait + '123)>[{built_in impl Sized for &'96 (dyn Trait + '129)}, impl_Deref_for_ref<'96, (dyn Trait + '131)>[{built_in impl MetaSized for (dyn Trait + '133)}], Trait<(dyn Trait + '136)>]](move _3)
     ↳⚡ storage_dead(p)
         unwind_continue
     storage_dead(_3)

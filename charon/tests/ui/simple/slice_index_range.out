@@ -83,18 +83,18 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     let len: usize; // arg #2
     let _3: !; // anonymous local
     let mut _4: Arguments<'1>; // anonymous local
-    let args_5: (&'11 usize, &'12 usize); // local
-    let mut _6: &'16 usize; // anonymous local
-    let mut _7: &'17 usize; // anonymous local
-    let args_8: [Argument<'26>; 2usize]; // local
-    let mut _9: Argument<'30>; // anonymous local
-    let mut _10: &'31 usize; // anonymous local
-    let mut _11: Argument<'32>; // anonymous local
-    let mut _12: &'33 usize; // anonymous local
-    let mut _13: &'35 [u8; 55usize]; // anonymous local
-    let _14: &'36 [u8; 55usize]; // anonymous local
-    let mut _15: &'42 [Argument<'43>; 2usize]; // anonymous local
-    let _16: &'47 [Argument<'48>; 2usize]; // anonymous local
+    let args_5: (&'8 usize, &'9 usize); // local
+    let mut _6: &'13 usize; // anonymous local
+    let mut _7: &'14 usize; // anonymous local
+    let args_8: [Argument<'20>; 2usize]; // local
+    let mut _9: Argument<'24>; // anonymous local
+    let mut _10: &'25 usize; // anonymous local
+    let mut _11: Argument<'26>; // anonymous local
+    let mut _12: &'27 usize; // anonymous local
+    let mut _13: &'29 [u8; 55usize]; // anonymous local
+    let _14: &'30 [u8; 55usize]; // anonymous local
+    let mut _15: &'36 [Argument<'37>; 2usize]; // anonymous local
+    let _16: &'41 [Argument<'42>; 2usize]; // anonymous local
     let mut _17: [u8; 55usize]; // anonymous local
 
     storage_live(_0)
@@ -112,7 +112,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'58, '62, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -125,7 +125,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'66, '70, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -148,7 +148,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_live(_16)
     _16 = &args_8
     _15 = &(*_16)
-    _4 = core::fmt::{Arguments<'a>}::new<'86, 55usize, 2usize>(move _13, move _15)
+    _4 = core::fmt::{Arguments<'a>}::new<'78, 55usize, 2usize>(move _13, move _15)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -161,7 +161,7 @@ fn core::slice::index::slice_index_fail::do_panic#3::runtime(end: usize, len: us
     storage_dead(_15)
     storage_dead(_14)
     storage_dead(_13)
-    _3 = panic_fmt<'91>(move _4)
+    _3 = panic_fmt<'83>(move _4)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -206,18 +206,18 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     let end: usize; // arg #2
     let _3: !; // anonymous local
     let mut _4: Arguments<'1>; // anonymous local
-    let args_5: (&'11 usize, &'12 usize); // local
-    let mut _6: &'16 usize; // anonymous local
-    let mut _7: &'17 usize; // anonymous local
-    let args_8: [Argument<'26>; 2usize]; // local
-    let mut _9: Argument<'30>; // anonymous local
-    let mut _10: &'31 usize; // anonymous local
-    let mut _11: Argument<'32>; // anonymous local
-    let mut _12: &'33 usize; // anonymous local
-    let mut _13: &'35 [u8; 40usize]; // anonymous local
-    let _14: &'36 [u8; 40usize]; // anonymous local
-    let mut _15: &'42 [Argument<'43>; 2usize]; // anonymous local
-    let _16: &'47 [Argument<'48>; 2usize]; // anonymous local
+    let args_5: (&'8 usize, &'9 usize); // local
+    let mut _6: &'13 usize; // anonymous local
+    let mut _7: &'14 usize; // anonymous local
+    let args_8: [Argument<'20>; 2usize]; // local
+    let mut _9: Argument<'24>; // anonymous local
+    let mut _10: &'25 usize; // anonymous local
+    let mut _11: Argument<'26>; // anonymous local
+    let mut _12: &'27 usize; // anonymous local
+    let mut _13: &'29 [u8; 40usize]; // anonymous local
+    let _14: &'30 [u8; 40usize]; // anonymous local
+    let mut _15: &'36 [Argument<'37>; 2usize]; // anonymous local
+    let _16: &'41 [Argument<'42>; 2usize]; // anonymous local
     let mut _17: [u8; 40usize]; // anonymous local
 
     storage_live(_0)
@@ -235,7 +235,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'58, '62, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -248,7 +248,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'66, '70, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -271,7 +271,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_live(_16)
     _16 = &args_8
     _15 = &(*_16)
-    _4 = core::fmt::{Arguments<'a>}::new<'86, 40usize, 2usize>(move _13, move _15)
+    _4 = core::fmt::{Arguments<'a>}::new<'78, 40usize, 2usize>(move _13, move _15)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -284,7 +284,7 @@ fn core::slice::index::slice_index_fail::do_panic#2::runtime(start: usize, end: 
     storage_dead(_15)
     storage_dead(_14)
     storage_dead(_13)
-    _3 = panic_fmt<'91>(move _4)
+    _3 = panic_fmt<'83>(move _4)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -329,18 +329,18 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     let len: usize; // arg #2
     let _3: !; // anonymous local
     let mut _4: Arguments<'1>; // anonymous local
-    let args_5: (&'11 usize, &'12 usize); // local
-    let mut _6: &'16 usize; // anonymous local
-    let mut _7: &'17 usize; // anonymous local
-    let args_8: [Argument<'26>; 2usize]; // local
-    let mut _9: Argument<'30>; // anonymous local
-    let mut _10: &'31 usize; // anonymous local
-    let mut _11: Argument<'32>; // anonymous local
-    let mut _12: &'33 usize; // anonymous local
-    let mut _13: &'35 [u8; 55usize]; // anonymous local
-    let _14: &'36 [u8; 55usize]; // anonymous local
-    let mut _15: &'42 [Argument<'43>; 2usize]; // anonymous local
-    let _16: &'47 [Argument<'48>; 2usize]; // anonymous local
+    let args_5: (&'8 usize, &'9 usize); // local
+    let mut _6: &'13 usize; // anonymous local
+    let mut _7: &'14 usize; // anonymous local
+    let args_8: [Argument<'20>; 2usize]; // local
+    let mut _9: Argument<'24>; // anonymous local
+    let mut _10: &'25 usize; // anonymous local
+    let mut _11: Argument<'26>; // anonymous local
+    let mut _12: &'27 usize; // anonymous local
+    let mut _13: &'29 [u8; 55usize]; // anonymous local
+    let _14: &'30 [u8; 55usize]; // anonymous local
+    let mut _15: &'36 [Argument<'37>; 2usize]; // anonymous local
+    let _16: &'41 [Argument<'42>; 2usize]; // anonymous local
     let mut _17: [u8; 55usize]; // anonymous local
 
     storage_live(_0)
@@ -358,7 +358,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'58, '62, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -371,7 +371,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'66, '70, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -394,7 +394,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_live(_16)
     _16 = &args_8
     _15 = &(*_16)
-    _4 = core::fmt::{Arguments<'a>}::new<'86, 55usize, 2usize>(move _13, move _15)
+    _4 = core::fmt::{Arguments<'a>}::new<'78, 55usize, 2usize>(move _13, move _15)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -407,7 +407,7 @@ fn core::slice::index::slice_index_fail::do_panic#1::runtime(end: usize, len: us
     storage_dead(_15)
     storage_dead(_14)
     storage_dead(_13)
-    _3 = panic_fmt<'91>(move _4)
+    _3 = panic_fmt<'83>(move _4)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -452,18 +452,18 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     let len: usize; // arg #2
     let _3: !; // anonymous local
     let mut _4: Arguments<'1>; // anonymous local
-    let args_5: (&'11 usize, &'12 usize); // local
-    let mut _6: &'16 usize; // anonymous local
-    let mut _7: &'17 usize; // anonymous local
-    let args_8: [Argument<'26>; 2usize]; // local
-    let mut _9: Argument<'30>; // anonymous local
-    let mut _10: &'31 usize; // anonymous local
-    let mut _11: Argument<'32>; // anonymous local
-    let mut _12: &'33 usize; // anonymous local
-    let mut _13: &'35 [u8; 57usize]; // anonymous local
-    let _14: &'36 [u8; 57usize]; // anonymous local
-    let mut _15: &'42 [Argument<'43>; 2usize]; // anonymous local
-    let _16: &'47 [Argument<'48>; 2usize]; // anonymous local
+    let args_5: (&'8 usize, &'9 usize); // local
+    let mut _6: &'13 usize; // anonymous local
+    let mut _7: &'14 usize; // anonymous local
+    let args_8: [Argument<'20>; 2usize]; // local
+    let mut _9: Argument<'24>; // anonymous local
+    let mut _10: &'25 usize; // anonymous local
+    let mut _11: Argument<'26>; // anonymous local
+    let mut _12: &'27 usize; // anonymous local
+    let mut _13: &'29 [u8; 57usize]; // anonymous local
+    let _14: &'30 [u8; 57usize]; // anonymous local
+    let mut _15: &'36 [Argument<'37>; 2usize]; // anonymous local
+    let _16: &'41 [Argument<'42>; 2usize]; // anonymous local
     let mut _17: [u8; 57usize]; // anonymous local
 
     storage_live(_0)
@@ -481,7 +481,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_live(_9)
     storage_live(_10)
     _10 = &(*args_5._0)
-    _9 = new_display<'65, '69, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
+    _9 = new_display<'58, '62, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _10)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -494,7 +494,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_live(_11)
     storage_live(_12)
     _12 = &(*args_5._1)
-    _11 = new_display<'74, '78, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
+    _11 = new_display<'66, '70, usize>[{built_in impl Sized for usize}, impl_Display_for_usize](move _12)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -517,7 +517,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_live(_16)
     _16 = &args_8
     _15 = &(*_16)
-    _4 = core::fmt::{Arguments<'a>}::new<'86, 57usize, 2usize>(move _13, move _15)
+    _4 = core::fmt::{Arguments<'a>}::new<'78, 57usize, 2usize>(move _13, move _15)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -530,7 +530,7 @@ fn core::slice::index::slice_index_fail::do_panic::runtime(start: usize, len: us
     storage_dead(_15)
     storage_dead(_14)
     storage_dead(_13)
-    _3 = panic_fmt<'91>(move _4)
+    _3 = panic_fmt<'83>(move _4)
     ↳⚡ storage_dead(args_8)
         storage_dead(args_5)
         storage_dead(_4)
@@ -859,9 +859,9 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
 {
-    let mut _0: Option<&'8 [T]>[{built_in impl Sized for &'8 [T]}]; // return
+    let mut _0: Option<&'5 [T]>[{built_in impl Sized for &'5 [T]}]; // return
     let self: Range<usize>[{built_in impl Sized for usize}]; // arg #1
-    let slice: &'12 [T]; // arg #2
+    let slice: &'9 [T]; // arg #2
     let mut _3: Option<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _4: usize; // anonymous local
     let mut _5: usize; // anonymous local
@@ -869,9 +869,9 @@ where
     let mut _7: bool; // anonymous local
     let mut _8: usize; // anonymous local
     let mut _9: usize; // anonymous local
-    let mut _10: &'13 [T]; // anonymous local
-    let mut _11: &'14 [T]; // anonymous local
-    let _12: &'15 [T]; // anonymous local
+    let mut _10: &'10 [T]; // anonymous local
+    let mut _11: &'11 [T]; // anonymous local
+    let _12: &'12 [T]; // anonymous local
     let _13: *const [T]; // anonymous local
     let mut _14: *const [T]; // anonymous local
     let mut _15: usize; // anonymous local
@@ -899,7 +899,7 @@ where
             storage_live(_9)
             storage_live(_10)
             _10 = &(*slice) with_metadata(read slice.metadata)
-            _9 = core::slice::{[T]}::len<'19, T>[TraitClause0](move _10)
+            _9 = core::slice::{[T]}::len<'16, T>[TraitClause0](move _10)
             ↳⚡ storage_dead(slice)
                 storage_dead(self)
                 unwind_continue
@@ -960,9 +960,9 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
 {
-    let mut _0: Option<&'8 mut [T]>[{built_in impl Sized for &'8 mut [T]}]; // return
+    let mut _0: Option<&'5 mut [T]>[{built_in impl Sized for &'5 mut [T]}]; // return
     let self: Range<usize>[{built_in impl Sized for usize}]; // arg #1
-    let slice: &'12 mut [T]; // arg #2
+    let slice: &'9 mut [T]; // arg #2
     let mut _3: Option<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _4: usize; // anonymous local
     let mut _5: usize; // anonymous local
@@ -970,9 +970,9 @@ where
     let mut _7: bool; // anonymous local
     let mut _8: usize; // anonymous local
     let mut _9: usize; // anonymous local
-    let mut _10: &'14 [T]; // anonymous local
-    let mut _11: &'15 mut [T]; // anonymous local
-    let mut _12: &'16 mut [T]; // anonymous local
+    let mut _10: &'11 [T]; // anonymous local
+    let mut _11: &'12 mut [T]; // anonymous local
+    let mut _12: &'13 mut [T]; // anonymous local
     let mut _13: *mut [T]; // anonymous local
     let mut _14: *mut [T]; // anonymous local
     let mut _15: usize; // anonymous local
@@ -1000,7 +1000,7 @@ where
             storage_live(_9)
             storage_live(_10)
             _10 = &(*slice) with_metadata(read slice.metadata)
-            _9 = core::slice::{[T]}::len<'20, T>[TraitClause0](move _10)
+            _9 = core::slice::{[T]}::len<'17, T>[TraitClause0](move _10)
             ↳⚡ storage_dead(slice)
                 storage_dead(self)
                 unwind_continue
@@ -1812,18 +1812,18 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
 {
-    let mut _0: Option<&'8 mut [T]>[{built_in impl Sized for &'8 mut [T]}]; // return
+    let mut _0: Option<&'5 mut [T]>[{built_in impl Sized for &'5 mut [T]}]; // return
     let self: RangeInclusive<usize>[{built_in impl Sized for usize}]; // arg #1
-    let slice: &'12 mut [T]; // arg #2
+    let slice: &'9 mut [T]; // arg #2
     let mut _3: bool; // anonymous local
     let mut _4: usize; // anonymous local
-    let mut _5: &'14 usize; // anonymous local
-    let mut _6: &'16 RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut _5: &'11 usize; // anonymous local
+    let mut _6: &'13 RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _7: usize; // anonymous local
-    let mut _8: &'18 [T]; // anonymous local
+    let mut _8: &'15 [T]; // anonymous local
     let mut _9: Range<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _10: RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
-    let mut _11: &'19 mut [T]; // anonymous local
+    let mut _11: &'16 mut [T]; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
@@ -1831,7 +1831,7 @@ where
     storage_live(_5)
     storage_live(_6)
     _6 = &self
-    _5 = end<'23, usize>[{built_in impl Sized for usize}](move _6)
+    _5 = end<'20, usize>[{built_in impl Sized for usize}](move _6)
     ↳⚡ storage_dead(slice)
         storage_dead(self)
         unwind_continue
@@ -1840,7 +1840,7 @@ where
     storage_live(_7)
     storage_live(_8)
     _8 = &(*slice) with_metadata(read slice.metadata)
-    _7 = core::slice::{[T]}::len<'27, T>[TraitClause0](move _8)
+    _7 = core::slice::{[T]}::len<'24, T>[TraitClause0](move _8)
     ↳⚡ storage_dead(slice)
         storage_dead(self)
         unwind_continue
@@ -1861,7 +1861,7 @@ where
         storage_dead(_10)
         storage_live(_11)
         _11 = &two-phase-mut (*slice) with_metadata(read slice.metadata)
-        _0 = impl_SliceIndex_slice_for_Range_usize::get_mut<'38, T>[TraitClause0](move _9, move _11)
+        _0 = impl_SliceIndex_slice_for_Range_usize::get_mut<'32, T>[TraitClause0](move _9, move _11)
         ↳⚡ storage_dead(slice)
             storage_dead(self)
             unwind_continue
@@ -1888,18 +1888,18 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
 {
-    let mut _0: Option<&'8 [T]>[{built_in impl Sized for &'8 [T]}]; // return
+    let mut _0: Option<&'5 [T]>[{built_in impl Sized for &'5 [T]}]; // return
     let self: RangeInclusive<usize>[{built_in impl Sized for usize}]; // arg #1
-    let slice: &'12 [T]; // arg #2
+    let slice: &'9 [T]; // arg #2
     let mut _3: bool; // anonymous local
     let mut _4: usize; // anonymous local
-    let mut _5: &'14 usize; // anonymous local
-    let mut _6: &'16 RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut _5: &'11 usize; // anonymous local
+    let mut _6: &'13 RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _7: usize; // anonymous local
-    let mut _8: &'17 [T]; // anonymous local
+    let mut _8: &'14 [T]; // anonymous local
     let mut _9: Range<usize>[{built_in impl Sized for usize}]; // anonymous local
     let mut _10: RangeInclusive<usize>[{built_in impl Sized for usize}]; // anonymous local
-    let mut _11: &'18 [T]; // anonymous local
+    let mut _11: &'15 [T]; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
@@ -1907,7 +1907,7 @@ where
     storage_live(_5)
     storage_live(_6)
     _6 = &self
-    _5 = end<'22, usize>[{built_in impl Sized for usize}](move _6)
+    _5 = end<'19, usize>[{built_in impl Sized for usize}](move _6)
     ↳⚡ storage_dead(slice)
         storage_dead(self)
         unwind_continue
@@ -1916,7 +1916,7 @@ where
     storage_live(_7)
     storage_live(_8)
     _8 = &(*slice) with_metadata(read slice.metadata)
-    _7 = core::slice::{[T]}::len<'26, T>[TraitClause0](move _8)
+    _7 = core::slice::{[T]}::len<'23, T>[TraitClause0](move _8)
     ↳⚡ storage_dead(slice)
         storage_dead(self)
         unwind_continue
@@ -1937,7 +1937,7 @@ where
         storage_dead(_10)
         storage_live(_11)
         _11 = &(*slice) with_metadata(read slice.metadata)
-        _0 = impl_SliceIndex_slice_for_Range_usize::get<'37, T>[TraitClause0](move _9, move _11)
+        _0 = impl_SliceIndex_slice_for_Range_usize::get<'31, T>[TraitClause0](move _9, move _11)
         ↳⚡ storage_dead(slice)
             storage_dead(self)
             unwind_continue

@@ -183,12 +183,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             )
         }
         let dref: DeclRef<ItemId> = self.translate_item(span, callable.item())?;
-        self.translate_region_binder(span, callable.sig(), |ctx, _| {
-            let mut dref = dref.move_under_binder();
-            // The regions for these item kinds have the fn late bound regions at the end.
-            dref.generics
-                .set_trailing_regions_to_identity(&ctx.innermost_binder().params);
-            Ok(dref)
+        let binder = self.translate_region_binder(span, callable.sig(), |_, _| Ok(()))?;
+        let mut dref = dref.move_under_binder();
+        // The regions for these item kinds have the fn late bound regions at the end.
+        dref.generics
+            .set_trailing_regions_to_identity(&binder.regions);
+        Ok(RegionBinder {
+            skip_binder: dref,
+            ..binder
         })
     }
 }

@@ -272,12 +272,12 @@ pub const test_crate::panic9::{promoted_const}: str = "explicit panic" with_meta
 fn panic9()
 {
     let mut _0: (); // return
-    let mut _1: &'45 str; // anonymous local
+    let mut _1: &'31 str; // anonymous local
 
     storage_live(_0)
     storage_live(_1)
     _1 = &test_crate::panic9::{promoted_const} with_metadata(const 14usize)
-    panic(begin_panic<&'18 str>[{built_in impl Sized for &'18 str}, impl_Any_for_T<&'18 str>[{built_in impl MetaSized for &'18 str}], impl_Send_for_ref<'18, str>[{built_in impl Sync for str}]](move _1))
+    panic(begin_panic<&'11 str>[{built_in impl Sized for &'11 str}, impl_Any_for_T<&'11 str>[{built_in impl MetaSized for &'11 str}], impl_Send_for_ref<'11, str>[{built_in impl Sync for str}]](move _1))
     ↳⚡ storage_dead(_1)
         unwind_continue
 }

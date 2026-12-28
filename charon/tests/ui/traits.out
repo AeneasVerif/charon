@@ -1535,8 +1535,8 @@ impl "impl_RecursiveImpl_for_unit" RecursiveImpl for () {
 // Full name: test_crate::flabada
 pub fn flabada<'a>(_x: &'a ()) -> Wrapper<(bool, &'a ())>[{built_in impl Sized for (bool, &'a ())}]
 {
-    let mut _0: Wrapper<(bool, &'12 ())>[{built_in impl Sized for (bool, &'12 ())}]; // return
-    let _x: &'16 (); // arg #1
+    let mut _0: Wrapper<(bool, &'6 ())>[{built_in impl Sized for (bool, &'6 ())}]; // return
+    let _x: &'10 (); // arg #1
 
     storage_live(_0)
     panic(todo_default_msg())
@@ -1547,12 +1547,12 @@ pub fn flabada<'a>(_x: &'a ()) -> Wrapper<(bool, &'a ())>[{built_in impl Sized f
 // Full name: test_crate::{impl FnOnce<(&'a (),)> for for<'a> flabada<'a>}::call_once
 pub extern "rust-call" fn call_once<'a>(_1: for<'a> flabada<'a>, _2: (&'a (),)) -> Wrapper<(bool, &'a ())>[{built_in impl Sized for (bool, &'a ())}]
 {
-    let mut _0: Wrapper<(bool, &'12 ())>[{built_in impl Sized for (bool, &'12 ())}]; // return
+    let mut _0: Wrapper<(bool, &'6 ())>[{built_in impl Sized for (bool, &'6 ())}]; // return
     let _1: for<'a> flabada<'a>; // arg #1
-    let _2: (&'17 (),); // arg #2
+    let _2: (&'11 (),); // arg #2
 
     storage_live(_0)
-    _0 = flabada<'18>(move _2._0)
+    _0 = flabada<'12>(move _2._0)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -1575,12 +1575,12 @@ impl<'a> FnOnce<(&'a (),)> for for<'a> flabada<'a> {
 // Full name: test_crate::{impl FnMut<(&'a (),)> for for<'a> flabada<'a>}::call_mut
 pub extern "rust-call" fn call_mut<'a, '_1>(_1: &'_1 mut for<'a> flabada<'a>, _2: (&'a (),)) -> Wrapper<(bool, &'a ())>[{built_in impl Sized for (bool, &'a ())}]
 {
-    let mut _0: Wrapper<(bool, &'12 ())>[{built_in impl Sized for (bool, &'12 ())}]; // return
-    let _1: &'17 mut for<'a> flabada<'a>; // arg #1
-    let _2: (&'19 (),); // arg #2
+    let mut _0: Wrapper<(bool, &'6 ())>[{built_in impl Sized for (bool, &'6 ())}]; // return
+    let _1: &'11 mut for<'a> flabada<'a>; // arg #1
+    let _2: (&'13 (),); // arg #2
 
     storage_live(_0)
-    _0 = flabada<'20>(move _2._0)
+    _0 = flabada<'14>(move _2._0)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -1602,12 +1602,12 @@ impl<'a> FnMut<(&'a (),)> for for<'a> flabada<'a> {
 // Full name: test_crate::{impl Fn<(&'a (),)> for for<'a> flabada<'a>}::call
 pub extern "rust-call" fn {impl Fn<(&'a (),)> for for<'a> flabada<'a>}::call<'a, '_1>(_1: &'_1 for<'a> flabada<'a>, _2: (&'a (),)) -> Wrapper<(bool, &'a ())>[{built_in impl Sized for (bool, &'a ())}]
 {
-    let mut _0: Wrapper<(bool, &'12 ())>[{built_in impl Sized for (bool, &'12 ())}]; // return
-    let _1: &'17 for<'a> flabada<'a>; // arg #1
-    let _2: (&'19 (),); // arg #2
+    let mut _0: Wrapper<(bool, &'6 ())>[{built_in impl Sized for (bool, &'6 ())}]; // return
+    let _1: &'11 for<'a> flabada<'a>; // arg #1
+    let _2: (&'13 (),); // arg #2
 
     storage_live(_0)
-    _0 = flabada<'20>(move _2._0)
+    _0 = flabada<'14>(move _2._0)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -1652,7 +1652,7 @@ pub fn flibidi()
 
     storage_live(_0)
     storage_live(_1)
-    _1 = test_crate::call<'10, for<'a> flabada<'a>>[{built_in impl Sized for for<'a> flabada<'a>}, {impl Fn<(&'a (),)> for for<'a> flabada<'a>}<'10>](const flabada<'23>)
+    _1 = test_crate::call<'6, for<'a> flabada<'a>>[{built_in impl Sized for for<'a> flabada<'a>}, {impl Fn<(&'a (),)> for for<'a> flabada<'a>}<'6>](const flabada<'13>)
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()

@@ -1,0 +1,84 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::W
+pub struct W<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Destruct),
+{
+    _0: T,
+}
+
+// Full name: test_crate::W::{impl Destruct for W<T>[TraitClause0, TraitClause1]}::drop_glue
+unsafe fn impl_Destruct_for_W::drop_glue<'_0, T>(_1: &'_0 mut W<T>[TraitClause0, TraitClause1])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Destruct),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let _1: &'1 mut W<T>[TraitClause0, TraitClause1]; // arg #1
+
+    storage_live(_0)
+    drop[TraitClause1::drop_glue<'2>] (*_1)._0
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    _0 = ()
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::W::{impl Destruct for W<T>[TraitClause0, TraitClause1]}
+impl<T> "impl_Destruct_for_W" Destruct for W<T>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Destruct),
+{
+    fn drop_glue<'_0_1> = impl_Destruct_for_W::drop_glue<'_0_1, T>[TraitClause0, TraitClause1]
+    non-dyn-compatible
+}
+
+// Full name: test_crate::f
+pub fn f<T>(_x: W<W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]>[{built_in impl Sized for W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]}, impl_Destruct_for_W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Destruct),
+{
+    let mut _0: (); // return
+    let _x: W<W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]>[{built_in impl Sized for W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]}, impl_Destruct_for_W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]]; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    drop[impl_Destruct_for_W::drop_glue<'0, W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]>[{built_in impl Sized for W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]}, impl_Destruct_for_W<W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]>[{built_in impl Sized for W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]}, impl_Destruct_for_W<W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, impl_Destruct_for_W<T>[TraitClause0, TraitClause1]]]]] _x
+    ↳⚡ storage_dead(_x)
+        unwind_continue
+    storage_dead(_x)
+    return
+}
+
+
+

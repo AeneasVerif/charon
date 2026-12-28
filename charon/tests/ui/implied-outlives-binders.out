@@ -115,7 +115,7 @@ where
     Outlives0: (&'b u32: 'a),
 {
     let mut _0: (); // return
-    let mut _1: Holds<'9, &'10 u32>[{built_in impl Sized for &'10 u32}]; // arg #1
+    let mut _1: Holds<'6, &'7 u32>[{built_in impl Sized for &'7 u32}]; // arg #1
 
     storage_live(_0)
     _0 = ()

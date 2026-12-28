@@ -646,7 +646,6 @@ impl CliOpts {
                 }
                 Preset::Tests => {
                     self.inline_anon_consts = true;
-                    self.no_dedup_serialized_ast = true; // Helps debug
                     self.treat_box_as_builtin = true;
                     self.hide_allocator = true;
                     self.reconstruct_fallible_operations = true;

@@ -89,7 +89,7 @@ fn from_fn_def<'a>(x: &'a u8) -> &'a u8
     let _8: &'11 u8; // anonymous local
     let mut _9: fn<'b>(&'b u8) -> &'b u8; // anonymous local
     let mut _10: &'12 u8; // anonymous local
-    let mut _11: fn<'b>(&'41 u8, &'b u8) -> &'b u8; // anonymous local
+    let mut _11: fn<'b>(&'35 u8, &'b u8) -> &'b u8; // anonymous local
 
     storage_live(_0)
     storage_live(f)
@@ -97,7 +97,7 @@ fn from_fn_def<'a>(x: &'a u8) -> &'a u8
     fake_read(f)
     storage_live(g)
     storage_live(_11)
-    _11 = fn_def_to_fn_ptr(const with_early_and_late<'a, '38>[{built_in impl Sized for &'a u8}])
+    _11 = fn_def_to_fn_ptr(const with_early_and_late<'a, '32>[{built_in impl Sized for &'a u8}])
     g = fn_ptr_to_unsafe(move _11)
     fake_read(g)
     storage_live(_4)
@@ -111,14 +111,14 @@ fn from_fn_def<'a>(x: &'a u8) -> &'a u8
     _9 = copy f
     storage_live(_10)
     _10 = &(*x)
-    _8 = (move _9)<'87>(move _10)
+    _8 = (move _9)<'64>(move _10)
     ↳⚡ storage_dead(_11)
         storage_dead(x)
         unwind_continue
     _7 = &(*_8)
     storage_dead(_10)
     storage_dead(_9)
-    _4 = (move _5)<'88>(move _6, move _7)
+    _4 = (move _5)<'65>(move _6, move _7)
     ↳⚡ storage_dead(_11)
         storage_dead(x)
         unwind_continue
@@ -156,7 +156,7 @@ fn from_inline_const<'a>(x: &'a u8) -> &'a u8
     _4 = copy f
     storage_live(_5)
     _5 = &(*x)
-    _3 = (move _4)<'18>(move _5)
+    _3 = (move _4)<'14>(move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     _0 = &(*_3)
@@ -226,13 +226,13 @@ extern "rust-call" fn call_once<'a, '_1, '_2>(_1: {closure}<'a, '_1>, _2: (&'_1 
 {
     let mut _0: &'1 u8; // return
     let mut _1: {closure}<'a, '_1>; // arg #1
-    let _2: (&'12 u8, &'13 u8); // arg #2
-    let _3: &'18 mut {closure}<'a, '_1>; // anonymous local
+    let _2: (&'9 u8, &'10 u8); // arg #2
+    let _3: &'15 mut {closure}<'a, '_1>; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     _3 = &mut _1
-    _0 = call_mut<'a, '_1, '_2, '28>(move _3, move _2)
+    _0 = call_mut<'a, '_1, '_2, '25>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -301,7 +301,7 @@ fn from_closure<'a>(x: &'a u8) -> &'a u8
     _6 = copy x
     storage_live(_7)
     _7 = &(*x)
-    _4 = (move _5)<'58>(move _6, move _7)
+    _4 = (move _5)<'45>(move _6, move _7)
     ↳⚡ storage_dead(_8)
         storage_dead(x)
         unwind_continue

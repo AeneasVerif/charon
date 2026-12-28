@@ -39,24 +39,6 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
 error: Error during trait resolution: Could not find a clause for `Binder { value: <for<'a> fn(&'a A) -> <B as Yokeable<'a>>::Output as std::ops::FnOnce<(&A,)>>, bound_vars: [] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
   |
@@ -88,18 +70,6 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
   | ^
 
 error[E0277]: the trait bound `B: Yokeable<'_>` is not satisfied
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <for<'a> fn(&'a A) -> <B as Yokeable<'a>>::Output as std::ops::FnOnce<(&A,)>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
 
 error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
@@ -178,24 +148,6 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
 error: Error during trait resolution: Could not find a clause for `Binder { value: <<B as Yokeable<'_>>::Output as std::marker::Sized>, bound_vars: [Region(BrAnon)] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
   |
@@ -220,12 +172,6 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
   | ^
 
 error: Error during trait resolution: Could not find a clause for `Binder { value: <<B as Yokeable<'_>>::Output as std::marker::Sized>, bound_vars: [Region(BrAnon)] }` in the current context: `Unimplemented`
- --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
-  |
-1 | //@ known-failure
-  | ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
   |
 1 | //@ known-failure

@@ -157,11 +157,11 @@ fn main()
     storage_live(_7)
     _7 = cast<fn(Box::<(dyn Trait)>)>(move _6)
     _4 = (read _7)(move _5)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'8>] _5
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'7>] _5
         ↳⚡ storage_dead(_7)
             storage_dead(_6)
             unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'10>] b
+        conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'9>] b
         ↳⚡ storage_dead(_7)
             storage_dead(_6)
             unwind_terminate(in_cleanup)
@@ -171,7 +171,7 @@ fn main()
     storage_dead(_5)
     storage_dead(_4)
     _0 = ()
-    conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'9>] b
+    conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'8>] b
     ↳⚡ storage_dead(_7)
         storage_dead(_6)
         unwind_continue

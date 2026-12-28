@@ -93,14 +93,14 @@ where
     Outlives0: (T: 'a),
     Outlives1: (U: 'a),
 {
-    let mut _0: (&'10 mut T, &'11 mut U); // return
-    let x: (&'15 mut T, &'16 mut U); // arg #1
-    let mut _2: (&'20 mut T, &'21 mut U); // anonymous local
+    let mut _0: (&'7 mut T, &'8 mut U); // return
+    let x: (&'12 mut T, &'13 mut U); // arg #1
+    let mut _2: (&'17 mut T, &'18 mut U); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = move x
-    _0 = id::<(&_ mut _, &_ mut _)><'75, '76, T, U>[{built_in impl Sized::<(&_ mut _, &_ mut _)><'75, '76, U> for T}](move _2)
+    _0 = id::<(&_ mut _, &_ mut _)><'42, '43, T, U>[{built_in impl Sized::<(&_ mut _, &_ mut _)><'42, '43, U> for T}](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

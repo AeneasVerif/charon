@@ -79,7 +79,7 @@ where
     Outlives0: ('a: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'19 (dyn Fn<(&'20 i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '21); // arg #1
+    let mut _1: &'13 (dyn Fn<(&'14 i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '15); // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -103,7 +103,7 @@ pub fn hrtb_fn_pointer(_1: fn<'a>(&'a (dyn Fn<(&'a u8,), ImpliedClause1::Implied
 pub fn hrtb_dyn_fn<'_0>(_1: &'_0 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '_0))
 {
     let mut _0: (); // return
-    let mut _1: &'90 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '93); // arg #1
+    let mut _1: &'78 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '81); // arg #1
 
     storage_live(_0)
     _0 = ()

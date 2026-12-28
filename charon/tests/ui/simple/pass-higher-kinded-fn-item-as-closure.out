@@ -194,7 +194,7 @@ pub fn flibidi()
 
     storage_live(_0)
     storage_live(_1)
-    _1 = test_crate::call<'10, for<'a> flabada<'a>>[{built_in impl Sized for for<'a> flabada<'a>}, {impl Fn<(&'a (),), &'a ()> for for<'a> flabada<'a>}<'10>](const flabada<'23>)
+    _1 = test_crate::call<'6, for<'a> flabada<'a>>[{built_in impl Sized for for<'a> flabada<'a>}, {impl Fn<(&'a (),), &'a ()> for for<'a> flabada<'a>}<'6>](const flabada<'13>)
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()

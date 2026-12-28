@@ -108,20 +108,20 @@ where
     Outlives0: ('_2: '_1),
 {
     let mut _0: Poll<Option<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for Option<()>[{built_in impl Sized for ()}]}]; // return
-    let mut _1: Pin<&'8 mut {async_gen}>[{built_in impl Sized for &'8 mut {async_gen}}]; // arg #1
-    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _1: Pin<&'5 mut {async_gen}>[{built_in impl Sized for &'5 mut {async_gen}}]; // arg #1
+    let mut _2: &'12 mut Context<'13>; // arg #2
     let mut _3: ResumeTy; // anonymous local
     let mut _4: Poll<Option<()>[{built_in impl Sized for ()}]>[{built_in impl Sized for Option<()>[{built_in impl Sized for ()}]}]; // anonymous local
     let mut _5: (); // anonymous local
-    let mut _6: &'17 mut {async_gen}; // anonymous local
+    let mut _6: &'14 mut {async_gen}; // anonymous local
     let mut _task_context: ResumeTy; // local
-    let mut _8: NonNull<Context<'19>>; // anonymous local
+    let mut _8: NonNull<Context<'16>>; // anonymous local
 
     storage_live(_0)
     storage_live(_6)
     storage_live(_task_context)
     storage_live(_8)
-    _8 = transmute<NonNull<Context<'20>>>(move _2)
+    _8 = transmute<NonNull<Context<'17>>>(move _2)
     _task_context = ResumeTy { 0: move _8 }
     _6 = read _1.0
     match (*_6) {

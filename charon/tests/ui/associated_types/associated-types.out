@@ -177,8 +177,8 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
-    let mut _0: Option<&'8 T>[{built_in impl Sized for &'8 T}]; // return
-    let x: Option<&'12 T>[{built_in impl Sized for &'12 T}]; // arg #1
+    let mut _0: Option<&'5 T>[{built_in impl Sized for &'5 T}]; // return
+    let x: Option<&'9 T>[{built_in impl Sized for &'9 T}]; // arg #1
 
     storage_live(_0)
     _0 = copy x
@@ -289,7 +289,7 @@ where
         unwind_continue
     _2 = &_3
     storage_dead(_4)
-    _0 = TraitClause2::ImpliedClause1::ImpliedClause1::clone<'35>(move _2)
+    _0 = TraitClause2::ImpliedClause1::ImpliedClause1::clone<'28>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -302,15 +302,15 @@ where
 fn call_fn()
 {
     let mut _0: (); // return
-    let mut _1: Option<&'30 bool>[{built_in impl Sized for &'30 bool}]; // anonymous local
-    let mut _2: Option<&'34 bool>[{built_in impl Sized for &'34 bool}]; // anonymous local
+    let mut _1: Option<&'23 bool>[{built_in impl Sized for &'23 bool}]; // anonymous local
+    let mut _2: Option<&'27 bool>[{built_in impl Sized for &'27 bool}]; // anonymous local
 
     storage_live(_0)
-    set '21: '21
+    set '17: '17
     storage_live(_1)
     storage_live(_2)
     _2 = Option::None {  }
-    _1 = external_use_item<'21, &'21 bool, Option<&'21 bool>[{built_in impl Sized for &'21 bool}], &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Foo_Option_for_ref<'21, bool>[{built_in impl Sized for bool}], impl_Foo_for_Option<'21, &'21 bool>[{built_in impl Sized for &'21 bool}, impl_Copy_for_ref<'21, bool>]](move _2)
+    _1 = external_use_item<'17, &'17 bool, Option<&'17 bool>[{built_in impl Sized for &'17 bool}], &'17 bool>[{built_in impl Sized for &'17 bool}, impl_Foo_Option_for_ref<'17, bool>[{built_in impl Sized for bool}], impl_Foo_for_Option<'17, &'17 bool>[{built_in impl Sized for &'17 bool}, impl_Copy_for_ref<'17, bool>]](move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
     storage_dead(_1)
@@ -331,7 +331,7 @@ where
 
     storage_live(_0)
     _0 = move x
-    conditional_drop[{built_in impl Destruct for Clause2_Item}::drop_glue<'5>] x
+    conditional_drop[{built_in impl Destruct for Clause2_Item}::drop_glue<'4>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

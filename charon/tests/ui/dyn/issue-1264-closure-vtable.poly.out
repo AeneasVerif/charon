@@ -330,9 +330,9 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'static),
 {
-    let mut _0: Box<(dyn FnOnce<(), Output = T> + '6)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '8)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Box<(dyn FnOnce<(), Output = T> + '4)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '6)}, {built_in impl Sized for Global}]; // return
     let x: T; // arg #1
-    let mut _2: Box<(dyn FnOnce<(), Output = T> + '9)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '11)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Box<(dyn FnOnce<(), Output = T> + '7)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '9)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Box<test_crate::wrap::{closure}<T>[TraitClause0]>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]; // anonymous local
     let mut _4: test_crate::wrap::{closure}<T>[TraitClause0]; // anonymous local
 
@@ -343,35 +343,35 @@ where
     storage_live(_4)
     _4 = test_crate::wrap::{closure} { _0: move x }
     _3 = new<test_crate::wrap::{closure}<T>[TraitClause0]>[{built_in impl Sized for test_crate::wrap::{closure}<T>[TraitClause0]}](move _4)
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'12, T>[TraitClause0]] _4
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'10, T>[TraitClause0]] _4
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'15>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '13)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '15)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>[TraitClause0]>(move _3)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'16, test_crate::wrap::{closure}<T>[TraitClause0], Global>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]] _3
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'12, T>[TraitClause0]] _4
+    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '11)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '13)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>[TraitClause0]>(move _3)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'14, test_crate::wrap::{closure}<T>[TraitClause0], Global>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]] _3
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'10, T>[TraitClause0]] _4
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'15>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '18)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '20)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'35, (dyn FnOnce<(), Output = T> + '30), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '30)}, {built_in impl Sized for Global}]] _2
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '16)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '18)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'25, (dyn FnOnce<(), Output = T> + '22), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '22)}, {built_in impl Sized for Global}]] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'15>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'36>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'26>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -1185,36 +1185,36 @@ fn main()
     let mut _14: &'70 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '71); // anonymous local
     let mut _15: (u32,); // anonymous local
     let d: Droppable; // local
-    let _h: Box<(dyn FnOnce<(), Output = Droppable> + '78)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '80)}, {built_in impl Sized for Global}]; // local
+    let _h: Box<(dyn FnOnce<(), Output = Droppable> + '76)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '78)}, {built_in impl Sized for Global}]; // local
         where _h :< Box<(dyn FnOnce<(), Output = Droppable> + '8)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '8)}, {built_in impl Sized for Global}];
         where _h := Box<(dyn FnOnce<(), Output = Droppable> + '9)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '9)}, {built_in impl Sized for Global}];
     let mut _18: Box<test_crate::main::{closure#2}>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]; // anonymous local
     let mut _19: test_crate::main::{closure#2}; // anonymous local
-    let _w: Box<(dyn FnOnce<(), Output = u32> + '87)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '89)}, {built_in impl Sized for Global}]; // local
-    let k: &'100 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '101); // local
+    let _w: Box<(dyn FnOnce<(), Output = u32> + '83)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '85)}, {built_in impl Sized for Global}]; // local
+    let k: &'96 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '97); // local
         where k :< &'27 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '28);
         where k := &'46 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '47);
-    let mut _22: &'106 test_crate::main::{closure#3}; // anonymous local
-    let _23: &'107 test_crate::main::{closure#3}; // anonymous local
+    let mut _22: &'102 test_crate::main::{closure#3}; // anonymous local
+    let _23: &'103 test_crate::main::{closure#3}; // anonymous local
     let _y_24: u32; // local
-    let mut _25: &'108 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '109); // anonymous local
-    let mut _26: (&'114 u32,); // anonymous local
-    let mut _27: &'115 u32; // anonymous local
-    let _28: &'116 u32; // anonymous local
-    let mut _29: &'117 u32; // anonymous local
-    let mut _30: &'118 test_crate::main::{closure#3}; // anonymous local
-    let mut _31: &'119 test_crate::main::{closure}; // anonymous local
+    let mut _25: &'104 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '105); // anonymous local
+    let mut _26: (&'110 u32,); // anonymous local
+    let mut _27: &'111 u32; // anonymous local
+    let _28: &'112 u32; // anonymous local
+    let mut _29: &'113 u32; // anonymous local
+    let mut _30: &'114 test_crate::main::{closure#3}; // anonymous local
+    let mut _31: &'115 test_crate::main::{closure}; // anonymous local
     let mut _32: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (u32,)) -> u32; // anonymous local
     let mut _33: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (u32,)) -> u32; // anonymous local
-    let mut _34: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'212 u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (&'212 u32,)) -> u32; // anonymous local
-    let mut _35: &'120 test_crate::main::{closure}; // anonymous local
-    let mut _36: &'171 test_crate::main::{closure#3}; // anonymous local
-    let mut _37: &'185 u32; // anonymous local
-    let mut _38: &'282 test_crate::main::{closure}; // anonymous local
+    let mut _34: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'188 u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (&'188 u32,)) -> u32; // anonymous local
+    let mut _35: &'116 test_crate::main::{closure}; // anonymous local
+    let mut _36: &'154 test_crate::main::{closure#3}; // anonymous local
+    let mut _37: &'168 u32; // anonymous local
+    let mut _38: &'232 test_crate::main::{closure}; // anonymous local
     let mut _39: test_crate::main::{closure}; // anonymous local
-    let mut _40: &'283 test_crate::main::{closure#3}; // anonymous local
+    let mut _40: &'233 test_crate::main::{closure#3}; // anonymous local
     let mut _41: test_crate::main::{closure#3}; // anonymous local
-    let mut _42: &'284 u32; // anonymous local
+    let mut _42: &'234 u32; // anonymous local
     let mut _43: u32; // anonymous local
 
     storage_live(_35)
@@ -1245,7 +1245,7 @@ fn main()
     _31 = move _35
     _3 = &(*_31)
     _2 = &(*_3)
-    f = unsize_cast<&'121 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '122), &{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}>(move _2)
+    f = unsize_cast<&'117 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '118), &{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}>(move _2)
     storage_dead(_2)
     fake_read(f)
     storage_dead(_3)
@@ -1256,7 +1256,7 @@ fn main()
     _6 = (const 1u32,)
     storage_live(_32)
     _32 = vtable_lookup<method_call>(read _5.metadata)
-    _y_4 = (read _32)<'132>(move _5, move _6)
+    _y_4 = (read _32)<'126>(move _5, move _6)
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)
@@ -1290,7 +1290,7 @@ fn main()
     storage_dead(_12)
     _10 = &_11
     _9 = &(*_10)
-    g = unsize_cast<&'135 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '136), &{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'142>>(move _9)
+    g = unsize_cast<&'129 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '130), &{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'134>>(move _9)
     storage_dead(_9)
     fake_read(g)
     storage_dead(_10)
@@ -1301,7 +1301,7 @@ fn main()
     _15 = (const 2u32,)
     storage_live(_33)
     _33 = vtable_lookup<method_call>(read _14.metadata)
-    _y_13 = (read _33)<'149>(move _14, move _15)
+    _y_13 = (read _33)<'140>(move _14, move _15)
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)
@@ -1330,7 +1330,7 @@ fn main()
     storage_live(_19)
     _19 = test_crate::main::{closure#2} { _0: move d }
     _18 = new<test_crate::main::{closure#2}>[{built_in impl Sized for test_crate::main::{closure#2}}](move _19)
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'150>] _19
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'141>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1348,7 +1348,7 @@ fn main()
             storage_dead(_32)
             unwind_terminate(in_cleanup)
         // A closure with a higher-ranked signature.
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1381,9 +1381,9 @@ fn main()
         storage_dead(_33)
         storage_dead(_32)
         unwind_continue
-    _h = unsize_cast<Box<(dyn FnOnce<(), Output = Droppable> + '151)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '153)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}>(move _18)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'154, test_crate::main::{closure#2}, Global>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]] _18
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'150>] _19
+    _h = unsize_cast<Box<(dyn FnOnce<(), Output = Droppable> + '142)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '144)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}>(move _18)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'145, test_crate::main::{closure#2}, Global>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]] _18
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'141>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1400,7 +1400,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1438,7 +1438,7 @@ fn main()
     fake_read(_h)
     storage_live(_w)
     _w = wrap<u32>[{built_in impl Sized for u32}](const 3u32)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'153, (dyn FnOnce<(), Output = Droppable> + '150), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '150)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1455,7 +1455,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1507,7 +1507,7 @@ fn main()
     _30 = move _36
     _23 = &(*_30)
     _22 = &(*_23)
-    k = unsize_cast<&'172 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '173), &{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'179>>(move _22)
+    k = unsize_cast<&'155 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '156), &{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'162>>(move _22)
     storage_dead(_22)
     fake_read(k)
     storage_dead(_23)
@@ -1523,8 +1523,8 @@ fn main()
     _26 = (move _27,)
     storage_live(_34)
     _34 = vtable_lookup<method_call>(read _25.metadata)
-    _y_24 = (read _34)<'235>(move _25, move _26)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'250, (dyn FnOnce<(), Output = u32> + '245), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '245)}, {built_in impl Sized for Global}]] _w
+    _y_24 = (read _34)<'209>(move _25, move _26)
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'216, (dyn FnOnce<(), Output = u32> + '213), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '213)}, {built_in impl Sized for Global}]] _w
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1541,7 +1541,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+        conditional_drop[impl_Destruct_for_Box::drop_glue<'153, (dyn FnOnce<(), Output = Droppable> + '150), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '150)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1558,7 +1558,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1599,8 +1599,8 @@ fn main()
     _0 = ()
     storage_dead(_y_24)
     storage_dead(k)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'265, (dyn FnOnce<(), Output = u32> + '260), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '260)}, {built_in impl Sized for Global}]] _w
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'223, (dyn FnOnce<(), Output = u32> + '220), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '220)}, {built_in impl Sized for Global}]] _w
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'153, (dyn FnOnce<(), Output = Droppable> + '150), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '150)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1617,7 +1617,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1651,8 +1651,8 @@ fn main()
         storage_dead(_32)
         unwind_continue
     storage_dead(_w)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'280, (dyn FnOnce<(), Output = Droppable> + '275), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '275)}, {built_in impl Sized for Global}]] _h
-    ↳⚡ conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'230, (dyn FnOnce<(), Output = Droppable> + '227), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '227)}, {built_in impl Sized for Global}]] _h
+    ↳⚡ conditional_drop[impl_Destruct_for_Droppable::drop_glue<'146>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1686,7 +1686,7 @@ fn main()
         storage_dead(_32)
         unwind_continue
     storage_dead(_h)
-    conditional_drop[impl_Destruct_for_Droppable::drop_glue<'281>] d
+    conditional_drop[impl_Destruct_for_Droppable::drop_glue<'231>] d
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)

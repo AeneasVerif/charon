@@ -291,11 +291,11 @@ where
     TraitClause0: (U: Sized),
     Outlives0: (U: '_0),
 {
-    let mut _0: WrapClone<&'11 U>[{built_in impl Sized for &'11 U}, impl_Clone_for_ref<'11, U>]; // return
+    let mut _0: WrapClone<&'7 U>[{built_in impl Sized for &'7 U}, impl_Clone_for_ref<'7, U>]; // return
     let mut _1: {closure}<U>[TraitClause0]; // arg #1
     let mut tupled_args: (&'_0 U,); // arg #2
-    let x: &'17 U; // local
-    let mut _4: &'18 U; // anonymous local
+    let x: &'13 U; // local
+    let mut _4: &'14 U; // anonymous local
 
     storage_live(_0)
     storage_live(x)
@@ -315,15 +315,15 @@ pub fn use_wrap()
 {
     let mut _0: (); // return
     let f: {closure}<u32>[{built_in impl Sized for u32}]; // local
-    let mut _2: WrapClone<&'14 u32>[{built_in impl Sized for &'14 u32}, impl_Clone_for_ref<'14, u32>]; // anonymous local
+    let mut _2: WrapClone<&'10 u32>[{built_in impl Sized for &'10 u32}, impl_Clone_for_ref<'10, u32>]; // anonymous local
         where _2 :< WrapClone<&'2 u32>[{built_in impl Sized for &'2 u32}, impl_Clone_for_ref<'2, u32>];
     let mut _3: {closure}<u32>[{built_in impl Sized for u32}]; // anonymous local
-    let mut _4: (&'21 u32,); // anonymous local
-    let mut _5: &'22 u32; // anonymous local
-    let _6: &'23 u32; // anonymous local
-    let mut _7: &'24 u32; // anonymous local
-    let mut _8: &'25 u32; // anonymous local
-    let mut _9: &'33 u32; // anonymous local
+    let mut _4: (&'17 u32,); // anonymous local
+    let mut _5: &'18 u32; // anonymous local
+    let _6: &'19 u32; // anonymous local
+    let mut _7: &'20 u32; // anonymous local
+    let mut _8: &'21 u32; // anonymous local
+    let mut _9: &'29 u32; // anonymous local
     let mut _10: u32; // anonymous local
 
     storage_live(_0)
@@ -352,7 +352,7 @@ pub fn use_wrap()
     _6 = &(*_7)
     _5 = &(*_6)
     _4 = (move _5,)
-    _2 = call_once<'28, u32>[{built_in impl Sized for u32}](move _3, move _4)
+    _2 = call_once<'24, u32>[{built_in impl Sized for u32}](move _3, move _4)
     ↳⚡ storage_dead(_7)
         storage_dead(_10)
         storage_dead(_9)

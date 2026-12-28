@@ -86,7 +86,7 @@ where
     storage_live(_0)
     storage_live(_3)
     _3 = {closure} { _0: move owned, _1: copy x }
-    drop[impl_Destruct_for_closure::drop_glue<'15, '16, '17, T>[TraitClause0, TraitClause1]] _3
+    drop[impl_Destruct_for_closure::drop_glue<'12, '13, '14, T>[TraitClause0, TraitClause1]] _3
     ↳⚡ storage_dead(owned)
         storage_dead(x)
         unwind_continue
@@ -110,9 +110,9 @@ where
     let mut _1: &'3 {closure}<'a, '_1, T>[TraitClause0, TraitClause1]; // arg #1
     let mut tupled_args: (&'_2 u8,); // arg #2
     let arg: &'5 u8; // local
-    let mut _4: (&'21 T, &'22 u8); // anonymous local
-    let mut _5: &'29 T; // anonymous local
-    let mut _6: &'30 u8; // anonymous local
+    let mut _4: (&'15 T, &'16 u8); // anonymous local
+    let mut _5: &'23 T; // anonymous local
+    let mut _6: &'24 u8; // anonymous local
 
     storage_live(_0)
     storage_live(arg)
