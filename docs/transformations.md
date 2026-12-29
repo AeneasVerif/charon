@@ -33,6 +33,17 @@ Note that today this is implemented by calling `IndexMap::remove` to remove the 
 newtype-indexed maps we have in Charon, which can cause annoying footguns. See
 https://github.com/AeneasVerif/charon/issues/490.
 
+## `--hide-trait`
+
+This option does the same as `--hide-marker-traits`, for a trait of your choice. It is meant for
+traits that only restrict which types are allowed, such as `core::simd`'s `SimdElement`: with
+`--hide-trait=core::core_simd::vector::SimdElement`, `Simd<T, N>` no longer requires
+`T: SimdElement`.
+
+Do not hide a trait that the translated code relies on: its methods are no longer translated, and
+generic code that uses its items or supertraits (e.g. to call `clone` on a `T: Trait` where
+`Trait: Clone`) gives an error.
+
 ## `--remove-associated-types`
 
 This option takes a pattern, and transforms the associated types of all the traits that match the

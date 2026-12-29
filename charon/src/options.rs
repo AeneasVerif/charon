@@ -238,6 +238,12 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub hide_allocator: bool,
+    /// Hide the given trait anywhere it shows up: its declaration, its impls, and the trait clauses
+    /// that mention it. Generic code that uses the items or supertraits of a hidden trait can't be
+    /// translated. Takes the path of a trait, with the same syntax as `--include`.
+    #[clap(long)]
+    #[serde(default)]
+    pub hide_trait: Vec<String>,
     /// Don't translate doc comments.
     #[clap(long)]
     #[serde(default)]
@@ -853,7 +859,7 @@ pub struct TranslateOptions {
     /// Don't translate doc comments.
     pub no_doc_comments: bool,
     /// List of traits to remove any mentions of. Influenced by `hide_marker_traits`,
-    /// `hide_allocator`, and `precise_drops`.
+    /// `hide_allocator`, `hide_trait`, and `precise_drops`.
     pub hide_traits: Vec<NamePattern>,
     /// Remove trait clauses that aren't ultimately used anywhere. This is potentially incorrect as
     /// sometimes the mere presence of a trait clause is used to justify an operation, e.g. copying
@@ -985,6 +991,7 @@ impl TranslateOptions {
             .into_iter()
             .flatten()
             .chain(options.hide_allocator.then_some("core::alloc::Allocator"))
+            .chain(options.hide_trait.iter().map(|s| s.as_str()))
             .filter_map(|s| parse_pattern(s).ok())
             .collect_vec();
 
