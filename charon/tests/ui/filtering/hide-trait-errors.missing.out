@@ -1,0 +1,5 @@
+error: failed to resolve item path `crate::Missing`: path `crate::Missing` does not correspond to any item
+
+error: failed to resolve item path `missing_crate::Trait`: path `missing_crate` does not correspond to any item; did you mean `crate::missing_crate`?
+
+ERROR Code failed to compile

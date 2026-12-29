@@ -131,6 +131,9 @@ Options:
       --hide-allocator
           Hide the `A` type parameter on standard library containers (`Box`, `Vec`, etc)
 
+      --hide-trait <HIDE_TRAIT>
+          Hide the given trait anywhere it shows up: its declaration, its impls, and the trait clauses that mention it. Generic code that uses the items or supertraits of a hidden trait can't be translated. Takes the path of a trait, with the same syntax as `--include`
+
       --no-doc-comments
           Don't translate doc comments
 

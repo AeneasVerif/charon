@@ -1,0 +1,63 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::Simd
+pub struct Simd<T, const N : usize>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: [T; N],
+}
+
+// Full name: test_crate::from_array
+pub fn from_array<const N : usize>(array: [u8; N]) -> Simd<u8, N>[{built_in impl Sized for u8}]
+{
+    let mut _0: Simd<u8, N>[{built_in impl Sized for u8}]; // return
+    let array: [u8; N]; // arg #1
+    let mut _2: [u8; N]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = copy array
+    _0 = Simd { _0: move _2 }
+    storage_dead(_2)
+    storage_dead(array)
+    return
+}
+
+// Full name: test_crate::as_array
+pub fn as_array<'_0, T, const N : usize>(simd: &'_0 Simd<T, N>[TraitClause0]) -> &'_0 [T; N]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: &'1 [T; N]; // return
+    let simd: &'3 Simd<T, N>[TraitClause0]; // arg #1
+    let _2: &'4 [T; N]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*simd)._0
+    _0 = &(*_2)
+    storage_dead(_2)
+    storage_dead(simd)
+    return
+}
+
+
+

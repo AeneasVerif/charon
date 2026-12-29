@@ -1124,7 +1124,18 @@ pub fn translate<'tcx>(
             .hide_traits
             .iter()
             .flat_map(|pat| {
-                super::resolve_path::def_path_def_ids(&frontend_state, pat, true).unwrap()
+                // In multi-crate translation the trait may come from one of the other crates.
+                let strict = !translate_options.merge_crates;
+                super::resolve_path::def_path_def_ids(&frontend_state, pat, strict).unwrap_or_else(
+                    |err| {
+                        register_error!(
+                            error_ctx,
+                            no_crate,
+                            "failed to resolve item path `{pat}`: {err}"
+                        );
+                        vec![]
+                    },
+                )
             })
             .collect()
     };

@@ -330,7 +330,12 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         }
 
         let trait_proofs = self.resolve_item_required_predicates(state, def_id.clone(), generics);
-        let needs_explicit_self_clause = def_id.takes_explicit_self_clause(state);
+        // The clause is absent from `trait_proofs` if its trait is one of the `remove_traits`.
+        let needs_explicit_self_clause = def_id.takes_explicit_self_clause(state)
+            && trait_info.as_ref().is_none_or(|(tinfo, _)| {
+                let remove_traits = &self.elab_ctx.bounds_options().remove_traits;
+                !remove_traits.contains(&tinfo.pred.def_id())
+            });
         let content = ItemRefContents {
             def_id,
             generic_args: generics,
