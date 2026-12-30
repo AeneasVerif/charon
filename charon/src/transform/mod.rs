@@ -204,7 +204,7 @@ pub fn run_transformation_passes(options: &CliOpts, ctx: &mut TransformCtx) {
         // This must happen before [simplify_constants], which splits these temporaries.
         CowBox::Borrowed(&resugar::reconstruct_static_accesses::Transform),
         // Desugar the constants to other values/operands as much as possible.
-        CowBox::Borrowed(&simplify_output::simplify_constants::Transform),
+        simplify_output::simplify_constants::Transform::new(ctx),
         // Introduce intermediate assignments in preparation of the [`builtins_to_function_calls`]
         // pass.
         CowBox::Borrowed(&simplify_output::index_intermediate_assigns::Transform),
