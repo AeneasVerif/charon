@@ -34,6 +34,7 @@ vtable impl_MetaSized_for_async::{vtable}::<{async}>: core::marker::MetaSized::{
 
 // Full name: core::panicking::panic_const::panic_const_async_fn_resumed
 #[track_caller]
+#[cold]
 #[lang_item(PanicAsyncFnResumed)]
 pub fn panic_const_async_fn_resumed() -> !
 = <opaque>

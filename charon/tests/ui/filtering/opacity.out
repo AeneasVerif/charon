@@ -60,6 +60,7 @@ pub const impl_From_u32_for_u64::from::{promoted_const}: str = "assertion failed
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(_1: &'static str) -> !
 = <opaque>

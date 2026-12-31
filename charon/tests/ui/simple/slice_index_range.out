@@ -569,6 +569,7 @@ fn core::slice::index::slice_index_fail::do_panic(start: usize, len: usize) -> !
 
 // Full name: core::slice::index::slice_index_fail
 #[track_caller]
+#[cold]
 fn slice_index_fail(start: usize, end: usize, len: usize) -> !
 {
     let mut _0: !; // return

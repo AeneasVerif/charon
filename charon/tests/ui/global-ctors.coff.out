@@ -1,5 +1,7 @@
 // Entry point: main
 
+// Global ctors for x86_64-pc-windows-msvc: COFF_CTOR
+
 struct () {}
 
 // Full name: test_crate::coff_ctor

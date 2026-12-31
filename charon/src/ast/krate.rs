@@ -16,6 +16,54 @@ use enum_as_inner::EnumAsInner;
 /// A target triple, e.g. `x86_64-unknown-linux-gnu`.
 pub type TargetTriple = String;
 
+/// Target-dependent data, for each target we translated for (see `--targets`).
+#[derive(Debug, Clone)]
+#[derive(Drive, DriveMut, DriveTwo)]
+pub struct TargetMap<T>(pub SeqHashMap<TargetTriple, T>);
+
+// Manual impls because the derives don't support `serde(with)` on a generic field.
+impl<State: ?Sized, T: SerializeState<State>> SerializeState<State> for TargetMap<T> {
+    fn serialize_state<S: serde::Serializer>(
+        &self,
+        state: &State,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        SeqHashMapToArray::serialize_state(&self.0, state, serializer)
+    }
+}
+impl<'de, State: ?Sized, T: DeserializeState<'de, State>> DeserializeState<'de, State>
+    for TargetMap<T>
+{
+    fn deserialize_state<D: serde::Deserializer<'de>>(
+        state: &State,
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        SeqHashMapToArray::deserialize_state(state, deserializer).map(TargetMap)
+    }
+}
+
+impl<T> Default for TargetMap<T> {
+    fn default() -> Self {
+        Self(SeqHashMap::default())
+    }
+}
+impl<T> std::ops::Deref for TargetMap<T> {
+    type Target = SeqHashMap<TargetTriple, T>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl<T> std::ops::DerefMut for TargetMap<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+impl<T> FromIterator<(TargetTriple, T)> for TargetMap<T> {
+    fn from_iter<I: IntoIterator<Item = (TargetTriple, T)>>(iter: I) -> Self {
+        Self(iter.into_iter().collect())
+    }
+}
+
 /// The complete data of a Rust crate.
 ///
 /// A crate is mainly composed of 5 kinds of items:
@@ -46,8 +94,7 @@ pub struct TranslatedCrate {
     /// Information about each target platform for which the crate was translated. When translating
     /// a crate normally this will have a single entry; when using `--targets` this will have one
     /// entry per chosen target.
-    #[serde(with = "SeqHashMapToArray::<TargetTriple, TargetInfo>")]
-    pub target_information: SeqHashMap<TargetTriple, TargetInfo>,
+    pub target_information: TargetMap<TargetInfo>,
     /// Values of the runtime checks enabled for this crate.
     #[serde_state(stateless)]
     pub runtime_checks: RuntimeChecks,
@@ -84,6 +131,9 @@ pub struct TranslatedCrate {
 
     /// For binary crates only, the function that runs when the program starts.
     pub entry_point: Option<FunDeclRef>,
+    /// The statics that the target runs as constructors at program startup (e.g. those placed in
+    /// `.init_array` on ELF). Only computed with `--start-from-global-ctors`.
+    pub global_ctors: TargetMap<Vec<GlobalDeclId>>,
 
     /// This contains a list of all the reachable items in the crate in a stable, logical order
     /// based on crate and file order, then further grouped and sorted such that every item comes
@@ -208,6 +258,12 @@ impl Pretty for TranslatedCrate {
         pretty! {
             if let Some(entry_point) = &self.entry_point {
                 "// Entry point: ", entry_point, "\n\n",
+            },
+            for (target, ctors) in self.global_ctors.iter() {
+                if !ctors.is_empty() {
+                    "// Global ctors for ", target, ": ",
+                    for id in ctors join with ", " { id }, "\n\n",
+                },
             },
         }
         match &self.ordered_decls {

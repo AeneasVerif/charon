@@ -73,6 +73,7 @@ impl UllbcPass for Transform {
                         assert: Assert {
                             cond: discr,
                             expected,
+                            mode: AssertMode::Always,
                             check_kind: None,
                             call: Box::new(call),
                         },

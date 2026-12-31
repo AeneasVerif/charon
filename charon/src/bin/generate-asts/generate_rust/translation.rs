@@ -22,15 +22,11 @@ impl Generator<'_> {
         writeln!(f, "clippy::just_underscores_and_digits,")?;
         writeln!(f, "clippy::large_enum_variant,")?;
         writeln!(f, "clippy::needless_borrow,")?;
-        writeln!(f, "clippy::needless_question_mark,")?;
         writeln!(f, "unreachable_patterns")?;
         writeln!(f, ")]")?;
         writeln!(f)?;
         writeln!(f, "use super::translate_ctx::TranslateCtx;")?;
-        writeln!(
-            f,
-            "use charon_lib::ast::from_rustc::{{self, FromRustcError}};"
-        )?;
+        writeln!(f, "use charon_lib::ast::from_rustc;")?;
         writeln!(f, "use rustc_abi::*;")?;
         writeln!(f, "use rustc_attr_ir::lang_items::*;")?;
         writeln!(f, "use rustc_attr_ir::*;")?;
@@ -51,12 +47,12 @@ impl Generator<'_> {
                 continue;
             }
             let rust_ty = self.type_name(*id);
-            let output_ty = self.type_name(*id);
+            let output_ty = self.output_type(*id);
             let inner_fn = self.translate_fn_name(*id);
             let public_fn = self.public_translate_fn_name(*id);
             writeln!(
                 f,
-                "pub(crate) fn {public_fn}(&mut self, value: &{rust_ty}) -> Result<from_rustc::{output_ty}, FromRustcError> {{ self.{inner_fn}(value) }}"
+                "pub(crate) fn {public_fn}(&mut self, value: &{rust_ty}) -> {output_ty} {{ self.{inner_fn}(value) }}"
             )?;
             writeln!(f)?;
         }
@@ -75,10 +71,10 @@ impl Generator<'_> {
                 let output_ty = self.type_name(decl.def_id);
                 write!(
                     f,
-                    "fn {fn_name}(&mut self, value: &{rust_ty}) -> Result<from_rustc::{output_ty}, FromRustcError> {{ Ok("
+                    "fn {fn_name}(&mut self, value: &{rust_ty}) -> from_rustc::{output_ty} {{ "
                 )?;
                 self.fmt_translation_expr(f, ty, "value")?;
-                writeln!(f, ") }}")?;
+                writeln!(f, " }}")?;
                 writeln!(f)
             }
             TypeDeclKind::Opaque | TypeDeclKind::Error(_) => unreachable!(),
@@ -96,10 +92,10 @@ impl Generator<'_> {
         let output_ty = self.type_name(decl.def_id);
         write!(
             f,
-            "fn {fn_name}(&mut self, value: &{rust_ty}) -> Result<from_rustc::{output_ty}, FromRustcError> {{ Ok("
+            "fn {fn_name}(&mut self, value: &{rust_ty}) -> from_rustc::{output_ty} {{ "
         )?;
         self.fmt_struct_translation_body(f, output_ty, fields)?;
-        writeln!(f, ") }}")?;
+        writeln!(f, " }}")?;
         writeln!(f)
     }
 
@@ -137,21 +133,22 @@ impl Generator<'_> {
     fn fmt_translate_enum(&self, f: &mut fmt::Formatter<'_>, decl: &TypeDecl) -> fmt::Result {
         let fn_name = self.translate_fn_name(decl.def_id);
         let rust_ty = self.type_name(decl.def_id);
-        let output_ty = self.type_name(decl.def_id);
+        let output_ty = self.output_type(decl.def_id);
         writeln!(
             f,
-            "fn {fn_name}(&mut self, value: &{rust_ty}) -> Result<from_rustc::{output_ty}, FromRustcError> {{ match value {{"
+            "fn {fn_name}(&mut self, value: &{rust_ty}) -> {output_ty} {{ match value {{"
         )?;
         for variant in self.variants(decl) {
             self.fmt_translate_variant(f, decl.def_id, variant)?;
         }
-        if !self.variant_filters.contains_key(&decl.def_id) {
+        if self.variant_filters.contains_key(&decl.def_id) {
+            writeln!(f, "_ => None,")?;
+        } else {
             writeln!(
                 f,
-                "// If the below is reached, the code is not up-to-date with the rustc version"
+                "_ => panic!(\"`{rust_ty}` has new variants, rerun `cargo run --bin generate-asts`\"),"
             )?;
         }
-        writeln!(f, "_ => Err(FromRustcError),")?;
         writeln!(f, "}} }}")?;
         writeln!(f)
     }
@@ -166,26 +163,32 @@ impl Generator<'_> {
         let output_ty = self.type_name(type_id);
         let variant_name = &variant.name;
         let fields = &variant.fields;
+        // Variant-filtered enums are translated to an `Option`.
+        let (open, close) = if self.variant_filters.contains_key(&type_id) {
+            ("Some(", ")")
+        } else {
+            ("", "")
+        };
         if fields.is_empty() {
             writeln!(
                 f,
-                "{rust_ty}::{variant_name} => Ok(from_rustc::{output_ty}::{variant_name}),"
+                "{rust_ty}::{variant_name} => {open}from_rustc::{output_ty}::{variant_name}{close},"
             )
         } else if fields.iter().all(|field| !field.is_positional) {
             write!(f, "{rust_ty}::{variant_name} {{ ")?;
             write!(f, "{}", fields.iter().map(|field| &field.name).format(", "))?;
-            writeln!(f, " }} => Ok(from_rustc::{output_ty}::{variant_name} {{")?;
+            writeln!(f, " }} => {open}from_rustc::{output_ty}::{variant_name} {{")?;
             for field in fields {
                 let name = &field.name;
                 write!(f, "{name}: ")?;
                 self.fmt_translation_expr(f, &field.ty, name)?;
                 writeln!(f, ",")?;
             }
-            writeln!(f, "}}),")
+            writeln!(f, "}}{close},")
         } else {
             write!(f, "{rust_ty}::{variant_name}(")?;
             write!(f, "{}", fields.iter().map(|field| &field.name).format(", "))?;
-            write!(f, ") => Ok(from_rustc::{output_ty}::{variant_name}(")?;
+            write!(f, ") => {open}from_rustc::{output_ty}::{variant_name}(")?;
             write!(
                 f,
                 "{}",
@@ -193,7 +196,7 @@ impl Generator<'_> {
                     f(&self.translation_expr(&field.ty, &field.name))
                 })
             )?;
-            writeln!(f, ")),")
+            writeln!(f, "){close},")
         }
     }
 
@@ -208,8 +211,8 @@ impl Generator<'_> {
             TyKind::Adt(tref) => self.fmt_adt_translation_expr(f, tref, value),
             TyKind::Array(ty, ..) | TyKind::Slice(ty, _) => {
                 write!(f, "({value}).iter().map(|value| ")?;
-                self.fmt_result_translation_expr(f, ty, "value")?;
-                write!(f, ").collect::<Result<Vec<_>, FromRustcError>>()?")
+                self.fmt_translation_expr(f, ty, "value")?;
+                write!(f, ").collect::<Vec<_>>()")
             }
             TyKind::Ref(_, ty, _) => self.fmt_translation_expr(f, ty, value),
             TyKind::Never => write!(f, "()"),
@@ -229,8 +232,9 @@ impl Generator<'_> {
                     fmt_translation: translation_expr,
                     ..
                 }) => translation_expr(self, f, &tref.generics, value),
-                _ if self.enqueue(tref.id) => {
-                    write!(f, "self.{}({value})?", self.translate_fn_name(tref.id))
+                // A nested variant-filtered enum would make its parent partial too.
+                _ if !self.variant_filters.contains_key(&tref.id) && self.enqueue(tref.id) => {
+                    write!(f, "self.{}({value})", self.translate_fn_name(tref.id))
                 }
                 _ => self.unsupported_type(self.debug_type_name(tref.id)),
             },
@@ -245,17 +249,6 @@ impl Generator<'_> {
             }
             Some(BuiltinAdt::Str) => write!(f, "({value}).to_string().into()"),
         }
-    }
-
-    pub(super) fn fmt_result_translation_expr(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        ty: &Ty,
-        value: &str,
-    ) -> fmt::Result {
-        write!(f, "Ok(")?;
-        self.fmt_translation_expr(f, ty, value)?;
-        write!(f, ")")
     }
 
     fn fmt_tuple_translation_expr(
@@ -290,6 +283,16 @@ impl Generator<'_> {
 
     fn translation_expr<'a>(&'a self, ty: &'a Ty, value: &'a str) -> impl fmt::Display + 'a {
         fmt::from_fn(move |f| self.fmt_translation_expr(f, ty, value))
+    }
+
+    /// The return type of the translation functions for this type.
+    fn output_type(&self, id: TypeDeclId) -> String {
+        let ty = self.type_name(id);
+        if self.variant_filters.contains_key(&id) {
+            format!("Option<from_rustc::{ty}>")
+        } else {
+            format!("from_rustc::{ty}")
+        }
     }
 
     fn translate_fn_name(&self, id: TypeDeclId) -> String {

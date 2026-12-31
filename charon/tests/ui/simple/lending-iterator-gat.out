@@ -79,6 +79,8 @@ where
 = <opaque>
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
@@ -92,6 +94,8 @@ pub enum AssertKind {
 
 // Full name: core::panicking::assert_failed
 #[track_caller]
+#[cold]
+#[optimize(size)]
 pub fn assert_failed<'_0, '_1, '_2, T, U>(_1: AssertKind, _2: &'_0 T, _3: &'_1 U, _4: Option<Arguments<'_2>>[{built_in impl Sized for Arguments<'_2>}]) -> !
 where
     TraitClause0: (T: MetaSized),

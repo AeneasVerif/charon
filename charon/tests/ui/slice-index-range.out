@@ -64,12 +64,14 @@ where
 
 // Full name: core::panicking::panic_fmt
 #[track_caller]
+#[cold]
 #[lang_item(PanicFmt)]
 pub fn panic_fmt<'_0>(_1: Arguments<'_0>) -> !
 = <opaque>
 
 // Full name: core::panicking::panic_nounwind_fmt
 #[track_caller]
+#[cold]
 pub fn panic_nounwind_fmt<'_0>(_1: Arguments<'_0>, _2: bool) -> !
 = <opaque>
 
@@ -79,11 +81,14 @@ struct str {
 
 // Full name: core::panicking::panic
 #[track_caller]
+#[cold]
 #[lang_item(Panic)]
 pub fn panic(_1: &'static str) -> !
 = <opaque>
 
 // Full name: core::panicking::panic_cannot_unwind
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicCannotUnwind)]
 fn panic_cannot_unwind() -> !
 = <opaque>
@@ -647,6 +652,7 @@ fn core::slice::index::slice_index_fail::do_panic(start: usize, len: usize) -> !
 
 // Full name: core::slice::index::slice_index_fail
 #[track_caller]
+#[cold]
 fn slice_index_fail(start: usize, end: usize, len: usize) -> !
 {
     let mut _0: !; // return

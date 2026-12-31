@@ -60,6 +60,7 @@ let crate_of_json (js : json) : (crate, string) result =
               TraitImplId.map_of_indexed_list
                 (List.map Option.some crate.trait_impls);
             entry_point = crate.entry_point;
+            global_ctors = crate.global_ctors;
           }
   | _ -> combine_error_msgs js __FUNCTION__ (Error "")
 

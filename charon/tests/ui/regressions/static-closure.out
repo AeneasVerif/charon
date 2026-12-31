@@ -77,6 +77,8 @@ pub enum AssertKind {
 
 // Full name: core::panicking::assert_failed::<i32, i32>
 #[track_caller]
+#[cold]
+#[optimize(size)]
 pub fn assert_failed::<i32, i32><'_0, '_1, '_2>(_1: AssertKind, _2: &'_0 i32, _3: &'_1 i32, _4: Option::<Arguments::<'_>>) -> !
 = <opaque>
 

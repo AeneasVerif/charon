@@ -756,30 +756,31 @@ impl<'tcx> TranslateCtx<'tcx> {
 
         let target = &self.tcx.sess.target;
         let info = TargetInfo {
-            arch: self
-                .translate_rustc_arch(&target.arch)
-                .expect("all rustc Arch variants should be translated"),
+            arch: self.translate_rustc_arch(&target.arch),
             vendor: target.vendor_symbol().to_string(),
-            os: self
-                .translate_rustc_os(&target.os)
-                .expect("all rustc Os variants should be translated"),
-            env: self
-                .translate_rustc_env(&target.env)
-                .expect("all rustc Env variants should be translated"),
-            cfg_abi: self
-                .translate_rustc_cfg_abi(&target.cfg_abi)
-                .expect("all rustc CfgAbi variants should be translated"),
+            os: self.translate_rustc_os(&target.os),
+            env: self.translate_rustc_env(&target.env),
+            cfg_abi: self.translate_rustc_cfg_abi(&target.cfg_abi),
             families: target.families.iter().map(|f| f.to_string()).collect(),
-            binary_format: self
-                .translate_rustc_binary_format(&target.binary_format)
-                .expect("all rustc BinaryFormat variants should be translated"),
-            panic_strategy: self
-                .translate_rustc_panic_strategy(&self.tcx.sess.panic_strategy())
-                .expect("all rustc PanicStrategy variants should be translated"),
+            binary_format: self.translate_rustc_binary_format(&target.binary_format),
+            panic_strategy: self.translate_rustc_panic_strategy(&self.tcx.sess.panic_strategy()),
             target_pointer_size: target_data.pointer_size().bytes(),
+            allocation_size_bound: target_data.obj_size_bound(),
             is_little_endian: matches!(target_data.endian, rustc_abi::Endian::Little),
             c_enum_smallest_repr_ty,
             primitive_alignments,
+            canon_abis: rustc_abi::ExternAbi::ALL_VARIANTS
+                .iter()
+                .filter_map(|abi| {
+                    let canon_abi = rustc_target::spec::AbiMap::from_target(target)
+                        .canonize_abi(*abi, false)
+                        .into_option()?;
+                    Some((
+                        self.translate_rustc_extern_abi(abi),
+                        self.translate_rustc_canon_abi(&canon_abi),
+                    ))
+                })
+                .collect(),
         };
         self.translated.target_information.insert(triple, info);
     }
@@ -1310,13 +1311,19 @@ pub fn translate<'tcx>(
                     BinaryFormat::Elf | BinaryFormat::Wasm => section == ".init_array",
                     _ => false,
                 };
+                let target = ctx.get_target_triple();
+                ctx.translated
+                    .global_ctors
+                    .insert(target.clone(), Vec::new());
                 let mut add_if_ctor = |rust_def_id: DefId, used: bool| {
                     if used
                         && let Some(section) = tcx.codegen_fn_attrs(rust_def_id).link_section
                         && is_ctor_section(section.as_str())
                     {
                         let def_id: front::DefId = rust_def_id.sinto(&ctx.frontend_state);
-                        ctx.enqueue_module_item(&def_id, ContainmentNode::Start);
+                        if let Some(id) = ctx.enqueue_module_item(&def_id, ContainmentNode::Start) {
+                            ctx.translated.global_ctors[&target].push(id.expect_item());
+                        }
                     }
                 };
                 // For the local crate, we walk all its items and check their `#[used]` flags.

@@ -299,6 +299,7 @@ pub(crate) fn generate(
                     "Call",
                     "BorrowckStatement",
                     "DropKind",
+                    "AssertMode",
                     "Assert",
                     "TypeSource",
                     "FunSource",

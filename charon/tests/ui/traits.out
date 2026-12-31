@@ -92,12 +92,15 @@ where
 = <opaque>
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
 
 // Full name: core::panicking::todo_default_msg
 #[track_caller]
+#[cold]
 pub fn todo_default_msg() -> !
 = <opaque>
 

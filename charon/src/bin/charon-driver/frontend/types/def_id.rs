@@ -1336,13 +1336,15 @@ fn restore_codegen_attrs<'tcx>(
     })
     .filter(|attr| !matches!(attr, TargetFeature { features, .. } if features.is_empty()));
 
-    // get the allocator attributes
+    // get the codegen attributes
     use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
-    let allocator_flags = [
+    let flags = [
         (CodegenFnAttrFlags::ALLOCATOR, RustcAllocator),
         (CodegenFnAttrFlags::DEALLOCATOR, RustcDeallocator),
         (CodegenFnAttrFlags::REALLOCATOR, RustcReallocator),
         (CodegenFnAttrFlags::ALLOCATOR_ZEROED, RustcAllocatorZeroed),
+        (CodegenFnAttrFlags::COLD, Cold),
+        (CodegenFnAttrFlags::NAKED, Naked(span)),
     ]
     .into_iter()
     .filter(|(flag, _)| codegen_attrs.flags.contains(*flag))
@@ -1354,9 +1356,18 @@ fn restore_codegen_attrs<'tcx>(
         .or(codegen_attrs.linkage)
         .map(|linkage| Linkage(linkage, span));
 
-    let restored = allocator_flags
+    let optimize = (codegen_attrs.optimize != rustc_attr_ir::OptimizeAttr::Default)
+        .then(|| Optimize(codegen_attrs.optimize, span));
+
+    let align = codegen_attrs
+        .alignment
+        .map(|align| RustcAlign { align, span });
+
+    let restored = flags
         .chain(target_features)
         .chain(linkage)
+        .chain(optimize)
+        .chain(align)
         .map(rustc_attr_ir::Attribute::Parsed)
         .collect_vec();
     if restored.is_empty() {

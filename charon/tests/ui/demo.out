@@ -16,6 +16,7 @@ pub trait Sized<Self>
 
 // Full name: core::panicking::panic_default_msg
 #[track_caller]
+#[cold]
 pub fn panic_default_msg() -> !
 = <opaque>
 

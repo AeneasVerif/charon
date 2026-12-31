@@ -218,6 +218,8 @@ struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
 }
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>
@@ -259,6 +261,8 @@ unsafe impl "impl_Allocator_for_Global" Allocator for Global {
 }
 
 // Full name: alloc::alloc::handle_alloc_error
+#[cold]
+#[optimize(size)]
 pub fn handle_alloc_error(_1: Layout) -> !
 = <opaque>
 

@@ -29,9 +29,6 @@ impl Generator<'_> {
         writeln!(f, "use serde::{{Deserialize, Serialize}};")?;
         writeln!(f, "use ustr::Ustr;")?;
         writeln!(f)?;
-        writeln!(f, "#[derive(Debug, Copy, Clone, PartialEq, Eq)]")?;
-        writeln!(f, "pub struct FromRustcError;")?;
-        writeln!(f)?;
 
         while let Some(decl) = self.next_decl() {
             self.fmt_decl(f, decl)?;

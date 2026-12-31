@@ -25,6 +25,8 @@ pub trait Destruct<Self>
 }
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <missing>
@@ -48,11 +50,13 @@ pub const core::result::{Result<T, E>[TraitClause0, TraitClause1]}::unwrap::{pro
 
 // Full name: core::result::unwrap_failed::unwrap_failed_inner
 #[track_caller]
+#[cold]
 fn unwrap_failed_inner<'_0, '_1>(_1: &'_0 str, _2: &'_1 (dyn Debug + '_1)) -> !
 = <missing>
 
 // Full name: core::result::unwrap_failed
 #[track_caller]
+#[cold]
 fn unwrap_failed<'_0, T>(msg: &'_0 str, error: T) -> !
 where
     TraitClause0: (T: Sized),

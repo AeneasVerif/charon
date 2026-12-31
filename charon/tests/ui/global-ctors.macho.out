@@ -1,5 +1,7 @@
 // Entry point: main
 
+// Global ctors for aarch64-apple-darwin: MACHO_CTOR
+
 struct () {}
 
 // Full name: test_crate::macho_ctor

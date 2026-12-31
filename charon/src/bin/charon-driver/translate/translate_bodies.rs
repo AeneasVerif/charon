@@ -1827,6 +1827,11 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 let assert = Assert {
                     cond: self.translate_operand(span, cond)?,
                     expected: *expected,
+                    mode: if msg.is_optional_overflow_check() {
+                        AssertMode::IfOverflowChecks
+                    } else {
+                        AssertMode::Always
+                    },
                     check_kind: Some(kind),
                     call: Box::new(Call {
                         func: FnOperand::Regular(func),
