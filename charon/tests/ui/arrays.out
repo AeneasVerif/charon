@@ -401,6 +401,8 @@ where
             _11 = impl_SliceIndex_slice_for_usize::index_mut<'_, T>[TraitClause0](copy _3, move _10)
             ↳⚡ undefined_behavior
             _6 = &raw mut (*_11)
+            storage_dead(_11)
+            storage_dead(_10)
             _3 = move _3 wrap.+ const 1usize
             drop[{built_in impl Destruct for T}::drop_glue<'2>] (*_6)
             ↳⚡ loop {
@@ -414,6 +416,8 @@ where
                         _9 = impl_SliceIndex_slice_for_usize::index_mut<'_, T>[TraitClause0](copy _3, move _8)
                         ↳⚡ undefined_behavior
                         _4 = &raw mut (*_9)
+                        storage_dead(_9)
+                        storage_dead(_8)
                         _3 = move _3 wrap.+ const 1usize
                         drop[{built_in impl Destruct for T}::drop_glue<'3>] (*_4)
                         ↳⚡ storage_dead(_7)
@@ -423,10 +427,6 @@ where
                             storage_dead(_3)
                             storage_dead(_2)
                             storage_dead(_1)
-                            storage_dead(_11)
-                            storage_dead(_10)
-                            storage_dead(_9)
-                            storage_dead(_8)
                             unwind_terminate(in_cleanup)
                         continue 0
                     }
@@ -438,10 +438,6 @@ where
                 storage_dead(_3)
                 storage_dead(_2)
                 storage_dead(_1)
-                storage_dead(_11)
-                storage_dead(_10)
-                storage_dead(_9)
-                storage_dead(_8)
                 unwind_continue
             continue 0
         }
@@ -454,10 +450,6 @@ where
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(_1)
-    storage_dead(_11)
-    storage_dead(_10)
-    storage_dead(_9)
-    storage_dead(_8)
     return
 }
 
@@ -664,13 +656,13 @@ where
     _6 = impl_Index_for_array::index<'_, T, usize, T, 32usize>[TraitClause0, {built_in impl Sized for usize}, impl_Index_for_slice<T, usize, T>[TraitClause0, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<T>[TraitClause0]]](move _5, copy _4)
     ↳⚡ undefined_behavior
     _3 = &(*_6)
+    storage_dead(_6)
+    storage_dead(_5)
     _0 = &(*_3)
     storage_dead(_4)
     storage_dead(_3)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_6)
-    storage_dead(_5)
     return
 }
 
@@ -694,11 +686,11 @@ pub fn index_array_u32(s: [u32; 32usize], i: usize) -> u32
     _5 = impl_Index_for_array::index<'_, u32, usize, u32, 32usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     storage_dead(_3)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -721,10 +713,10 @@ pub fn index_array_copy<'_0>(x: &'_0 [u32; 32usize]) -> u32
     _4 = impl_Index_for_array::index<'_, u32, usize, u32, 32usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -755,6 +747,8 @@ where
     _7 = impl_IndexMut_for_array::index_mut<'_, T, usize, T, 32usize>[TraitClause0, {built_in impl Sized for usize}, impl_IndexMut_for_slice<T, usize, T>[TraitClause0, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<T>[TraitClause0]]](move _6, copy _5)
     ↳⚡ undefined_behavior
     _4 = &mut (*_7)
+    storage_dead(_7)
+    storage_dead(_6)
     _3 = &mut (*_4)
     _0 = &mut (*_3)
     storage_dead(_5)
@@ -762,8 +756,6 @@ where
     storage_dead(_3)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -791,13 +783,13 @@ where
     _6 = impl_SliceIndex_slice_for_usize::index<'_, T>[TraitClause0](copy _4, move _5)
     ↳⚡ undefined_behavior
     _3 = &(*_6)
+    storage_dead(_6)
+    storage_dead(_5)
     _0 = &(*_3)
     storage_dead(_4)
     storage_dead(_3)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_6)
-    storage_dead(_5)
     return
 }
 
@@ -827,6 +819,8 @@ where
     _7 = impl_SliceIndex_slice_for_usize::index_mut<'_, T>[TraitClause0](copy _5, move _6)
     ↳⚡ undefined_behavior
     _4 = &mut (*_7)
+    storage_dead(_7)
+    storage_dead(_6)
     _3 = &mut (*_4)
     _0 = &mut (*_3)
     storage_dead(_5)
@@ -834,8 +828,6 @@ where
     storage_dead(_3)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -1084,12 +1076,12 @@ where
     _5 = impl_SliceIndex_slice_for_usize::index<'_, T>[TraitClause0](copy _3, move _4)
     ↳⚡ undefined_behavior
     _2 = &(*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     _0 = &(*_2)
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(s)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -1117,12 +1109,12 @@ where
     _5 = impl_Index_for_array::index<'_, T, usize, T, 32usize>[TraitClause0, {built_in impl Sized for usize}, impl_Index_for_slice<T, usize, T>[TraitClause0, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<T>[TraitClause0]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _2 = &(*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     _0 = &(*_2)
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(s)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -1154,6 +1146,8 @@ pub fn index_index_array(s: [[u32; 32usize]; 32usize], i: usize, j: usize) -> u3
     _7 = impl_Index_for_array::index<'_, [u32; 32usize], usize, [u32; 32usize], 32usize>[{built_in impl Sized for [u32; 32usize]}, {built_in impl Sized for usize}, impl_Index_for_slice<[u32; 32usize], usize, [u32; 32usize]>[{built_in impl Sized for [u32; 32usize]}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<[u32; 32usize]>[{built_in impl Sized for [u32; 32usize]}]]](move _6, copy _4)
     ↳⚡ undefined_behavior
     fake_read((*_7))
+    storage_dead(_7)
+    storage_dead(_6)
     storage_live(_8)
     _8 = &s
     storage_live(_9)
@@ -1165,17 +1159,15 @@ pub fn index_index_array(s: [[u32; 32usize]; 32usize], i: usize, j: usize) -> u3
     _11 = impl_Index_for_array::index<'_, u32, usize, u32, 32usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _10, copy _5)
     ↳⚡ undefined_behavior
     _0 = copy (*_11)
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    storage_dead(_8)
     storage_dead(_5)
     storage_dead(_4)
     storage_dead(j)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_11)
-    storage_dead(_10)
-    storage_dead(_9)
-    storage_dead(_8)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -1207,6 +1199,8 @@ pub fn update_update_array(s: [[u32; 32usize]; 32usize], i: usize, j: usize)
     _7 = impl_Index_for_array::index<'_, [u32; 32usize], usize, [u32; 32usize], 32usize>[{built_in impl Sized for [u32; 32usize]}, {built_in impl Sized for usize}, impl_Index_for_slice<[u32; 32usize], usize, [u32; 32usize]>[{built_in impl Sized for [u32; 32usize]}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<[u32; 32usize]>[{built_in impl Sized for [u32; 32usize]}]]](move _6, copy _4)
     ↳⚡ undefined_behavior
     fake_read((*_7))
+    storage_dead(_7)
+    storage_dead(_6)
     storage_live(_8)
     _8 = &mut s
     storage_live(_9)
@@ -1218,18 +1212,16 @@ pub fn update_update_array(s: [[u32; 32usize]; 32usize], i: usize, j: usize)
     _11 = impl_IndexMut_for_array::index_mut<'_, u32, usize, u32, 32usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _10, copy _5)
     ↳⚡ undefined_behavior
     (*_11) = const 0u32
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    storage_dead(_8)
     storage_dead(_5)
     storage_dead(_4)
     _0 = ()
     storage_dead(j)
     storage_dead(i)
     storage_dead(s)
-    storage_dead(_11)
-    storage_dead(_10)
-    storage_dead(_9)
-    storage_dead(_8)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -1256,20 +1248,20 @@ pub fn incr_array_self<'_0>(s: &'_0 mut [u32; 2usize])
     _5 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _2)
     ↳⚡ undefined_behavior
     _3 = copy (*_5) panic.+ const 1u32
+    storage_dead(_5)
+    storage_dead(_4)
     storage_live(_6)
     _6 = &mut (*s)
     storage_live(_7)
     _7 = impl_IndexMut_for_array::index_mut<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _6, copy _2)
     ↳⚡ undefined_behavior
     (*_7) = move _3
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_2)
     _0 = ()
     storage_dead(_3)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -1295,20 +1287,20 @@ pub fn incr_slice_self<'_0>(s: &'_0 mut [u32])
     _5 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _2, move _4)
     ↳⚡ undefined_behavior
     _3 = copy (*_5) panic.+ const 1u32
+    storage_dead(_5)
+    storage_dead(_4)
     storage_live(_6)
     _6 = &mut (*s) with_metadata(read s.metadata)
     storage_live(_7)
     _7 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _2, move _6)
     ↳⚡ undefined_behavior
     (*_7) = move _3
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_2)
     _0 = ()
     storage_dead(_3)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -1538,10 +1530,10 @@ pub fn index_array(x: [u32; 2usize]) -> u32
     _4 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -1564,10 +1556,10 @@ pub fn index_array_borrow<'_0>(x: &'_0 [u32; 2usize]) -> u32
     _4 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -1589,10 +1581,10 @@ pub fn index_slice_u32_0<'_0>(x: &'_0 [u32]) -> u32
     _4 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _2, move _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -1614,10 +1606,10 @@ pub fn index_mut_slice_u32_0<'_0>(x: &'_0 mut [u32]) -> u32
     _4 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _2, move _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -1795,11 +1787,11 @@ pub fn update_array(x: [u32; 2usize])
     _4 = impl_IndexMut_for_array::index_mut<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     (*_4) = const 1u32
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = ()
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -1822,11 +1814,11 @@ pub fn update_array_mut_borrow<'_0>(x: &'_0 mut [u32; 2usize])
     _4 = impl_IndexMut_for_array::index_mut<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     (*_4) = const 1u32
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = ()
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -1848,11 +1840,11 @@ pub fn update_mut_slice<'_0>(x: &'_0 mut [u32])
     _4 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _2, move _3)
     ↳⚡ undefined_behavior
     (*_4) = const 1u32
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = ()
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -1993,11 +1985,11 @@ pub fn deref_array_borrow<'_0>(x_1: &'_0 [u32; 2usize]) -> u32
     _5 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     storage_dead(x_2)
     storage_dead(_3)
     storage_dead(x_1)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -2026,11 +2018,11 @@ pub fn deref_array_mut_borrow<'_0>(x_1: &'_0 mut [u32; 2usize]) -> u32
     _5 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     storage_dead(x_2)
     storage_dead(_3)
     storage_dead(x_1)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -2122,8 +2114,6 @@ pub fn sum<'_0>(s: &'_0 [u32]) -> u32
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             storage_dead(s)
-            storage_dead(_13)
-            storage_dead(_12)
             unwind_continue
         storage_dead(_7)
         _4 = move _5 < move _6
@@ -2142,6 +2132,8 @@ pub fn sum<'_0>(s: &'_0 [u32]) -> u32
         _13 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _9, move _12)
         ↳⚡ undefined_behavior
         _8 = copy (*_13)
+        storage_dead(_13)
+        storage_dead(_12)
         _10 = copy sum panic.+ copy _8
         sum = move _10
         storage_dead(_8)
@@ -2160,8 +2152,6 @@ pub fn sum<'_0>(s: &'_0 [u32]) -> u32
     storage_dead(_11)
     storage_dead(_10)
     storage_dead(s)
-    storage_dead(_13)
-    storage_dead(_12)
     return
 }
 
@@ -2215,10 +2205,6 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
         storage_dead(_19)
         storage_dead(s2)
         storage_dead(s)
-        storage_dead(_26)
-        storage_dead(_25)
-        storage_dead(_24)
-        storage_dead(_23)
         storage_dead(_22)
         unwind_continue
     storage_dead(_6)
@@ -2231,10 +2217,6 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
         storage_dead(_19)
         storage_dead(s2)
         storage_dead(s)
-        storage_dead(_26)
-        storage_dead(_25)
-        storage_dead(_24)
-        storage_dead(_23)
         storage_dead(_22)
         unwind_continue
     storage_dead(_8)
@@ -2242,11 +2224,7 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
     storage_live(_22)
     _22 = &test_crate::sum2::{promoted_const} with_metadata(const 37usize)
     assert(move _4 == true) else panic(panic(move _22))
-    ↳⚡ storage_dead(_26)
-        storage_dead(_25)
-        storage_dead(_24)
-        storage_dead(_23)
-        storage_dead(_22)
+    ↳⚡ storage_dead(_22)
         unwind_continue
     storage_dead(_7)
     storage_dead(_5)
@@ -2267,10 +2245,6 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
             storage_dead(_19)
             storage_dead(s2)
             storage_dead(s)
-            storage_dead(_26)
-            storage_dead(_25)
-            storage_dead(_24)
-            storage_dead(_23)
             storage_dead(_22)
             unwind_continue
         storage_dead(_13)
@@ -2291,6 +2265,8 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
         _24 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _16, move _23)
         ↳⚡ undefined_behavior
         _15 = copy (*_24)
+        storage_dead(_24)
+        storage_dead(_23)
         storage_live(_17)
         storage_live(_18)
         _18 = copy i
@@ -2300,6 +2276,8 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
         _26 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _18, move _25)
         ↳⚡ undefined_behavior
         _17 = copy (*_26)
+        storage_dead(_26)
+        storage_dead(_25)
         _19 = copy _15 panic.+ copy _17
         _14 = move _19
         storage_dead(_17)
@@ -2325,10 +2303,6 @@ pub fn sum2<'_0, '_1>(s: &'_0 [u32], s2: &'_1 [u32]) -> u32
     storage_dead(_19)
     storage_dead(s2)
     storage_dead(s)
-    storage_dead(_26)
-    storage_dead(_25)
-    storage_dead(_24)
-    storage_dead(_23)
     storage_dead(_22)
     return
 }
@@ -2368,12 +2342,12 @@ pub fn f0()
     _7 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _5, move _6)
     ↳⚡ undefined_behavior
     (*_7) = const 1u32
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_5)
     _0 = ()
     storage_dead(_4)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -2401,11 +2375,11 @@ pub fn f1()
     _4 = impl_IndexMut_for_array::index_mut<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     (*_4) = const 1u32
+    storage_dead(_4)
+    storage_dead(_3)
     storage_dead(_2)
     _0 = ()
     storage_dead(s)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -2501,10 +2475,10 @@ pub fn f3() -> u32
     _14 = impl_Index_for_array::index<'_, u32, usize, u32, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _13, copy _4)
     ↳⚡ undefined_behavior
     _3 = copy (*_14)
+    storage_dead(_14)
+    storage_dead(_13)
     _2 = f2(move _3)
-    ↳⚡ storage_dead(_14)
-        storage_dead(_13)
-        unwind_continue
+    ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_4)
     storage_dead(_2)
@@ -2527,15 +2501,11 @@ pub fn f3() -> u32
     _12 = &b
     _11 = &(*_12)
     _10 = f4<'14>(move _11, const 16usize, const 18usize)
-    ↳⚡ storage_dead(_14)
-        storage_dead(_13)
-        unwind_continue
+    ↳⚡ unwind_continue
     _9 = &(*_10) with_metadata(read _10.metadata)
     storage_dead(_11)
     _0 = sum2<'21, '22>(move _6, move _9)
-    ↳⚡ storage_dead(_14)
-        storage_dead(_13)
-        unwind_continue
+    ↳⚡ unwind_continue
     storage_dead(_9)
     storage_dead(_6)
     storage_dead(b)
@@ -2543,8 +2513,6 @@ pub fn f3() -> u32
     storage_dead(_12)
     storage_dead(_10)
     storage_dead(_8)
-    storage_dead(_14)
-    storage_dead(_13)
     return
 }
 
@@ -2580,10 +2548,10 @@ pub fn f5<'_0>(x: &'_0 [u32; 32usize]) -> u32
     _4 = impl_Index_for_array::index<'_, u32, usize, u32, 32usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize, u32>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, copy _2)
     ↳⚡ undefined_behavior
     _0 = copy (*_4)
-    storage_dead(_2)
-    storage_dead(x)
     storage_dead(_4)
     storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
     return
 }
 
@@ -2689,8 +2657,6 @@ pub fn zero_slice<'_0>(a: &'_0 mut [u8])
     len = len<'7, u8>[{built_in impl Sized for u8}](move _4)
     ↳⚡ storage_dead(_9)
         storage_dead(a)
-        storage_dead(_11)
-        storage_dead(_10)
         unwind_continue
     storage_dead(_4)
     fake_read(len)
@@ -2712,6 +2678,8 @@ pub fn zero_slice<'_0>(a: &'_0 mut [u8])
             _11 = impl_SliceIndex_slice_for_usize::index_mut<'_, u8>[{built_in impl Sized for u8}](copy _8, move _10)
             ↳⚡ undefined_behavior
             (*_11) = const 0u8
+            storage_dead(_11)
+            storage_dead(_10)
             storage_dead(_8)
             _9 = copy i panic.+ const 1usize
             i = move _9
@@ -2729,8 +2697,6 @@ pub fn zero_slice<'_0>(a: &'_0 mut [u8])
     storage_dead(i)
     storage_dead(_9)
     storage_dead(a)
-    storage_dead(_11)
-    storage_dead(_10)
     return
 }
 
@@ -2828,8 +2794,6 @@ pub fn sum_mut_slice<'_0>(a: &'_0 mut [u32]) -> u32
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             storage_dead(a)
-            storage_dead(_13)
-            storage_dead(_12)
             unwind_continue
         storage_dead(_7)
         _4 = move _5 < move _6
@@ -2848,6 +2812,8 @@ pub fn sum_mut_slice<'_0>(a: &'_0 mut [u32]) -> u32
         _13 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _9, move _12)
         ↳⚡ undefined_behavior
         _8 = copy (*_13)
+        storage_dead(_13)
+        storage_dead(_12)
         _10 = copy s panic.+ copy _8
         s = move _10
         storage_dead(_8)
@@ -2866,8 +2832,6 @@ pub fn sum_mut_slice<'_0>(a: &'_0 mut [u32]) -> u32
     storage_dead(_11)
     storage_dead(_10)
     storage_dead(a)
-    storage_dead(_13)
-    storage_dead(_12)
     return
 }
 
@@ -2888,11 +2852,11 @@ fn slice_pattern_1(x: [(); 1usize])
     _4 = impl_Index_for_array::index<'_, (), usize, (), 1usize>[{built_in impl Sized for ()}, {built_in impl Sized for usize}, impl_Index_for_slice<(), usize, ()>[{built_in impl Sized for ()}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<()>[{built_in impl Sized for ()}]]](move _3, const 0usize)
     ↳⚡ undefined_behavior
     _named = copy (*_4)
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = ()
     storage_dead(_named)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -2922,6 +2886,8 @@ where
     _6 = impl_IndexMut_for_array::index_mut<'_, &'8 mut T, usize, &'8 mut T, 3usize>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<&'8 mut T, usize, &'8 mut T>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<&'8 mut T>[{built_in impl Sized for &'8 mut T}]]](move _5, const 0usize)
     ↳⚡ undefined_behavior
     _a = move (*_6)
+    storage_dead(_6)
+    storage_dead(_5)
     storage_live(_b)
     storage_live(_7)
     _7 = &mut x
@@ -2929,6 +2895,8 @@ where
     _8 = impl_IndexMut_for_array::index_mut<'_, &'8 mut T, usize, &'8 mut T, 3usize>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<&'8 mut T, usize, &'8 mut T>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<&'8 mut T>[{built_in impl Sized for &'8 mut T}]]](move _7, const 1usize)
     ↳⚡ undefined_behavior
     _b = move (*_8)
+    storage_dead(_8)
+    storage_dead(_7)
     storage_live(_c)
     storage_live(_9)
     _9 = &mut x
@@ -2936,17 +2904,13 @@ where
     _10 = impl_IndexMut_for_array::index_mut<'_, &'8 mut T, usize, &'8 mut T, 3usize>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<&'8 mut T, usize, &'8 mut T>[{built_in impl Sized for &'8 mut T}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<&'8 mut T>[{built_in impl Sized for &'8 mut T}]]](move _9, const 2usize)
     ↳⚡ undefined_behavior
     _c = move (*_10)
+    storage_dead(_10)
+    storage_dead(_9)
     _0 = ()
     storage_dead(_c)
     storage_dead(_b)
     storage_dead(_a)
     storage_dead(x)
-    storage_dead(_10)
-    storage_dead(_9)
-    storage_dead(_8)
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(_5)
     return
 }
 
@@ -2967,11 +2931,11 @@ fn slice_pattern_3<'_0>(x: &'_0 [(); 1usize])
     _4 = impl_Index_for_array::index<'_, (), usize, (), 1usize>[{built_in impl Sized for ()}, {built_in impl Sized for usize}, impl_Index_for_slice<(), usize, ()>[{built_in impl Sized for ()}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<()>[{built_in impl Sized for ()}]]](move _3, const 0usize)
     ↳⚡ undefined_behavior
     _named = &(*_4)
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = ()
     storage_dead(_named)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -3005,8 +2969,6 @@ fn slice_pattern_4<'_0>(x: &'_0 [()])
         storage_dead(_3)
         storage_dead(_2)
         storage_dead(x)
-        storage_dead(_8)
-        storage_dead(_7)
         return
     }
     storage_live(_named)
@@ -3016,6 +2978,8 @@ fn slice_pattern_4<'_0>(x: &'_0 [()])
     _8 = impl_SliceIndex_slice_for_usize::index<'_, ()>[{built_in impl Sized for ()}](const 0usize, move _7)
     ↳⚡ undefined_behavior
     _named = &(*_8)
+    storage_dead(_8)
+    storage_dead(_7)
     _0 = ()
     storage_dead(_named)
     storage_dead(_5)
@@ -3023,8 +2987,6 @@ fn slice_pattern_4<'_0>(x: &'_0 [()])
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_8)
-    storage_dead(_7)
     return
 }
 

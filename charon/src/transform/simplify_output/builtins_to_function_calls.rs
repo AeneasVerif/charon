@@ -693,8 +693,9 @@ impl LlbcPass for Transform {
         }
         if ctx.options.index_to_function_calls {
             decl.transform_llbc_statements(ctx, |ctx, st: &mut Statement| {
+                let n_before = ctx.statements.len();
                 let mut visitor = IndexVisitor {
-                    ctx,
+                    ctx: &mut *ctx,
                     std_items: self,
                     place_mutability_stack: Vec::new(),
                 };
@@ -725,6 +726,21 @@ impl LlbcPass for Transform {
                     | Loop(..) => {
                         let _ = st.drive_body_mut(&mut visitor);
                     }
+                }
+                // Nothing after `st` uses the temporaries we just introduced: end them right after it.
+                let span = st.span;
+                let deads = ctx.statements[n_before..]
+                    .iter()
+                    .rev()
+                    .filter_map(|s| s.kind.as_storage_live())
+                    .map(|&tmp| Statement::new(span, StorageDead(tmp)));
+                if let Switch { branches, .. } = &mut st.kind {
+                    // Only the scrutinee uses them, and the code after the `match` can be inside an arm.
+                    for branch in branches.iter_mut() {
+                        branch.statements.splice(0..0, deads.clone());
+                    }
+                } else {
+                    ctx.statements_after.extend(deads);
                 }
             })
         }

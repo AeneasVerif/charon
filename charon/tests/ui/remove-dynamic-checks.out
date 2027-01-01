@@ -728,11 +728,11 @@ fn index_slice_ignore_value<'_0>(x: &'_0 [u32])
     _4 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _2, move _3)
     ↳⚡ undefined_behavior
     _ = (*_4)
+    storage_dead(_4)
+    storage_dead(_3)
     storage_dead(_2)
     _0 = ()
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -973,13 +973,13 @@ fn div_unsigned_to_slice<'_0>(result: &'_0 mut [u32], x: u32)
     _6 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _4, move _5)
     ↳⚡ undefined_behavior
     (*_6) = move _3 panic./ const 3329u32
+    storage_dead(_6)
+    storage_dead(_5)
     storage_dead(_3)
     storage_dead(_4)
     _0 = ()
     storage_dead(x)
     storage_dead(result)
-    storage_dead(_6)
-    storage_dead(_5)
     return
 }
 
@@ -1005,13 +1005,13 @@ fn div_signed_to_slice<'_0>(result: &'_0 mut [i32], x: i32)
     _6 = impl_SliceIndex_slice_for_usize::index_mut<'_, i32>[{built_in impl Sized for i32}](copy _4, move _5)
     ↳⚡ undefined_behavior
     (*_6) = move _3 panic./ const 3329i32
+    storage_dead(_6)
+    storage_dead(_5)
     storage_dead(_3)
     storage_dead(_4)
     _0 = ()
     storage_dead(x)
     storage_dead(result)
-    storage_dead(_6)
-    storage_dead(_5)
     return
 }
 
@@ -1040,14 +1040,14 @@ fn add_to_slice<'_0>(result: &'_0 mut [u32], x: u32)
     _7 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _5, move _6)
     ↳⚡ undefined_behavior
     (*_7) = move _4
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_3)
     storage_dead(_5)
     _0 = ()
     storage_dead(_4)
     storage_dead(x)
     storage_dead(result)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
@@ -1084,6 +1084,8 @@ fn add_to_slice2<'_0>(result: &'_0 mut [u8], i: usize, x: u8)
     _10 = impl_SliceIndex_slice_for_usize::index_mut<'_, u8>[{built_in impl Sized for u8}](copy _6, move _9)
     ↳⚡ undefined_behavior
     (*_10) = move _5
+    storage_dead(_10)
+    storage_dead(_9)
     storage_dead(_4)
     storage_dead(_6)
     _0 = ()
@@ -1092,8 +1094,6 @@ fn add_to_slice2<'_0>(result: &'_0 mut [u8], i: usize, x: u8)
     storage_dead(x)
     storage_dead(i)
     storage_dead(result)
-    storage_dead(_10)
-    storage_dead(_9)
     return
 }
 

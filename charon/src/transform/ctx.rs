@@ -538,6 +538,8 @@ pub struct LlbcStatementTransformCtx<'a> {
     pub span: Span,
     /// Statements to prepend to the statement currently being explored.
     pub statements: Vec<llbc_ast::Statement>,
+    /// Statements to append after the statement currently being explored.
+    pub statements_after: Vec<llbc_ast::Statement>,
 }
 
 impl BodyTransformCtx for LlbcStatementTransformCtx<'_> {
@@ -649,6 +651,7 @@ impl FunDecl {
                 ctx,
                 locals: &mut body.locals,
                 statements: Vec::new(),
+                statements_after: Vec::new(),
                 span: self.item_meta.span,
                 params: &self.generics,
             };
@@ -658,6 +661,7 @@ impl FunDecl {
                     ctx.span = st.span;
                     f(&mut ctx, &mut st);
                     ctx.statements.push(st);
+                    ctx.statements.append(&mut ctx.statements_after);
                 }
                 block.statements = mem::take(&mut ctx.statements)
             })

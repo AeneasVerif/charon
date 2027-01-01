@@ -194,11 +194,11 @@ pub fn test_crate::{test_crate::Foo::x86_64-pc-windows-msvc}::uses_const::x86_64
     _5 = impl_Index_for_array::index<'_, u32, usize, 4usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(self)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 
@@ -234,11 +234,11 @@ pub fn test_crate::{test_crate::Foo::i686-unknown-linux-gnu}::uses_const::i686-u
     _5 = impl_Index_for_array::index<'_, u32, usize, 4usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _4, copy _3)
     ↳⚡ undefined_behavior
     _0 = copy (*_5)
+    storage_dead(_5)
+    storage_dead(_4)
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(self)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 

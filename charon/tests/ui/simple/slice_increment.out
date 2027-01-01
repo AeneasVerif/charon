@@ -53,20 +53,20 @@ pub fn incr<'_0>(s: &'_0 mut [u32])
     _5 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](copy _2, move _4)
     ↳⚡ undefined_behavior
     _3 = copy (*_5) panic.+ const 1u32
+    storage_dead(_5)
+    storage_dead(_4)
     storage_live(_6)
     _6 = &mut (*s) with_metadata(read s.metadata)
     storage_live(_7)
     _7 = impl_SliceIndex_slice_for_usize::index_mut<'_, u32>[{built_in impl Sized for u32}](copy _2, move _6)
     ↳⚡ undefined_behavior
     (*_7) = move _3
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_2)
     _0 = ()
     storage_dead(_3)
     storage_dead(s)
-    storage_dead(_7)
-    storage_dead(_6)
-    storage_dead(_5)
-    storage_dead(_4)
     return
 }
 

@@ -100,6 +100,8 @@ fn shared_tail<'_0>(a: &'_0 [u8]) -> usize
         _14 = impl_SliceIndex_slice_for_usize::index<'_, u8>[{built_in impl Sized for u8}](copy _5, move _13)
         ↳⚡ undefined_behavior
         _4 = copy (*_14)
+        storage_dead(_14)
+        storage_dead(_13)
         _3 = move _4 < const 42u8
         if move _3 {
             storage_dead(_5)
@@ -114,6 +116,8 @@ fn shared_tail<'_0>(a: &'_0 [u8]) -> usize
             _12 = impl_SliceIndex_slice_for_usize::index<'_, u8>[{built_in impl Sized for u8}](copy _8, move _11)
             ↳⚡ undefined_behavior
             _7 = copy (*_12)
+            storage_dead(_12)
+            storage_dead(_11)
             _6 = move _7 < const 16u8
             if move _6 {
                 storage_dead(_8)
@@ -140,10 +144,6 @@ fn shared_tail<'_0>(a: &'_0 [u8]) -> usize
     storage_dead(_10)
     storage_dead(_9)
     storage_dead(a)
-    storage_dead(_14)
-    storage_dead(_13)
-    storage_dead(_12)
-    storage_dead(_11)
     return
 }
 

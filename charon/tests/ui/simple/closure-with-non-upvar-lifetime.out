@@ -65,13 +65,13 @@ where
     _7 = impl_SliceIndex_slice_for_usize::index<'_, u8>[{built_in impl Sized for u8}](copy _5, move _6)
     ↳⚡ undefined_behavior
     _0 = copy (*_7)
+    storage_dead(_7)
+    storage_dead(_6)
     storage_dead(_5)
     storage_dead(_4)
     storage_dead(i)
     storage_dead(tupled_args)
     storage_dead(_1)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 
