@@ -201,6 +201,8 @@ pub fn f<'_0>(ctx: &'_0 mut [u64])
     _6 = impl_SliceIndex_slice_for_usize::index_mut<'_, u64>[{built_in impl Sized for u64}](copy _4, move _5)
     ↳⚡ undefined_behavior
     (*_6) = const 0u64
+    storage_dead(_6)
+    storage_dead(_5)
     storage_dead(_4)
     _0 = ()
     storage_dead(acc)

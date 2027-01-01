@@ -187,9 +187,6 @@ fn slice_pattern_end<'_0>(x: &'_0 [()])
         storage_dead(_3)
         storage_dead(_2)
         storage_dead(x)
-        storage_dead(_9)
-        storage_dead(_8)
-        storage_dead(_7)
         return
     }
     storage_live(_named)
@@ -201,6 +198,9 @@ fn slice_pattern_end<'_0>(x: &'_0 [()])
     _9 = impl_SliceIndex_slice_for_usize::index<'_, ()>[{built_in impl Sized for ()}](read _8, move _7)
     ↳⚡ undefined_behavior
     _named = &(*_9)
+    storage_dead(_9)
+    storage_dead(_8)
+    storage_dead(_7)
     _0 = ()
     storage_dead(_named)
     storage_dead(_5)
@@ -208,9 +208,6 @@ fn slice_pattern_end<'_0>(x: &'_0 [()])
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_9)
-    storage_dead(_8)
-    storage_dead(_7)
     return
 }
 
@@ -231,11 +228,11 @@ fn array_pattern_end<'_0>(x: &'_0 [u32; 3usize]) -> u32
     _4 = impl_Index_for_array::index<'_, u32, usize, 3usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _3, const 2usize)
     ↳⚡ undefined_behavior
     last = &(*_4)
+    storage_dead(_4)
+    storage_dead(_3)
     _0 = copy (*last)
     storage_dead(last)
     storage_dead(x)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -281,9 +278,6 @@ fn field_pattern_end<'_0>(x: &'_0 Tail) -> u32
         storage_dead(_3)
         storage_dead(_2)
         storage_dead(x)
-        storage_dead(_10)
-        storage_dead(_9)
-        storage_dead(_8)
         return
     }
     storage_live(last)
@@ -295,6 +289,9 @@ fn field_pattern_end<'_0>(x: &'_0 Tail) -> u32
     _10 = impl_SliceIndex_slice_for_usize::index<'_, u32>[{built_in impl Sized for u32}](read _9, move _8)
     ↳⚡ undefined_behavior
     last = copy (*_10)
+    storage_dead(_10)
+    storage_dead(_9)
+    storage_dead(_8)
     _0 = copy last
     storage_dead(last)
     storage_dead(_6)
@@ -303,9 +300,6 @@ fn field_pattern_end<'_0>(x: &'_0 Tail) -> u32
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_10)
-    storage_dead(_9)
-    storage_dead(_8)
     return
 }
 

@@ -1763,6 +1763,8 @@ pub fn sum_array<const N : usize>(a: [u32; N]) -> u32
             _11 = impl_Index_for_array::index<'_, u32, usize, N>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_Index_for_slice<u32, usize>[{built_in impl Sized for u32}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u32>[{built_in impl Sized for u32}]]](move _10, copy _7)
             ↳⚡ undefined_behavior
             _6 = copy (*_11)
+            storage_dead(_11)
+            storage_dead(_10)
             _8 = copy s panic.+ copy _6
             s = move _8
             storage_dead(_6)
@@ -1783,8 +1785,6 @@ pub fn sum_array<const N : usize>(a: [u32; N]) -> u32
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(a)
-    storage_dead(_11)
-    storage_dead(_10)
     return
 }
 
